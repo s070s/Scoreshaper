@@ -3,7 +3,7 @@
   "task_id": "SS-30-DEMO-d",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1258.4133333333334,
+    "execution_order": 1258.9133333,
     "status": "todo",
     "owner_required": false,
     "depends_on": [
@@ -17,7 +17,28 @@
       "SS-30-SEND-AUDIO",
       "SS-30-LANE-CC-VIEW",
       "SS-30-LANE-VIBRATO",
-      "SS-30-DEMO-a"
+      "SS-30-DEMO-a",
+      "SS-30-GEN-HARMONY",
+      "SS-30-GEN-CONTOUR",
+      "SS-30-FT-PIVOT",
+      "SS-30-FT-QUANTIZE",
+      "SS-30-FT-SETLIST",
+      "SS-30-FT-MARKERS",
+      "SS-30-FT-DIFFICULTY",
+      "SS-30-FT-DRUMMER",
+      "SS-30-FT-KICKBASS",
+      "SS-30-FT-CLASH",
+      "SS-30-FT-COMPLEXITY",
+      "SS-30-FT-DRILLS",
+      "SS-30-FT-ENERGY",
+      "SS-30-FT-RIFF-REPLACE",
+      "SS-30-FT-RIFF-MATCH",
+      "SS-30-FT-ROADMAP",
+      "SS-30-FT-BAND-SOLO",
+      "SS-30-FT-SOLO-BAND",
+      "SS-30-FT-REUSE",
+      "SS-30-FT-DIFF",
+      "SS-30-FT-DAW"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -40,7 +61,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-26T14:53:17Z",
-      "updated_at": "2026-12-26T14:53:17Z",
+      "updated_at": "2026-12-31T18:49:35Z",
       "completed_at": null
     },
     "done_date": null,

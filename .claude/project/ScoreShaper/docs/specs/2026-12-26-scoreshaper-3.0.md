@@ -1,6 +1,6 @@
-# ScoreShaper 3.0: dashboard, song maps, lanes, Analyzer, Generator, instrument views
+# ScoreShaper 3.0: dashboard, song maps, lanes, Analyzer, Generator, instrument views, more features
 
-Owner decisions of 2026-12-26 (planning session, 30 + 14 + 11 questions answered), 2026-12-27 (section 11, 39 questions answered) and 2026-12-29 (pedal points 7.10, Generate menu, ticks for the maps, shortcuts in section 12; 4 questions answered). Tasks: `SS-30-*` (117 tasks with 548 subtasks `-a`, `-b`, …), after all other work. Everything ships together as version 3.0.
+Owner decisions of 2026-12-26 (planning session, 30 + 14 + 11 questions answered), 2026-12-27 (section 11, 39 questions answered), 2026-12-29 (pedal points 7.10, Generate menu, ticks for the maps, shortcuts in section 12; 4 questions answered) and 2026-12-31 (section 13, 21 feature notes, 3 questions answered). Tasks: `SS-30-*` (138 tasks with 690 subtasks `-a`, `-b`, …), after all other work. Everything ships together as version 3.0.
 
 Lines marked **(agent)** were not decided by the owner: they are defaults chosen while planning, and may change when the code or a measurement says so. Everything else is the owner's word.
 
@@ -284,3 +284,401 @@ Owner 2026-12-29. Task: `SS-30-KEYS`, after everything that adds a tool or a men
 - Basic keys that do the same in Guitar Pro stay exactly as they are. (agent) Every other key that is not a tool's key stays too (notes, moving, files, playing, view, piano roll).
 - Keys the user has set are kept. (agent) Where a new default is the same as a user's own key, the own key wins.
 - (agent) The categories are the groups of the tools in the menus. One press for each key, no two-step keys. No tool that had a key loses it. The guide lists old and new keys.
+
+## 13. More features
+
+Owner 2026-12-31: 21 notes, kept word for word in `2026-12-31-feature-notes.md`; 3 questions answered: all of them inside 3.0; the link to a music program is for any program; drills use the player's own rating, the app does not listen. 21 tasks with 142 subtasks, before the shortcuts (section 12), Demo limits and guide.
+
+For all of them:
+
+- What is found is a suggestion and is never called a mistake.
+- Every change can be seen or heard before it is written and is one undo step.
+- A mark is never told by colour alone.
+- What a Guitar Pro or MIDI file cannot hold is kept beside the song, and a save says so (section 1).
+- (agent) Each opens from the Tools menu of the Editor, the two generators from the Generate menu and page, the setlist planner from the feature list.
+
+### 13.1 Own harmony rules
+
+Task: `SS-30-GEN-HARMONY`. The user sets own rules for chord progressions in four layers (roots, chord kinds, how a chord is built, how chords follow each other); the Generator writes progressions by them and the map lanes show which chords break them.
+
+Already there or planned: Typed and generated chord progressions, chord functions, Must and Prefer rules (SS-30-GEN-CHORDS, SS-30-GEN-RULES), own scales.
+
+- Allowed roots: any set of scale steps, of intervals from the tonic, or of the 12 notes, also in equal steps (diminished, whole tone); each section can have its own set.
+- Chord kinds by degree: every root has its own list of allowed kinds (major, minor, diminished, augmented, sus2, sus4, major 7, minor 7, dominant 7, half-diminished, fully diminished, and kinds the user builds).
+- Chord kinds by position: a fixed sequence that repeats whatever the root is (minor, minor, major), a free or weighted chance among allowed kinds, by the chord before, or by the place in the progression.
+- Both ways can be on together; the user sets which one wins when they clash.
+- Harmony systems are presets the user can change and save: diatonic, chromatic, symmetric, diatonic-symmetric, custom, free.
+- How a chord is built: number of notes, intervals, extensions, alterations, allowed inversions, bass note, voicing, octave range, whether chord notes must belong to the scale, whether extensions may leave it.
+- How chords follow each other: what may or must follow what, no same root twice in a row, first and last chord, largest and smallest step between roots, parallel moves allowed or not, preferred moves, a chance for each move, how many chords before one returns.
+- The four layers work alone and together, both when chords are written and when they are checked.
+- Rules have an order of priority, exceptions for named chords, and conditions (the chord before, the section).
+- Rules hold for the whole song; a section can replace single ones and inherits the rest.
+- Several systems can be used in one song, by section or by group of tracks.
+- A whole set of rules is saved, used again and shared as a file.
+- When the check is on, chords that break the active rules are marked in the chord lane at once, each with its reason.
+- Progressions are written by the active rules, as map chords or as notes.
+- A grid shows roots against kinds, and roots against following roots with their chances; it can be edited.
+- (agent) Octave range, voicing and inversions count only where chords are written as notes, because the maps hold no octaves.
+- (agent) The chord lane keeps one harmony for the whole song; a group of tracks with its own system gets notes, not a second lane.
+- (agent) Each layer's rules are Must or Prefer like every Generator rule; an impossible set stops and names the smallest group that clashes.
+- (agent) The check marks, it never changes a chord and never calls it wrong.
+- (agent) Demo: All rules usable; rule sets cannot be saved or shared.
+
+### 13.2 Note sequence from a contour
+
+Task: `SS-30-GEN-CONTOUR`. A generator that writes a sequence of notes along a chosen up and down shape (contour), free or held to scale and chords, with the rhythm chosen separately.
+
+Already there or planned: Melody, riff and arpeggio kinds, pitch chances and rhythm methods of the Generator (SS-30-GEN-LINES, SS-30-GEN-PITCH, SS-30-GEN-RHYTHM), Mirror, Retrograde and Transpose in the Editor.
+
+- Shapes: ascending, descending, up then down, down then up, arch, inverted arch, wave, repeating, random, and an own one typed as steps (+2, +3, -1) or drawn as a curve.
+- Notes are chosen as exact notes, as scale steps, as semitones from the note before, as scale steps from the note before, or by chance inside a range.
+- Five modes: free, in the scale, in the chord of the moment, scale and chord, own list of notes. With chords the notes change where the chord changes.
+- Settings: number of notes, lowest and highest, first and last note, largest and smallest step, repeated notes, chromatic passing notes, how often it leaps, rhythm, note length.
+- Generate makes a new sequence; Regenerate keeps the shape and changes the notes; Reverse, Transpose, Extend and Variation work on the sequence that is there.
+- The result goes into the selected bars, a new track or a new song, for any kind of line: melody, bass line, arpeggio, transition, fill, run, counter-melody, exercise.
+- A sequence can be harmonized.
+- Shape and exact notes are two things: the shape of notes that are already there can be taken and used with another scale, chord or rhythm.
+- Shape, choice of notes and rhythm are three separate parts; each can be changed without the others.
+- (agent) Steps of a shape count in scale steps or semitones, as the user chooses; scale steps at first.
+- (agent) 'Up then down' turns in the middle, an arch turns where the user sets it; the two inverted ones likewise.
+- (agent) When the limits leave no note, the run stops and names the limits; it never leaves the range silently.
+- (agent) Demo: Up to 8 bars, to listen to; nothing saved.
+
+### 13.3 Tempo pivot
+
+Task: `SS-30-FT-PIVOT`. Work out the new tempo when one note value becomes another (old triplet eighths become new eighths) and write it into the song.
+
+Already there or planned: The Tempo window, tempo ramps and the tempo lane.
+
+- The user picks the old note value and the new one, with dots and tuplets; the new tempo is shown at once.
+- Either the pulse goes on (old and new note last equally long), or the music that follows keeps sounding the same and is written in the new values.
+- The place is a bar line of the open song; old and new pulse can be heard before it is written.
+- (agent) The equation is printed above the bar, for example 'triplet eighth = eighth'.
+- (agent) Tempos are kept to the decimals the song file can hold; when it rounds, the window says so.
+- (agent) Demo: Usable; not saved.
+
+### 13.4 More Quantize
+
+Task: `SS-30-FT-QUANTIZE`. Give the Quantize tool the grids and choices it lacks: whole and half notes, swing, start, end and length each on its own, keeping some of the timing, several passes, a groove, and notes from audio.
+
+Already there or planned: Quantize with grids from 1/4 to 1/64 and their triplets, strength in percent, note ends, written notes; groove templates come with SS-30-HUM-FEEL.
+
+- Grids 1/1 and 1/2 are added to today's 1/4, 1/8, 1/16, 1/32, 1/64 and triplets.
+- Start, end and length can be put on the grid each on its own or together.
+- Swing moves every second step of the grid.
+- Strength from 0 to 100 percent: full strength puts notes on the grid, less moves them part of the way.
+- Keep some timing: small deviations stay as played.
+- Several passes: each run moves the notes part of the way again.
+- A groove template gives the grid its own small shifts.
+- Notes found in a sound file can be put on a grid with the same settings.
+- (agent) Swing and groove are not on together.
+- (agent) 'Keep some timing' is a distance in milliseconds under which a note stays where it is.
+- (agent) The settings of 2.x give the same result as before.
+- (agent) Demo: Usable; not saved.
+
+### 13.5 Setlist planner
+
+Task: `SS-30-FT-SETLIST`. Put chosen songs into an order with as little retuning between them as possible, from each song's tuning, capo and instruments.
+
+Already there or planned: Tuning, capo and instruments of each song are read for the catalog.
+
+- The user picks songs; tuning, capo and guitar and bass tracks are read from each and can be corrected.
+- The order needs the least retuning over all players; capo moves count less than retuning a string.
+- Between two songs the plan says what changes, string by string, and for whom.
+- Songs can be fixed to a place (first, last, together), and the order can be changed by hand.
+- (agent) Each player has one guitar at first; more guitars can be entered, and a change of guitar then costs as little as a capo.
+- (agent) For up to 15 songs the best order is worked out exactly; above that a very good one is searched, and the window says which.
+- (agent) Demo: Up to 5 songs, on screen only.
+
+### 13.6 Coloured alignment markers
+
+Task: `SS-30-FT-MARKERS`. Coloured vertical lines through all tracks of the piano roll and the sheet, set by hand or placed by rules, to line up notes, rhythms and sections.
+
+Already there or planned: Section markers and the map lanes. They stay what they are; these lines are something else and are never printed as sections.
+
+- Each marker has a colour the user picks and draws a line down through the whole piano roll and the whole sheet, across all tracks, whichever track is selected.
+- Markers are set, moved, recoloured and deleted by hand.
+- Markers by velocity: one value, a range, above or below a limit.
+- Markers by beat: every beat, every bar, downbeats, upbeats, chosen subdivisions (eighths, sixteenths and so on), every n-th beat.
+- Markers by note: every note start, chosen pitches, notes that meet chosen conditions.
+- Rules can be combined (louder than 100 on downbeats; a velocity range on upbeats; certain velocities on certain beats).
+- Rules work on the selected track or all tracks, on a time range, or on chosen sections.
+- The user chooses whether placed markers follow when notes change.
+- Every placed marker can be edited on its own; the whole group can be placed again from its rules.
+- (agent) Markers are kept beside the song, because a Guitar Pro file cannot hold them; a MIDI save can write them as MIDI markers, off at first.
+- (agent) Placing again keeps markers the user changed or deleted, and says how many.
+- (agent) A marker can have a short name, so that colour is never the only difference.
+- (agent) They print only when the user ticks it.
+- (agent) Demo: Usable; not saved.
+
+### 13.7 Difficulty heatmap
+
+Task: `SS-30-FT-DIFFICULTY`. Colour notes and bars by how hard they are to play, from stretch, speed and position shifts, and help to make hard places easier.
+
+Already there or planned: One level from 1 to 10 for a whole song (catalog, filters) and the Generator's highest level.
+
+- Difficulty comes from stretch (notes together and one after the other, hand span), speed (notes per second at the tempo) and position shifts (how often, how far).
+- Green is easy, yellow moderate, orange difficult, red very difficult, on notes in the roll and on bars in the sheet.
+- Keyboard tracks show the left and the right hand separately.
+- Values for each note and each bar.
+- The weight of stretch, speed and shifts can be set.
+- Hard passages and sudden jumps in difficulty are listed.
+- Two arrangements of the same music can be compared.
+- Easier fingerings, or another split between the hands, are suggested.
+- (agent) Each colour also has a sign or number, so that nobody depends on colour.
+- (agent) The level of the whole song keeps its formula; the heatmap says why a song has it.
+- (agent) Fretted instruments and keyboards are rated; other instruments by speed and leaps only; drums belong to the Drummer check.
+- (agent) A suggestion never changes a sounding pitch.
+- (agent) Demo: Usable; suggestions can be heard, not saved.
+
+### 13.8 Drummer check
+
+Task: `SS-30-FT-DRUMMER`. Find drum patterns nobody can play, or hardly anybody, by giving each hit to a hand or a foot, and suggest what to change.
+
+Already there or planned: Generated drums stay playable by two hands and two feet (section 7.5); kit pieces and their places come with SS-30-INST-KIT-MODEL.
+
+- Hits that would need more than two hands at once are found.
+- Foot clashes are found: kick, hi-hat pedal and other foot actions that cannot go together.
+- Every hit gets left hand, right hand, left foot or right foot; the user can change it.
+- Hits that are possible but not practical are found: too fast between two drums or cymbals.
+- Clashes are marked on the notes in the roll and in the drum notation.
+- Corrections are suggested: another hand or foot, another place for a hit, or another time.
+- Drummer profiles: kit, which hand leads, double kick pedal, playing techniques, speed.
+- (agent) Impossible and hard are kept apart, with words and signs.
+- (agent) Ready profiles are beginner, skilled and double pedal; the numbers are ScoreShaper's own and can be changed.
+- (agent) Rolls, flams and drags count as one hand action each.
+- (agent) The check runs when asked and then follows changed bars until it is closed.
+- (agent) Demo: Usable; corrections not saved.
+
+### 13.9 Kick and bass lock
+
+Task: `SS-30-FT-KICKBASS`. Show where kick drum and bass do not hit together, and move the bass onto the kick where the user wants it.
+
+Already there or planned: Nothing of this; how tightly two tracks play together is a number in the Analyzer.
+
+- Kick hits without a bass note and bass notes without a kick are found.
+- Bass notes that are early, late or in another place of the rhythm are marked as such.
+- Bass notes can be moved onto chosen kick hits.
+- Pitch, length, velocity and phrasing of the bass stay.
+- Matching: exact, within a number of milliseconds, by beat or subdivision, or only for chosen kick patterns.
+- Kick and bass are shown together with their mismatches.
+- Only chosen pairs are locked, so that wanted syncopation stays.
+- Not every bass note has to follow a kick; the groove stays.
+- (agent) A mismatch is shown, never called a mistake.
+- (agent) Locked pairs stay together when the kick is moved later, as long as the lock is on.
+- (agent) Moved notes keep their distance to the next note where there is room, else they are cut there and the count is shown.
+- (agent) Demo: Usable; not saved.
+
+### 13.10 Clash finder
+
+Task: `SS-30-FT-CLASH`. Point out places where tracks may get in each other's way: the same register, semitones against each other, long notes that rub; with suggestions to hear and take.
+
+Already there or planned: The note table of the Analyzer and the list of unusual places (SS-30-AN-PROBLEMS).
+
+- Register overlap: instruments in the same pitch range at the same time.
+- Semitone clashes: notes of two tracks one semitone apart.
+- Masking: notes that compete for the same part of the sound.
+- Voice overlap: melody lines in similar ranges.
+- Long notes that sound over clashing notes of other tracks.
+- The notes are marked in the piano roll and in the sheet, with tracks and bars.
+- Suggestions: another octave, another note, another voicing.
+- The place can be heard with and without the clash.
+- Dissonance that is probably meant is kept apart from what is probably accidental.
+- Clashes are possible issues, never mistakes.
+- (agent) Masking is worked out from pitch, loudness and kind of instrument, not from real sound, and the window says so.
+- (agent) Probably meant: it repeats, it is a chord note of the moment, it resolves by step, or both notes belong to the same doubled part.
+- (agent) A place marked 'meant' by the user stays quiet from then on.
+- (agent) Demo: Usable; suggestions not saved.
+
+### 13.11 Complexity slider
+
+Task: `SS-30-FT-COMPLEXITY`. One slider makes a selected part easier or richer and keeps its melody and character.
+
+Already there or planned: Variations with 'what stays' and closeness (SS-30-GEN-VARY), the difficulty of notes and bars (SS-30-FT-DIFFICULTY).
+
+- Low: basic rhythm, fewer notes, simpler techniques. Medium: moderate rhythm and technique. High: the original, or a richer version.
+- Melody and its rise and fall, key and chords, phrases and the feel of the rhythm stay.
+- Works on the selected notes, one track or several.
+- (agent) The slider goes from 1 to 10 with the original at 7; left of it is easier, right of it richer.
+- (agent) Every step to the left is never harder than the one before.
+- (agent) The original is kept until OK; the result can also go into a new track.
+- (agent) Demo: Usable; not saved.
+
+### 13.12 Auto drills
+
+Task: `SS-30-FT-DRILLS`. Take the hardest bars of a song and turn them into short looping exercises that get faster and harder as the player rates them clean.
+
+Already there or planned: Speed trainer, practice loop, playing at 50 to 150 percent.
+
+- The hardest passages are picked by the difficulty of their bars; the user can add and remove passages.
+- Each becomes an exercise that loops, with a short way in and out.
+- After each round the user presses Clean or Not yet (owner 2026-12-31: own rating only, the app does not listen).
+- Clean rounds raise the tempo step by step, Not yet lowers it or offers an easier step.
+- Simplified versions of a hard passage lead up to the real one.
+- Exercises for one hand, one instrument, one track or several tracks.
+- Progress is kept: share of clean rounds, tempo reached, change over time.
+- The exercise's difficulty follows the ratings by itself.
+- (agent) Three clean rounds in a row raise the tempo by 5 percent; two Not yet lower it by 10; both can be set.
+- (agent) Rounds count only when they were played to the end.
+- (agent) Progress stays on this PC and can be deleted.
+- (agent) Clean and Not yet have keys, so that the hands stay near the instrument.
+- (agent) Demo: One exercise for each song; progress is not kept.
+
+### 13.13 Energy curve
+
+Task: `SS-30-FT-ENERGY`. The user draws the wished energy along the song; ScoreShaper suggests changes of loudness, density, rhythm, register and layers that follow it.
+
+Already there or planned: The Analyzer measures the energy of a song (SS-30-AN-CURVES); the Generator follows a curve when it writes a new one (SS-30-GEN-SONG).
+
+- The wished curve is drawn over the measured one.
+- Suggestions for note density: more or fewer notes.
+- Suggestions for register: higher or lower.
+- Suggestions for velocity: softer or harder.
+- Suggestions for rhythmic movement: more or less.
+- Suggestions for the arrangement: notes and layers added or taken away.
+- Build-up, tension, climax and release are shaped without editing every note.
+- (agent) Each of the five can be switched off; loudness alone is on at first.
+- (agent) Suggestions are taken or left bar range by bar range.
+- (agent) Tracks can be protected; the melody is protected at first.
+- (agent) Demo: Usable; not saved.
+
+### 13.14 Riff find and replace
+
+Task: `SS-30-FT-RIFF-REPLACE`. Find every place of a riff in the song or in a folder of songs and put another riff there, moved to the key of each place.
+
+Already there or planned: Finding a riff and its changed returns (SS-30-AN-RIFFS), search in a folder (SS-30-SIM-SEARCH).
+
+- Every place of the riff is found, across the whole song and, if chosen, a folder.
+- The other riff is moved to the key of each place.
+- The user sees all places and picks which ones are replaced.
+- (agent) Found are the same riff, also in another key or octave; varied places are listed and not ticked at first.
+- (agent) A riff of another length is repeated or cut to fit, or the place is left out, as the user chooses.
+- (agent) In a folder the originals never change: new files go into the output folder.
+- (agent) Demo: In the open song; not saved.
+
+### 13.15 Riff matchmaker
+
+Task: `SS-30-FT-RIFF-MATCH`. Search the user's own songs for riffs that could follow a chosen riff well.
+
+Already there or planned: The search index of a folder and the likeness of riffs (SS-30-SIM-INDEX, SS-30-SIM-SEARCH). This search looks for what goes well after, not for what is alike.
+
+- The selected riff is the question; the user's own folder is searched, nothing online.
+- Riffs are judged by key, scale, rhythm, tempo, groove, chords that lead on, and melodic shape.
+- Results come in order, each with its reasons.
+- (agent) Each of the seven parts can be weighted or switched off; key and tempo may be adapted, and the result says by how much.
+- (agent) Near copies of the question are left out.
+- (agent) Good followers are learned from nothing: the score is a set of plain rules.
+- (agent) Demo: Folders of up to 10 songs.
+
+### 13.16 One-page roadmap
+
+Task: `SS-30-FT-ROADMAP`. One printable page that shows the whole song as named riffs in order with their repeats, to learn it by heart.
+
+Already there or planned: Sections, form and riffs from the Analyzer (SS-30-AN-SECTIONS, SS-30-AN-RIFFS), printing and PDF.
+
+- Every riff has a name that is easy to remember.
+- The order of riffs through the song.
+- How often each riff repeats.
+- Riffs are grouped into intro, verse, chorus, bridge, solo and outro.
+- Short cues tell similar riffs apart.
+- Where each riff starts and what comes next is shown.
+- It fits on one page.
+- (agent) Names are made from what the riff does (Low gallop, Climbing thirds, Held E), by plain rules; the user can rename each.
+- (agent) Sections the app is not sure about get a letter, as in the Analyzer.
+- (agent) One track at a time, or one line for each chosen track.
+- (agent) Very long songs use smaller type down to a readable limit, then a second page, and the window says so.
+- (agent) Demo: On screen only.
+
+### 13.17 Band to solo
+
+Task: `SS-30-FT-BAND-SOLO`. Turn all tracks of a song into one part that one player can play, with the music that matters kept.
+
+Already there or planned: Merge tracks as voices, Soloize (one note at a time), split by pitch. None of them arranges for one player.
+
+- All or chosen instrument tracks become one playable part.
+- The essential music stays: melody, bass, chords, the drive of the rhythm.
+- Notes, rhythms and voicings are adapted to the chosen instrument.
+- (agent) Targets: guitar, bass and keyboard, with the user's tuning.
+- (agent) The user can say which track has the melody in which section; the app suggests it.
+- (agent) Drums give accents, no notes.
+- (agent) Difficulty from 1 to 10 is chosen; what was left out is listed.
+- (agent) The result is a new track or a new song; the band stays.
+- (agent) Demo: Up to 8 bars, not saved.
+
+### 13.18 Solo to band
+
+Task: `SS-30-FT-SOLO-BAND`. Split a piano part into instrument tracks, first of all bass and accompaniment, that a small band can play.
+
+Already there or planned: Split by pitch and split into voices, which cut without arranging.
+
+- A piano part becomes separate tracks, mainly bass and accompaniment.
+- Each track can be played on its instrument and together they sound as a band.
+- (agent) Melody gets its own track when there is one.
+- (agent) Every note of the piano part is used or listed as left out.
+- (agent) Also works from another chord instrument.
+- (agent) Drums are not invented here; the Generator writes them, offered as a button.
+- (agent) Repeated notes are made to fit the instrument, for example a pedal chord struck again.
+- (agent) Demo: Up to 8 bars, not saved.
+
+### 13.19 Reusable sections
+
+Task: `SS-30-FT-REUSE`. A section is written once and used in several places; a change shows in all of them, and a single place can still differ.
+
+Already there or planned: Duplicate section, which makes a copy with no connection.
+
+- A section (Verse) is made the master; places in the song refer to it.
+- Changing the master changes every place.
+- All places share structure and content at first.
+- A place can differ in single things: its lyrics, its notes in some bars, a property.
+- A change to the content of one place stays there; a change to the shared structure goes to all.
+- Reset gives a place, or one difference of it, back to the master.
+- Three verses with one music and three texts work.
+- (agent) While working in a place a visible switch says 'All places' or 'Only here'; it stands on All places at first.
+- (agent) In the file every place holds real bars, so that any other program opens the song; the connection is kept beside the song.
+- (agent) When another program changed a place, the user is asked: keep as a difference, take for all, or cut the connection.
+- (agent) A difference is kept by bar, track and kind (notes, lyrics, chord names, loudness, tempo).
+- (agent) Demo: Usable; not saved.
+
+### 13.20 Compare and merge
+
+Task: `SS-30-FT-DIFF`. Two versions of a song side by side with every difference marked, and each difference can be taken over from one side to the other.
+
+Already there or planned: Compare in the Editor lists the bars that differ in plain words (SongCompare); the Analyzer lines up notes (SS-30-SIM-ALIGN). Side by side and merging are new.
+
+- Two versions stand side by side; scrolling, zoom, play position and selection go together.
+- Bars, tracks, instruments and sections are lined up.
+- Found: notes added and removed, changed pitches, velocities and lengths, moved notes, changed rhythm and quantization, tracks added, removed or changed, tempo, time and key signature, automation and expression.
+- Added is green, removed red, changed yellow, moved blue.
+- Single changes are taken or refused, from A to B or from B to A.
+- Whole tracks or bars can be taken over.
+- Everything else stays as it is.
+- Where both versions changed the same music the user decides.
+- Four ways to compare: as played (pitch, time, length, velocity), as written (rests, ties, beams, articulations, accidentals), by structure (tracks, sections, bars, tempo, arrangement), and the raw data of MIDI or MusicXML.
+- Works in sheet music and in the piano roll.
+- (agent) Each colour also has a sign (+, -, a changed mark, an arrow).
+- (agent) 'Both changed it' is known only when an older common version is chosen too; without one every difference is simply the user's choice.
+- (agent) The raw view is for reading only.
+- (agent) The result is saved as a new file unless the user says otherwise.
+- (agent) Tools named in the note (MuseScore's comparison, musicdiff, Music Score Diff) may be looked at for ideas; no code is copied.
+- (agent) Demo: Compare without limit; the merged song is not saved.
+
+### 13.21 Link to a music program
+
+Task: `SS-30-FT-DAW`. ScoreShaper and a music workstation run together: play, stop, tempo and position in step, and notes exchanged as far as it works with any program.
+
+Already there or planned: Dragging parts out and Copy as MIDI, MIDI keyboards as input, a MIDI output of Windows.
+
+- Works with any program that has standard MIDI sync (owner 2026-12-31: any program).
+- Playhead, tempo and time signature stay in step.
+- Play, pause, stop and loop work from both sides.
+- Notes, tracks, velocities and automation go both ways.
+- A change on one side shows on the other.
+- Markers go along.
+- Each ScoreShaper track stays tied to its track or channel in the other program.
+- When both sides changed the same place, nothing is overwritten without asking.
+- The delay is small, measured and shown.
+- (agent) Tested first (subtask a): what goes live with every program without an add-in for each of them. What does not work goes to the owner as one question with a recommendation (an add-in for one program, or exchange by file); it is not dropped silently.
+- (agent) Exchange by file (a MIDI file both sides read) is the way for notes, markers and time signatures where live does not work.
+- (agent) Off at first; nothing is sent before the user turns it on. Only on this PC, no network.
+- (agent) A driver or package the test finds necessary is a question to the owner before anything is installed.
+- (agent) Demo: Play, stop and tempo; no exchange of notes.

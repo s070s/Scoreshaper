@@ -11,7 +11,9 @@
       "SS-30-GEN-PAGE-MORE",
       "SS-30-GEN-PAGE-DRUMS",
       "SS-30-GEN-PEDAL",
-      "SS-30-GEN-ENTRY-b"
+      "SS-30-GEN-ENTRY-b",
+      "SS-30-GEN-HARMONY",
+      "SS-30-GEN-CONTOUR"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -34,7 +36,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-29T10:09:15Z",
-      "updated_at": "2026-12-29T10:09:15Z",
+      "updated_at": "2026-12-31T18:49:35Z",
       "completed_at": null
     },
     "done_date": null,

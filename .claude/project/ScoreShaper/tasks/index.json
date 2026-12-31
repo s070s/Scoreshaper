@@ -44489,6 +44489,447 @@
       "title": "3.0 Generator: pedal points"
     },
     {
+      "task_id": "SS-30-GEN-HARMONY-a",
+      "execution_order": 1258.0452500000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE"
+      ],
+      "title": "3.0 Generator: own harmony rules - allowed roots"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-b",
+      "execution_order": 1258.0455000000002,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-a"
+      ],
+      "title": "3.0 Generator: own harmony rules - chord kinds by degree"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-c",
+      "execution_order": 1258.04575,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-b"
+      ],
+      "title": "3.0 Generator: own harmony rules - chord kinds by position"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-d",
+      "execution_order": 1258.046,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-c"
+      ],
+      "title": "3.0 Generator: own harmony rules - harmony systems"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-e",
+      "execution_order": 1258.04625,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-b"
+      ],
+      "title": "3.0 Generator: own harmony rules - how a chord is built"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-f",
+      "execution_order": 1258.0465,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-c"
+      ],
+      "title": "3.0 Generator: own harmony rules - how chords follow each other"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-g",
+      "execution_order": 1258.04675,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-d",
+        "SS-30-GEN-HARMONY-e",
+        "SS-30-GEN-HARMONY-f"
+      ],
+      "title": "3.0 Generator: own harmony rules - layers together"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-h",
+      "execution_order": 1258.047,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-g"
+      ],
+      "title": "3.0 Generator: own harmony rules - exceptions and conditions"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-i",
+      "execution_order": 1258.04725,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-h"
+      ],
+      "title": "3.0 Generator: own harmony rules - rules for each section"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-j",
+      "execution_order": 1258.0475000000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-i"
+      ],
+      "title": "3.0 Generator: own harmony rules - several systems in one song"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-k",
+      "execution_order": 1258.04775,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-j"
+      ],
+      "title": "3.0 Generator: own harmony rules - save and share rule sets"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-l",
+      "execution_order": 1258.048,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-g"
+      ],
+      "title": "3.0 Generator: own harmony rules - check chords while working"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-m",
+      "execution_order": 1258.04825,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-g",
+        "SS-30-GEN-HARMONY-j"
+      ],
+      "title": "3.0 Generator: own harmony rules - write progressions by the rules"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-n",
+      "execution_order": 1258.0484999999999,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-f"
+      ],
+      "title": "3.0 Generator: own harmony rules - grid of roots, kinds and moves"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY-o",
+      "execution_order": 1258.04875,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-k",
+        "SS-30-GEN-HARMONY-l",
+        "SS-30-GEN-HARMONY-n"
+      ],
+      "title": "3.0 Generator: own harmony rules - page and Editor window"
+    },
+    {
+      "task_id": "SS-30-GEN-HARMONY",
+      "execution_order": 1258.049,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-CHORDS",
+        "SS-30-GEN-RULES",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-SCALES",
+        "SS-30-GEN-VOICES",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-HARMONY-a",
+        "SS-30-GEN-HARMONY-b",
+        "SS-30-GEN-HARMONY-c",
+        "SS-30-GEN-HARMONY-d",
+        "SS-30-GEN-HARMONY-e",
+        "SS-30-GEN-HARMONY-f",
+        "SS-30-GEN-HARMONY-g",
+        "SS-30-GEN-HARMONY-h",
+        "SS-30-GEN-HARMONY-i",
+        "SS-30-GEN-HARMONY-j",
+        "SS-30-GEN-HARMONY-k",
+        "SS-30-GEN-HARMONY-l",
+        "SS-30-GEN-HARMONY-m",
+        "SS-30-GEN-HARMONY-n",
+        "SS-30-GEN-HARMONY-o"
+      ],
+      "title": "3.0 Generator: own harmony rules"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-a",
+      "execution_order": 1258.0493,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - shapes"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-b",
+      "execution_order": 1258.0496,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-a"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - own shape, typed or drawn"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-c",
+      "execution_order": 1258.0499,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-a"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - choice of notes"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-d",
+      "execution_order": 1258.0502,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-c"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - free, scale, chord, both, own notes"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-e",
+      "execution_order": 1258.0504999999998,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-d"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - limits"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-f",
+      "execution_order": 1258.0508,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-c"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - rhythm of its own"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-g",
+      "execution_order": 1258.0511,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-e",
+        "SS-30-GEN-CONTOUR-f"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - again, reverse, transpose, extend, vary"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-h",
+      "execution_order": 1258.0513999999998,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-c",
+        "SS-30-GEN-CONTOUR-e"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - take the shape of existing notes"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR-i",
+      "execution_order": 1258.0517,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-b",
+        "SS-30-GEN-CONTOUR-g",
+        "SS-30-GEN-CONTOUR-h"
+      ],
+      "title": "3.0 Generator: note sequence from a contour - page and Editor window"
+    },
+    {
+      "task_id": "SS-30-GEN-CONTOUR",
+      "execution_order": 1258.052,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-LINES",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-MAP-FOLLOW",
+        "SS-30-GEN-PAGE-MORE",
+        "SS-30-GEN-CONTOUR-a",
+        "SS-30-GEN-CONTOUR-b",
+        "SS-30-GEN-CONTOUR-c",
+        "SS-30-GEN-CONTOUR-d",
+        "SS-30-GEN-CONTOUR-e",
+        "SS-30-GEN-CONTOUR-f",
+        "SS-30-GEN-CONTOUR-g",
+        "SS-30-GEN-CONTOUR-h",
+        "SS-30-GEN-CONTOUR-i"
+      ],
+      "title": "3.0 Generator: note sequence from a contour"
+    },
+    {
       "task_id": "SS-30-GEN-PAGE-DRUMS-a",
       "execution_order": 1258.056,
       "status": "todo",
@@ -44683,7 +45124,9 @@
         "SS-30-GEN-PAGE",
         "SS-30-GEN-PAGE-MORE",
         "SS-30-GEN-PAGE-DRUMS",
-        "SS-30-GEN-PEDAL"
+        "SS-30-GEN-PEDAL",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR"
       ],
       "title": "3.0 Generator: every generator on the page and inside the Editor - one list and the Generate menu"
     },
@@ -44697,7 +45140,9 @@
         "SS-30-GEN-PAGE-MORE",
         "SS-30-GEN-PAGE-DRUMS",
         "SS-30-GEN-PEDAL",
-        "SS-30-GEN-ENTRY-a"
+        "SS-30-GEN-ENTRY-a",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR"
       ],
       "title": "3.0 Generator: every generator on the page and inside the Editor - the window over the Editor"
     },
@@ -44711,7 +45156,9 @@
         "SS-30-GEN-PAGE-MORE",
         "SS-30-GEN-PAGE-DRUMS",
         "SS-30-GEN-PEDAL",
-        "SS-30-GEN-ENTRY-b"
+        "SS-30-GEN-ENTRY-b",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR"
       ],
       "title": "3.0 Generator: every generator on the page and inside the Editor - the old ways lead to it"
     },
@@ -44725,7 +45172,9 @@
         "SS-30-GEN-PAGE-MORE",
         "SS-30-GEN-PAGE-DRUMS",
         "SS-30-GEN-PEDAL",
-        "SS-30-GEN-ENTRY-b"
+        "SS-30-GEN-ENTRY-b",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR"
       ],
       "title": "3.0 Generator: every generator on the page and inside the Editor - back to the music"
     },
@@ -44742,7 +45191,9 @@
         "SS-30-GEN-ENTRY-a",
         "SS-30-GEN-ENTRY-b",
         "SS-30-GEN-ENTRY-c",
-        "SS-30-GEN-ENTRY-d"
+        "SS-30-GEN-ENTRY-d",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR"
       ],
       "title": "3.0 Generator: every generator on the page and inside the Editor"
     },
@@ -45557,8 +46008,1801 @@
       "title": "3.0 instrument views: lights while the song plays"
     },
     {
+      "task_id": "SS-30-FT-PIVOT-a",
+      "execution_order": 1258.3772000000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-MAP-FILES"
+      ],
+      "title": "3.0 features: tempo pivot - the calculation"
+    },
+    {
+      "task_id": "SS-30-FT-PIVOT-b",
+      "execution_order": 1258.3824,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-PIVOT-a"
+      ],
+      "title": "3.0 features: tempo pivot - window with listening"
+    },
+    {
+      "task_id": "SS-30-FT-PIVOT-c",
+      "execution_order": 1258.3876,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-PIVOT-b"
+      ],
+      "title": "3.0 features: tempo pivot - write it into the song"
+    },
+    {
+      "task_id": "SS-30-FT-PIVOT-d",
+      "execution_order": 1258.3927999999999,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-PIVOT-c"
+      ],
+      "title": "3.0 features: tempo pivot - music that keeps its sound"
+    },
+    {
+      "task_id": "SS-30-FT-PIVOT",
+      "execution_order": 1258.398,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-PIVOT-a",
+        "SS-30-FT-PIVOT-b",
+        "SS-30-FT-PIVOT-c",
+        "SS-30-FT-PIVOT-d"
+      ],
+      "title": "3.0 features: tempo pivot"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-a",
+      "execution_order": 1258.4017142857142,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL"
+      ],
+      "title": "3.0 features: more Quantize - whole and half notes"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-b",
+      "execution_order": 1258.4054285714285,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-a"
+      ],
+      "title": "3.0 features: more Quantize - start, end and length"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-c",
+      "execution_order": 1258.4091428571428,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-b"
+      ],
+      "title": "3.0 features: more Quantize - swing in the grid"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-d",
+      "execution_order": 1258.412857142857,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-b"
+      ],
+      "title": "3.0 features: more Quantize - keep some timing, several passes"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-e",
+      "execution_order": 1258.4165714285714,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-c"
+      ],
+      "title": "3.0 features: more Quantize - groove as the grid"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE-f",
+      "execution_order": 1258.4202857142857,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-d"
+      ],
+      "title": "3.0 features: more Quantize - notes from audio"
+    },
+    {
+      "task_id": "SS-30-FT-QUANTIZE",
+      "execution_order": 1258.424,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-HUM-FEEL",
+        "SS-30-FT-QUANTIZE-a",
+        "SS-30-FT-QUANTIZE-b",
+        "SS-30-FT-QUANTIZE-c",
+        "SS-30-FT-QUANTIZE-d",
+        "SS-30-FT-QUANTIZE-e",
+        "SS-30-FT-QUANTIZE-f"
+      ],
+      "title": "3.0 features: more Quantize"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST-a",
+      "execution_order": 1258.4283333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV"
+      ],
+      "title": "3.0 features: setlist planner - cost of a change"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST-b",
+      "execution_order": 1258.4326666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV",
+        "SS-30-FT-SETLIST-a"
+      ],
+      "title": "3.0 features: setlist planner - best order"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST-c",
+      "execution_order": 1258.437,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV",
+        "SS-30-FT-SETLIST-b"
+      ],
+      "title": "3.0 features: setlist planner - several guitars"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST-d",
+      "execution_order": 1258.4413333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV",
+        "SS-30-FT-SETLIST-c"
+      ],
+      "title": "3.0 features: setlist planner - window"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST-e",
+      "execution_order": 1258.4456666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV",
+        "SS-30-FT-SETLIST-d"
+      ],
+      "title": "3.0 features: setlist planner - print and save"
+    },
+    {
+      "task_id": "SS-30-FT-SETLIST",
+      "execution_order": 1258.45,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-STRINGS",
+        "SS-30-HOME-NAV",
+        "SS-30-FT-SETLIST-a",
+        "SS-30-FT-SETLIST-b",
+        "SS-30-FT-SETLIST-c",
+        "SS-30-FT-SETLIST-d",
+        "SS-30-FT-SETLIST-e"
+      ],
+      "title": "3.0 features: setlist planner"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-a",
+      "execution_order": 1258.4521666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT"
+      ],
+      "title": "3.0 features: coloured alignment markers - markers kept beside the song"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-b",
+      "execution_order": 1258.4543333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-a"
+      ],
+      "title": "3.0 features: coloured alignment markers - lines in the piano roll"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-c",
+      "execution_order": 1258.4565,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-a"
+      ],
+      "title": "3.0 features: coloured alignment markers - lines in the sheet"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-d",
+      "execution_order": 1258.4586666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-b",
+        "SS-30-FT-MARKERS-c"
+      ],
+      "title": "3.0 features: coloured alignment markers - set, move, recolour, delete"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-e",
+      "execution_order": 1258.4608333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-a"
+      ],
+      "title": "3.0 features: coloured alignment markers - rules by velocity"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-f",
+      "execution_order": 1258.4630000000002,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-e"
+      ],
+      "title": "3.0 features: coloured alignment markers - rules by beat"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-g",
+      "execution_order": 1258.4651666666668,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-f"
+      ],
+      "title": "3.0 features: coloured alignment markers - rules by note"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-h",
+      "execution_order": 1258.4673333333335,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-g"
+      ],
+      "title": "3.0 features: coloured alignment markers - rules together"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-i",
+      "execution_order": 1258.4695000000002,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-h"
+      ],
+      "title": "3.0 features: coloured alignment markers - where the rules work"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-j",
+      "execution_order": 1258.4716666666668,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-i"
+      ],
+      "title": "3.0 features: coloured alignment markers - follow the notes, place again"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS-k",
+      "execution_order": 1258.4738333333335,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-d",
+        "SS-30-FT-MARKERS-j"
+      ],
+      "title": "3.0 features: coloured alignment markers - window for the rules"
+    },
+    {
+      "task_id": "SS-30-FT-MARKERS",
+      "execution_order": 1258.476,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-VIEW",
+        "SS-30-MAP-MODEL",
+        "SS-30-AN-COUNT",
+        "SS-30-FT-MARKERS-a",
+        "SS-30-FT-MARKERS-b",
+        "SS-30-FT-MARKERS-c",
+        "SS-30-FT-MARKERS-d",
+        "SS-30-FT-MARKERS-e",
+        "SS-30-FT-MARKERS-f",
+        "SS-30-FT-MARKERS-g",
+        "SS-30-FT-MARKERS-h",
+        "SS-30-FT-MARKERS-i",
+        "SS-30-FT-MARKERS-j",
+        "SS-30-FT-MARKERS-k"
+      ],
+      "title": "3.0 features: coloured alignment markers"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-a",
+      "execution_order": 1258.47925,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS"
+      ],
+      "title": "3.0 features: difficulty heatmap - guitar and bass"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-b",
+      "execution_order": 1258.4825,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-a"
+      ],
+      "title": "3.0 features: difficulty heatmap - keyboard and hands"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-c",
+      "execution_order": 1258.48575,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-b"
+      ],
+      "title": "3.0 features: difficulty heatmap - weights and limits of the colours"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-d",
+      "execution_order": 1258.489,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-c"
+      ],
+      "title": "3.0 features: difficulty heatmap - colours in roll and sheet"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-e",
+      "execution_order": 1258.49225,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-c"
+      ],
+      "title": "3.0 features: difficulty heatmap - hard places and jumps"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-f",
+      "execution_order": 1258.4955,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-e"
+      ],
+      "title": "3.0 features: difficulty heatmap - compare two arrangements"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY-g",
+      "execution_order": 1258.49875,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-e"
+      ],
+      "title": "3.0 features: difficulty heatmap - easier fingering"
+    },
+    {
+      "task_id": "SS-30-FT-DIFFICULTY",
+      "execution_order": 1258.502,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-AN-TABLE",
+        "SS-30-INST-FRETS",
+        "SS-30-FT-DIFFICULTY-a",
+        "SS-30-FT-DIFFICULTY-b",
+        "SS-30-FT-DIFFICULTY-c",
+        "SS-30-FT-DIFFICULTY-d",
+        "SS-30-FT-DIFFICULTY-e",
+        "SS-30-FT-DIFFICULTY-f",
+        "SS-30-FT-DIFFICULTY-g"
+      ],
+      "title": "3.0 features: difficulty heatmap"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-a",
+      "execution_order": 1258.5057142857142,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS"
+      ],
+      "title": "3.0 features: drummer check - hands and feet"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-b",
+      "execution_order": 1258.5094285714285,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-a"
+      ],
+      "title": "3.0 features: drummer check - too many hands, feet that clash"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-c",
+      "execution_order": 1258.5131428571428,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-b"
+      ],
+      "title": "3.0 features: drummer check - reach and speed"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-d",
+      "execution_order": 1258.5168571428571,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-c"
+      ],
+      "title": "3.0 features: drummer check - drummer profiles"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-e",
+      "execution_order": 1258.5205714285714,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-d"
+      ],
+      "title": "3.0 features: drummer check - marks in roll and sheet"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER-f",
+      "execution_order": 1258.5242857142857,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-e"
+      ],
+      "title": "3.0 features: drummer check - suggested corrections"
+    },
+    {
+      "task_id": "SS-30-FT-DRUMMER",
+      "execution_order": 1258.528,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-INST-KIT-MODEL",
+        "SS-30-GEN-DRUMS",
+        "SS-30-FT-DRUMMER-a",
+        "SS-30-FT-DRUMMER-b",
+        "SS-30-FT-DRUMMER-c",
+        "SS-30-FT-DRUMMER-d",
+        "SS-30-FT-DRUMMER-e",
+        "SS-30-FT-DRUMMER-f"
+      ],
+      "title": "3.0 features: drummer check"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS-a",
+      "execution_order": 1258.5323333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE"
+      ],
+      "title": "3.0 features: kick and bass lock - find pairs"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS-b",
+      "execution_order": 1258.5366666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE",
+        "SS-30-FT-KICKBASS-a"
+      ],
+      "title": "3.0 features: kick and bass lock - ways of matching"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS-c",
+      "execution_order": 1258.5410000000002,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE",
+        "SS-30-FT-KICKBASS-b"
+      ],
+      "title": "3.0 features: kick and bass lock - see them together"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS-d",
+      "execution_order": 1258.5453333333335,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE",
+        "SS-30-FT-KICKBASS-c"
+      ],
+      "title": "3.0 features: kick and bass lock - move the bass"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS-e",
+      "execution_order": 1258.5496666666668,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE",
+        "SS-30-FT-KICKBASS-d"
+      ],
+      "title": "3.0 features: kick and bass lock - lock only chosen pairs"
+    },
+    {
+      "task_id": "SS-30-FT-KICKBASS",
+      "execution_order": 1258.554,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-TABLE",
+        "SS-30-FT-KICKBASS-a",
+        "SS-30-FT-KICKBASS-b",
+        "SS-30-FT-KICKBASS-c",
+        "SS-30-FT-KICKBASS-d",
+        "SS-30-FT-KICKBASS-e"
+      ],
+      "title": "3.0 features: kick and bass lock"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-a",
+      "execution_order": 1258.5577142857144,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS"
+      ],
+      "title": "3.0 features: clash finder - same register, same voice range"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-b",
+      "execution_order": 1258.5614285714287,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-a"
+      ],
+      "title": "3.0 features: clash finder - semitones and long notes"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-c",
+      "execution_order": 1258.565142857143,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-b"
+      ],
+      "title": "3.0 features: clash finder - masking"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-d",
+      "execution_order": 1258.568857142857,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-c"
+      ],
+      "title": "3.0 features: clash finder - meant or not"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-e",
+      "execution_order": 1258.5725714285713,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-d"
+      ],
+      "title": "3.0 features: clash finder - list and marks"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH-f",
+      "execution_order": 1258.5762857142856,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-e"
+      ],
+      "title": "3.0 features: clash finder - suggestions with listening"
+    },
+    {
+      "task_id": "SS-30-FT-CLASH",
+      "execution_order": 1258.58,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-AN-PROBLEMS",
+        "SS-30-FT-CLASH-a",
+        "SS-30-FT-CLASH-b",
+        "SS-30-FT-CLASH-c",
+        "SS-30-FT-CLASH-d",
+        "SS-30-FT-CLASH-e",
+        "SS-30-FT-CLASH-f"
+      ],
+      "title": "3.0 features: clash finder"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY-a",
+      "execution_order": 1258.5843333333332,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY"
+      ],
+      "title": "3.0 features: complexity slider - what must stay"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY-b",
+      "execution_order": 1258.5886666666665,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-COMPLEXITY-a"
+      ],
+      "title": "3.0 features: complexity slider - fewer notes, simpler rhythm"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY-c",
+      "execution_order": 1258.5929999999998,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-COMPLEXITY-b"
+      ],
+      "title": "3.0 features: complexity slider - simpler playing"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY-d",
+      "execution_order": 1258.5973333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-COMPLEXITY-a"
+      ],
+      "title": "3.0 features: complexity slider - richer version"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY-e",
+      "execution_order": 1258.6016666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-COMPLEXITY-c",
+        "SS-30-FT-COMPLEXITY-d"
+      ],
+      "title": "3.0 features: complexity slider - the slider"
+    },
+    {
+      "task_id": "SS-30-FT-COMPLEXITY",
+      "execution_order": 1258.606,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-GEN-VARY",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-COMPLEXITY-a",
+        "SS-30-FT-COMPLEXITY-b",
+        "SS-30-FT-COMPLEXITY-c",
+        "SS-30-FT-COMPLEXITY-d",
+        "SS-30-FT-COMPLEXITY-e"
+      ],
+      "title": "3.0 features: complexity slider"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-a",
+      "execution_order": 1258.60925,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY"
+      ],
+      "title": "3.0 features: auto drills - pick the hardest passages"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-b",
+      "execution_order": 1258.6125,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-a"
+      ],
+      "title": "3.0 features: auto drills - make the exercise"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-c",
+      "execution_order": 1258.61575,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-b"
+      ],
+      "title": "3.0 features: auto drills - easier steps"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-d",
+      "execution_order": 1258.6190000000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-c"
+      ],
+      "title": "3.0 features: auto drills - Clean and Not yet"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-e",
+      "execution_order": 1258.6222500000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-b"
+      ],
+      "title": "3.0 features: auto drills - hands, instruments, tracks"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-f",
+      "execution_order": 1258.6255,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-d"
+      ],
+      "title": "3.0 features: auto drills - progress"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS-g",
+      "execution_order": 1258.62875,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-e",
+        "SS-30-FT-DRILLS-f"
+      ],
+      "title": "3.0 features: auto drills - the drills window"
+    },
+    {
+      "task_id": "SS-30-FT-DRILLS",
+      "execution_order": 1258.632,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS-a",
+        "SS-30-FT-DRILLS-b",
+        "SS-30-FT-DRILLS-c",
+        "SS-30-FT-DRILLS-d",
+        "SS-30-FT-DRILLS-e",
+        "SS-30-FT-DRILLS-f",
+        "SS-30-FT-DRILLS-g"
+      ],
+      "title": "3.0 features: auto drills"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-a",
+      "execution_order": 1258.6357142857144,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY"
+      ],
+      "title": "3.0 features: energy curve over existing music - draw the curve"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-b",
+      "execution_order": 1258.6394285714287,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-a"
+      ],
+      "title": "3.0 features: energy curve over existing music - loudness"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-c",
+      "execution_order": 1258.643142857143,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-b"
+      ],
+      "title": "3.0 features: energy curve over existing music - density and rhythm"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-d",
+      "execution_order": 1258.646857142857,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-b"
+      ],
+      "title": "3.0 features: energy curve over existing music - register"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-e",
+      "execution_order": 1258.6505714285713,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-b"
+      ],
+      "title": "3.0 features: energy curve over existing music - layers"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY-f",
+      "execution_order": 1258.6542857142856,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-c",
+        "SS-30-FT-ENERGY-d",
+        "SS-30-FT-ENERGY-e"
+      ],
+      "title": "3.0 features: energy curve over existing music - take or leave"
+    },
+    {
+      "task_id": "SS-30-FT-ENERGY",
+      "execution_order": 1258.658,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-CURVES",
+        "SS-30-GEN-SONG",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-ENERGY-a",
+        "SS-30-FT-ENERGY-b",
+        "SS-30-FT-ENERGY-c",
+        "SS-30-FT-ENERGY-d",
+        "SS-30-FT-ENERGY-e",
+        "SS-30-FT-ENERGY-f"
+      ],
+      "title": "3.0 features: energy curve over existing music"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-REPLACE-a",
+      "execution_order": 1258.6632,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-RIFFS",
+        "SS-30-SIM-SEARCH"
+      ],
+      "title": "3.0 features: find and replace a riff - find the places"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-REPLACE-b",
+      "execution_order": 1258.6684,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-RIFFS",
+        "SS-30-SIM-SEARCH",
+        "SS-30-FT-RIFF-REPLACE-a"
+      ],
+      "title": "3.0 features: find and replace a riff - fit the new riff"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-REPLACE-c",
+      "execution_order": 1258.6735999999999,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-RIFFS",
+        "SS-30-SIM-SEARCH",
+        "SS-30-FT-RIFF-REPLACE-b"
+      ],
+      "title": "3.0 features: find and replace a riff - preview and choose"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-REPLACE-d",
+      "execution_order": 1258.6788,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-RIFFS",
+        "SS-30-SIM-SEARCH",
+        "SS-30-FT-RIFF-REPLACE-c"
+      ],
+      "title": "3.0 features: find and replace a riff - in a folder"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-REPLACE",
+      "execution_order": 1258.684,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-RIFFS",
+        "SS-30-SIM-SEARCH",
+        "SS-30-FT-RIFF-REPLACE-a",
+        "SS-30-FT-RIFF-REPLACE-b",
+        "SS-30-FT-RIFF-REPLACE-c",
+        "SS-30-FT-RIFF-REPLACE-d"
+      ],
+      "title": "3.0 features: find and replace a riff"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-MATCH-a",
+      "execution_order": 1258.6905,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-SEARCH",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-RIFF-REPLACE"
+      ],
+      "title": "3.0 features: riff matchmaker - how well does it follow"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-MATCH-b",
+      "execution_order": 1258.6970000000001,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-SEARCH",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH-a"
+      ],
+      "title": "3.0 features: riff matchmaker - search the folder"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-MATCH-c",
+      "execution_order": 1258.7035,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-SEARCH",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH-b"
+      ],
+      "title": "3.0 features: riff matchmaker - results, listening, insert"
+    },
+    {
+      "task_id": "SS-30-FT-RIFF-MATCH",
+      "execution_order": 1258.71,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-SEARCH",
+        "SS-30-AN-HARMONY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH-a",
+        "SS-30-FT-RIFF-MATCH-b",
+        "SS-30-FT-RIFF-MATCH-c"
+      ],
+      "title": "3.0 features: riff matchmaker"
+    },
+    {
+      "task_id": "SS-30-FT-ROADMAP-a",
+      "execution_order": 1258.7152,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-SECTIONS",
+        "SS-30-AN-RIFFS",
+        "SS-30-AN-REPORT-PDF"
+      ],
+      "title": "3.0 features: one-page roadmap - names and cues"
+    },
+    {
+      "task_id": "SS-30-FT-ROADMAP-b",
+      "execution_order": 1258.7204000000002,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-SECTIONS",
+        "SS-30-AN-RIFFS",
+        "SS-30-AN-REPORT-PDF",
+        "SS-30-FT-ROADMAP-a"
+      ],
+      "title": "3.0 features: one-page roadmap - order and repeats"
+    },
+    {
+      "task_id": "SS-30-FT-ROADMAP-c",
+      "execution_order": 1258.7256,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-SECTIONS",
+        "SS-30-AN-RIFFS",
+        "SS-30-AN-REPORT-PDF",
+        "SS-30-FT-ROADMAP-b"
+      ],
+      "title": "3.0 features: one-page roadmap - the page"
+    },
+    {
+      "task_id": "SS-30-FT-ROADMAP-d",
+      "execution_order": 1258.7308,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-SECTIONS",
+        "SS-30-AN-RIFFS",
+        "SS-30-AN-REPORT-PDF",
+        "SS-30-FT-ROADMAP-c"
+      ],
+      "title": "3.0 features: one-page roadmap - window, print, go there"
+    },
+    {
+      "task_id": "SS-30-FT-ROADMAP",
+      "execution_order": 1258.736,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-SECTIONS",
+        "SS-30-AN-RIFFS",
+        "SS-30-AN-REPORT-PDF",
+        "SS-30-FT-ROADMAP-a",
+        "SS-30-FT-ROADMAP-b",
+        "SS-30-FT-ROADMAP-c",
+        "SS-30-FT-ROADMAP-d"
+      ],
+      "title": "3.0 features: one-page roadmap"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO-a",
+      "execution_order": 1258.7403333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY"
+      ],
+      "title": "3.0 features: band to solo - what is essential"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO-b",
+      "execution_order": 1258.7446666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-BAND-SOLO-a"
+      ],
+      "title": "3.0 features: band to solo - for guitar and bass"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO-c",
+      "execution_order": 1258.749,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-BAND-SOLO-b"
+      ],
+      "title": "3.0 features: band to solo - for keyboard"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO-d",
+      "execution_order": 1258.7533333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-BAND-SOLO-c"
+      ],
+      "title": "3.0 features: band to solo - voicing and flow"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO-e",
+      "execution_order": 1258.7576666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-BAND-SOLO-d"
+      ],
+      "title": "3.0 features: band to solo - window with levels"
+    },
+    {
+      "task_id": "SS-30-FT-BAND-SOLO",
+      "execution_order": 1258.762,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-AN-HARMONY",
+        "SS-30-GEN-PLAYABLE",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-BAND-SOLO-a",
+        "SS-30-FT-BAND-SOLO-b",
+        "SS-30-FT-BAND-SOLO-c",
+        "SS-30-FT-BAND-SOLO-d",
+        "SS-30-FT-BAND-SOLO-e"
+      ],
+      "title": "3.0 features: band to solo"
+    },
+    {
+      "task_id": "SS-30-FT-SOLO-BAND-a",
+      "execution_order": 1258.7672,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-BAND-SOLO"
+      ],
+      "title": "3.0 features: solo to band - bass, chords, melody"
+    },
+    {
+      "task_id": "SS-30-FT-SOLO-BAND-b",
+      "execution_order": 1258.7724,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND-a"
+      ],
+      "title": "3.0 features: solo to band - the bass track"
+    },
+    {
+      "task_id": "SS-30-FT-SOLO-BAND-c",
+      "execution_order": 1258.7776,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND-b"
+      ],
+      "title": "3.0 features: solo to band - the accompaniment"
+    },
+    {
+      "task_id": "SS-30-FT-SOLO-BAND-d",
+      "execution_order": 1258.7828,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND-c"
+      ],
+      "title": "3.0 features: solo to band - instruments and window"
+    },
+    {
+      "task_id": "SS-30-FT-SOLO-BAND",
+      "execution_order": 1258.788,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND-a",
+        "SS-30-FT-SOLO-BAND-b",
+        "SS-30-FT-SOLO-BAND-c",
+        "SS-30-FT-SOLO-BAND-d"
+      ],
+      "title": "3.0 features: solo to band"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-a",
+      "execution_order": 1258.790888888889,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS"
+      ],
+      "title": "3.0 features: reusable sections - master, place, difference"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-b",
+      "execution_order": 1258.793777777778,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-a"
+      ],
+      "title": "3.0 features: reusable sections - kept beside the song"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-c",
+      "execution_order": 1258.7966666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-b"
+      ],
+      "title": "3.0 features: reusable sections - one change, all places"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-d",
+      "execution_order": 1258.7995555555556,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-c"
+      ],
+      "title": "3.0 features: reusable sections - only here, and reset"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-e",
+      "execution_order": 1258.8024444444445,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-d"
+      ],
+      "title": "3.0 features: reusable sections - own lyrics for each place"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-f",
+      "execution_order": 1258.8053333333335,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-d"
+      ],
+      "title": "3.0 features: reusable sections - bars added or removed"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-g",
+      "execution_order": 1258.8082222222222,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-e",
+        "SS-30-FT-REUSE-f"
+      ],
+      "title": "3.0 features: reusable sections - see and use them"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE-h",
+      "execution_order": 1258.8111111111111,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-g"
+      ],
+      "title": "3.0 features: reusable sections - changed by another program"
+    },
+    {
+      "task_id": "SS-30-FT-REUSE",
+      "execution_order": 1258.814,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-MAP-EDIT-TIME",
+        "SS-30-AN-SECTIONS",
+        "SS-30-FT-REUSE-a",
+        "SS-30-FT-REUSE-b",
+        "SS-30-FT-REUSE-c",
+        "SS-30-FT-REUSE-d",
+        "SS-30-FT-REUSE-e",
+        "SS-30-FT-REUSE-f",
+        "SS-30-FT-REUSE-g",
+        "SS-30-FT-REUSE-h"
+      ],
+      "title": "3.0 features: reusable sections"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-a",
+      "execution_order": 1258.8161666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW"
+      ],
+      "title": "3.0 features: compare and merge two versions - line up tracks and bars"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-b",
+      "execution_order": 1258.8183333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-a"
+      ],
+      "title": "3.0 features: compare and merge two versions - differences as played"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-c",
+      "execution_order": 1258.8205,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-b"
+      ],
+      "title": "3.0 features: compare and merge two versions - differences as written"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-d",
+      "execution_order": 1258.8226666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-b"
+      ],
+      "title": "3.0 features: compare and merge two versions - differences of structure"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-e",
+      "execution_order": 1258.8248333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-a"
+      ],
+      "title": "3.0 features: compare and merge two versions - raw data"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-f",
+      "execution_order": 1258.827,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-d"
+      ],
+      "title": "3.0 features: compare and merge two versions - side by side"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-g",
+      "execution_order": 1258.8291666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-c",
+        "SS-30-FT-DIFF-f"
+      ],
+      "title": "3.0 features: compare and merge two versions - marks and list"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-h",
+      "execution_order": 1258.8313333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-g"
+      ],
+      "title": "3.0 features: compare and merge two versions - take over one change"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-i",
+      "execution_order": 1258.8335,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-h"
+      ],
+      "title": "3.0 features: compare and merge two versions - take over tracks and bars"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-j",
+      "execution_order": 1258.8356666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-i"
+      ],
+      "title": "3.0 features: compare and merge two versions - both changed the same"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF-k",
+      "execution_order": 1258.8378333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-j"
+      ],
+      "title": "3.0 features: compare and merge two versions - save the result"
+    },
+    {
+      "task_id": "SS-30-FT-DIFF",
+      "execution_order": 1258.84,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-SIM-ALIGN",
+        "SS-30-MAP-VIEW",
+        "SS-30-FT-DIFF-a",
+        "SS-30-FT-DIFF-b",
+        "SS-30-FT-DIFF-c",
+        "SS-30-FT-DIFF-d",
+        "SS-30-FT-DIFF-e",
+        "SS-30-FT-DIFF-f",
+        "SS-30-FT-DIFF-g",
+        "SS-30-FT-DIFF-h",
+        "SS-30-FT-DIFF-i",
+        "SS-30-FT-DIFF-j",
+        "SS-30-FT-DIFF-k"
+      ],
+      "title": "3.0 features: compare and merge two versions"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-a",
+      "execution_order": 1258.8421666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS"
+      ],
+      "title": "3.0 features: link to a music program - what works with any program"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-b",
+      "execution_order": 1258.8443333333332,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-a"
+      ],
+      "title": "3.0 features: link to a music program - ports and switch"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-c",
+      "execution_order": 1258.8464999999999,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-b"
+      ],
+      "title": "3.0 features: link to a music program - send clock and position"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-d",
+      "execution_order": 1258.8486666666665,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-b"
+      ],
+      "title": "3.0 features: link to a music program - follow clock and position"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-e",
+      "execution_order": 1258.8508333333332,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-c",
+        "SS-30-FT-DAW-d"
+      ],
+      "title": "3.0 features: link to a music program - play, stop, loop"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-f",
+      "execution_order": 1258.853,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-e"
+      ],
+      "title": "3.0 features: link to a music program - tempo, time signature, markers"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-g",
+      "execution_order": 1258.8551666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-f"
+      ],
+      "title": "3.0 features: link to a music program - which track is which"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-h",
+      "execution_order": 1258.8573333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-g"
+      ],
+      "title": "3.0 features: link to a music program - notes to the other side"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-i",
+      "execution_order": 1258.8595,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-h"
+      ],
+      "title": "3.0 features: link to a music program - notes from the other side"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-j",
+      "execution_order": 1258.8616666666667,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-i"
+      ],
+      "title": "3.0 features: link to a music program - both changed it"
+    },
+    {
+      "task_id": "SS-30-FT-DAW-k",
+      "execution_order": 1258.8638333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-j"
+      ],
+      "title": "3.0 features: link to a music program - window and delay"
+    },
+    {
+      "task_id": "SS-30-FT-DAW",
+      "execution_order": 1258.866,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-30-LANE-CC-DATA",
+        "SS-30-MAP-FILES",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DAW-a",
+        "SS-30-FT-DAW-b",
+        "SS-30-FT-DAW-c",
+        "SS-30-FT-DAW-d",
+        "SS-30-FT-DAW-e",
+        "SS-30-FT-DAW-f",
+        "SS-30-FT-DAW-g",
+        "SS-30-FT-DAW-h",
+        "SS-30-FT-DAW-i",
+        "SS-30-FT-DAW-j",
+        "SS-30-FT-DAW-k"
+      ],
+      "title": "3.0 features: link to a music program"
+    },
+    {
       "task_id": "SS-30-KEYS-a",
-      "execution_order": 1258.3720833333334,
+      "execution_order": 1258.8720833,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45568,13 +47812,34 @@
         "SS-30-GEN-PEDAL",
         "SS-30-GEN-ENTRY",
         "SS-30-INST-PLACE",
-        "SS-30-INST-GRID"
+        "SS-30-INST-GRID",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category - the keys that stay"
     },
     {
       "task_id": "SS-30-KEYS-b",
-      "execution_order": 1258.3721666666668,
+      "execution_order": 1258.8721667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45585,13 +47850,34 @@
         "SS-30-GEN-ENTRY",
         "SS-30-INST-PLACE",
         "SS-30-INST-GRID",
-        "SS-30-KEYS-a"
+        "SS-30-KEYS-a",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category - the list by category"
     },
     {
       "task_id": "SS-30-KEYS-c",
-      "execution_order": 1258.37225,
+      "execution_order": 1258.87225,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45602,13 +47888,34 @@
         "SS-30-GEN-ENTRY",
         "SS-30-INST-PLACE",
         "SS-30-INST-GRID",
-        "SS-30-KEYS-b"
+        "SS-30-KEYS-b",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category - the new keys"
     },
     {
       "task_id": "SS-30-KEYS-d",
-      "execution_order": 1258.3723333333332,
+      "execution_order": 1258.8723333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45619,13 +47926,34 @@
         "SS-30-GEN-ENTRY",
         "SS-30-INST-PLACE",
         "SS-30-INST-GRID",
-        "SS-30-KEYS-c"
+        "SS-30-KEYS-c",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category - the user's own keys stay"
     },
     {
       "task_id": "SS-30-KEYS-e",
-      "execution_order": 1258.3724166666666,
+      "execution_order": 1258.8724167,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45636,13 +47964,34 @@
         "SS-30-GEN-ENTRY",
         "SS-30-INST-PLACE",
         "SS-30-INST-GRID",
-        "SS-30-KEYS-d"
+        "SS-30-KEYS-d",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category - everywhere the keys are shown"
     },
     {
       "task_id": "SS-30-KEYS",
-      "execution_order": 1258.3725,
+      "execution_order": 1258.8725,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45657,13 +48006,34 @@
         "SS-30-KEYS-b",
         "SS-30-KEYS-c",
         "SS-30-KEYS-d",
-        "SS-30-KEYS-e"
+        "SS-30-KEYS-e",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 keyboard shortcuts by category"
     },
     {
       "task_id": "SS-30-DEMO-a",
-      "execution_order": 1258.3733333333332,
+      "execution_order": 1258.8733333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45676,13 +48046,34 @@
         "SS-30-AN-REPORT-MUSIC",
         "SS-30-SEND-AUDIO",
         "SS-30-LANE-CC-VIEW",
-        "SS-30-LANE-VIBRATO"
+        "SS-30-LANE-VIBRATO",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits - one list of limits"
     },
     {
       "task_id": "SS-30-DEMO-b",
-      "execution_order": 1258.3866666666665,
+      "execution_order": 1258.8866667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45696,13 +48087,34 @@
         "SS-30-SEND-AUDIO",
         "SS-30-LANE-CC-VIEW",
         "SS-30-LANE-VIBRATO",
-        "SS-30-DEMO-a"
+        "SS-30-DEMO-a",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits - Analyzer"
     },
     {
       "task_id": "SS-30-DEMO-c",
-      "execution_order": 1258.4,
+      "execution_order": 1258.9,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45716,13 +48128,34 @@
         "SS-30-SEND-AUDIO",
         "SS-30-LANE-CC-VIEW",
         "SS-30-LANE-VIBRATO",
-        "SS-30-DEMO-a"
+        "SS-30-DEMO-a",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits - Generator"
     },
     {
       "task_id": "SS-30-DEMO-d",
-      "execution_order": 1258.4133333333334,
+      "execution_order": 1258.9133333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45736,13 +48169,34 @@
         "SS-30-SEND-AUDIO",
         "SS-30-LANE-CC-VIEW",
         "SS-30-LANE-VIBRATO",
-        "SS-30-DEMO-a"
+        "SS-30-DEMO-a",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits - Process, From Audio, maps and lanes"
     },
     {
       "task_id": "SS-30-DEMO-e",
-      "execution_order": 1258.4266666666667,
+      "execution_order": 1258.9266667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45758,13 +48212,34 @@
         "SS-30-LANE-VIBRATO",
         "SS-30-DEMO-b",
         "SS-30-DEMO-c",
-        "SS-30-DEMO-d"
+        "SS-30-DEMO-d",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits - no way around"
     },
     {
       "task_id": "SS-30-DEMO",
-      "execution_order": 1258.44,
+      "execution_order": 1258.94,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45782,13 +48257,34 @@
         "SS-30-DEMO-b",
         "SS-30-DEMO-c",
         "SS-30-DEMO-d",
-        "SS-30-DEMO-e"
+        "SS-30-DEMO-e",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: Demo limits"
     },
     {
       "task_id": "SS-30-GUIDE-a",
-      "execution_order": 1258.4533333333334,
+      "execution_order": 1258.9533333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45807,13 +48303,34 @@
         "SS-30-GEN-IMITATION",
         "SS-30-GEN-RHYTHM-GROW",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - help texts"
     },
     {
       "task_id": "SS-30-GUIDE-b",
-      "execution_order": 1258.4666666666667,
+      "execution_order": 1258.9666667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45832,13 +48349,34 @@
         "SS-30-GEN-IMITATION",
         "SS-30-GEN-RHYTHM-GROW",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - chapters: dashboard, maps, lanes"
     },
     {
       "task_id": "SS-30-GUIDE-c",
-      "execution_order": 1258.48,
+      "execution_order": 1258.98,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45858,13 +48396,34 @@
         "SS-30-GEN-RHYTHM-GROW",
         "SS-30-GUIDE-b",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - chapter: Analyzer"
     },
     {
       "task_id": "SS-30-GUIDE-d",
-      "execution_order": 1258.4933333333333,
+      "execution_order": 1258.9933333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45884,13 +48443,34 @@
         "SS-30-GEN-RHYTHM-GROW",
         "SS-30-GUIDE-c",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - chapters: Generator, humanizing, Process"
     },
     {
       "task_id": "SS-30-GUIDE-e",
-      "execution_order": 1258.5066666666667,
+      "execution_order": 1259.0066667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45911,13 +48491,34 @@
         "SS-30-GUIDE-a",
         "SS-30-GUIDE-d",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - quick start, changelog and build"
     },
     {
       "task_id": "SS-30-GUIDE-f",
-      "execution_order": 1258.5133333333333,
+      "execution_order": 1259.0133333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45956,13 +48557,34 @@
         "SS-30-INST-GRID",
         "SS-30-INST-LIGHT",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts - instrument views"
     },
     {
       "task_id": "SS-30-GUIDE",
-      "execution_order": 1258.52,
+      "execution_order": 1259.02,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -45987,13 +48609,34 @@
         "SS-30-GUIDE-e",
         "SS-30-GUIDE-f",
         "SS-30-GEN-PEDAL",
-        "SS-30-KEYS"
+        "SS-30-KEYS",
+        "SS-30-GEN-HARMONY",
+        "SS-30-GEN-CONTOUR",
+        "SS-30-FT-PIVOT",
+        "SS-30-FT-QUANTIZE",
+        "SS-30-FT-SETLIST",
+        "SS-30-FT-MARKERS",
+        "SS-30-FT-DIFFICULTY",
+        "SS-30-FT-DRUMMER",
+        "SS-30-FT-KICKBASS",
+        "SS-30-FT-CLASH",
+        "SS-30-FT-COMPLEXITY",
+        "SS-30-FT-DRILLS",
+        "SS-30-FT-ENERGY",
+        "SS-30-FT-RIFF-REPLACE",
+        "SS-30-FT-RIFF-MATCH",
+        "SS-30-FT-ROADMAP",
+        "SS-30-FT-BAND-SOLO",
+        "SS-30-FT-SOLO-BAND",
+        "SS-30-FT-REUSE",
+        "SS-30-FT-DIFF",
+        "SS-30-FT-DAW"
       ],
       "title": "3.0 finish: guide and help texts"
     },
     {
       "task_id": "SS-30-SUITE-a",
-      "execution_order": 1258.5333333333333,
+      "execution_order": 1259.0333333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46003,7 +48646,7 @@
     },
     {
       "task_id": "SS-30-SUITE-b",
-      "execution_order": 1258.5466666666666,
+      "execution_order": 1259.0466667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46014,7 +48657,7 @@
     },
     {
       "task_id": "SS-30-SUITE-c",
-      "execution_order": 1258.56,
+      "execution_order": 1259.06,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46025,7 +48668,7 @@
     },
     {
       "task_id": "SS-30-SUITE-d",
-      "execution_order": 1258.5733333333333,
+      "execution_order": 1259.0733333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46036,7 +48679,7 @@
     },
     {
       "task_id": "SS-30-SUITE-e",
-      "execution_order": 1258.5866666666666,
+      "execution_order": 1259.0866667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46047,7 +48690,7 @@
     },
     {
       "task_id": "SS-30-SUITE",
-      "execution_order": 1258.6,
+      "execution_order": 1259.1,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46062,7 +48705,7 @@
     },
     {
       "task_id": "SS-30-LIVE-a",
-      "execution_order": 1258.6133333333332,
+      "execution_order": 1259.1133333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46072,7 +48715,7 @@
     },
     {
       "task_id": "SS-30-LIVE-b",
-      "execution_order": 1258.6266666666666,
+      "execution_order": 1259.1266667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46082,7 +48725,7 @@
     },
     {
       "task_id": "SS-30-LIVE-c",
-      "execution_order": 1258.6399999999999,
+      "execution_order": 1259.14,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46092,7 +48735,7 @@
     },
     {
       "task_id": "SS-30-LIVE-d",
-      "execution_order": 1258.6533333333334,
+      "execution_order": 1259.1533333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46102,7 +48745,7 @@
     },
     {
       "task_id": "SS-30-LIVE-e",
-      "execution_order": 1258.6666666666667,
+      "execution_order": 1259.1666667,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46116,7 +48759,7 @@
     },
     {
       "task_id": "SS-30-LIVE-f",
-      "execution_order": 1258.6733333333334,
+      "execution_order": 1259.1733333,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46131,7 +48774,7 @@
     },
     {
       "task_id": "SS-30-LIVE",
-      "execution_order": 1258.68,
+      "execution_order": 1259.18,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46147,7 +48790,7 @@
     },
     {
       "task_id": "SS-30-PICTURES-a",
-      "execution_order": 1258.7,
+      "execution_order": 1259.2,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46157,7 +48800,7 @@
     },
     {
       "task_id": "SS-30-PICTURES-b",
-      "execution_order": 1258.72,
+      "execution_order": 1259.22,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46167,7 +48810,7 @@
     },
     {
       "task_id": "SS-30-PICTURES-c",
-      "execution_order": 1258.74,
+      "execution_order": 1259.24,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46178,7 +48821,7 @@
     },
     {
       "task_id": "SS-30-PICTURES",
-      "execution_order": 1258.76,
+      "execution_order": 1259.26,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46191,7 +48834,7 @@
     },
     {
       "task_id": "SS-30-RELEASE-a",
-      "execution_order": 1258.776,
+      "execution_order": 1259.276,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46201,7 +48844,7 @@
     },
     {
       "task_id": "SS-30-RELEASE-b",
-      "execution_order": 1258.792,
+      "execution_order": 1259.292,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46212,7 +48855,7 @@
     },
     {
       "task_id": "SS-30-RELEASE-c",
-      "execution_order": 1258.808,
+      "execution_order": 1259.308,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46223,7 +48866,7 @@
     },
     {
       "task_id": "SS-30-RELEASE-d",
-      "execution_order": 1258.8239999999998,
+      "execution_order": 1259.324,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46234,7 +48877,7 @@
     },
     {
       "task_id": "SS-30-RELEASE",
-      "execution_order": 1258.84,
+      "execution_order": 1259.34,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46248,7 +48891,7 @@
     },
     {
       "task_id": "SS-30-VIDEOS-a",
-      "execution_order": 1258.86,
+      "execution_order": 1259.36,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46258,7 +48901,7 @@
     },
     {
       "task_id": "SS-30-VIDEOS-b",
-      "execution_order": 1258.88,
+      "execution_order": 1259.38,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46269,7 +48912,7 @@
     },
     {
       "task_id": "SS-30-VIDEOS-c",
-      "execution_order": 1258.9,
+      "execution_order": 1259.4,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
@@ -46280,7 +48923,7 @@
     },
     {
       "task_id": "SS-30-VIDEOS",
-      "execution_order": 1258.92,
+      "execution_order": 1259.42,
       "status": "todo",
       "owner_required": false,
       "depends_on": [
