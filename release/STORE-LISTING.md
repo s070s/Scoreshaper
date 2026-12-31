@@ -174,12 +174,12 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores), made on 2.10.0 (1936x1168) from 12 Metal tabs (Dio "Holy Diver" and 11 more, names shown as they are): results, split, tracks, duplicates, pitch, library |
 | `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor, made on 2.10.0 (1936x1168, the Editor menus are longer now), song Killswitch Engage "Holy Diver" from the Metal tabs: the Note menu open, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
 | `release/images/screenshot-10-tools-menu.png`, `release/images/screenshot-11-fretboard.png` | The Editor, made on 2.10.0 (1920x1080), Killswitch Engage "Holy Diver": the Tools menu open, and the Fretboard pane with C minor pentatonic. Add them after `screenshot-9-editor-right-click.png`. `screenshot-12-voices-dynamics.png` (2.10.0, Savatage "Beyond The Doors Of The Dark": two voices, dynamics, title frame) follows |
-| `release/images/screenshot-13-piano-roll.png`, `release/images/screenshot-14-sound.png`, `release/images/screenshot-15-export-audio.png`, `release/images/screenshot-16-tuner.png`, `release/images/screenshot-17-audio-addon.png` | New in 2.10.0 (1920x1080): the piano roll with a real song (Killswitch Engage "Holy Diver"); the Sound page of the settings; the Export as audio dialog (Killswitch Engage "Holy Diver"); the tuner as it opens ("Play a string", no reading shown); the Audio page with the add-on's result, read from a WAV the app itself exported from Led Zeppelin "Immigrant Song" (2107 notes found). Add them after `screenshot-12-voices-dynamics.png`. The `.png` files are made by `handoffs/ScoreShaper/media-pipeline/capture-store-2100.ps1` |
+| `release/images/screenshot-13-piano-roll.png`, `release/images/screenshot-14-sound.png`, `release/images/screenshot-15-export-audio.png`, `release/images/screenshot-16-tuner.png`, `release/images/screenshot-17-audio-addon.png` | New in 2.10.0 (1920x1080): the piano roll with a real song (Killswitch Engage "Holy Diver"); the Sound page of the settings; the Export as audio dialog (Killswitch Engage "Holy Diver"); the tuner as it opens ("Play a string", no reading shown); the Audio page with the add-on's result, read from a WAV the app itself exported from Led Zeppelin "Immigrant Song" (2107 notes found). Add them after `screenshot-12-voices-dynamics.png`. The `.png` files are made by `.claude/project/ScoreShaper/media-pipeline/capture-store-2100.ps1` |
 | `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page made by the app on 2.10.0 from a real tab (Killswitch Engage "Holy Diver", part 2, Guitars): add as a store image; no free sample download (owner, 2026-11-20). It shows a real band's tab (owner rule 2026-12-17: real tabs, no "Test Track" songs) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 60-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
 | `release/video/howto-*-16x9.mp4`, `howto-*-9x16.mp4` | One how-to video per task (16x9 for YouTube, 9x16 for Shorts); texts in section 9c |
-| `release/video/tiktok-01.mp4` … `tiktok-10.mp4` | TikTok and Instagram Reels set; texts in handoffs/ScoreShaper/docs/SHORT-VIDEO.md |
+| `release/video/tiktok-01.mp4` … `tiktok-10.mp4` | TikTok and Instagram Reels set; texts in .claude/project/ScoreShaper/docs/SHORT-VIDEO.md |
 | `release/images/demo-loop.gif`, `release/video/demo-loop.mp4` | 6–10 s loop (folder in → Preview → Process → sheet): itch.io description, Reddit posts |
 
 ## 5. Live stores (set up 2026-10-07)
@@ -256,7 +256,7 @@ Made 2026-10-07 with FFmpeg (free, open source; installed with `winget install G
   `subst T: /d` and the app settings are restored byte for byte after the last frame.
 
 **Redone for 1.2.4 (every picture and video, 2026-11-23).** The scripts are kept this time, in the project's
-handoffs notes (`handoffs/ScoreShaper/media-pipeline/`, its README lists the order). Changes from 1.2.2:
+project records (`.claude/project/ScoreShaper/media-pipeline/`, its README lists the order). Changes from 1.2.2:
 - 12 original demo songs (80 bars, 8 sections, guitar, bass and drums) are written as alphaTex and turned into
   Guitar Pro files with the app's own code; the MIDI folder is the CLI's "Whole songs as MIDI files" output. Since
   2026-11-24 they are named "Test Track 01" … "Test Track 12" (owner: invented titles such as "Blue Furnace" looked
@@ -306,7 +306,7 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3, but for the 41 presets of today: the demo saves
+For the strangers-only push in the sales plan (kept in the project records: .claude/project/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3, but for the 41 presets of today: the demo saves
 10 songs per run, USD 10.99 on itch.io. Discount: an itch.io sale of 25 % (USD 8.24) for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page

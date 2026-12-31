@@ -11,7 +11,7 @@ namespace GuitarProWizard.Tests.Budgets;
 /// The measured path is the Core part of what the app times as "input to render": the edit through <see cref="EditorScreen.Apply"/> (or the typed entry with <see cref="EditorScreen.Finish"/>, as the key actions do), the
 /// music picture drawn again (<see cref="EditorScreen.Draw"/>) and the overlay worked out (<see cref="EditorOverlay.Build"/>); for the piano roll: the edit
 /// through <see cref="RollSync"/>, the roll's read of the changed bars and one painted frame. WPF's own work (bitmap copy, layout) is not in it.
-/// Not guarded here (the hidden-desktop script handoffs/ScoreShaper/media-pipeline/capture-perf-baseline.ps1 measures them, no UI test is built for them):
+/// Not guarded here (the hidden-desktop script .claude/project/ScoreShaper/media-pipeline/capture-perf-baseline.ps1 measures them, no UI test is built for them):
 /// cold start to the first window, UI freezes over 100 ms, and the WPF part of an edit.
 /// </summary>
 [Collection(BudgetCollection.Name)]

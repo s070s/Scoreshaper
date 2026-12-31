@@ -1,7 +1,7 @@
 # Maintaining ScoreShaper
 
 How to keep the app building, safe and working for many years. Read this before any upgrade.
-Open work is tracked outside the repo (the handoffs folder).
+Open work is tracked in `.claude/project/ScoreShaper/TASKS.md`.
 
 ## What keeps the build the same
 
@@ -147,7 +147,7 @@ Measure a Release build on a quiet PC (no other build, test run or game at the s
   or game) in Release, without `--cache`, with
   `$env:SCORESHAPER_BUDGETS=1; dotnet test tests/GuitarProWizard.Tests -c Release --filter Category=Budget --logger "console;verbosity=detailed"`
   (about 3 minutes; the roll pencil edit is the tightest, p95 about 43 ms; the detailed log shows p50, p95 and the slowest sample of each test). Cold start and UI freezes are not guarded by a test: only
-  the hidden-desktop script `handoffs/ScoreShaper/media-pipeline/capture-perf-baseline.ps1` measures them.
+  the hidden-desktop script `.claude/project/ScoreShaper/media-pipeline/capture-perf-baseline.ps1` measures them.
 - **Built-in timing:** start the app with the environment variable `SCORESHAPER_PERF=1` and it writes
   `%LocalAppData%\ScoreShaper\logs\perf.log` (`PerfLog`, `PerfProbes`): startup marks with memory, Editor key or click
   to drawn screen, Play (or a typed note) to the first note sent, every UI freeze over 100 ms with the input before it,

@@ -4,7 +4,7 @@ Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML and alphaT
 
 Audio input (left rail, Ctrl+3, with the free Audio Add-on) turns a recording of one instrument, chords or drums into a song to check in the Editor; accuracy is stated on generated music only (the guide's Audio input chapter).
 
-Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design is kept in the project's handoffs notes (`handoffs/ScoreShaper/docs/specs/2026-10-03-guitarprowizard-design.md`).
+Upgrades, yearly checks and releases: [MAINTAINING.md](MAINTAINING.md). The original 1.0 design is kept in the project records (`.claude/project/ScoreShaper/docs/specs/2026-10-03-guitarprowizard-design.md`).
 
 ## Build and test
 
