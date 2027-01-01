@@ -1,27 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C09-C",
+  "task_id": "SS-QB11-C09-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.64003838,
-    "status": "todo",
+    "execution_order": 1229.1411985502,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C09-C01",
-      "SS-QB-C09-C02",
-      "SS-QB-C09-C03",
-      "SS-QB-C09-C04",
-      "SS-QB-C09-C05",
-      "SS-QB-C09-C06",
-      "SS-QB-C09-C07",
-      "SS-QB-C09-C08",
-      "SS-QB-C09-C09",
-      "SS-QB-C09-C10",
-      "SS-QB-C09-C11",
-      "SS-QB-C09-C12",
-      "SS-QB-C09-C13",
-      "SS-QB-C09-C14",
-      "SS-QB-C09-C15"
+      "SS-QB-C04-B13"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -39,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:36:23Z",
-      "updated_at": "2026-12-22T19:37:04Z",
-      "completed_at": null
+      "created_at": "2026-12-23T16:48:34Z",
+      "updated_at": "2027-01-01T01:50:37Z",
+      "completed_at": "2027-01-01T01:50:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 28 findings of SS-QB-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R11-VU10-002: Export as PDF, PNG or one audio file per track writes files whose path is too long for other programs and says Exported",
+    "objective": "R11-VU10-002: Use the shared length check that R1-U10-004 makes for Save, Rename and AudioSongSaver (build it after that one). In EditorExport work out all names of a PDF or PNG export, look at each full path before the first file is written, and when one is longer than 259 letters return Failed with SongSaver.PathTooLongMessage and 'Nothing was exported', so that nothing is written; the window stays open with the reason and another folder can be chosen. In EditorAudioExport give the plan the same check, and let PrepareAudioFiles (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:169) return the sentence before Replace or Keep both is asked, and again for the names of Keep both. No names are shortened. Tests with a folder that brings the PDF to 259 and to 260 letters: the first is written, the second gives the sentence and leaves no file; the same for the tenth PNG page and for one audio file per track with a long track name.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-VU10-002)"
     }
   },
   "context": {
@@ -75,14 +61,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorAudioExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB-C09-C is done and its findings no longer happen."
+        "description": "R11-VU10-002 (low, functional): A folder inside OneDrive with long Greek names is quickly 170 letters deep. The song 'Dream Theater - Metropolis Part 1 The Miracle And The Sleeper (ver 8 by AmasiaKevin).gp5' in a folder of 170 letters has a path of 259 letters: Guitar Pro and ScoreShaper still open it. Export as PDF puts ' - All tracks.pdf' behind the name in the same folder, which gives 272 letters. ScoreShaper writes the file and says 'Exported', but many programs cannot open a path of more than 259 letters, so a double click on the PDF can end in an error, and nothing tells the user that the folder is the reason. Guitar Pro and MIDI files of the same window are refused in such a folder with a clear sentence. Of the 1,162 real songs, in a folder of 190 letters 1,149 can still be opened; the PDF of 155 of them and the PNG pages of 265 would be too long, in a folder of 200 letters 293 and 429 of 1,055. Fix: Use the shared length check that R1-U10-004 makes for Save, Rename and AudioSongSaver (build it after that one). In EditorExport work out all names of a PDF or PNG export, look at each full path before the first file is written, and when one is longer than 259 letters return Failed with SongSaver.PathTooLongMessage and 'Nothing was exported', so that nothing is written; the window stays open with the reason and another folder can be chosen. In EditorAudioExport give the plan the same check, and let PrepareAudioFiles (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:169) return the sentence before Replace or Keep both is asked, and again for the names of Keep both. No names are shortened. Tests with a folder that brings the PDF to 259 and to 260 letters: the first is written, the second gives the sentence and leaves no file; the same for the tenth PNG page and for one audio file per track with a long track name."
       }
     ],
     "non_functional": [],
@@ -91,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 28 findings of SS-QB-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R11-VU10-002: Use the shared length check that R1-U10-004 makes for Save, Rename and AudioSongSaver (build it after that one). In EditorExport work out all names of a PDF or PNG export, look at each full path before the first file is written, and when one is longer than 259 letters return Failed with SongSaver.PathTooLongMessage and 'Nothing was exported', so that nothing is written; the window stays open with the reason and another folder can be chosen. In EditorAudioExport give the plan the same check, and let PrepareAudioFiles (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:169) return the sentence before Replace or Keep both is asked, and again for the names of Keep both. No names are shortened. Tests with a folder that brings the PDF to 259 and to 260 letters: the first is written, the second gives the sentence and leaves no file; the same for the tenth PNG page and for one audio file per track with a long track name."
       ],
       "out_of_scope": []
     },
@@ -138,7 +145,17 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C04-B13: this fix stands on it.",
+      "R11-VU10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R11-VU10-002: The length of a path is checked where songs are saved, but not where the export makes its own names.",
+      "Proof R11-VU10-002: src/GuitarProWizard.Core/Editing/EditorExport.cs:174-195 (MakePdfFiles) and :201-213 (MakePngFiles) join the folder and a name made from the song's file name, the part and the page, and src/GuitarProWizard.Core/Editing/EditorExport.cs:114 (WriteAll) writes them through SafeFile; nobody looks at the length. .NET writes such paths by itself, as R1-U10-005 shows for the run. Guitar Pro and MIDI go through SongSaver.CheckTarget (src/GuitarProWizard.Core/Editing/SongSaver.cs:145), which refuses. The window begins with the song's own folder (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2049, ExportFolder) and lets only the folder be chosen. One audio file for each track has the same gap: the Windows file window checks only the first name, then src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:45 (Plan) adds the track name, up to 62 letters in the real songs ('Pink Floyd-Another Brick In The Wall, Part 2-06-09-2026.gp'). MusicXML, text tab and a single audio file take the name as the Windows file window gives it. A search for LongestPath, MaxPathLength and PathTooLong in src finds no place in the export. R1-U10-004 (Save, Rename, songs from audio) and R1-U10-005 (names of a run) name neither class, so their repairs leave this as it is. Count: own script over all songs, file name plus ' - All tracks.pdf' and ' - All tracks - 10.png'.",
+      "Other findings named here: R1-U10-004 = task SS-QB-C04-B13 (The Editor cannot save songs with a long path, not even parts that ScoreShaper made itself, and gives a wrong reason); R1-U10-005 = task SS-QB-C04-B14 (In a very deep save folder a run writes files with paths that are too long for other programs and says Done).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-VU10-002: (R13-P23-005; goes before the plan where the two differ) Run Stage3ExportTests and ExportAudioStartTests; the new tests belong there."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -155,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R11-VU10-002 no longer happens. How to see it: Put a song with a long name into a folder so deep that the song's path has about 255 letters, open it in the Editor, File, Export, PDF, Export: the notice says 'Exported ...'. Open the folder and double-click the PDF. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -164,6 +181,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests|FullyQualifiedName~Stage3ExportTests|FullyQualifiedName~ExportAudioStartTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

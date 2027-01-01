@@ -1,14 +1,27 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C13-C03",
+  "task_id": "SS-QB-C09-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1596077112858,
-    "status": "todo",
+    "execution_order": 1228.64003838,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C13-C04",
-      "SS-QB12-C13-C02"
+      "SS-QB-C09-C01",
+      "SS-QB-C09-C02",
+      "SS-QB-C09-C03",
+      "SS-QB-C09-C04",
+      "SS-QB-C09-C05",
+      "SS-QB-C09-C06",
+      "SS-QB-C09-C07",
+      "SS-QB-C09-C08",
+      "SS-QB-C09-C09",
+      "SS-QB-C09-C10",
+      "SS-QB-C09-C11",
+      "SS-QB-C09-C12",
+      "SS-QB-C09-C13",
+      "SS-QB-C09-C14",
+      "SS-QB-C09-C15"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +39,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:41:20Z",
-      "updated_at": "2026-12-23T22:41:20Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:36:23Z",
+      "updated_at": "2027-01-01T01:50:40Z",
+      "completed_at": "2027-01-01T01:50:40Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Fix R13-P13-003: Compare shows nothing while it reads the two songs, so a second try opens a second window, and an unexpected error is never told",
-    "objective": "R13-P13-003: In CompareAsync do what opening a song does: show 'Comparing A.gp with B.gp...' (two files with the same name are told apart as R12-U04-004 does it) in the status line before the wait and take it away afterwards when it is still the one shown. Take a number from a LatestOpen object at the start and return after the wait when it is no longer the latest, so only the comparison asked for last opens a window. Catch any other error around the wait, write it with CrashLog and show one sentence ('The songs could not be compared.'). Let the window come to the front as today: it was asked for, and a user of the keyboard or a screen reader must notice it. LatestOpen has its tests already; one test in Core for the new sentence if it is put there.",
+    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
+    "objective": "Fix the 28 findings of SS-QB-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P13-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -62,39 +75,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/SongCompare.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/Dialogs.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/App.xaml.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-P13-003 (low, ux): After you have chosen the second song for Compare, nothing on the screen says that work goes on. Songs of usual size are ready at once, but two songs of about 1,000 bars take several seconds. It looks as if the click did nothing, so people choose Compare again, and then two equal windows open one after the other. The window also comes to the front whenever it is ready, so what you type for your song at that moment goes to it. If the comparison fails in a way nobody expected, no window and no message comes at all. Fix: In CompareAsync do what opening a song does: show 'Comparing A.gp with B.gp...' (two files with the same name are told apart as R12-U04-004 does it) in the status line before the wait and take it away afterwards when it is still the one shown. Take a number from a LatestOpen object at the start and return after the wait when it is no longer the latest, so only the comparison asked for last opens a window. Catch any other error around the wait, write it with CrashLog and show one sentence ('The songs could not be compared.'). Let the window come to the front as today: it was asked for, and a user of the keyboard or a screen reader must notice it. LatestOpen has its tests already; one test in Core for the new sentence if it is put there."
+        "description": "Every subtask of SS-QB-C09-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -103,7 +91,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-P13-003: In CompareAsync do what opening a song does: show 'Comparing A.gp with B.gp...' (two files with the same name are told apart as R12-U04-004 does it) in the status line before the wait and take it away afterwards when it is still the one shown. Take a number from a LatestOpen object at the start and return after the wait when it is no longer the latest, so only the comparison asked for last opens a window. Catch any other error around the wait, write it with CrashLog and show one sentence ('The songs could not be compared.'). Let the window come to the front as today: it was asked for, and a user of the keyboard or a screen reader must notice it. LatestOpen has its tests already; one test in Core for the new sentence if it is put there."
+        "Fix the 28 findings of SS-QB-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -150,15 +138,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C13-C04, SS-QB12-C13-C02: this fix stands on it.",
-      "Root cause R13-P13-003: Compare was made as a short job; its waiting time has no sign, no guard against a second start and no place for an unexpected error.",
-      "Proof R13-P13-003: src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:16-22 (CompareAsync) picks the file and waits for SongCompare.Run without setting Message, a busy sign or a flag; the next text comes only at line 25 (a problem) or line 32 (the window). src/GuitarProWizard.Core/Editing/SongCompare.cs:57 and :63 (Run) read the first and then the second song in full with EditorSongs.Open, and line 64 compares all bars. Opening the same song in the Editor shows 'Opening ...' for the same work (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1168-1169), and R5-F10-002 gives 1.3 to 3.5 seconds for one song of 1,000 bars. Nothing keeps a second CompareAsync from running beside the first, and each ends in its own new window: src/GuitarProWizard.App/Dialogs.cs:460-464 (ShowTextBeside) always makes one and calls Show, which also gives it the keyboard. The caller throws the task away (src/GuitarProWizard.App/EditorView.xaml.cs:627), and CompareAsync has no catch, so an error in SongCompare.Find reaches only src/GuitarProWizard.App/App.xaml.cs:52-56 (UnobservedTaskException), which writes a log and shows nothing. Reading errors are not affected: EditorSongs.Open turns them into a sentence. Known findings about Compare are about its results, its links and its place in the menu.",
-      "Other findings named here: R12-U04-004 = task SS-QB12-C13-C02 (Compare of two versions with the same file name does not say which is which: both names and both links of every difference read the same); R5-F10-002 = task SS-QB5-C14-A01 (Ctrl+S while the next song is still being read can write the new song over the file of the old one).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -175,7 +155,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-P13-003 no longer happens. How to see it: Right-click a song of about 1,000 bars in the files panel, choose Compare and pick another long song. The window looks idle for some seconds. Choose Compare again in that time with the same song: two windows open. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -184,11 +164,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongCompareTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

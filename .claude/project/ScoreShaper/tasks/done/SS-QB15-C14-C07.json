@@ -1,14 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C18-C01",
+  "task_id": "SS-QB15-C14-C07",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1646895028334,
-    "status": "todo",
+    "execution_order": 1229.1668560400908,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C18-B02",
-      "SS-QB-C13-B13"
+      "SS-QB9-C14-C04",
+      "SS-QB13-C13-C02",
+      "SS-QB13-C13-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -18,31 +19,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:50:52Z",
+      "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "2026-12-27 (lane e group 46): Export and Export as MusicXML are done; only the same sentence after Export selection MIDI is left (EditorExport.SongsFolderLine is there to use)."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:57Z",
-      "updated_at": "2026-12-27T18:08:24Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2027-01-01T01:50:37Z",
+      "completed_at": "2027-01-01T01:50:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Fix R14-Q09-002: Export puts Guitar Pro and MIDI files into the songs folder at the first press, and the next run or the watch folder cuts them up as new songs",
-    "objective": "R14-Q09-002: Keep the start folder and say it where the person decides: when Guitar Pro or MIDI is chosen and the folder lies in the songs folder (and not in the save folder), show one grey line under the folder box: 'This is your songs folder: Process reads these files as songs too.' Put the test (format, folder, songs folder, save folder, Include subfolders, file types) into EditorExport as one method that uses SourceScanner.IsSameOrInside; the same method can give the sentence for Export as MusicXML and Export selection MIDI after the export. Add the sentence to docs/manual/guide.md:680. Tests: Guitar Pro in the songs folder gives the line; PDF, another folder, the save folder, and a subfolder with Include subfolders off give none.",
+    "title": "Fix R15-U10-003: The Editor's files panel says 'No songs found.' while it is still reading, and waits with the whole list until all recent songs and all songs…",
+    "objective": "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q09-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U10-003)"
     }
   },
   "context": {
@@ -64,39 +65,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ExportWindow.xaml",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ExportWindow.xaml.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/RecentSongs.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -106,7 +91,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q09-002 (low, ux): The Export window opens with Guitar Pro, 'All tracks' and the folder of the open song. Whoever presses Export at once gets 'Song - All tracks.gp' beside 'Song.gp' in the songs folder; with four parts ticked there are four more files. The next Process takes every one of them for a song of its own: it is cut, counted and listed, and the results hold the same riffs two or more times. When Watch folder is on, this happens a few seconds after the export. Nothing in the window or in the line 'Exported Song - All tracks.gp.' says so. Fix: Keep the start folder and say it where the person decides: when Guitar Pro or MIDI is chosen and the folder lies in the songs folder (and not in the save folder), show one grey line under the folder box: 'This is your songs folder: Process reads these files as songs too.' Put the test (format, folder, songs folder, save folder, Include subfolders, file types) into EditorExport as one method that uses SourceScanner.IsSameOrInside; the same method can give the sentence for Export as MusicXML and Export selection MIDI after the export. Add the sentence to docs/manual/guide.md:680. Tests: Guitar Pro in the songs folder gives the line; PDF, another folder, the save folder, and a subfolder with Include subfolders off give none."
+        "description": "R15-U10-003 (low, ui): When the Editor is opened for the first time, the left panel at once says 'No songs found.', although the folder has 1,162 songs. The songs appear only when the panel has looked into each recent and pinned song and into each song under 'From audio' to count the notes that are still to check. On a normal disk that is a short moment. With files that are only in OneDrive each of them is downloaded for this first, one after the other and without a word, so on a slow connection the wrong sentence can stand there for a minute and longer. The musician thinks that ScoreShaper does not see his folder and chooses it again. Fix: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
       }
     ],
     "non_functional": [],
@@ -115,7 +100,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q09-002: Keep the start folder and say it where the person decides: when Guitar Pro or MIDI is chosen and the folder lies in the songs folder (and not in the save folder), show one grey line under the folder box: 'This is your songs folder: Process reads these files as songs too.' Put the test (format, folder, songs folder, save folder, Include subfolders, file types) into EditorExport as one method that uses SourceScanner.IsSameOrInside; the same method can give the sentence for Export as MusicXML and Export selection MIDI after the export. Add the sentence to docs/manual/guide.md:680. Tests: Guitar Pro in the songs folder gives the line; PDF, another folder, the save folder, and a subfolder with Include subfolders off give none."
+        "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
       ],
       "out_of_scope": []
     },
@@ -163,11 +148,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB9-C18-B02, SS-QB-C13-B13: this fix stands on it.",
-      "Root cause R14-Q09-002: The start folder was chosen for PDF and pictures, which a run never reads; for Guitar Pro and MIDI the same folder is the input of the runs.",
-      "Proof R14-Q09-002: src/GuitarProWizard.App/ExportWindow.xaml:19 (Guitar Pro is chosen) and :70 (Export is the default button), src/GuitarProWizard.App/ExportWindow.xaml.cs:46 (All tracks is ticked) and :32 (the folder it is given). src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:42 gives ExportFolder(), which is the folder of the open song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2049). src/GuitarProWizard.Core/Editing/EditorExport.cs:221-229 (WriteSongFiles) writes 'Song - Part.gp' or '.mid' there. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 leaves out only the save folder and :93 adds every file with a chosen ending; .gp and .mid are both in the start list (src/GuitarProWizard.Core/Settings/WizardSettings.cs:116). The file is no exact copy of the song, and Skip same music is off at first (src/GuitarProWizard.Core/Settings/WizardSettings.cs:272). Watch: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:44 and :55 (IsSongFile) take it too. Export as audio does it another way: it starts in the save folder (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:183-184). docs/manual/guide.md:680 names the start folder but not what follows. R2-U08-002 speaks of this folder only for songs with unchecked notes and warns only for those; R1-U01-001 is about old results folders.",
-      "Other findings named here: R2-U08-002 = task SS-QB-C13-B13 (Export, New part, Save as MIDI and paste drop the list of unsure notes, so unchecked songs go into runs); R1-U01-001 = task SS-QB-C15-B04 (Results of an earlier run are taken as new songs when you next choose the folder around them).",
-      "Settled (R14-Q09-002): Where should the Export window start for Guitar Pro and MIDI files? -> In the song's folder as now, with a line that says a run reads these files too (The guide promises the song's folder, people look for the file beside the song, and some want the part to be processed.)",
+      "Do this after SS-QB9-C14-C04, SS-QB13-C13-C02, SS-QB13-C13-C04: this fix stands on it.",
+      "Root cause R15-U10-003: The quick part (the names in the folders) and the slow part (looking into song files) are one step, the panel has no words for the time before the first answer, and showing the list can itself read files.",
+      "Proof R15-U10-003: src/GuitarProWizard.App/EditorView.xaml:165-166 shows 'No songs found.' whenever HasNoGroups is true. HasGroups starts as false and is set only in Rebuild (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:44, :49 and :144); there is no state for 'still reading'. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:56-69 (RefreshAsync) lists the folders, then calls ReadFacts for every recent, pinned and 'From audio' song in one loop, and only after the loop shows the list. ReadFacts (line 72) calls CountToCheck, which opens the .gp file as a zip (src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55); reading it makes Windows fetch a file that is only in the cloud. Up to 12 recent songs (src/GuitarProWizard.Core/Editing/RecentSongs.cs:8), all pinned ones and all songs made from audio are read this way each time the Editor is shown (src/GuitarProWizard.App/EditorView.xaml.cs:489). How many songs: only .gp files are opened, 201 of the 1,162; the songs of this walk are .gp5 and join them after they were saved in the Editor as .gp. While a file is awaited, the names of all 1,162 songs are missing. R1-U10-006 is about the message and about the Library page; its repair does not touch this reading. R9-K09-001 is about two readings that overtake each other, R13-P20-002 about when the panel reads.",
+      "Other findings named here: R9-K09-001 = task SS-QB9-C14-C04 (After a change of the songs folder the Editor's file list can jump back to the old folder, or become empty, when the old folder answers late); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is); R13-P13-002 = task SS-QB13-C13-C02 (A song from a USB stick or network drive that was connected after the Editor was shown does not appear under Recent, although it was just opened); R13-P20-002 = task SS-QB13-C13-C04 (A song that is put into the songs folder while the Editor is open does not appear in the files panel, and nothing there reads the folder again).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -188,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q09-002 no longer happens. How to see it: Open a song of the songs folder in the Editor, File, Export…, press Export. Go to Start: the number of songs is one higher, and Preview lists 'Song - All tracks.gp' as a song. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-U10-003 no longer happens. How to see it: With several recent songs on a slow network drive or freed up in OneDrive, start ScoreShaper and press Ctrl+2: 'No songs found.' stands in the panel until the last recent song has been read. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -200,7 +184,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioCheckFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

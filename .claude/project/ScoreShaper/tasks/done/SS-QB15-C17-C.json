@@ -1,15 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C14-C07",
+  "task_id": "SS-QB15-C17-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1668560400908,
-    "status": "todo",
+    "execution_order": 1229.167198244,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C14-C04",
-      "SS-QB13-C13-C02",
-      "SS-QB13-C13-C04"
+      "SS-QB15-C17-C01",
+      "SS-QB15-C17-C02",
+      "SS-QB15-C17-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:38Z",
-      "updated_at": "2026-12-24T04:34:38Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:33:55Z",
+      "updated_at": "2027-01-01T01:50:40Z",
+      "completed_at": "2027-01-01T01:50:40Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Fix R15-U10-003: The Editor's files panel says 'No songs found.' while it is still reading, and waits with the whole list until all recent songs and all songs…",
-    "objective": "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing.",
+    "title": "Audit 2 fixes: View models of Start, results, settings, library and the rest (Low)",
+    "objective": "Fix the 3 findings of SS-QB15-C17-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U10-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -63,35 +63,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/RecentSongs.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-U10-003 (low, ui): When the Editor is opened for the first time, the left panel at once says 'No songs found.', although the folder has 1,162 songs. The songs appear only when the panel has looked into each recent and pinned song and into each song under 'From audio' to count the notes that are still to check. On a normal disk that is a short moment. With files that are only in OneDrive each of them is downloaded for this first, one after the other and without a word, so on a slow connection the wrong sentence can stand there for a minute and longer. The musician thinks that ScoreShaper does not see his folder and chooses it again. Fix: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
+        "description": "Every subtask of SS-QB15-C17-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -100,7 +79,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
+        "Fix the 3 findings of SS-QB15-C17-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -147,15 +126,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB9-C14-C04, SS-QB13-C13-C02, SS-QB13-C13-C04: this fix stands on it.",
-      "Root cause R15-U10-003: The quick part (the names in the folders) and the slow part (looking into song files) are one step, the panel has no words for the time before the first answer, and showing the list can itself read files.",
-      "Proof R15-U10-003: src/GuitarProWizard.App/EditorView.xaml:165-166 shows 'No songs found.' whenever HasNoGroups is true. HasGroups starts as false and is set only in Rebuild (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:44, :49 and :144); there is no state for 'still reading'. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:56-69 (RefreshAsync) lists the folders, then calls ReadFacts for every recent, pinned and 'From audio' song in one loop, and only after the loop shows the list. ReadFacts (line 72) calls CountToCheck, which opens the .gp file as a zip (src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55); reading it makes Windows fetch a file that is only in the cloud. Up to 12 recent songs (src/GuitarProWizard.Core/Editing/RecentSongs.cs:8), all pinned ones and all songs made from audio are read this way each time the Editor is shown (src/GuitarProWizard.App/EditorView.xaml.cs:489). How many songs: only .gp files are opened, 201 of the 1,162; the songs of this walk are .gp5 and join them after they were saved in the Editor as .gp. While a file is awaited, the names of all 1,162 songs are missing. R1-U10-006 is about the message and about the Library page; its repair does not touch this reading. R9-K09-001 is about two readings that overtake each other, R13-P20-002 about when the panel reads.",
-      "Other findings named here: R9-K09-001 = task SS-QB9-C14-C04 (After a change of the songs folder the Editor's file list can jump back to the old folder, or become empty, when the old folder answers late); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is); R13-P13-002 = task SS-QB13-C13-C02 (A song from a USB stick or network drive that was connected after the Editor was shown does not appear under Recent, although it was just opened); R13-P20-002 = task SS-QB13-C13-C04 (A song that is put into the songs folder while the Editor is open does not appear in the files panel, and nothing there reads the folder again).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -172,7 +143,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-U10-003 no longer happens. How to see it: With several recent songs on a slow network drive or freed up in OneDrive, start ScoreShaper and press Ctrl+2: 'No songs found.' stands in the panel until the last recent song has been read. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -181,11 +152,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioCheckFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

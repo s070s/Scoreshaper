@@ -1,16 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB6-C07-C",
+  "task_id": "SS-QB-C09-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.932566171,
-    "status": "todo",
+    "execution_order": 1228.6400095949998,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB6-C07-C01",
-      "SS-QB6-C07-C02",
-      "SS-QB6-C07-C03",
-      "SS-QB6-C07-C04"
+      "SS-QB-C09-C01",
+      "SS-QB-C05-B09"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T23:46:10Z",
-      "updated_at": "2026-12-22T23:47:04Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2027-01-01T01:50:37Z",
+      "completed_at": "2027-01-01T01:50:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor techniques, bends, chords, text, lyrics, signs, loudness (Low)",
-    "objective": "Fix the 4 findings of SS-QB6-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R2-U10-001: A song restored after a crash gets its track colours, parts and pitch ranges from the last save, so they can sit on the wrong tracks",
+    "objective": "R2-U10-001: Put the ranges, parts and colours (with the track numbers of the copy) into the backup copy, in the same entry that R2-B01-005 adds; write the entry also when only one of these is there. When a restored song has that entry, EditorScreen uses it instead of the three lists by path (not on top of them, or parts would be there twice); an older copy without it opens as today. Do it after R1-C09-014 and with its rule: a restored song counts as 'the tracks are not as in the file' until it is saved, so a colour set right after Restore is not written over the lists of the file, and Don't save still leaves them right. Tests in EditorBackupsTests: a song with a colour, a part and a range, then a track moved: after Restore all three are on the same tracks as before the crash; the same for a new song without a file; a copy without the entry still opens.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-U10-001)"
     }
   },
   "context": {
@@ -64,14 +62,51 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackRangeStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PartStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackColourStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB6-C07-C is done and its findings no longer happen."
+        "description": "R2-U10-001 (low, data-loss): You move, add or delete a track, and ScoreShaper closes before you save. At the next start you choose Restore. The music comes back as it was, but the track colours, the parts (your named choices of tracks) and the pitch ranges are read from ScoreShaper's own lists, which go by the place of the track in the list. What was set before the track change still has the old places, so it lands on the wrong tracks, and the next save keeps it that way. A pitch range set after the last save is lost, because only a save writes it. In a new song that was never saved, all three are gone. No message says so. Fix: Put the ranges, parts and colours (with the track numbers of the copy) into the backup copy, in the same entry that R2-B01-005 adds; write the entry also when only one of these is there. When a restored song has that entry, EditorScreen uses it instead of the three lists by path (not on top of them, or parts would be there twice); an older copy without it opens as today. Do it after R1-C09-014 and with its rule: a restored song counts as 'the tracks are not as in the file' until it is saved, so a colour set right after Restore is not written over the lists of the file, and Don't save still leaves them right. Tests in EditorBackupsTests: a song with a colour, a part and a range, then a track moved: after Restore all three are on the same tracks as before the crash; the same for a new song without a file; a copy without the entry still opens."
       }
     ],
     "non_functional": [],
@@ -80,7 +115,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 4 findings of SS-QB6-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R2-U10-001: Put the ranges, parts and colours (with the track numbers of the copy) into the backup copy, in the same entry that R2-B01-005 adds; write the entry also when only one of these is there. When a restored song has that entry, EditorScreen uses it instead of the three lists by path (not on top of them, or parts would be there twice); an older copy without it opens as today. Do it after R1-C09-014 and with its rule: a restored song counts as 'the tracks are not as in the file' until it is saved, so a colour set right after Restore is not written over the lists of the file, and Don't save still leaves them right. Tests in EditorBackupsTests: a song with a colour, a part and a range, then a track moved: after Restore all three are on the same tracks as before the crash; the same for a new song without a file; a copy without the entry still opens."
       ],
       "out_of_scope": []
     },
@@ -127,7 +162,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C09-C01, SS-QB-C05-B09: this fix stands on it.",
+      "Root cause R2-U10-001: The backup copy does not hold what ScoreShaper keeps beside the song file, and Restore fills the gap with the lists of the last save, which go by track number.",
+      "Proof R2-U10-001: src/GuitarProWizard.Core/Editing/EditorBackups.cs:100 (MakeCopy) puts into the copy only the notes, their exact MIDI values (src/GuitarProWizard.Core/Editing/NotePerformanceEntry.cs:26) and the notes to check. EditorBackups.Restore gives the restored song the path of its own file. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1413 then makes the EditorScreen, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:52-54 loads ranges, parts and colours by that path. These lists hold track numbers of the last save: src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:46, src/GuitarProWizard.Core/Editing/PartStore.cs:46, src/GuitarProWizard.Core/Editing/TrackColourStore.cs:49 (Load). A new song has an empty path, for which each Load returns at once. The next save writes the wrong places back (src/GuitarProWizard.Core/Editing/SongSaver.cs:120-122). The tests in tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs restore songs without looking at any of the three. Not covered by R1-C09-014 (Don't save after a track change; its repair saves the lists later, which does not help here) nor by R2-B01-005 (its repair adds swing, keyswitch maps and trill speed to the copy, not these lists).",
+      "Other findings named here: R2-B01-005 = task SS-QB-C05-B09 (A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing); R1-C09-014 = task SS-QB-C09-C01 (A colour or part set after an unsaved track change ends up on another track when the change is not saved).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -144,7 +187,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R2-U10-001 no longer happens. How to see it: 1. Open a saved song with three tracks, give track 1 a colour and make a part with track 1 only. Save. 2. Move track 1 to the end and wait until a backup copy is made (1 minute at the shortest setting). 3. End ScoreShaper in the Task Manager. 4. Start it and choose Restore. The colour and the part are now on another track. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -153,6 +196,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorBackupsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

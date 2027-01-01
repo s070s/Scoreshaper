@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C13-C08",
+  "task_id": "SS-QB14-C12-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1667156486667,
-    "status": "todo",
+    "execution_order": 1229.1635742556666,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB15-C09-C04",
-      "SS-QB-C13-B01"
+      "SS-QB13-C12-B03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "09b64788",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:36Z",
-      "updated_at": "2026-12-24T04:34:36Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:47Z",
+      "updated_at": "2027-01-01T01:50:37Z",
+      "completed_at": "2027-01-01T01:50:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "09b64788"
   },
   "task": {
-    "title": "Fix R15-U05-001: Switching Loop off while the music plays breaks the music off: it starts again at the beat, with a new count-in when that is on",
-    "objective": "R15-U05-001: Two parts. (1) When Loop is switched off while the song plays and no audio file is added, do not start again: SongPlayer gets EndLoop(until), which calls one new method of PlaybackEngine that in one step takes the loop away, ends the speed trainer at the speed that plays now and sets the end of the range (until; null = the end of the song). SongPlayer forgets its own loop as well, so that a song whose sampled sound is still loading does not start with it. When a selection or a stretch of the ruler plays, until is its end, so it stops there as without Loop; else the song goes on past the loop. EditorTransport sets Loops to false and the place where the play began to the start of the loop, so that the beat dot goes on; the Editor forgets the trainer. Clear the loop, which switches Loop off after R15-VU01-001, goes the same way. (2) RestartIfPlaying (Loop on, Play repeats, a new loop, an audio file added, moved or taken away, and Loop off with an audio file) starts without a count-in; Play itself and the moves of the cursor keep it. Say at docs/manual/guide.md:1215 that switching Loop off lets the music go on after the last bar of the loop. Build it after R1-C12-011 and R15-VU01-001, which change the same methods. Tests in PlaybackEngineTests: the loop is taken off in the second round: no note is ended or struck again, the first note after the end of the loop sounds on time, no click is sent, and the speed of the trainer stays; a looped selection stops at its end. Tests in the EditorTransport tests: after Loop off the beat dot goes on, and a restart by a setting has no count-in while Play has one.",
+    "title": "Fix R14-Q08-003: The Tuner shows notes above D sharp 6 one octave too low, in green and 'in tune'",
+    "objective": "R14-Q08-003: In TunerPitch.NormalisedDifference take the 'continue' for short shifts away, so the first clear valley ends the search wherever it is; the existing line then gives 0 (no pitch) when its bottom lies before the shortest period. Tried with the copy: every note from E6 to E7 gives no pitch, and 2,016 tones from B0 to C sharp 6 at 8, 16, 44.1 and 48 kHz, with and without hiss, give exactly today's value. Build it in the same change as R13-U06-001, which rewrites this loop. Test: change :117 so that 1,319, 1,480, 1,760 and 2,500 Hz must give null.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U05-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q08-003)"
     }
   },
   "context": {
@@ -64,19 +63,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Audio/TunerPitch.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "path": "src/GuitarProWizard.Core/Editing/TunerTool.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+        "path": "tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs",
         "purpose": "named in the finding"
       },
       {
@@ -90,7 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-U05-001 (low, functional): A band repeats four bars until the actor is ready and then goes on. In the Editor you loop the bars, press Play, and press Loop (F9) again when it is time to go on. One expects the round to end and the song to continue. Instead the sound stops at once and starts again from the beginning of the beat that sounds, so a part of that beat is heard twice. With Count-in on, one or two bars of clicks come first in the middle of the number. A long note or a whole-bar rest under the cursor counts as one beat, so the music can jump back almost a whole bar. The guide says the count-in only comes before the first time round. A new speed, the metronome and mute are heard at once without a break. Fix: Two parts. (1) When Loop is switched off while the song plays and no audio file is added, do not start again: SongPlayer gets EndLoop(until), which calls one new method of PlaybackEngine that in one step takes the loop away, ends the speed trainer at the speed that plays now and sets the end of the range (until; null = the end of the song). SongPlayer forgets its own loop as well, so that a song whose sampled sound is still loading does not start with it. When a selection or a stretch of the ruler plays, until is its end, so it stops there as without Loop; else the song goes on past the loop. EditorTransport sets Loops to false and the place where the play began to the start of the loop, so that the beat dot goes on; the Editor forgets the trainer. Clear the loop, which switches Loop off after R15-VU01-001, goes the same way. (2) RestartIfPlaying (Loop on, Play repeats, a new loop, an audio file added, moved or taken away, and Loop off with an audio file) starts without a count-in; Play itself and the moves of the cursor keep it. Say at docs/manual/guide.md:1215 that switching Loop off lets the music go on after the last bar of the loop. Build it after R1-C12-011 and R15-VU01-001, which change the same methods. Tests in PlaybackEngineTests: the loop is taken off in the second round: no note is ended or struck again, the first note after the end of the loop sounds on time, no click is sent, and the speed of the trainer stays; a looped selection stops at its end. Tests in the EditorTransport tests: after Loop off the beat dot goes on, and a restart by a setting has no count-in while Play has one."
+        "description": "R14-Q08-003 (low, functional): In Free tuning somebody plays a very high note, for example the 24th fret or a high harmonic of the thin E string, or tunes another instrument. The Tuner cannot hear that high, but it does not keep quiet: for E6 it shows 'E5, 0 cents, in tune' in green. Fix: In TunerPitch.NormalisedDifference take the 'continue' for short shifts away, so the first clear valley ends the search wherever it is; the existing line then gives 0 (no pitch) when its bottom lies before the shortest period. Tried with the copy: every note from E6 to E7 gives no pitch, and 2,016 tones from B0 to C sharp 6 at 8, 16, 44.1 and 48 kHz, with and without hiss, give exactly today's value. Build it in the same change as R13-U06-001, which rewrites this loop. Test: change :117 so that 1,319, 1,480, 1,760 and 2,500 Hz must give null."
       }
     ],
     "non_functional": [],
@@ -99,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-U05-001: Two parts. (1) When Loop is switched off while the song plays and no audio file is added, do not start again: SongPlayer gets EndLoop(until), which calls one new method of PlaybackEngine that in one step takes the loop away, ends the speed trainer at the speed that plays now and sets the end of the range (until; null = the end of the song). SongPlayer forgets its own loop as well, so that a song whose sampled sound is still loading does not start with it. When a selection or a stretch of the ruler plays, until is its end, so it stops there as without Loop; else the song goes on past the loop. EditorTransport sets Loops to false and the place where the play began to the start of the loop, so that the beat dot goes on; the Editor forgets the trainer. Clear the loop, which switches Loop off after R15-VU01-001, goes the same way. (2) RestartIfPlaying (Loop on, Play repeats, a new loop, an audio file added, moved or taken away, and Loop off with an audio file) starts without a count-in; Play itself and the moves of the cursor keep it. Say at docs/manual/guide.md:1215 that switching Loop off lets the music go on after the last bar of the loop. Build it after R1-C12-011 and R15-VU01-001, which change the same methods. Tests in PlaybackEngineTests: the loop is taken off in the second round: no note is ended or struck again, the first note after the end of the loop sounds on time, no click is sent, and the speed of the trainer stays; a looped selection stops at its end. Tests in the EditorTransport tests: after Loop off the beat dot goes on, and a restart by a setting has no count-in while Play has one."
+        "R14-Q08-003: In TunerPitch.NormalisedDifference take the 'continue' for short shifts away, so the first clear valley ends the search wherever it is; the existing line then gives 0 (no pitch) when its bottom lies before the shortest period. Tried with the copy: every note from E6 to E7 gives no pitch, and 2,016 tones from B0 to C sharp 6 at 8, 16, 44.1 and 48 kHz, with and without hiss, give exactly today's value. Build it in the same change as R13-U06-001, which rewrites this loop. Test: change :117 so that 1,319, 1,480, 1,760 and 2,500 Hz must give null."
       ],
       "out_of_scope": []
     },
@@ -147,14 +142,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB15-C09-C04, SS-QB-C13-B01: this fix stands on it.",
-      "Root cause R15-U05-001: Every change of a play setting that touches the loop starts a whole new play, although the loop can be taken off a running one.",
-      "Proof R15-U05-001: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2141-2153 (PlayLoops) calls ChangePlaySetting with restarts: true for on and for off; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2350 calls RestartIfPlaying, and that (:2458-2465) calls Play again. Play stops the player, and BeginPlay (:2439-2455) with Loop off goes to src/GuitarProWizard.Core/Editing/EditorTransport.cs:157-184 (Begin), which starts at the beat of the cursor and gives a new count-in (HasCountIn ? CountInAt(from) : null) without looking whether it was playing already. While the music plays, the cursor stands on the beat that sounds (src/GuitarProWizard.Core/Editing/EditorTransport.cs:436-446, Tick), not at the exact time. Worked through for 'Over The Mountain' (130 BPM, 4/4): bars 1 to 4 looped, Count-in 1 bar, F9 while the note on beat 3 of bar 4 sounds: 1.85 seconds of clicks, then beat 3 again. The engine could leave the loop without a break: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:305 (SetLoop) takes null while it plays, 'null plays on to the end', and src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:351 (PumpDue) looks at the loop at each step; but SongPlayer (src/GuitarProWizard.App/Sound/SongPlayer.cs:134) calls it only at a start. docs/manual/guide.md:1215 has the sentence about the count-in and says nothing of a break; for Play repeats docs/manual/guide.md:1213 does say that the sound starts again. The restart came with commit 76ea3706, which added the button. No test switches Loop off during a play. Known neighbours that do not cover it: R1-C12-011 (a restart with the cursor after the loop), R6-G14-001 (steps past the last beat) and R13-U06-003 (Pause and speed in the results); the old QA-L07-002 was about the selection being dropped.",
-      "Other findings named here: R15-VU01-001 = task SS-QB15-C09-C04 (Loop these bars in the score only draws a band: Play runs on past it, because Loop is not switched on, while Loop selection in the piano roll does switch it on); R1-C12-011 = task SS-QB-C13-B01 (Play from bar does not start at the bar you typed when a loop lies before it); R6-G14-001 = task SS-QB6-C09-C06 (With a loop on, stepping past the last beat while the song plays stops the music with 'This place cannot be played.'); R13-U06-003 = task SS-QB13-C17-C01 (In the results, Pause and a new speed throw you back to the start of the loop, although the button and the guide say it goes on from the same place); R4-E22-002 = task SS-QB-C13-B20 (When you change a note while the piano roll plays a chosen stretch, playing leaves the stretch and runs on through the song); R6-G04-004 = task SS-QB6-C15-B01 (After a note is changed in the piano roll, or Undo is used, while the song plays, Stop no longer goes back to where you pressed Play); R16-T13-001 = task SS-QB16-C13-C01 (While the song plays, the sentence about an added or removed audio file is wiped in the same moment it is written, and so is 'audio file not found' after a crash).",
+      "Do this after SS-QB13-C12-B03: this fix stands on it.",
+      "Root cause R14-Q08-003: The periods that are too short are left out of the search instead of being seen as 'too high'.",
+      "Proof R14-Q08-003: src/GuitarProWizard.Core/Audio/TunerPitch.cs:35 looks from the period of 1,200 Hz on, and :80-83 (NormalisedDifference) passes over all shorter ones without looking. The line :88-89 is meant to give 'no pitch' for a note above the limit ('A dip that was already falling before the shortest period is a pitch above the highest one looked for'), but it works only when the valley still reaches over the limit. E6 at 48 kHz has its valley at 36.4 samples, the search begins at 40 where the curve is already above 0.15 again, and the next valley at 72.8 wins: 659 Hz. With the copy, sine and plucked sound: D sharp 6 (1,245 Hz) gives nothing, as intended; E6 to G6 and A6 show E5 to G5 and A5, C7 shows C6, D7 shows D6, E7 (2,637 Hz) shows A5. src/GuitarProWizard.Core/Editing/TunerTool.cs:54 (TunerState.Read) then calls it in tune. The test tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs:117 allows 'no pitch or not that note', so it passes. The guide (docs/manual/guide.md:1176) says 30 to 1200 Hz.",
+      "Other findings named here: R13-U06-001 = task SS-QB13-C12-B03 (With some hiss from the microphone, or while the note dies away, the Tuner shows low strings too high, so they get tuned too low).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R15-U05-001: (R16-T15-002) The restart after an edit in the piano roll, a drawn curve, a tapped tempo, Undo and Redo (PlayAgainIfWasPlaying) also starts without a count-in, through the same parameter as RestartIfPlaying. Play itself and the moves of the cursor keep the count-in. Build it after R4-E22-002 and R6-G04-004, which change the same call (the flag continues of R6-G04-004 can carry it). Test: Count-in on, an edit while playing: the next start has no count-in; Play after a stop has one. R16-T13-001, a later task, changes the same calls."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -172,7 +166,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-U05-001 no longer happens. How to see it: Open a song in the Editor, choose Loop these bars on four bars, switch Loop and Count-in on, press Play. During the second round press F9: the music stops, the clicks of a count-in come, and the beat starts again. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-Q08-003 no longer happens. How to see it: Tuner, Free tuning, play the 24th fret of the high E string or a clean tone of 1,319 Hz from a phone: 'E5 ... in tune'. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -184,7 +178,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TunerPitchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

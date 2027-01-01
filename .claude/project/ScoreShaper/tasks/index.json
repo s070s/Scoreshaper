@@ -19545,7 +19545,7 @@
     {
       "task_id": "SS-QB-C09-C04",
       "execution_order": 1228.6400095949998,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C09-C01",
@@ -19671,7 +19671,7 @@
     {
       "task_id": "SS-QB-C09-C",
       "execution_order": 1228.64003838,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C09-C01",
@@ -21848,7 +21848,7 @@
     {
       "task_id": "SS-QB6-C07-C02",
       "execution_order": 1228.9287814448,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R6-G08-008: The Lyrics window shows no bar numbers beside the lines of a verse"
@@ -21872,7 +21872,7 @@
     {
       "task_id": "SS-QB6-C07-C",
       "execution_order": 1228.932566171,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C07-C01",
@@ -25772,7 +25772,7 @@
     {
       "task_id": "SS-QB11-C09-C03",
       "execution_order": 1229.1411985502,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C04-B13"
@@ -25790,7 +25790,7 @@
     {
       "task_id": "SS-QB11-C09-C",
       "execution_order": 1229.141530817,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C09-C01",
@@ -27295,7 +27295,7 @@
     {
       "task_id": "SS-QB13-C13-C03",
       "execution_order": 1229.1596077112858,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-C04",
@@ -28180,7 +28180,7 @@
     {
       "task_id": "SS-QB14-C12-C04",
       "execution_order": 1229.1635742556666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C12-B03"
@@ -28332,7 +28332,7 @@
     {
       "task_id": "SS-QB14-C14-C03",
       "execution_order": 1229.164045351875,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C14-C04"
@@ -28486,7 +28486,7 @@
     {
       "task_id": "SS-QB14-C18-C01",
       "execution_order": 1229.1646895028334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C18-B02",
@@ -28533,7 +28533,7 @@
     {
       "task_id": "SS-QB14-C18-C",
       "execution_order": 1229.164881787,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB14-C18-C01",
@@ -29071,7 +29071,7 @@
     {
       "task_id": "SS-QB15-C13-C02",
       "execution_order": 1229.1666432596667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C14-C04",
@@ -29134,7 +29134,7 @@
     {
       "task_id": "SS-QB15-C13-C08",
       "execution_order": 1229.1667156486667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C09-C04",
@@ -29169,7 +29169,7 @@
     {
       "task_id": "SS-QB15-C13-C",
       "execution_order": 1229.166763908,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C13-C01",
@@ -29251,7 +29251,7 @@
     {
       "task_id": "SS-QB15-C14-C07",
       "execution_order": 1229.1668560400908,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C14-C04",
@@ -29338,7 +29338,7 @@
     {
       "task_id": "SS-QB15-C17-C02",
       "execution_order": 1229.1671258545,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C13-C02"
@@ -29356,7 +29356,7 @@
     {
       "task_id": "SS-QB15-C17-C",
       "execution_order": 1229.167198244,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C17-C01",
