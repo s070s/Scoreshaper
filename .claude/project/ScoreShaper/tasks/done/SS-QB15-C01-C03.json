@@ -1,13 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB6-C08-C01",
+  "task_id": "SS-QB15-C01-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.933354655625,
-    "status": "todo",
+    "execution_order": 1229.16499037125,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C15-C04"
+      "SS-QB15-C01-C01",
+      "SS-QB-C01-B25",
+      "SS-QB-C06-B25"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "add3d4e7",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T23:47:05Z",
-      "updated_at": "2026-12-22T23:47:05Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:15Z",
+      "updated_at": "2027-01-01T02:09:45Z",
+      "completed_at": "2027-01-01T02:09:45Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "add3d4e7"
   },
   "task": {
-    "title": "Fix R6-G08-006: The right-click menu has Chord name, Chord box and Lyrics, but not Text",
-    "objective": "R6-G08-006: Put EditorAction.BeatText first in the list of ChordNameItem, as in the Note menu, and add it to the test of the right-click lines. Name it in the guide's list together with R5-F20-003.",
+    "title": "Fix R15-U06-002: Chords where a high open string rings over fretted notes on lower strings get frets no hand can reach, because ScoreShaper never puts a higher…",
+    "objective": "R15-U06-002: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G08-006)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U06-002)"
     }
   },
   "context": {
@@ -63,11 +65,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "path": "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -77,7 +95,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R6-G08-006 (low, ux): You decided that Text… stands in the Note menu and in the right-click menu (E2-0290). In the right-click menu of the music the three neighbours are there, and Text… is missing. It is only in the Note menu and under Tools. Fix: Put EditorAction.BeatText first in the list of ChordNameItem, as in the Note menu, and add it to the test of the right-click lines. Name it in the guide's list together with R5-F20-003."
+        "description": "R15-U06-002 (low, functional): Many progressive and metal songs let the open high strings ring while the hand plays higher notes on the strings below. When ScoreShaper chooses the strings of such a chord, it always gives the higher note the higher string, so it can never find the way the chord is really played. In 'Kascade' by Animals as Leaders the chord is the open high E string with frets 14, 11 and 12 on the next three strings. Select it and use Refret with its first settings: it becomes frets 14, 11, 14 and 17 on strings 2 to 5, and the open string is gone. The chord was already playable and is now a stretch over six frets; the message only says that notes moved and keep their pitch. The same happens when such a chord is played on a MIDI keyboard or pasted onto a guitar in another tuning. It is rare: of 664,681 chords of guitar and bass tracks that span at most four frets, 2,467 in 54 songs cannot be placed within four frets by this search at all. In 1,130 of them, in 39 songs, all notes are different, so they can also be played on a keyboard. Over all tracks with strings it is 2,632 chords in 71 songs. None is in the four songs of this walk. Fix: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search."
       }
     ],
     "non_functional": [],
@@ -86,7 +104,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R6-G08-006: Put EditorAction.BeatText first in the list of ChordNameItem, as in the Note menu, and add it to the test of the right-click lines. Name it in the guide's list together with R5-F20-003."
+        "R15-U06-002: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search."
       ],
       "out_of_scope": []
     },
@@ -134,10 +152,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB5-C15-C04: this fix stands on it.",
-      "Root cause R6-G08-006: The right-click line of the text task was left out when the shared group was made for the chord names.",
-      "Proof R6-G08-006: src/GuitarProWizard.Core/Editing/EditorMenu.cs:143 and 144 (ChordNameItem) lists EditorAction.ChordName, EditorAction.ChordBox and EditorAction.Lyrics; EditorAction.BeatText is not among them. The Note menu has it at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:372. R5-F20-003 is about lines the guide leaves out of its list, not about this missing line.",
-      "Other findings named here: R5-F20-003 = task SS-QB5-C15-C04 (The guide's list of the Editor's right-click menu leaves out about a dozen of its lines).",
+      "Do this after SS-QB15-C01-C01, SS-QB-C01-B25, SS-QB-C06-B25: this fix stands on it.",
+      "Root cause R15-U06-002: The search for one chord assumes that a higher note always lies on a higher string, which is not true for ringing open strings.",
+      "Proof R15-U06-002: src/GuitarProWizard.Core/Midi/TabPlanner.cs:68 (PlaceChord) sorts the notes from high to low, and src/GuitarProWizard.Core/Midi/TabPlanner.cs:127 (ChordSearch.Run) looks for the next lower note only on strings after the one just used (stringIndex + 1); the comment at :65 says so. Callers: src/GuitarProWizard.Core/Editing/RefretCommand.cs:109 (PlanBeat), src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:89 (CheckStrings) and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:546 (PlaceOnStrings), all through src/GuitarProWizard.Core/Editing/PitchCommands.cs:46 (StaffPitch.ChooseStrings). Worked through for 'Animals as Leaders - Kascade.gp5', the second track (named '7'), bar 2, beat 1, strings 64 59 55 50 45 40 35, hand 12 from the beat before: the notes are C#5 (73), F#4 (66), E4 (64) and D4 (62). C#5 on string 2 costs 2 (fret 14), F#4 on string 3 costs 1 (fret 11), then E4 may only use string 4 or lower: fret 14 costs 2, and D4 on string 5 fret 17 costs 5, together 10. C#5 on string 1 leads to 11 at best. The real place, E4 on the open string 1 below C#5 on string 2, is never tried. Even the best order the search allows (9, 7, 9, 12) spans five frets. Counted with a copy of the search over all chords without held notes, harmonics and muted strings, strings sorted by pitch as R4-E12-001 plans. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs has no chord of this kind. The planned repairs do not cover it: R15-S15-002 gives a price for the stretch, but only between the orders the search tries; R4-E12-001 sorts the strings of a ukulele or banjo; R2-B15-002 adds the fret area; R10-L02-002 will make Refret leave the chord where it is, but then it counts it as one that could not move, and entering and pasting stay wrong.",
+      "Other findings named here: R1-C01-019 = task SS-QB-C01-C08 (MIDI files with huge chords can keep the reader busy for a very long time); R15-S15-002 = task SS-QB15-C01-C01 (A chord played on a MIDI keyboard or pasted onto a guitar in another tuning can get frets no hand can reach, such as 1 and 8 together, although frets 1 and 3 play the same notes); R4-E12-001 = task SS-QB-C01-B25 (On ukulele and banjo tracks the simplest open chords are refused: the app says a note cannot be played on a free string); R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area); R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R10-L02-002 = task SS-QB10-C06-B02 (Refret tears a chord apart when one of its notes is held or a harmonic: one note goes to fret 5, the other stays on fret 12).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -158,7 +176,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R6-G08-006 no longer happens. How to see it: Right-click a note: Chord name…, Chord box… and Lyrics… stand together, without Text…. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-U06-002 no longer happens. How to see it: Open 'Animals as Leaders - Kascade.gp5', the second track (named '7'), select the first chord of bar 2 (open string 1, frets 14, 11 and 12 on strings 2 to 4) and choose Refret selected notes with strings 1 to 12 and frets 0 to 24. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -170,7 +188,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TabPlannerTests|FullyQualifiedName~TrackToolsRefretTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

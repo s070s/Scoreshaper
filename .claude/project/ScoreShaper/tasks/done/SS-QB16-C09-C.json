@@ -1,19 +1,18 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C13-C",
+  "task_id": "SS-QB16-C09-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.188182568,
-    "status": "todo",
+    "execution_order": 1229.172421251,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB18-C13-C01",
-      "SS-QB18-C13-C02",
-      "SS-QB18-C13-C03",
-      "SS-QB18-C13-C04",
-      "SS-QB18-C13-C05",
-      "SS-QB18-C13-C06",
-      "SS-QB18-C13-C07"
+      "SS-QB16-C09-C01",
+      "SS-QB16-C09-C02",
+      "SS-QB16-C09-C03",
+      "SS-QB16-C09-C04",
+      "SS-QB16-C09-C05",
+      "SS-QB16-C09-C06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -31,20 +30,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "add3d4e7",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:31Z",
-      "updated_at": "2026-12-24T12:43:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:30:20Z",
+      "updated_at": "2027-01-01T02:09:50Z",
+      "completed_at": "2027-01-01T02:09:50Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "add3d4e7"
   },
   "task": {
-    "title": "Audit 2 fixes: View models of the Editor and the piano roll (Low)",
-    "objective": "Fix the 8 findings of SS-QB18-C13-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
+    "objective": "Fix the 6 findings of SS-QB16-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -74,7 +73,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB18-C13-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB16-C09-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -83,7 +82,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 8 findings of SS-QB18-C13-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 6 findings of SS-QB16-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

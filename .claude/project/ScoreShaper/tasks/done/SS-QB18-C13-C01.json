@@ -1,17 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C06-C",
+  "task_id": "SS-QB18-C13-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.150668154,
-    "status": "todo",
+    "execution_order": 1229.1879192525,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C06-C01",
-      "SS-QB12-C06-C02",
-      "SS-QB12-C06-C03",
-      "SS-QB12-C06-C04",
-      "SS-QB12-C06-C05"
+      "SS-QB15-C13-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -29,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "add3d4e7",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:42:38Z",
-      "updated_at": "2026-12-23T19:43:03Z",
-      "completed_at": null
+      "created_at": "2026-12-24T12:43:16Z",
+      "updated_at": "2027-01-01T02:09:45Z",
+      "completed_at": "2027-01-01T02:09:45Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "add3d4e7"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor bars, voices, staves, tracks, tunings, drums (Low)",
-    "objective": "Fix the 6 findings of SS-QB12-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R18-VX04-001: When you turn the mouse wheel while you hold something in the piano roll, the faint marks stay behind, and what you let go lands somewhere el…",
+    "objective": "R18-VX04-001: After R15-S04-004, which gives every drag of the piano roll one move method for the timer, call the same method at the end of Wheel and ScrollSideways when something is held: scroll or zoom, then the move with the last place of the mouse and the last keys, then the paint. So the marks follow at once and letting go gives what they show. Do nothing more for the lane: R15-S04-004 already turns its press into a time and reads its bars anew after a scroll. A zoom with Ctrl or Alt goes the same way. Tests of the view model: a handle pulled by one beat, Wheel with Shift by four notches, release at the same point: the box ends under the mouse, five beats further; the same for the repeat button (more copies), a bend point (the preview after the wheel is the point that is written) and a line in the lane (the bars under the line of now); Wheel with nothing held changes no note.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-VX04-001)"
     }
   },
   "context": {
@@ -65,14 +61,31 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB12-C06-C is done and its findings no longer happen."
+        "description": "R18-VX04-001 (low, functional): Shift and the wheel is the way to carry something further than the window shows. But during a drag the piano roll only moves its picture and does not work out the drag again. The faint marks stay at their old place in the window until the mouse moves too. If you let go without moving the mouse, three things go wrong. A handle of the selection box and the repeat button use the place from before the wheel: pull the end of a phrase, turn the wheel by four beats, let go, and the phrase ends four beats left of the mouse. A bend point does the opposite: it jumps to the mouse, although the curve on screen still stood at its old height. In the velocity lane a line changes the bars that stood under the mouse before the wheel was turned, not those that stand there now. Fix: After R15-S04-004, which gives every drag of the piano roll one move method for the timer, call the same method at the end of Wheel and ScrollSideways when something is held: scroll or zoom, then the move with the last place of the mouse and the last keys, then the paint. So the marks follow at once and letting go gives what they show. Do nothing more for the lane: R15-S04-004 already turns its press into a time and reads its bars anew after a scroll. A zoom with Ctrl or Alt goes the same way. Tests of the view model: a handle pulled by one beat, Wheel with Shift by four notches, release at the same point: the box ends under the mouse, five beats further; the same for the repeat button (more copies), a bend point (the preview after the wheel is the point that is written) and a line in the lane (the bars under the line of now); Wheel with nothing held changes no note."
       }
     ],
     "non_functional": [],
@@ -81,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 6 findings of SS-QB12-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R18-VX04-001: After R15-S04-004, which gives every drag of the piano roll one move method for the timer, call the same method at the end of Wheel and ScrollSideways when something is held: scroll or zoom, then the move with the last place of the mouse and the last keys, then the paint. So the marks follow at once and letting go gives what they show. Do nothing more for the lane: R15-S04-004 already turns its press into a time and reads its bars anew after a scroll. A zoom with Ctrl or Alt goes the same way. Tests of the view model: a handle pulled by one beat, Wheel with Shift by four notches, release at the same point: the box ends under the mouse, five beats further; the same for the repeat button (more copies), a bend point (the preview after the wheel is the point that is written) and a line in the lane (the bars under the line of now); Wheel with nothing held changes no note."
       ],
       "out_of_scope": []
     },
@@ -128,7 +141,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB15-C13-C03: this fix stands on it.",
+      "Root cause R18-VX04-001: Only the scrolling at the edge works out a running drag again; scrolling and zooming with the wheel was never told that something may be held.",
+      "Proof R18-VX04-001: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:343-380 (Wheel) and :383-388 (ScrollSideways) scroll or zoom and then only call Repaint; no line asks whether something is held. The timer that scrolls at the edge does it right: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:548-551 (OnAutoScrollTick) calls roll.Move with the last place of the mouse after the scroll. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:144 (ShowGhosts) keeps the marks as rectangles of the window; :149-174 (ExtrasMouseUp) uses boxNow and repeatCopies of the last mouse move. src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs:66-69 keeps the press and the bars as pixels of the window, and :177-192 (LinePreview) compares them with the mouse of now. A drag of a note itself lands where its marks stood, because both keep the same distance from the mouse. Known ones: R5-U09-001 keeps the press on a handle as a time, R15-S04-004 lets the timer serve every drag and keeps the lane's press as a time, R17-W11-001 says that the wheel during a drag stays the wanted way, R15-S04-003 is the score. None of them changes the wheel.",
+      "Other findings named here: R15-S04-004 = task SS-QB15-C13-C03 (The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection box, the repeat button or in the velocity lane); R5-U09-001 = task SS-QB5-C10-B04 (In the piano roll a press on the outer half of a handle of the selection box changes pitches, although the mouse was hardly moved or only moved sideways); R17-W11-001 = task SS-QB17-C13-B02 (When the piano roll turns the page while you drag a note in a playing song, the note lands bars away from where you put it); R15-S04-003 = task SS-QB15-C09-C01 (In the score a selection box loses its first notes when you turn the mouse wheel while you draw it, and takes others instead).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -145,7 +166,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R18-VX04-001 no longer happens. How to see it: Open a song in the piano roll and select a phrase of a few notes. Take the handle in the middle of the right edge of the box, pull it one beat to the right and keep the button down. Turn the wheel with Shift by four notches without moving the mouse: the notes move and the faint marks stay. Let go: the phrase ends four beats left of the mouse. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -154,6 +175,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollVelocityLaneTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

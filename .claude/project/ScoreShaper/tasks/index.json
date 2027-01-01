@@ -21885,7 +21885,7 @@
     {
       "task_id": "SS-QB6-C08-C01",
       "execution_order": 1228.933354655625,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C15-C04"
@@ -21947,7 +21947,7 @@
     {
       "task_id": "SS-QB6-C08-C",
       "execution_order": 1228.938874048,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C08-C01",
@@ -23800,7 +23800,7 @@
     {
       "task_id": "SS-QB9-C06-C02",
       "execution_order": 1229.0962940813333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C09-C10",
@@ -23863,7 +23863,7 @@
     {
       "task_id": "SS-QB9-C06-C",
       "execution_order": 1229.097505471,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C06-C01",
@@ -26339,7 +26339,7 @@
     {
       "task_id": "SS-QB12-C06-C04",
       "execution_order": 1229.1504835613332,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small ux issues: Merge tracks as voices asks for track numbers 'in the track list', but no track list in the Editor shows a number; Tracks joined to a ne…"
@@ -26355,7 +26355,7 @@
     {
       "task_id": "SS-QB12-C06-C",
       "execution_order": 1229.150668154,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C06-C01",
@@ -27111,7 +27111,7 @@
     {
       "task_id": "SS-QB13-C09-C04",
       "execution_order": 1229.1585594894,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C06-C02"
@@ -27424,7 +27424,7 @@
     {
       "task_id": "SS-QB13-C15-C02",
       "execution_order": 1229.1602900454,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C07-B01"
@@ -27450,7 +27450,7 @@
     {
       "task_id": "SS-QB13-C15-C",
       "execution_order": 1229.160497712,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C15-C01",
@@ -28568,7 +28568,7 @@
     {
       "task_id": "SS-QB15-C01-C03",
       "execution_order": 1229.16499037125,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C01-C01",
@@ -28580,7 +28580,7 @@
     {
       "task_id": "SS-QB15-C01-C",
       "execution_order": 1229.165026566,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C01-C01",
@@ -29821,7 +29821,7 @@
     {
       "task_id": "SS-QB16-C09-C06",
       "execution_order": 1229.1723305682858,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C09-C03",
@@ -29832,7 +29832,7 @@
     {
       "task_id": "SS-QB16-C09-C",
       "execution_order": 1229.172421251,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C09-C01",
@@ -31113,7 +31113,7 @@
     {
       "task_id": "SS-QB18-C13-C01",
       "execution_order": 1229.1879192525,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C13-C03"
@@ -31182,7 +31182,7 @@
     {
       "task_id": "SS-QB18-C13-C",
       "execution_order": 1229.188182568,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB18-C13-C01",

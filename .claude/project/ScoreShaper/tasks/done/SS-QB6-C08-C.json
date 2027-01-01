@@ -1,14 +1,19 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C06-C02",
+  "task_id": "SS-QB6-C08-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.0962940813333,
-    "status": "todo",
+    "execution_order": 1228.938874048,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C09-C10",
-      "SS-QB10-C13-C02"
+      "SS-QB6-C08-C01",
+      "SS-QB6-C08-C02",
+      "SS-QB6-C08-C03",
+      "SS-QB6-C08-C04",
+      "SS-QB6-C08-C05",
+      "SS-QB6-C08-C06",
+      "SS-QB6-C08-C07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +31,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "add3d4e7",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:41:05Z",
-      "updated_at": "2026-12-23T09:41:05Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:46:10Z",
+      "updated_at": "2027-01-01T02:09:50Z",
+      "completed_at": "2027-01-01T02:09:50Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "add3d4e7"
   },
   "task": {
-    "title": "Fix R9-U03-002: New part and the selection as MIDI call every song without a title 'Untitled', although the Editor shows its file name",
-    "objective": "R9-U03-002: Build it after R2-U03-003, which makes one shared method for the rule 'the title, else the file name without its ending, else Untitled'. The core already knows the file: EditorScreen.SongPath (src/GuitarProWizard.Core/Editing/EditorScreen.cs:89), set by the window for the open song. So TrackTools.RunNewPart gives NewPart.Write the name from that shared method (Score.Title and screen.SongPath()), and RollMidiExportTool gives the same name to RollMidiExport.SuggestedName. NewPartTarget and MidiExportTarget stay as they are. The title inside the new song stays empty as in the original. Tests in NewPartTests and the tests of the MIDI export: no title and the file 'Lesson 3.gp5' gives 'Lesson 3 part.gp', then 'Lesson 3 part 2.gp', and 'Lesson 3 selection.mid'; a song with a title and a new song without a file change nothing.",
+    "title": "Audit 2 fixes: Editor tools, keys, menus, tool dialog values and stores (Low)",
+    "objective": "Fix the 9 findings of SS-QB6-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U03-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -62,47 +67,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R9-U03-002 (low, functional): The Editor shows 'Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu)' at the top, because this song has no title inside. The teacher selects eight bars and runs New part. The new song in the songs folder is called 'Untitled part.gp', the next one from another pupil's song 'Untitled part 2.gp'. Nobody can tell them apart later. The new song has no title either, so it is 'Untitled part' in the Editor and would also be so on paper after the planned repair of the printed heading. The window for the selection as MIDI offers 'Untitled selection.mid'. In the input folder 91 of 1,162 songs have no title. Fix: Build it after R2-U03-003, which makes one shared method for the rule 'the title, else the file name without its ending, else Untitled'. The core already knows the file: EditorScreen.SongPath (src/GuitarProWizard.Core/Editing/EditorScreen.cs:89), set by the window for the open song. So TrackTools.RunNewPart gives NewPart.Write the name from that shared method (Score.Title and screen.SongPath()), and RollMidiExportTool gives the same name to RollMidiExport.SuggestedName. NewPartTarget and MidiExportTarget stay as they are. The title inside the new song stays empty as in the original. Tests in NewPartTests and the tests of the MIDI export: no title and the file 'Lesson 3.gp5' gives 'Lesson 3 part.gp', then 'Lesson 3 part 2.gp', and 'Lesson 3 selection.mid'; a song with a title and a new song without a file change nothing."
+        "description": "Every subtask of SS-QB6-C08-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -111,7 +83,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R9-U03-002: Build it after R2-U03-003, which makes one shared method for the rule 'the title, else the file name without its ending, else Untitled'. The core already knows the file: EditorScreen.SongPath (src/GuitarProWizard.Core/Editing/EditorScreen.cs:89), set by the window for the open song. So TrackTools.RunNewPart gives NewPart.Write the name from that shared method (Score.Title and screen.SongPath()), and RollMidiExportTool gives the same name to RollMidiExport.SuggestedName. NewPartTarget and MidiExportTarget stay as they are. The title inside the new song stays empty as in the original. Tests in NewPartTests and the tests of the MIDI export: no title and the file 'Lesson 3.gp5' gives 'Lesson 3 part.gp', then 'Lesson 3 part 2.gp', and 'Lesson 3 selection.mid'; a song with a title and a new song without a file change nothing."
+        "Fix the 9 findings of SS-QB6-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -158,16 +130,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C09-C10: this fix stands on it.",
-      "Root cause R9-U03-002: The rule 'the file name when the song has no title' lives in the window's class, and the two tools in the core see only the score.",
-      "Proof R9-U03-002: src/GuitarProWizard.Core/Editing/NewPart.cs:36 (Write) names the file with FreePath(songsFolder, part.Title), and src/GuitarProWizard.Core/Editing/NewPart.cs:57-60 (FreePath) takes 'Untitled' for an empty title. The caller src/GuitarProWizard.Core/Editing/TrackTools.cs:26 (RunNewPart) has only the score, not the file name. src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:67 passes screen.Score.Title in the same way to src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:74-78 (SuggestedName). The Editor's own title line takes the file name: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1879-1887 (TitleOf), and Export, text tab and MusicXML take it too (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:38, 74, 107). The guide says the new song is called 'Title part.gp' (docs/manual/guide.md:1101) and nothing about songs without one. Counted from the bytes: 63 of 879 .gp3 to .gp5 songs, 20 of 201 .gp songs, 8 of 82 .gpx songs. R2-U03-003 repairs only the printed heading, the name of the print job and the PDF with all parts; R5-U02-006 only the file names of a run.",
-      "Other findings named here: R2-U03-003 = task SS-QB-C09-C10 (A song without a title is printed as 'Untitled', although the Editor shows its file name); R5-U02-006 = task SS-QB5-C02-C04 ({title} in the file name is left empty for a song without a title, so its files carry no song name at all); R10-U01-003 = task SS-QB10-C13-C02 (Export as audio suggests the same name for the whole song, the slow version and every part, and then asks to replace the sound file made before); R10-U03-001 = task SS-QB10-C06-C04 (New part calls every exercise 'Title part', 'Title part 2', so nobody can tell which bars, or which version of the song, a file holds).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R9-U03-002: The name of the new file and of the MIDI file comes from the name of the open file first, then the title, then Untitled (the shared method of R10-U01-003 for names of files), not from the method of R2-U03-003, which stays for the top line and the paper. With the bars of R10-U03-001 the tests become: the open file Lesson 3.gp5 and the bars 5 to 8 give Lesson 3 - bars 5-8.gp, the same again Lesson 3 - bars 5-8 2.gp, and Lesson 3 - bars 5-8.mid; a song with a title uses its file name too; a new song without a file uses its title."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -184,7 +147,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R9-U03-002 no longer happens. How to see it: Editor, open Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu).gp, select bars 17 to 24, Ctrl+Shift+3. The new song is 'Untitled part.gp'. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -193,11 +156,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewPartTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

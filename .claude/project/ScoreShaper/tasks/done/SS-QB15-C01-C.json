@@ -1,13 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C15-C02",
+  "task_id": "SS-QB15-C01-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1602900454,
-    "status": "todo",
+    "execution_order": 1229.165026566,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB13-C07-B01"
+      "SS-QB15-C01-C01",
+      "SS-QB15-C01-C02",
+      "SS-QB15-C01-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "add3d4e7",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:41:28Z",
-      "updated_at": "2026-12-23T22:41:28Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:33:55Z",
+      "updated_at": "2027-01-01T02:09:50Z",
+      "completed_at": "2027-01-01T02:09:50Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "add3d4e7"
   },
   "task": {
-    "title": "Fix R13-VP02-001: The guide says that voice 3 has its stems up, but the page draws them down like those of voice 2",
-    "objective": "R13-VP02-001: Correct the sentence in docs/manual/guide.md: 'voice 1 has its stems up when the bar has more than one voice, voices 2 to 4 have them down; Stem up turns the selected notes over.' Do not set a direction on the notes of voice 3 by itself: it would then be fixed in the song and in the saved file, which is the fault of R13-P02-002. No test is needed beside the check that builds the guide.",
+    "title": "Audit 2 fixes: Reading songs: loading, MIDI, validation, building (Low)",
+    "objective": "Fix the 3 findings of SS-QB15-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VP02-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,27 +63,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/StemTool.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/CleanUpCommand.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-VP02-001 (low, help): The guide says: voice 1 and 3 have their stems up, voice 2 and 4 down. On the page and in print only the first voice has its stems up; voices 2, 3 and 4 all have them down. Somebody who writes a third voice above the second one, as the guide suggests, gets two voices with stems on the same side that run into each other, and looks for a mistake of his own. Fix: Correct the sentence in docs/manual/guide.md: 'voice 1 has its stems up when the bar has more than one voice, voices 2 to 4 have them down; Stem up turns the selected notes over.' Do not set a direction on the notes of voice 3 by itself: it would then be fixed in the song and in the saved file, which is the fault of R13-P02-002. No test is needed beside the check that builds the guide."
+        "description": "Every subtask of SS-QB15-C01-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -90,7 +79,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-VP02-001: Correct the sentence in docs/manual/guide.md: 'voice 1 has its stems up when the bar has more than one voice, voices 2 to 4 have them down; Stem up turns the selected notes over.' Do not set a direction on the notes of voice 3 by itself: it would then be fixed in the song and in the saved file, which is the fault of R13-P02-002. No test is needed beside the check that builds the guide."
+        "Fix the 3 findings of SS-QB15-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -137,16 +126,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB13-C07-B01: this fix stands on it.",
-      "Root cause R13-VP02-001: The guide took the rule from the plan, not from what the page draws.",
-      "Proof R13-VP02-001: docs/manual/guide.md:634: 'voice 1 and 3 have their stems up, voice 2 and 4 down'. alphaTab 1.8.4, AlphaTab.Rendering/ScoreBarRenderer.cs:307 (_calculateBeamDirection): 'if (helper.Voice.Index > 0.0) return Down', so voice 3 (index 2) goes down like voice 2. The app never sets a direction for a voice: the property PreferredBeamDirection stands in src only at src/GuitarProWizard.Core/Editing/StemTool.cs:20 and src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:45. The owner's answer E3-0022 was 'Voices 1 and 3 up, 2 and 4 down, as alphaTab draws them' with the reason that alphaTab does it without extra work; the second half is not so.",
-      "Other findings named here: R13-P02-002 = task SS-QB13-C07-B01 (Songs from MusicXML and from newer Guitar Pro files have every stem fixed: when you move the notes to another height or voice, the stems stay on the old side, on the screen, in the PDF and in the saved file).",
-      "Settled (R13-VP02-001): Voice 3: change the guide or the page? -> Correct the guide (A fixed direction would stay in the file and go wrong when notes move to another voice; three voices on one staff are rare, and Stem up is there for them.)",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -163,8 +143,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-VP02-001 no longer happens. How to see it: Write a few notes in voice 1, move to voice 3 and write others: their stems point down. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -172,11 +152,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3StemTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],
