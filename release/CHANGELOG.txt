@@ -636,6 +636,10 @@ Editing
 - A name that is taken keeps the name window open, so you can change it.
 - The guide answers eight common questions about the Editor.
 - A bend point is let go when another window takes the mouse.
+- Text… is in the right-click menu.
+- Time signature, key and capo can be clicked on every track.
+- With Concert pitch, guitars and basses stay in their usual octave.
+- A high open string over fretted notes is found.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -871,6 +875,8 @@ Piano roll
 - Enter with the Stamp tool plays the chord like a click does.
 - Every drag in the piano roll scrolls at the edge.
 - Messages about MIDI keyboards are shown once, as news or as a problem, and go when they are out of date.
+- The mouse wheel during a drag moves the faint marks too, and letting go gives what they show.
+- Messages about a target track name the track.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1251,6 +1257,7 @@ Files
 - Export refuses paths that are too long for other programs and writes nothing.
 - A part that only rests in the first bar no longer starts one bar early.
 - A results folder used as songs folder gives each part once.
+- A new part of a song is named after its file.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
