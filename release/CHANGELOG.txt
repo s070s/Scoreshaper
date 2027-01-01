@@ -623,6 +623,7 @@ Editing
 - A special note head (x, diamond and others) takes the sign of the note's new length.
 - Show dynamics off also hides crescendo and diminuendo lines, on the screen and on sheets.
 - Undo of a paste brings back a section mark without a name.
+- The guide lists every line of the right-click menu.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1222,6 +1223,7 @@ Files
 - A damaged first song no longer hides the track list on the Tracks page.
 - The songs list shows a new MIDI file right after Export selection MIDI.
 - Restarting Windows with a tool window open no longer saves a change that the window only showed, and leaves no backup copy behind.
+- The guide and the quick start say how to remove ScoreShaper.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1423,6 +1425,7 @@ Sound
 - 6/8, 9/8 and 12/8 count two, three and four beats in Now playing, as in the Editor.
 - With two equal MIDI keyboards, unplugging one no longer cuts off or renames the other.
 - The waveform of a quiet recording shows its shape.
+- Silent bars at the end of a part are shown, looped and joined with it.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1717,6 +1720,11 @@ Windows
 - While a song opens, the keys to close the window, for help and for the other pages work.
 - Messages and help texts name the Start page and All settings as the program does.
 - The red line under Go to goes as soon as you type another number.
+- Reset all settings also changes the open Editor, Get started, the tips and the MIDI input page at once.
+- Get started ticks the step for opening a part only when the part has opened.
+- With a contrast theme the chosen line in Find a tool, the preset list and the files panel can be seen and read.
+- The lists of tunings and keys no longer jump or lose the keyboard while songs are read.
+- The texts say that the Demo's Editor does not export or print either, that support is by e-mail and by comments, and how PCs with an ARM processor are served; the support details name the processor.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
