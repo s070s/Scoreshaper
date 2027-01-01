@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C13-C01",
+  "task_id": "SS-QB7-C09-C06",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1666311948334,
-    "status": "todo",
+    "execution_order": 1229.014939622,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C08-B07"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:36Z",
-      "updated_at": "2026-12-24T04:34:36Z",
-      "completed_at": null
+      "created_at": "2026-12-23T02:57:16Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R15-S01-003: Find a song in the Editor hides the songs it found when their group is closed, and opens closed groups again afterwards",
-    "objective": "R15-S01-003: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method.",
+    "title": "Fix R7-H04-005: Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can switch it on",
+    "objective": "R7-H04-005: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S01-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H04-005)"
     }
   },
   "context": {
@@ -63,23 +61,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/FileNodes.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ListMerge.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
+        "path": "tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +79,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S01-003 (low, ux): You closed the group 'Your songs' in the files panel because the list is long. Later you type a name in 'Find a song'. The panel then shows only the heading 'Your songs' with its small arrow: the song was found, but it stays hidden, and the text 'No songs found.' does not come either. It looks as if the search did not work. The other way round, a group you had closed and in which nothing was found is open again after you empty the search box. Fix: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method."
+        "description": "R7-H04-005 (low, maintainability): The code can leave out hidden tracks when a song is saved as MIDI. No window, menu or command line option sets this, so no user can reach it, and the guide does not mention it. The code and its tests must be kept right for nothing, and a reader of the code (also an earlier finding, R2-B01-005) takes it for a working way of saving. Fix: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair."
       }
     ],
     "non_functional": [],
@@ -98,7 +88,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S01-003: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method."
+        "R7-H04-005: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair."
       ],
       "out_of_scope": []
     },
@@ -146,10 +136,9 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C08-B07: this fix stands on it.",
-      "Root cause R15-S01-003: Whether a group is open is kept in the row itself, and the search neither opens it nor remembers it when the row goes away.",
-      "Proof R15-S01-003: src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:123 (Rebuild) filters the groups and :149 (MergeNodes) keeps the old group row when a group of the same name is still wanted, with its IsExpanded (src/GuitarProWizard.App/ViewModels/FileNodes.cs:11, bound at src/GuitarProWizard.App/EditorView.xaml:133). Nothing looks at SearchText when it comes to open or closed. 'No songs found.' hangs on HasNoGroups (src/GuitarProWizard.App/EditorView.xaml:165-166), and Groups is not empty. A group without a hit is not in 'wanted' (:139), so ListMerge.Sync removes its row (src/GuitarProWizard.Core/Editing/ListMerge.cs:33-36); when the box is empty again, a new FileGroup is put in, and that one starts open (FileNodes.cs:11, isExpanded = true). This breaks the promise in the comment at :119-121, 'a group the user closed stays closed'. The heading has no number that would tell of the hits (src/GuitarProWizard.App/EditorView.xaml:141). The guide only says: type in Find a song to narrow the list (docs/manual/guide.md:271).",
-      "Other findings named here: R2-B06-003 = task SS-QB-C08-B07 (The search box of the Editor's file list freezes the window when the save folder holds tens of thousands of files).",
+      "Root cause R7-H04-005: The option was built into the saver, and the switch in the window was never made or was taken away later.",
+      "Proof R7-H04-005: src/GuitarProWizard.Core/Editing/SongSaver.cs:17 (SaveOptions.LeaveOutHiddenTracks) is false unless a caller sets it. A search through src finds it only in src/GuitarProWizard.Core/Editing/SongSaver.cs:77 and src/GuitarProWizard.Core/Editing/SongSaver.cs:240, where it is read, and WithoutHiddenTracks at src/GuitarProWizard.Core/Editing/SongSaver.cs:244 has no other caller. Only tests set it: tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:239, tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:315 and tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs:75. R1-C05-019 lists four edit commands of this kind and R3-D01-011 the unreachable Add MIDI tracks; neither names this one.",
+      "Other findings named here: R2-B01-005 = task SS-QB-C05-B09 (A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing); R1-C05-019 = task SS-QB-C05-C11 (Four edit commands are used by tests only); R3-D01-011 = task SS-QB-C09-B27 (Add MIDI tracks is written and tested but no menu, key or button can reach it).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -170,7 +159,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S01-003 no longer happens. How to see it: Editor, files panel: close 'Your songs', type a part of a name that is in it. Then close 'Made by ScoreShaper', type a name that is only in 'Your songs' and empty the box. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R7-H04-005 no longer happens. How to see it: Hide a track and save the song as MIDI: no question and no setting offers to leave the hidden track out, and the file holds it. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -182,7 +171,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ListMergeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests|FullyQualifiedName~EmptySpaceSavingTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

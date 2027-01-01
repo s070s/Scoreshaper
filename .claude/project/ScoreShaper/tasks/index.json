@@ -19584,7 +19584,7 @@
     {
       "task_id": "SS-QB-C09-C07",
       "execution_order": 1228.64001679125,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB8-C09-B01",
@@ -22281,7 +22281,7 @@
     {
       "task_id": "SS-QB6-C13-C04",
       "execution_order": 1228.9685400498333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C18-C11"
@@ -22935,7 +22935,7 @@
     {
       "task_id": "SS-QB7-C09-C06",
       "execution_order": 1229.014939622,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R7-H04-005: Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can switch it on"
@@ -23792,7 +23792,7 @@
     {
       "task_id": "SS-QB10-C13-C02",
       "execution_order": 1229.0962075535,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R10-U01-003: Export as audio suggests the same name for the whole song, the slow version and every part, and then asks to replace the sound file made before"
@@ -24404,7 +24404,7 @@
     {
       "task_id": "SS-QB9-C15-C04",
       "execution_order": 1229.1108702714287,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C14-C07"
@@ -24432,7 +24432,7 @@
     {
       "task_id": "SS-QB9-C15-C",
       "execution_order": 1229.111522975,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C15-C01",
@@ -25236,7 +25236,7 @@
     {
       "task_id": "SS-QB10-C13-C",
       "execution_order": 1229.13021298,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C13-C01",
@@ -25887,7 +25887,7 @@
     {
       "task_id": "SS-QB11-C12-C02",
       "execution_order": 1229.143745929,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R11-U08-001: An M4A recording can be turned into a song but not played beside it: the Editor calls it 'not a song ScoreShaper can read'"
@@ -25895,7 +25895,7 @@
     {
       "task_id": "SS-QB11-C12-C",
       "execution_order": 1229.144022818,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C12-C01",
@@ -28160,7 +28160,7 @@
     {
       "task_id": "SS-QB14-C12-C02",
       "execution_order": 1229.1635357988334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-B01"
@@ -28242,7 +28242,7 @@
     {
       "task_id": "SS-QB14-C12-C10",
       "execution_order": 1229.1636896261666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C12-B03"
@@ -29043,7 +29043,7 @@
     {
       "task_id": "SS-QB15-C12-C01",
       "execution_order": 1229.1665467405,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R15-VS11-001: Audio page: a long name of the sound file runs into the time that is left, and into 'Took 95 s' on the result page"
@@ -29051,7 +29051,7 @@
     {
       "task_id": "SS-QB15-C12-C",
       "execution_order": 1229.16661913,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C12-C01"
@@ -29061,7 +29061,7 @@
     {
       "task_id": "SS-QB15-C13-C01",
       "execution_order": 1229.1666311948334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C08-B07"
@@ -29785,7 +29785,7 @@
     {
       "task_id": "SS-QB16-C09-C03",
       "execution_order": 1229.1720585201429,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C09-B09"
@@ -30077,7 +30077,7 @@
     {
       "task_id": "SS-QB16-C14-C04",
       "execution_order": 1229.175383551,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small ux issues: The Follow button pushes Loop, Metronome and Count-in to the side when it comes and goes, so a second click on Follow switches Loop or M…"
@@ -30093,7 +30093,7 @@
     {
       "task_id": "SS-QB16-C14-C",
       "execution_order": 1229.175595144,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C14-C01",
@@ -31094,7 +31094,7 @@
     {
       "task_id": "SS-QB18-C12-C02",
       "execution_order": 1229.1877813253334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R18-X11-002: Audio page: after you choose the key yourself, the line below it still says 'From the notes found.'"
@@ -31102,7 +31102,7 @@
     {
       "task_id": "SS-QB18-C12-C",
       "execution_order": 1229.187881636,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB18-C12-C01",

@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C12-C02",
+  "task_id": "SS-QB9-C15-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1877813253334,
-    "status": "todo",
+    "execution_order": 1229.1108702714287,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C14-C07"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:43:14Z",
-      "updated_at": "2026-12-24T12:43:14Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:18Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R18-X11-002: Audio page: after you choose the key yourself, the line below it still says 'From the notes found.'",
-    "objective": "R18-X11-002: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'.",
+    "title": "Fix R9-U01-003: The key list calls the Details panel 'side panel', a name that stands nowhere else on the screen",
+    "objective": "R9-U01-003: Write 'details panel' instead of 'side panel' in AppKeys.cs:109, in the same change as R2-U09-004, and also in docs/manual/guide.md:1617; make the key list of the guide (docs/manual/guide.md:1345) again. A test in AppKeysTests: no row says 'side panel'.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X11-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U01-003)"
     }
   },
   "context": {
@@ -61,19 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -83,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R18-X11-002 (low, functional): On the result of a sound file you can choose the key of the song. The first line then says for example 'Key: D minor', without '(suggested)'. The line below it says 'From the notes found. You can change it here or in the Editor.', although this key is your own choice. It is most confusing when the page said 'Key: not clear' or 'Key: not found' before: right after your choice it claims that the notes gave this key, so you may think that the program agrees with you. Fix: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'."
+        "description": "R9-U01-003 (low, language): The Keyboard shortcuts window explains F6 with 'To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel'. The button is called Details, the line in the View menu Details panel, and the key list itself says 'Show or hide the details panel' a few lines further. A beginner who learns from the screen looks for a side panel and cannot find one, and typing 'details' in the search box of that window does not find F6. Fix: Write 'details panel' instead of 'side panel' in AppKeys.cs:109, in the same change as R2-U09-004, and also in docs/manual/guide.md:1617; make the key list of the guide (docs/manual/guide.md:1345) again. A test in AppKeysTests: no row says 'side panel'."
       }
     ],
     "non_functional": [],
@@ -92,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R18-X11-002: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'."
+        "R9-U01-003: Write 'details panel' instead of 'side panel' in AppKeys.cs:109, in the same change as R2-U09-004, and also in docs/manual/guide.md:1617; make the key list of the guide (docs/manual/guide.md:1345) again. A test in AppKeysTests: no row says 'side panel'."
       ],
       "out_of_scope": []
     },
@@ -140,12 +146,14 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R18-X11-002: KeyHint asks whether there is a key, not where it comes from.",
-      "Proof R18-X11-002: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:187-188 (KeyHint) says 'From the notes found.' whenever Key is not null, and Key (:174) is the chosen key when there is one. KeyText (:181-185) does make the difference between a chosen and a suggested key, and KeyIsChosen (:179) is there but KeyHint does not ask it. src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:150-162 (SelectedKey) shows the line again after each choice; src/GuitarProWizard.App/AudioView.xaml:322-323 draws both lines under each other. The only test of KeyHint is the tie before a choice (tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs:185); no test holds the sentence 'From the notes found'. R1-U08-008 is about the note of the time signature on the same page, not about this line.",
-      "Other findings named here: R1-U08-008 = task SS-QB-C12-B11 (The page calls 4/4 the most common time signature although most bars were found in 3/4).",
+      "Do this after SS-QB-C14-C07: this fix stands on it.",
+      "Root cause R9-U01-003: The code's own name for the panel went into a sentence for the user.",
+      "Proof R9-U01-003: src/GuitarProWizard.Core/Help/AppKeys.cs:109 (EditorPartRows) has 'side panel'. The other names: src/GuitarProWizard.App/EditorView.xaml:260 (Content 'Details'), src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:463 ('Details panel'), src/GuitarProWizard.Core/Editing/EditorKeys.cs:507 ('Show or hide the details panel'). A search for 'side panel' in the visible texts of src gives only this sentence and the spoken name of the button. The repair of R5-U09-005 changes the spoken name only; the repair of R2-U09-004 adds the status line to this very sentence and leaves 'side panel' in it.",
+      "Other findings named here: R2-U09-004 = task SS-QB-C14-C07 (F6 from the status line, the backing audio card or a notice above the music jumps to the start of the round instead of the next part); R5-U09-005 = task SS-QB5-C14-C05 (Several buttons have another spoken name than the word on them, so saying 'click Details' or 'click OK' finds nothing).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-U01-003: (R13-P25-001; goes before the plan where the two differ) SS-QB-C14-C07 has written these words already, in the app and in both places of the guide. Look that no key row says side panel, and add the test if it is missing. It may be green at once; that is right here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -163,8 +171,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R18-X11-002 no longer happens. How to see it: 1. On the Audio page turn a sound file into a song, best a drum recording or a riff whose key is 'not clear'. 2. Choose another key in the box beside 'Key:'. 3. Read the small line below: 'From the notes found. You can change it here or in the Editor.' A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R9-U01-003 no longer happens. How to see it: Editor, Ctrl+F1, type F6 in 'Find a shortcut' and read the line. Then type details: F6 is not in the list. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -175,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

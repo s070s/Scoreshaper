@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C09-C06",
+  "task_id": "SS-QB15-C12-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.014939622,
-    "status": "todo",
+    "execution_order": 1229.1665467405,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:16Z",
-      "updated_at": "2026-12-23T02:57:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:34Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R7-H04-005: Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can switch it on",
-    "objective": "R7-H04-005: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair.",
+    "title": "Fix R15-VS11-001: Audio page: a long name of the sound file runs into the time that is left, and into 'Took 95 s' on the result page",
+    "objective": "R15-VS11-001: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H04-005)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VS11-001)"
     }
   },
   "context": {
@@ -61,15 +61,11 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -79,7 +75,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-H04-005 (low, maintainability): The code can leave out hidden tracks when a song is saved as MIDI. No window, menu or command line option sets this, so no user can reach it, and the guide does not mention it. The code and its tests must be kept right for nothing, and a reader of the code (also an earlier finding, R2-B01-005) takes it for a working way of saving. Fix: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair."
+        "description": "R15-VS11-001 (low, ui): While a recording is turned into notes the page says 'Finding the notes in' and the name of the file in large letters, and the time that is left stands at the right end of the same line. Both have the same place, so a long name does not stop in front of the time: the two texts lie on top of each other and neither can be read. The result page does the same with '... is ready to check' and 'Took 95 s'. In a window of half a full HD screen a name of about 30 letters is enough, at 1366 pixels about 70. Files that come from the web often have such names, with the band, the song and 'Official Video' in them. Fix: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own."
       }
     ],
     "non_functional": [],
@@ -88,7 +84,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-H04-005: Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair."
+        "R15-VS11-001: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own."
       ],
       "out_of_scope": []
     },
@@ -136,10 +132,11 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R7-H04-005: The option was built into the saver, and the switch in the window was never made or was taken away later.",
-      "Proof R7-H04-005: src/GuitarProWizard.Core/Editing/SongSaver.cs:17 (SaveOptions.LeaveOutHiddenTracks) is false unless a caller sets it. A search through src finds it only in src/GuitarProWizard.Core/Editing/SongSaver.cs:77 and src/GuitarProWizard.Core/Editing/SongSaver.cs:240, where it is read, and WithoutHiddenTracks at src/GuitarProWizard.Core/Editing/SongSaver.cs:244 has no other caller. Only tests set it: tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:239, tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:315 and tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs:75. R1-C05-019 lists four edit commands of this kind and R3-D01-011 the unreachable Add MIDI tracks; neither names this one.",
-      "Other findings named here: R2-B01-005 = task SS-QB-C05-B09 (A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing); R1-C05-019 = task SS-QB-C05-C11 (Four edit commands are used by tests only); R3-D01-011 = task SS-QB-C09-B27 (Add MIDI tracks is written and tested but no menu, key or button can reach it).",
+      "Root cause R15-VS11-001: The title and the time share one cell of a grid.",
+      "Proof R15-VS11-001: src/GuitarProWizard.App/AudioView.xaml:230-233: a Grid without columns holds the TextBlock Audio.WorkingTitle (SubtitleFontSize, SemiBold, TextTrimming CharacterEllipsis) and the TextBlock Audio.TimeLeftText (HorizontalAlignment Right). Both are in the only cell, so the title may use the whole width and gets dots only at the right edge of the page, behind the time. src/GuitarProWizard.App/AudioView.xaml:254-257: the same for Audio.ResultTitle and Audio.TookText. The words: src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:79 ('Finding the notes in ' and the file name) and src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs. No tooltip gives the whole name. Worked out with about 9 pixels per letter and 134 pixels for the time: 968 pixels of page at 1366 hold 21 letters of the sentence and about 71 of the name, a window of 960 pixels about 29. The line under it (:234-241, progress bar and percent) has two columns and is right. R9-K13-008, R12-U08-002 and R14-Q14-003 name these lines for other things.",
+      "Other findings named here: R9-K13-008 = task SS-QB9-C12-C01 (Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests); R12-U08-002 = task SS-QB12-C12-C02 (Audio result page: 'Check the notes' and 'Later' do nothing, without a word, while the song is built again after Half, Double or another time signature); R14-Q14-003 = task SS-QB14-C18-C04 (Four places say 'check' for ticking a box, although 'check' means 'look or listen whether it is right' in the rest of the program).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -159,7 +156,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R7-H04-005 no longer happens. How to see it: Hide a track and save the song as MIDI: no question and no setting offers to leave the hidden track out, and the file holds it. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-VS11-001 no longer happens. How to see it: Make the window half a screen wide, drop a sound file with a name of 60 letters on the Audio page and start it: the end of the name and the time that is left lie on top of each other. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -171,7 +168,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests|FullyQualifiedName~EmptySpaceSavingTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

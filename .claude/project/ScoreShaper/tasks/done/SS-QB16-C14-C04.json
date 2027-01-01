@@ -1,15 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C12-C",
+  "task_id": "SS-QB16-C14-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.187881636,
-    "status": "todo",
+    "execution_order": 1229.175383551,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB18-C12-C01",
-      "SS-QB18-C12-C02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -18,31 +15,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T17:55:02Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "2027-01-01: the Follow button is done. Open is R16-T14-007 in ToolDialog.xaml.cs (lane e): Focusable = false on the + and - buttons in MakeNumber; after a mouse click on New random (WithRollButton) the focus goes back to the seed box, Tab still reaches New random; a source test pins it."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:31Z",
-      "updated_at": "2026-12-24T12:43:14Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:31:10Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Audit 2 fixes: Playback, sound engine, MIDI devices, tuner, audio input, Audio Add-on (Low)",
-    "objective": "Fix the 2 findings of SS-QB18-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix 2 small ux issues: The Follow button pushes Loop, Metronome and Count-in to the side when it comes and goes, so a second click on Follow switches Loop or M…",
+    "objective": "R16-T14-004: Keep Follow in its place and always visible, and grey it while there is nothing to follow: take the Visibility away, bind IsEnabled to ShowsFollowButton and let the tooltip show on the greyed button too (ToolTipService.ShowOnDisabled). Then nothing in the row ever moves. Key and menu line stay as they are. Test over the XAML text: Follow has no Visibility binding. Live check at 1366 pixels and in a narrow window: the row does not wrap worse than today, scroll while playing changes only the colour of Follow, and a double click on Follow switches nothing else. R16-T14-007: In MakeNumber set Focusable to false on + and -; they are for the mouse only, and a screen reader can still press them by name. In WithRollButton put the keyboard into the number box after a mouse click (keep the button reachable with Tab). Test: the tool windows are not loaded in the tests, so check over the code text that the buttons of MakeNumber are not focusable. Live check: click + three times, Enter closes the window with that number; click New random, Enter runs the tool with the number shown.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T14-004, R16-T14-007)"
     }
   },
   "context": {
@@ -62,14 +59,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB18-C12-C is done and its findings no longer happen."
+        "description": "R16-T14-004 (low, ux): While a song plays and you scroll away, a button Follow appears in the middle of the play row. Loop, Metronome, Count-in and the speed list jump to the right by its width; when you press it, or the song ends, they jump back. After a click on Follow, Loop and Metronome lie under the mouse. A second click at once switches one of them: the song starts again as a loop, or a metronome begins to tick, and the choice is kept for the next time. In the same way a click meant for Loop or Metronome can hit its neighbour when the song ends in that moment. Fix: Keep Follow in its place and always visible, and grey it while there is nothing to follow: take the Visibility away, bind IsEnabled to ShowsFollowButton and let the tooltip show on the greyed button too (ToolTipService.ShowOnDisabled). Then nothing in the row ever moves. Key and menu line stay as they are. Test over the XAML text: Follow has no Visibility binding. Live check at 1366 pixels and in a narrow window: the row does not wrap worse than today, scroll while playing changes only the colour of Follow, and a double click on Follow switches nothing else."
+      },
+      {
+        "id": "FR-002",
+        "description": "R16-T14-007 (low, ux): In the tool windows Enter is OK, so you can type a number and press Enter. When you set the number with the mouse on + or -, the little button keeps the keyboard. Enter then raises or lowers the number once more, and the window stays open. After 'New random', Enter rolls another number, so the preview you liked is gone. Space does the same. The Tab key never stops on + and -, so nobody expects the keyboard there. Fix: In MakeNumber set Focusable to false on + and -; they are for the mouse only, and a screen reader can still press them by name. In WithRollButton put the keyboard into the number box after a mouse click (keep the button reachable with Tab). Test: the tool windows are not loaded in the tests, so check over the code text that the buttons of MakeNumber are not focusable. Live check: click + three times, Enter closes the window with that number; click New random, Enter runs the tool with the number shown."
       }
     ],
     "non_functional": [],
@@ -78,7 +96,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 2 findings of SS-QB18-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R16-T14-004: Keep Follow in its place and always visible, and grey it while there is nothing to follow: take the Visibility away, bind IsEnabled to ShowsFollowButton and let the tooltip show on the greyed button too (ToolTipService.ShowOnDisabled). Then nothing in the row ever moves. Key and menu line stay as they are. Test over the XAML text: Follow has no Visibility binding. Live check at 1366 pixels and in a narrow window: the row does not wrap worse than today, scroll while playing changes only the colour of Follow, and a double click on Follow switches nothing else. R16-T14-007: In MakeNumber set Focusable to false on + and -; they are for the mouse only, and a screen reader can still press them by name. In WithRollButton put the keyboard into the number box after a mouse click (keep the button reachable with Tab). Test: the tool windows are not loaded in the tests, so check over the code text that the buttons of MakeNumber are not focusable. Live check: click + three times, Enter closes the window with that number; click New random, Enter runs the tool with the number shown."
       ],
       "out_of_scope": []
     },
@@ -125,7 +143,19 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "R16-T14-004 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R16-T14-007 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R16-T14-004: A button that is there only sometimes stands before buttons that are always there.",
+      "Root cause R16-T14-007: The buttons were taken out of the Tab order but not kept from taking the keyboard with a click.",
+      "Proof R16-T14-004: src/GuitarProWizard.App/EditorView.xaml:304-305 puts Follow before Loop (:306), Metronome (:307), Count-in and the speed list in one wrapping row and hides it with ShowWhenTrue, which takes its room away. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2270 (ShowsFollowButton) is true only while the song plays and the view was scrolled away; :2309 (FollowPlay) sets it to false inside the click. :2151 (PlayLoops) saves the setting and starts the sound anew.",
+      "Proof R16-T14-007: src/GuitarProWizard.App/ToolDialog.xaml.cs:14 says 'Enter is OK', and src/GuitarProWizard.App/ToolDialog.xaml:31 makes OK the default button. :172 (MakeNumber) makes + and - with IsTabStop off, but they can still take the keyboard from a mouse click; :136 (WithRollButton) makes New random as an ordinary button. In Windows' WPF a button that has the keyboard uses Enter itself, and the default button gets it only when the element with the keyboard does not want it. Nothing in the class gives the keyboard back to the box after the click (FocusRow is called only when the window opens or a value is wrong). R9-K15-006 is about + and - of lists at their limit, R13-P18-001 about Enter in the name box of saved patterns.",
+      "Other findings named here: R9-K15-006 = task SS-QB9-C14-C07 (The + and - buttons of the lists in tool windows do nothing at their limit and do not say why); R13-P18-001 = task SS-QB13-C14-C03 (In the tool windows, typing a name under 'Saved patterns' or 'Saved presets' and pressing Enter changes the song and closes the window instead of saving).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -140,9 +170,19 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R16-T14-004 no longer happens. How to see it: Play a song, turn the mouse wheel twice, then double-click Follow: Loop or Metronome is on. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R16-T14-007 no longer happens. How to see it: Select a few notes, open the tool Humanize, click + once, then press Enter: the number goes up again and the window stays. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -151,6 +191,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

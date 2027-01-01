@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB11-C12-C02",
+  "task_id": "SS-QB18-C12-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.143745929,
-    "status": "todo",
+    "execution_order": 1229.1877813253334,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T16:48:39Z",
-      "updated_at": "2026-12-23T16:48:39Z",
-      "completed_at": null
+      "created_at": "2026-12-24T12:43:14Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R11-U08-001: An M4A recording can be turned into a song but not played beside it: the Editor calls it 'not a song ScoreShaper can read'",
-    "objective": "R11-U08-001: Use one list: let BackingAudioFile use the endings of AudioChoice (made public there), so the drop and the file window take .m4a too. Write 'WAV, MP3, FLAC or M4A' in the guide's paragraph on Add audio file… and in the comments that name three kinds. In the task of R2-B07-002 leave out the part 'Give the Editor its own sentence for an unknown kind', because the shared sentence with M4A is then right. Tests in BackingAudioFileTests: take.m4a is true, and an M4A made with Media Foundation is read into frames, as the add-on's test does.",
+    "title": "Fix R18-X11-002: Audio page: after you choose the key yourself, the line below it still says 'From the notes found.'",
+    "objective": "R18-X11-002: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U08-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X11-002)"
     }
   },
   "context": {
@@ -61,35 +61,19 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Dialogs.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.AudioAddon/AudioFile.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs",
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -99,7 +83,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R11-U08-001 (low, ux): A recording made with a phone is often an M4A file. The Audio page takes it and makes a song of it. To check the notes by ear the user then drops the same recording on the Editor and reads 'That file is not a song ScoreShaper can read.' In the window of Add audio file it is not listed either. The file would play: choosing 'All files' in that window and then the M4A works. Nothing tells this, so the user converts the file with another program or checks without the recording. Fix: Use one list: let BackingAudioFile use the endings of AudioChoice (made public there), so the drop and the file window take .m4a too. Write 'WAV, MP3, FLAC or M4A' in the guide's paragraph on Add audio file… and in the comments that name three kinds. In the task of R2-B07-002 leave out the part 'Give the Editor its own sentence for an unknown kind', because the shared sentence with M4A is then right. Tests in BackingAudioFileTests: take.m4a is true, and an M4A made with Media Foundation is read into frames, as the add-on's test does."
+        "description": "R18-X11-002 (low, functional): On the result of a sound file you can choose the key of the song. The first line then says for example 'Key: D minor', without '(suggested)'. The line below it says 'From the notes found. You can change it here or in the Editor.', although this key is your own choice. It is most confusing when the page said 'Key: not clear' or 'Key: not found' before: right after your choice it claims that the notes gave this key, so you may think that the program agrees with you. Fix: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'."
       }
     ],
     "non_functional": [],
@@ -108,7 +92,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R11-U08-001: Use one list: let BackingAudioFile use the endings of AudioChoice (made public there), so the drop and the file window take .m4a too. Write 'WAV, MP3, FLAC or M4A' in the guide's paragraph on Add audio file… and in the comments that name three kinds. In the task of R2-B07-002 leave out the part 'Give the Editor its own sentence for an unknown kind', because the shared sentence with M4A is then right. Tests in BackingAudioFileTests: take.m4a is true, and an M4A made with Media Foundation is read into frames, as the add-on's test does."
+        "R18-X11-002: In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'."
       ],
       "out_of_scope": []
     },
@@ -156,15 +140,12 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R11-U08-001: The kinds of sound file are listed twice, once for the Audio page and once for the Editor, and the second list was made without M4A.",
-      "Proof R11-U08-001: src/GuitarProWizard.Core/Audio/AudioChoice.cs:31 (SoundEndings) has .wav, .mp3, .flac and .m4a for the Audio page. src/GuitarProWizard.App/Sound/BackingAudioFile.cs:57 (Endings) has only .wav, .mp3 and .flac for the Editor. Drop: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1234 (OpenDropped) asks IsAudioFile, which is false for .m4a, and line 1240 shows NotASong (text at line 35). Menu: src/GuitarProWizard.App/Dialogs.cs:143 (PickBackingAudioFile) builds the file filter from the same three endings and adds All files. After that way nothing looks at the ending: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:94 (AddBackingAudio) hands the path on, and BackingAudioFile.Open uses the same Windows reader (MediaFoundationReader) as src/GuitarProWizard.AudioAddon/AudioFile.cs, whose test M4a_MadeWithMediaFoundation_ReadsBack (tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs:59) reads an M4A. The settled answer E4-0217 says 'WAV, MP3 and FLAC, like the add-on', but the add-on also takes M4A. tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs:123 pins the refusal. R2-B07-002 names M4A only for the sentence about an unknown kind and wants to take the word out of it; that repair would leave this gap.",
-      "Other findings named here: R2-B07-002 = task SS-QB-C12-C06 (A sound file that another program is still using is called 'damaged or empty' in the Editor, and 'Something went wrong' in Audio input).",
-      "Settled (R11-U08-001): Should the Editor also play M4A recordings along with a song? -> Yes, the same four kinds as the Audio page (The settled answer wanted the kinds of the add-on, the reader already plays M4A, and only the list is short.)",
+      "Root cause R18-X11-002: KeyHint asks whether there is a key, not where it comes from.",
+      "Proof R18-X11-002: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:187-188 (KeyHint) says 'From the notes found.' whenever Key is not null, and Key (:174) is the chosen key when there is one. KeyText (:181-185) does make the difference between a chosen and a suggested key, and KeyIsChosen (:179) is there but KeyHint does not ask it. src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:150-162 (SelectedKey) shows the line again after each choice; src/GuitarProWizard.App/AudioView.xaml:322-323 draws both lines under each other. The only test of KeyHint is the tie before a choice (tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs:185); no test holds the sentence 'From the notes found'. R1-U08-008 is about the note of the time signature on the same page, not about this line.",
+      "Other findings named here: R1-U08-008 = task SS-QB-C12-B11 (The page calls 4/4 the most common time signature although most bars were found in 3/4).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R11-U08-001: (R13-P23-006; goes before the plan where the two differ) In place of the sentence that begins with In the task of R2-B07-002: The sentence for an unknown kind of file is the shared one from SS-QB-C12-C06 (R2-B07-002) already and names M4A. Do not make a second one for the Editor.",
-      "R11-U08-001: (R13-U08-005) The list of endings made public in AudioChoice is also the one the sentence function of SS-QB-C12-C06 (R2-B07-002) looks into, so for a file that ends in .m4a the Editor gives the sentence about a damaged file or another kind of sound, not the one that says to use an M4A file."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -182,7 +163,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R11-U08-001 no longer happens. How to see it: Turn an M4A recording into a song on the Audio page and press Check the notes. Drop the same M4A on the Editor: the message says it is not a song. Then Play, Add audio file…: the M4A is not in the list; choose All files, pick it, and it plays along. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R18-X11-002 no longer happens. How to see it: 1. On the Audio page turn a sound file into a song, best a drum recording or a riff whose key is 'not clear'. 2. Choose another key in the box beside 'Key:'. 3. Read the small line below: 'From the notes found. You can change it here or in the Editor.' A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -194,7 +175,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

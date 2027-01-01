@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C12-C02",
+  "task_id": "SS-QB10-C13-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1635357988334,
-    "status": "todo",
+    "execution_order": 1229.0962075535,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C12-B01"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:47Z",
-      "updated_at": "2026-12-24T01:39:47Z",
-      "completed_at": null
+      "created_at": "2026-12-23T13:35:40Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R14-Q07-002: When Windows runs the speakers at more than 192 kHz or less than 16 kHz, ScoreShaper's own sound never plays, and the app says it could not re…",
-    "objective": "R14-Q07-002: Choose the engine's rate in a small function without a device: the device's own rate when it lies between 16,000 and 192,000, else 48,000. In SampledOutput.Open use this one number for the engine and for the format that is handed to the player. No resampler of our own: the player runs in shared mode, and there Windows brings another rate to the rate of the device (NAudio's notes to WasapiPlayer and WasapiPlaybackCapability: 'shared mode is always supported', the audio engine does the conversion including the sample rate). Check once on a device set to 384 kHz, or to another rate than the function gives, that Play sounds at the right pitch and speed; only if the player refuses the format, put NAudio's WdlResamplingSampleProvider in front of it. Build it in the same change as R1-C12-002 (SS-QB-C12-B01): without it the planned new try at every Play loads the bank again and fails again every time. Tests of the function: 16,000, 44,100, 48,000 and 192,000 stay; 8,000, 352,800 and 384,000 give 48,000; and a SampledSynth can be made with every result.",
+    "title": "Fix R10-U01-003: Export as audio suggests the same name for the whole song, the slow version and every part, and then asks to replace the sound file made before",
+    "objective": "R10-U01-003: One small shared method for the four exports: the name of the open file without its ending, else SongTitle; call it at the lines 38, 74, 107 and 150 of src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs. For Selected bars add the bars in the form that SS-QB-C09-C07 uses for PDF and PNG: 'Song - bars 45-52.wav', and with Each track 'Song - bars 45-52 - Bass.wav'. Change docs/manual/guide.md:685 to 'the name starts as the name of the open file, with the bars when only selected bars are exported', and the comment of EditorAudioExport.SuggestedName. Tests: an open file 'Song - 04 - Chorus 1 (70%).gp' with the title 'Song' suggests 'Song - 04 - Chorus 1 (70%).wav'; a new song without a file suggests its title; bars 45 to 52 give 'Song - bars 45-52.wav'.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q07-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U01-003)"
     }
   },
   "context": {
@@ -63,11 +61,31 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/Sound/SampledOutput.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/SampledSound.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorAudioExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -77,7 +95,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q07-002 (low, sound): Some music interfaces and headphone amplifiers can be set to 352.8 or 384 kHz in Windows, and some Bluetooth headsets drop to 8 kHz while their microphone is in use. ScoreShaper's own sound then does not start: you read 'ScoreShaper's sound could not reach your speakers, so Windows' sound plays.' The speakers are fine and play everything else. The sentence sends you looking for a fault in the wrong place and does not name the setting that would help. Fix: Choose the engine's rate in a small function without a device: the device's own rate when it lies between 16,000 and 192,000, else 48,000. In SampledOutput.Open use this one number for the engine and for the format that is handed to the player. No resampler of our own: the player runs in shared mode, and there Windows brings another rate to the rate of the device (NAudio's notes to WasapiPlayer and WasapiPlaybackCapability: 'shared mode is always supported', the audio engine does the conversion including the sample rate). Check once on a device set to 384 kHz, or to another rate than the function gives, that Play sounds at the right pitch and speed; only if the player refuses the format, put NAudio's WdlResamplingSampleProvider in front of it. Build it in the same change as R1-C12-002 (SS-QB-C12-B01): without it the planned new try at every Play loads the bank again and fails again every time. Tests of the function: 16,000, 44,100, 48,000 and 192,000 stay; 8,000, 352,800 and 384,000 give 48,000; and a SampledSynth can be made with every result."
+        "description": "R10-U01-003 (low, ux): The user makes slow parts of a song, opens 'Take A Look Around - 04 - Chorus 1 (70%).gp' in the Editor and makes a sound file for the car. The suggested name is only 'Take A Look Around.wav'. The next part, the friend's bass part and the whole song get the same suggestion, so from the second file on the program asks 'Replace Take A Look Around.wav?'. Who answers Replace loses the sound file made before; who answers Keep both gets 'Take A Look Around 2.wav', '… 3.wav' and cannot tell the refrain from the whole song. Export, Export as text tab and Export as MusicXML in the same menu suggest the name of the open file. It meets every made part of the 1,071 of 1,162 songs that carry a title. Fix: One small shared method for the four exports: the name of the open file without its ending, else SongTitle; call it at the lines 38, 74, 107 and 150 of src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs. For Selected bars add the bars in the form that SS-QB-C09-C07 uses for PDF and PNG: 'Song - bars 45-52.wav', and with Each track 'Song - bars 45-52 - Bass.wav'. Change docs/manual/guide.md:685 to 'the name starts as the name of the open file, with the bars when only selected bars are exported', and the comment of EditorAudioExport.SuggestedName. Tests: an open file 'Song - 04 - Chorus 1 (70%).gp' with the title 'Song' suggests 'Song - 04 - Chorus 1 (70%).wav'; a new song without a file suggests its title; bars 45 to 52 give 'Song - bars 45-52.wav'."
       }
     ],
     "non_functional": [],
@@ -86,7 +104,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q07-002: Choose the engine's rate in a small function without a device: the device's own rate when it lies between 16,000 and 192,000, else 48,000. In SampledOutput.Open use this one number for the engine and for the format that is handed to the player. No resampler of our own: the player runs in shared mode, and there Windows brings another rate to the rate of the device (NAudio's notes to WasapiPlayer and WasapiPlaybackCapability: 'shared mode is always supported', the audio engine does the conversion including the sample rate). Check once on a device set to 384 kHz, or to another rate than the function gives, that Play sounds at the right pitch and speed; only if the player refuses the format, put NAudio's WdlResamplingSampleProvider in front of it. Build it in the same change as R1-C12-002 (SS-QB-C12-B01): without it the planned new try at every Play loads the bank again and fails again every time. Tests of the function: 16,000, 44,100, 48,000 and 192,000 stay; 8,000, 352,800 and 384,000 give 48,000; and a SampledSynth can be made with every result."
+        "R10-U01-003: One small shared method for the four exports: the name of the open file without its ending, else SongTitle; call it at the lines 38, 74, 107 and 150 of src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs. For Selected bars add the bars in the form that SS-QB-C09-C07 uses for PDF and PNG: 'Song - bars 45-52.wav', and with Each track 'Song - bars 45-52 - Bass.wav'. Change docs/manual/guide.md:685 to 'the name starts as the name of the open file, with the bars when only selected bars are exported', and the comment of EditorAudioExport.SuggestedName. Tests: an open file 'Song - 04 - Chorus 1 (70%).gp' with the title 'Song' suggests 'Song - 04 - Chorus 1 (70%).wav'; a new song without a file suggests its title; bars 45 to 52 give 'Song - bars 45-52.wav'."
       ],
       "out_of_scope": []
     },
@@ -134,15 +152,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C12-B01: this fix stands on it.",
-      "R14-Q07-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R14-Q07-002: The engine is given the device's rate without looking at the range it accepts.",
-      "Proof R14-Q07-002: src/GuitarProWizard.App/Sound/SampledOutput.cs:40 (Open) makes the sound engine at exactly the rate of the device (player.DeviceMixFormat.SampleRate). MeltySynth SynthesizerSettings.CheckSampleRate raises an error for any rate under 16,000 or over 192,000. src/GuitarProWizard.App/Sound/SampledSound.cs:142-153 (TryOpen) catches every error and gives nothing, so src/GuitarProWizard.App/Sound/SampledSound.cs:102-111 (Load) shows SpeakersSentence (:19) and remembers the bank as failed. Trying again, which is the repair of R1-C12-002, runs into the same error every time.",
-      "Other findings named here: R1-C12-002 = task SS-QB-C12-B01 (After the speakers failed once, ScoreShaper's own sound does not come back until the app is started again).",
+      "Root cause R10-U01-003: The audio export was written with the title shown at the top of the Editor instead of the rule the other exports share.",
+      "Proof R10-U01-003: src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:150 (ExportAudio) takes songName = SongTitle, and :184 suggests EditorAudioExport.SuggestedName(songName). SongTitle comes from src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1879 (TitleOf): the title written inside the song, and the file name only when there is none. Every made file keeps the title of the whole song: src/GuitarProWizard.Core/Building/ScoreBuilder.cs:67 (CopySongInfo) copies Title unchanged; the part, the section and the speed stand only in the file name (src/GuitarProWizard.Core/Settings/WizardSettings.cs:298, FileNameTemplate '{song} - {part:00} - {section}', and src/GuitarProWizard.Core/Batch/PartWriter.cs:27, NameSuffix ' (70%)'). The other three exports use Path.GetFileNameWithoutExtension(file.FilePath): EditorViewModel.Export.cs:38, :74 and :107. src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:71 (Taken) and :87 (TakenQuestion) then ask about the older file. Selected bars get no word of their own either (EditorViewModel.Export.cs:171 and :184). docs/manual/guide.md:685 describes the title as the start of the name, but not why it differs from the other exports.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U01-003: (R13-P23-005; goes before the plan where the two differ) Run ExportAudioStartTests too, because this class tests the code that changes here.",
+      "R10-U01-003: (R13-P25-005; goes before the plan where the two differ) The shared method stands in Core, in EditorAudioExport, and gets the path of the open file, the title and the chosen bars; EditorViewModel.Export.cs only calls it. The new tests stand in ExportAudioStartTests. Run AudioExportTests and Stage3ExportTests too."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -160,7 +176,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q07-002 no longer happens. How to see it: With a sound device that offers it: Windows sound settings, the device, Format, choose 384000 Hz. Start ScoreShaper and press Play in the Editor. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R10-U01-003 no longer happens. How to see it: Full version: Process a song with a title as practice parts by section with speeds 70. Open the file of the first refrain from the results in the Editor, File > Export as audio…, Export…: the suggested name has no part, section or speed. Export it, open the second part and do the same: the program asks to replace the first. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -172,7 +188,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreBuilderTests|FullyQualifiedName~ExportAudioStartTests|FullyQualifiedName~AudioExportTests|FullyQualifiedName~Stage3ExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

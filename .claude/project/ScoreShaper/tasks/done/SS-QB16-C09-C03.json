@@ -1,18 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C15-C",
+  "task_id": "SS-QB16-C09-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.111522975,
-    "status": "todo",
+    "execution_order": 1229.1720585201429,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C15-C01",
-      "SS-QB9-C15-C02",
-      "SS-QB9-C15-C03",
-      "SS-QB9-C15-C04",
-      "SS-QB9-C15-C05",
-      "SS-QB9-C15-C06"
+      "SS-QB7-C09-B09"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -22,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T17:55:02Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "2027-01-01: not begun. The plan stands at the top of ss-next-d.md: a click on a tempo mark in the middle of a bar opens Tempo changes on that row; it needs the tempo files of lane e."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:40:40Z",
-      "updated_at": "2026-12-23T09:41:18Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:31:00Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
-    "objective": "Fix the 6 findings of SS-QB9-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R16-T24-001: A click on many tempo marks does not open the Tempo box: not on the number after a word such as 'Moderate = 120', and not on a mark inside a b…",
+    "objective": "R16-T24-001: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T24-001)"
     }
   },
   "context": {
@@ -66,14 +61,39 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HitTest.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/CHANGELOG.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HitTestTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB9-C15-C is done and its findings no longer happen."
+        "description": "R16-T24-001 (low, functional): A click on the tempo mark above the music opens the Tempo box in Details; the guide and the list of changes promise it. The place that can be clicked is always the same small field at the first note of the bar, whatever is drawn. Many songs have a word in front of the number, for example 'Moderate = 120'. There only the first two thirds of the word can be clicked, not the number. In a bar whose tempo changes in the middle, the mark is drawn in the middle, but a click on it only moves the cursor into the music. The empty place above the first note of that bar opens the Tempo box instead, with the tempo from before the mark. Of the 1,162 songs, 375 have a word at a tempo mark and 143 have bars with a mark only inside the bar (286 bars). The same fixed numbers make the field of a time signature with two digits, such as 12/8, too narrow: its left digit is not in it, and a sharp or flat in front of it is only half in the field for the key. Fix: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today."
       }
     ],
     "non_functional": [],
@@ -82,7 +102,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 6 findings of SS-QB9-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R16-T24-001: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today."
       ],
       "out_of_scope": []
     },
@@ -129,7 +149,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB7-C09-B09: this fix stands on it.",
+      "R16-T24-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R16-T24-001: The fields are worked out from fixed numbers that were measured on one case: a tempo mark without a word at the start of a bar, and a time signature with one digit.",
+      "Proof R16-T24-001: src/GuitarProWizard.Core/Editing/EditorPage.cs:727-730 (AddTempoAndCapo): for any visible mark in the bar one field is made at firstBeatX - 1, 51 units wide (TempoWidth, :628); place, text and number of the mark are not looked at. alphaTab 1.8.4 paints each mark at its own share of the bar (BarTempoGlyph.Paint: cx + GetRatioPositionX(RatioPosition)), first the word in a bold font of size 14 (RenderingResources.cs:36), then the note and '= 120' behind it; 'Moderate ' alone is about 65 to 70 units wide, so note and number lie to the right of the field. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:579-601 (ClickAt) asks FieldAt first and, without a field, hands the click to the music, which moves the cursor; src/GuitarProWizard.Core/Editing/HitTest.cs:274 (Reach) lets a click up to eight line spacings above the staff count. The Tempo box shows only marks at the start of a bar (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:539, TempoInEffect). The promise: release/CHANGELOG.txt:400-401, 'The click areas of the tempo mark now sit where the mark is drawn, so a click on it opens the Tempo box'. The test for it uses only marks without a word at the start of a bar (tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:304-306). Counted with the shared song reader, hidden marks left out.",
+      "Other findings named here: R7-U08-002 = task SS-QB7-C09-B09 (A tempo change in the middle of a bar cannot be changed or taken off, and the Tempo window says that such a bar has none).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -146,7 +175,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R16-T24-001 no longer happens. How to see it: Open 'After Forever-Discord.gp5' and click the number 120 of 'Moderate = 120' above bar 1: Details does not go to Tempo, the cursor moves. Then open 'After The Burial-Berzerker.gp5', go to bar 110 and click the mark '= 80' in the middle of the bar: the same. Click the empty place above the first note of bar 110: the Tempo box opens with the tempo from before the mark. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -155,6 +184,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HitTestTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

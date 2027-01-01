@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C12-C01",
+  "task_id": "SS-QB15-C13-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1665467405,
-    "status": "todo",
+    "execution_order": 1229.1666311948334,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C08-B07"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:34Z",
-      "updated_at": "2026-12-24T04:34:34Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:36Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R15-VS11-001: Audio page: a long name of the sound file runs into the time that is left, and into 'Took 95 s' on the result page",
-    "objective": "R15-VS11-001: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own.",
+    "title": "Fix R15-S01-003: Find a song in the Editor hides the songs it found when their group is closed, and opens closed groups again afterwards",
+    "objective": "R15-S01-003: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VS11-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S01-003)"
     }
   },
   "context": {
@@ -61,11 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/FileNodes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ListMerge.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -75,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-VS11-001 (low, ui): While a recording is turned into notes the page says 'Finding the notes in' and the name of the file in large letters, and the time that is left stands at the right end of the same line. Both have the same place, so a long name does not stop in front of the time: the two texts lie on top of each other and neither can be read. The result page does the same with '... is ready to check' and 'Took 95 s'. In a window of half a full HD screen a name of about 30 letters is enough, at 1366 pixels about 70. Files that come from the web often have such names, with the band, the song and 'Official Video' in them. Fix: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own."
+        "description": "R15-S01-003 (low, ux): You closed the group 'Your songs' in the files panel because the list is long. Later you type a name in 'Find a song'. The panel then shows only the heading 'Your songs' with its small arrow: the song was found, but it stays hidden, and the text 'No songs found.' does not come either. It looks as if the search did not work. The other way round, a group you had closed and in which nothing was found is open again after you empty the search box. Fix: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method."
       }
     ],
     "non_functional": [],
@@ -84,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-VS11-001: Give both grids two columns, * for the title and Auto for the time, with a left margin of 12 on the time; the title then ends with dots in front of the time. Give both titles a tooltip with their whole text. Test beside the other window rules: in both grids the time stands in a column of its own."
+        "R15-S01-003: Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method."
       ],
       "out_of_scope": []
     },
@@ -132,11 +146,11 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R15-VS11-001: The title and the time share one cell of a grid.",
-      "Proof R15-VS11-001: src/GuitarProWizard.App/AudioView.xaml:230-233: a Grid without columns holds the TextBlock Audio.WorkingTitle (SubtitleFontSize, SemiBold, TextTrimming CharacterEllipsis) and the TextBlock Audio.TimeLeftText (HorizontalAlignment Right). Both are in the only cell, so the title may use the whole width and gets dots only at the right edge of the page, behind the time. src/GuitarProWizard.App/AudioView.xaml:254-257: the same for Audio.ResultTitle and Audio.TookText. The words: src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:79 ('Finding the notes in ' and the file name) and src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs. No tooltip gives the whole name. Worked out with about 9 pixels per letter and 134 pixels for the time: 968 pixels of page at 1366 hold 21 letters of the sentence and about 71 of the name, a window of 960 pixels about 29. The line under it (:234-241, progress bar and percent) has two columns and is right. R9-K13-008, R12-U08-002 and R14-Q14-003 name these lines for other things.",
-      "Other findings named here: R9-K13-008 = task SS-QB9-C12-C01 (Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests); R12-U08-002 = task SS-QB12-C12-C02 (Audio result page: 'Check the notes' and 'Later' do nothing, without a word, while the song is built again after Half, Double or another time signature); R14-Q14-003 = task SS-QB14-C18-C04 (Four places say 'check' for ticking a box, although 'check' means 'look or listen whether it is right' in the rest of the program).",
+      "Do this after SS-QB-C08-B07: this fix stands on it.",
+      "Root cause R15-S01-003: Whether a group is open is kept in the row itself, and the search neither opens it nor remembers it when the row goes away.",
+      "Proof R15-S01-003: src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:123 (Rebuild) filters the groups and :149 (MergeNodes) keeps the old group row when a group of the same name is still wanted, with its IsExpanded (src/GuitarProWizard.App/ViewModels/FileNodes.cs:11, bound at src/GuitarProWizard.App/EditorView.xaml:133). Nothing looks at SearchText when it comes to open or closed. 'No songs found.' hangs on HasNoGroups (src/GuitarProWizard.App/EditorView.xaml:165-166), and Groups is not empty. A group without a hit is not in 'wanted' (:139), so ListMerge.Sync removes its row (src/GuitarProWizard.Core/Editing/ListMerge.cs:33-36); when the box is empty again, a new FileGroup is put in, and that one starts open (FileNodes.cs:11, isExpanded = true). This breaks the promise in the comment at :119-121, 'a group the user closed stays closed'. The heading has no number that would tell of the hits (src/GuitarProWizard.App/EditorView.xaml:141). The guide only says: type in Find a song to narrow the list (docs/manual/guide.md:271).",
+      "Other findings named here: R2-B06-003 = task SS-QB-C08-B07 (The search box of the Editor's file list freezes the window when the save folder holds tens of thousands of files).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -156,7 +170,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-VS11-001 no longer happens. How to see it: Make the window half a screen wide, drop a sound file with a name of 60 letters on the Audio page and start it: the end of the name and the time that is left lie on top of each other. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S01-003 no longer happens. How to see it: Editor, files panel: close 'Your songs', type a part of a name that is in it. Then close 'Made by ScoreShaper', type a name that is only in 'Your songs' and empty the box. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -168,7 +182,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ListMergeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C09-C03",
+  "task_id": "SS-QB6-C13-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1720585201429,
-    "status": "todo",
+    "execution_order": 1228.9685400498333,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB7-C09-B09"
+      "SS-QB-C18-C11"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -17,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:55:02Z",
+      "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "2027-01-01: not begun. The plan stands at the top of ss-next-d.md: a click on a tempo mark in the middle of a bar opens Tempo changes on that row; it needs the tempo files of lane e."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "32488ebf",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:31:00Z",
-      "updated_at": "2027-01-01T01:10:40Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:47:12Z",
+      "updated_at": "2027-01-01T01:31:41Z",
+      "completed_at": "2027-01-01T01:31:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "32488ebf"
   },
   "task": {
-    "title": "Fix R16-T24-001: A click on many tempo marks does not open the Tempo box: not on the number after a word such as 'Moderate = 120', and not on a mark inside a b…",
-    "objective": "R16-T24-001: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today.",
+    "title": "Fix R6-U01-003: Print and Export offer the whole band although only your own part is on the screen",
+    "objective": "R6-U01-003: Give AskPrint and AskExport the part on the screen: SongParts.PartShowing, but null when every track is shown, as src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:17 does (PartShowing alone also finds a part that holds every track, which each new part does at first). When a part is on the screen, open with only that part ticked, also over a remembered choice; otherwise as today. Put the choice of the first ticks into the small Core class that R2-U01-002 plans for both windows. When tracks are hidden and no part matches, show one line in the window: 'Hidden tracks are included. To choose only some tracks, make a part in File > Parts….' Add half a sentence to the guide's lines on Export… and Print…. Tests: a part on the screen gives only that tick, also over a remembered 'All tracks'; all tracks shown keeps the remembered choice, also when a part with every track exists; hidden tracks without a part give the line.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T24-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U01-003)"
     }
   },
   "context": {
@@ -63,27 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.App/PrintWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/HitTest.cs",
+        "path": "src/GuitarProWizard.App/ExportWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/CHANGELOG.txt",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Editing/HitTestTests.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -93,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-T24-001 (low, functional): A click on the tempo mark above the music opens the Tempo box in Details; the guide and the list of changes promise it. The place that can be clicked is always the same small field at the first note of the bar, whatever is drawn. Many songs have a word in front of the number, for example 'Moderate = 120'. There only the first two thirds of the word can be clicked, not the number. In a bar whose tempo changes in the middle, the mark is drawn in the middle, but a click on it only moves the cursor into the music. The empty place above the first note of that bar opens the Tempo box instead, with the tempo from before the mark. Of the 1,162 songs, 375 have a word at a tempo mark and 143 have bars with a mark only inside the bar (286 bars). The same fixed numbers make the field of a time signature with two digits, such as 12/8, too narrow: its left digit is not in it, and a sharp or flat in front of it is only half in the field for the key. Fix: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today."
+        "description": "R6-U01-003 (low, ux): The beginner makes a part 'My guitar', picks it in View > Part and now sees only his own staff. He presses Ctrl+P. The Print window does not tick 'My guitar' but 'All tracks' (or what was ticked last time, perhaps in another song), and says nothing about it. When he presses Next, Engel comes out as a score with 13 tracks and Dragonforce with 11 tracks and 360 bars. The same happens when he hides the other tracks with the check boxes under the music, and in the Export window. Fix: Give AskPrint and AskExport the part on the screen: SongParts.PartShowing, but null when every track is shown, as src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:17 does (PartShowing alone also finds a part that holds every track, which each new part does at first). When a part is on the screen, open with only that part ticked, also over a remembered choice; otherwise as today. Put the choice of the first ticks into the small Core class that R2-U01-002 plans for both windows. When tracks are hidden and no part matches, show one line in the window: 'Hidden tracks are included. To choose only some tracks, make a part in File > Parts….' Add half a sentence to the guide's lines on Export… and Print…. Tests: a part on the screen gives only that tick, also over a remembered 'All tracks'; all tracks shown keeps the remembered choice, also when a part with every track exists; hidden tracks without a part give the line."
       }
     ],
     "non_functional": [],
@@ -102,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-T24-001: In FieldRegions (src/GuitarProWizard.Core/Editing/EditorPage.cs) make one field for each visible tempo mark: its left edge is where alphaTab draws the mark (the place of the first beat, plus RatioPosition times the width from there to the end of the notes of the bar), its width is the width of the word, the note and the number, measured with the font that draws them. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark. Marks that are not drawn get no field; where two fields lie over each other the later one wins. The field of a time signature gets its width from the wider of its two numbers (one digit as today), and the field of the key ends where that one begins. Build it after R7-U08-002 (SS-QB7-C09-B09), which puts the rows of these marks into the window. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit); one mark at the middle of a bar (hit there, nothing above the first note); a mark at the start and one at three quarters (two fields, each at its own place); 12/8 with one sharp (both digits give the time signature, the sharp gives the key); 4/4 as today."
+        "R6-U01-003: Give AskPrint and AskExport the part on the screen: SongParts.PartShowing, but null when every track is shown, as src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:17 does (PartShowing alone also finds a part that holds every track, which each new part does at first). When a part is on the screen, open with only that part ticked, also over a remembered choice; otherwise as today. Put the choice of the first ticks into the small Core class that R2-U01-002 plans for both windows. When tracks are hidden and no part matches, show one line in the window: 'Hidden tracks are included. To choose only some tracks, make a part in File > Parts….' Add half a sentence to the guide's lines on Export… and Print…. Tests: a part on the screen gives only that tick, also over a remembered 'All tracks'; all tracks shown keeps the remembered choice, also when a part with every track exists; hidden tracks without a part give the line."
       ],
       "out_of_scope": []
     },
@@ -150,14 +146,15 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB7-C09-B09: this fix stands on it.",
-      "R16-T24-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R16-T24-001: The fields are worked out from fixed numbers that were measured on one case: a tempo mark without a word at the start of a bar, and a time signature with one digit.",
-      "Proof R16-T24-001: src/GuitarProWizard.Core/Editing/EditorPage.cs:727-730 (AddTempoAndCapo): for any visible mark in the bar one field is made at firstBeatX - 1, 51 units wide (TempoWidth, :628); place, text and number of the mark are not looked at. alphaTab 1.8.4 paints each mark at its own share of the bar (BarTempoGlyph.Paint: cx + GetRatioPositionX(RatioPosition)), first the word in a bold font of size 14 (RenderingResources.cs:36), then the note and '= 120' behind it; 'Moderate ' alone is about 65 to 70 units wide, so note and number lie to the right of the field. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:579-601 (ClickAt) asks FieldAt first and, without a field, hands the click to the music, which moves the cursor; src/GuitarProWizard.Core/Editing/HitTest.cs:274 (Reach) lets a click up to eight line spacings above the staff count. The Tempo box shows only marks at the start of a bar (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:539, TempoInEffect). The promise: release/CHANGELOG.txt:400-401, 'The click areas of the tempo mark now sit where the mark is drawn, so a click on it opens the Tempo box'. The test for it uses only marks without a word at the start of a bar (tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:304-306). Counted with the shared song reader, hidden marks left out.",
-      "Other findings named here: R7-U08-002 = task SS-QB7-C09-B09 (A tempo change in the middle of a bar cannot be changed or taken off, and the Tempo window says that such a bar has none).",
+      "Do this after SS-QB-C18-C11: this fix stands on it.",
+      "Root cause R6-U01-003: The Print and Export windows are opened without the part that is on the screen.",
+      "Proof R6-U01-003: src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:18 (OpenPrint) hands the window the score, the selection and the remembered choice, not the shown tracks. src/GuitarProWizard.App/PrintWindow.xaml.cs:22 ticks what EditorPrint.Recall gives, and without a remembered part of this song that is 'All tracks'. src/GuitarProWizard.App/ExportWindow.xaml.cs:46 always ticks 'All tracks' alone. The app does know which part is on the screen: src/GuitarProWizard.Core/Editing/SongParts.cs:136 (PartShowing), used only for the tick in the View menu (src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:17). The guide's chapter on parts and its line on Print… do not say that the choice in the View menu does not count. R2-U01-002 is about 'All tracks' staying ticked after another tick; with its fix the window still opens on the whole band.",
+      "Other findings named here: R2-U01-002 = task SS-QB-C18-C11 (Ticking your own part in the Print window prints the whole score as well).",
+      "Settled (R6-U01-003): What should Print offer first when one part is on the screen? -> The part on the screen (People expect to print what they see, and the other choice stays one click away.)",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U01-003: (R13-P22-001; goes before the plan where the two differ) SS-QB-C18-C11 has the choice of the first ticks with the part on the screen already. Compare it with this text (null when every track is shown), and add the line about hidden tracks, the guide and the missing tests."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -175,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-T24-001 no longer happens. How to see it: Open 'After Forever-Discord.gp5' and click the number 120 of 'Moderate = 120' above bar 1: Details does not go to Tempo, the cursor moves. Then open 'After The Burial-Berzerker.gp5', go to bar 110 and click the mark '= 80' in the middle of the bar: the same. Click the empty place above the first note of bar 110: the Tempo box opens with the tempo from before the mark. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R6-U01-003 no longer happens. How to see it: Open a song with several tracks, File > Parts…, New, untick all tracks but one, close, View > Part > the new part, then Ctrl+P: 'All tracks' is ticked and the shown part is not. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -187,7 +184,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HitTestTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
