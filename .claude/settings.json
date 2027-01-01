@@ -63,12 +63,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 20,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "session-start.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" session-start.js",
+            "timeout": 20
           }
         ]
       },
@@ -77,11 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "setup"
-            ],
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" setup",
             "timeout": 300
           }
         ]
@@ -92,12 +84,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "user-prompt-submit.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" user-prompt-submit.js",
+            "timeout": 10
           }
         ]
       }
@@ -108,13 +96,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" pre-bash.js",
             "timeout": 10,
-            "onFailure": "block",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "pre-bash.js"
-            ]
+            "onFailure": "block"
           }
         ]
       },
@@ -123,13 +107,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" pre-edit-write.js",
             "timeout": 10,
-            "onFailure": "block",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "pre-edit-write.js"
-            ]
+            "onFailure": "block"
           }
         ]
       },
@@ -138,13 +118,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" pre-read.js",
             "timeout": 10,
-            "onFailure": "block",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "pre-read.js"
-            ]
+            "onFailure": "block"
           }
         ]
       },
@@ -153,13 +129,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" pre-read.js",
             "timeout": 10,
-            "onFailure": "block",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "pre-read.js"
-            ]
+            "onFailure": "block"
           }
         ]
       }
@@ -169,12 +141,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "permission-request.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" permission-request.js",
+            "timeout": 10
           }
         ]
       }
@@ -185,12 +153,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 60,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "post-edit-write.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" post-edit-write.js",
+            "timeout": 60
           }
         ]
       }
@@ -200,12 +164,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 20,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "stop.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" stop.js",
+            "timeout": 20
           }
         ]
       }
@@ -215,12 +175,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "timeout": 20,
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/cloud-hook.cjs",
-              "stop.js"
-            ]
+            "command": "node -e \"require((process.env.CLAUDE_PROJECT_DIR||process.cwd())+'/.claude/hooks/cloud-hook.cjs')\" stop.js",
+            "timeout": 20
           }
         ]
       }

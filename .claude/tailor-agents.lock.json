@@ -158,10 +158,79 @@
     ".claude/hooks/cc/client.json": "sha256:50794eb3cc364ef75c86031cc6dae6548e363dec535918af1b49a25880d45731",
     ".claude/hooks/cc/permission-request.js": "sha256:5417ee99ca1dfa9406534a065eb358ba5ec434bb7278a5b22a4cf1bbe5bcc34b",
     ".claude/skills/worktree-item-pipeline/scripts/item-pipeline.js": "sha256:35ad76ba5af07e6ba2e6d635efa59b8e0d23531d97feb5b68fdf5fab83acfedc",
-    ".claude/rules/tailor-agents.md": "sha256:dc15c2fc5e4c1828f70d45ace9c663c938c077205cba9405e4c8f7aa48329bf0",
-    ".claude/hooks/cloud-hook.cjs": "sha256:473a0cb0804492288645c613b66cf4f6dd0241eb096b481b56cf53b0cde7d815",
+    ".claude/rules/tailor-agents.md": "sha256:8fdff2b8239d68f962ae8c7ae9e15110ab19a90ac8be4fd3ceceba459fd30ec1",
+    ".claude/hooks/cloud-hook.cjs": "sha256:c31bc10dda0d2916e777fb6ed92cff2c77ef3257c92ac053b24072729496d22e",
+    ".claude/hooks/copy-parts.cjs": "sha256:28d6cd5ab0859c583e160f2227353e809e52fe5f8598d16129ddaeac41be805e",
     ".claude/hooks/package.json": "sha256:8005a3491db7d92f36ac66369861589f9c47123d3a7c71e643fc2c06168cd45a",
     ".claude/.gitattributes": "sha256:1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e",
     ".claude/cloud-setup.sh": "sha256:10bbb389f1106db7a5cdda6b880c023aa1765051f7988287d9ad0b2a02927034"
+  },
+  "shared": {
+    ".claude/settings.json": "sha256:b357602e65e573924748e92f3298fb0b41e852be61c1eddad04db3cf27e9d1e4",
+    ".mcp.json": "sha256:dfe5f9c53ed7738f661e45049dced78bee5156fff784a97fbc78d9d161b9f698"
+  },
+  "added": {
+    "env": {
+      "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+      "USE_BUILTIN_RIPGREP": "0",
+      "BASH_MAX_TIMEOUT_MS": "2400000",
+      "CI": "true",
+      "PAGER": "cat",
+      "GIT_PAGER": "cat",
+      "GH_PAGER": "cat",
+      "NO_COLOR": "1",
+      "FORCE_COLOR": "0",
+      "GIT_TERMINAL_PROMPT": "0",
+      "DIRENV_LOG_FORMAT": ""
+    },
+    "attribution": {
+      "commit": "",
+      "pr": "",
+      "sessionUrl": false
+    },
+    "outputStyle": "Concise",
+    "deny": [
+      "Bash(git checkout -- *)",
+      "Bash(git clean -*f*)",
+      "Bash(git reset --hard*)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(git clean -*f*)",
+      "PowerShell(git reset --hard*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.local)",
+      "Read(//**/.env.*.local)",
+      "Read(//**/.env.development)",
+      "Read(//**/.env.production)",
+      "Read(//**/.env.test)",
+      "Read(//**/.env.staging)",
+      "Read(//**/.env.dev)",
+      "Read(//**/.env.prod)",
+      "Read(//**/.env.qa)",
+      "Read(//**/.env.ci)",
+      "Read(//**/.env.stage)",
+      "Read(//**/.env.preview)",
+      "Read(//**/.envrc)",
+      "Read(//**/mise.local.toml)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Read(//**/*.pfx)",
+      "Read(//**/*.p12)",
+      "Read(//**/*.ppk)",
+      "Read(//**/.git-credentials)",
+      "Read(//**/.credentials.json)",
+      "Read(//**/mcp-auth.json)",
+      "Read(//**/id_rsa)",
+      "Read(//**/id_dsa)",
+      "Read(//**/id_ecdsa)",
+      "Read(//**/id_ecdsa_sk)",
+      "Read(//**/id_ed25519)",
+      "Read(//**/id_ed25519_sk)"
+    ],
+    "mcpServers": {
+      "microsoft-learn": {
+        "type": "http",
+        "url": "https://learn.microsoft.com/api/mcp"
+      }
+    }
   }
 }
