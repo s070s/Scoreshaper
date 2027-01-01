@@ -473,6 +473,69 @@ public class Stage3VoiceTrackTests
         Assert.Equal("Rhythm: v1 3,3,3,3 || Bass: v1 5,6,7,8 ; v2 5,6,7,8", Read(screen.Score));
     }
 
+    // ----- Words on a rest of a joined track -----
+
+    private const string WordsOnRests = Header + TrackA + "\\track \"B\" :4 5.5 6.5 7.5 8.5 | r{txt \"Fade out\"} r{ch \"Am\"} r r |";
+
+    private static Score SongWithWordsOnRests()
+    {
+        var score = Song(WordsOnRests);
+        var beats = score.Tracks[1].Staves[0].Bars[1].Voices[0].Beats;
+        beats[2].Lyrics = new List<string> { "la" };
+        return score;
+    }
+
+    /// <summary>Each beat of bar 2 of the first track as "voice:text,chord name,syllables".</summary>
+    private static string WordsOfBarTwo(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars[1].Voices.SelectMany(voice => voice.Beats.Select(beat =>
+        $"{voice.Index + 1}:{beat.Text},{beat.Chord?.Name},{string.Concat(beat.Lyrics ?? [])}")));
+
+    [Fact]
+    public void MergeTracks_KeepsTheTextChordNameAndSyllableOfARestBar_KeptByASave_AndUndoneByUndo()
+    {
+        var score = SongWithWordsOnRests();
+
+        string words = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MergeTracksAsVoicesCommand([0, 1]), WordsOfBarTwo);
+
+        Assert.EndsWith("2:Fade out,, 2:,Am, 2:,,la 2:,,", words, StringComparison.Ordinal);
+        EditTestHelper.AssertUndoRestoresBytes(SongWithWordsOnRests(), new MergeTracksAsVoicesCommand([0, 1]));
+    }
+
+    [Fact]
+    public void MergeTracks_AFirstTrackThatOnlySlapsTheStrings_KeepsItsVoice()
+    {
+        var score = Song(Header + "\\track \"A\" :4 r r r r | \\track \"B\" :4 5.5 6.5 7.5 8.5 |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].DeadSlapped = true;
+
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+
+        Assert.Equal("A: v1 r,r,r,r ; v2 5,6,7,8", Read(score));
+        Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].DeadSlapped);
+    }
+
+    private const string ChordOnARestIntoAnEmptyPiano = Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :1 r | r | "
+        + "\\track \"A\" :4 5.6 6.6 7.6 8.6 | r{ch \"Am\"} r r r | "
+        + "\\track \"B\" :4 5.5 6.5 7.5 8.5 | 5.5 6.5 7.5 8.5 | "
+        + "\\track \"C\" :4 5.4 6.4 7.4 8.4 | 5.4 6.4 7.4 8.4 | "
+        + "\\track \"D\" :4 5.3 6.3 7.3 8.3 | 5.3 6.3 7.3 8.3 |";
+
+    [Fact]
+    public void MergeTracks_IntoAnEmptyTrack_AChordNameOnARestIsVoiceOne_AndTheVolumeStays()
+    {
+        var score = Song(ChordOnARestIntoAnEmptyPiano);
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 5 });
+
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2, 3, 4]).Apply(score).Success);
+
+        string expected = "Piano: v1 5,6,7,8 ; v2 5,6,7,8 ; v3 5,6,7,8 ; v4 5,6,7,8 / v1 r,r,r,r ; v2 5,6,7,8 ; v3 5,6,7,8 ; v4 5,6,7,8";
+        Assert.Equal(expected, Read(score));
+        var first = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0];
+        Assert.Equal("Am", first.Chord?.Name);
+        Assert.Contains(first.Automations, change => change.Type == AutomationType.Volume && change.Value == 5);
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(expected, Read(reopened));
+        Assert.Equal("Am", reopened.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Chord?.Name);
+    }
+
     // ----- A first track without music -----
 
     private const string EmptyFirst = Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :1 r | r | r | "

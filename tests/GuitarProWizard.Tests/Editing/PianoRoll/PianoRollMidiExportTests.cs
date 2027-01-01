@@ -354,7 +354,7 @@ public class PianoRollMidiExportTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal($"Saved picked.mid in {Path.GetFileName(rig.FolderPath)}.", result.Message);
-        Assert.Equal("T selection.mid", suggested);
+        Assert.Equal("T - bar 1.mid", suggested);
         Assert.Equal([42, 43], PitchesOf(File.ReadAllBytes(path)));
         Assert.False(rig.Screen.History.IsModified);
     }
@@ -669,6 +669,6 @@ public class PianoRollMidiExportTests
         var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Lesson 3 selection.mid", suggested);
+        Assert.Equal("Lesson 3 - bar 1.mid", suggested);
     }
 }

@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// A track with a written pitch (Tools, Written pitch) is read higher or lower than it sounds, so its staff shows the song's key moved the same way (concert C is written D for a
 /// B flat clarinet): alphaTab only moves the notes. The song keeps its concert key (it is what a save writes); for the drawing only the bars of such staves get the written key,
-/// and the caller puts every bar back.
+/// and the caller puts every bar back. The chord names follow the same rule: the song keeps the sounding ones and a drawing shows them moved.
 /// </summary>
 public static class WrittenKeySignature
 {
@@ -48,6 +48,48 @@ public static class WrittenKeySignature
         }
 
         return Moved(bar.KeySignature, semitonesAbove);
+    }
+
+    /// <summary>The line that tells both keys when the staff is written in another key than the song sounds in; "" otherwise.</summary>
+    public static string BothKeys(Bar bar, bool concertPitch = false)
+    {
+        var written = Shown(bar, concertPitch);
+        if (written == bar.KeySignature)
+        {
+            return "";
+        }
+
+        bool isMinor = bar.KeySignatureType == KeySignatureType.Minor;
+        return $"The song sounds in {KeyPick.Of((int)bar.KeySignature, isMinor).Text}; this track is written in {KeyPick.Of((int)written, isMinor).Text}.";
+    }
+
+    /// <summary>Gives the chord names of written-pitch staves their written form for a drawing; returns what to give back to <see cref="RestoreChordNames"/>.</summary>
+    public static List<(Chord Chord, string Name)> ShowChordNames(IEnumerable<Bar> bars) =>
+        MoveChordNames(bars.Where(bar => !bar.Staff.IsPercussion), bar => -(int)bar.Staff.DisplayTranspositionPitch, bar => Shown(bar));
+
+    /// <summary>Gives every chord the name it had before <see cref="ShowChordNames"/>.</summary>
+    public static void RestoreChordNames(List<(Chord Chord, string Name)> shown) => shown.ForEach(item => item.Chord.Name = item.Name);
+
+    /// <summary>
+    /// Moves the name of each chord above these bars by the semitones of its bar, each chord once (many beats share one), spelled with the signs of
+    /// <paramref name="keyOf"/>. Whole octaves change nothing. Returns the chords with their old names.
+    /// </summary>
+    internal static List<(Chord Chord, string Name)> MoveChordNames(IEnumerable<Bar> bars, Func<Bar, int> semitonesOf, Func<Bar, KeySignature> keyOf)
+    {
+        var before = new List<(Chord Chord, string Name)>();
+        var seen = new HashSet<Chord>();
+        foreach (var bar in bars.Where(bar => semitonesOf(bar) % MusicLimits.SemitonesPerOctave != 0))
+        {
+            bool? useFlats = KeySpelling.FlatsOfSignature((int)keyOf(bar));
+            var chords = bar.Voices.SelectMany(voice => voice.Beats).Select(beat => beat.Chord).OfType<Chord>().Where(seen.Add);
+            foreach (var chord in chords.Where(chord => !string.IsNullOrEmpty(chord.Name)))
+            {
+                before.Add((chord, chord.Name));
+                chord.Name = ChordNames.Transpose(chord.Name, semitonesOf(bar), useFlats);
+            }
+        }
+
+        return before;
     }
 
     /// <summary>

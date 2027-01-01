@@ -246,8 +246,8 @@ public sealed class EditorPage : IDisposable
         kept.Staves.Select(staff => staff.Bar).SequenceEqual(fresh.Staves.Select(staff => staff.Bar), ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// The sheet's print settings with what the editor shows on top of them: the print settings leave out section names (the sheet draws the names itself, which the
-    /// editor does not) and the score-info texts that make the title frame (the sheet draws its own header), so the editor turns them on. Repeat counts and the text of
+    /// The sheet's print settings with what the editor shows on top of them: the print settings leave out the score-info texts that make the title frame (the sheet
+    /// draws its own header), so the editor turns them on. Section names stay off: the page draws them above the line itself, as the sheet does. Repeat counts and the text of
     /// alternate endings are on in both; they are set here too, so the page never loses them.
     /// </summary>
     public static AlphaTab.Settings ElementSettings()
@@ -255,7 +255,6 @@ public sealed class EditorPage : IDisposable
         var settings = SheetRenderer.PrintSettings(new SheetSettings());
         settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
         settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);
-        settings.Notation.Elements.Set(NotationElement.EffectMarker, true);
         TitleFrame.Show(settings, true);
         return settings;
     }
@@ -319,6 +318,7 @@ public sealed class EditorPage : IDisposable
         var redNumbers = new List<(Bar Bar, BarStyle? Style)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
         var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
+        var writtenNames = new List<(Chord Chord, string Name)>();
         Action countRepeatsAsRests = () => { };
         try
         {
@@ -368,6 +368,8 @@ public sealed class EditorPage : IDisposable
             else
             {
                 writtenKeys = WrittenKeySignature.Show(BarsIn(firstBar, barCount));
+                // Of the whole song: the row of chord boxes above the first line names chords of later bars too.
+                writtenNames = WrittenKeySignature.ShowChordNames(ShownTracks().SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
             }
 
             bool showsPageHeader = firstBar == 0 && layout == EditorLayout.Page;
@@ -407,6 +409,7 @@ public sealed class EditorPage : IDisposable
             EmptySpaceBarNumbers.Restore(redNumbers);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
             WrittenKeySignature.Restore(writtenKeys);
+            WrittenKeySignature.RestoreChordNames(writtenNames);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             names.ApplyTo(score);
@@ -545,7 +548,9 @@ public sealed class EditorPage : IDisposable
             var frame = isPageStart ? titlePiece : null;
             var above = isPageStart ? aboveFirstLine.Where(piece => piece.Picture.CullRect.Height > 0).ToList() : [];
             double top = above.Count > 0 ? above[0].Y : own.Min(piece => piece.Y);
-            var labels = LostMarks(lookup, masterBars, lastDrawnBar, left);
+            var lostMarks = LostMarks(lookup, masterBars, lastDrawnBar, left);
+            // The lost marks hold the section names too.
+            var labels = lostMarks.Count > 0 ? lostMarks : SheetRenderer.SectionNames(score, masterBars, left);
             int band = labels.Count > 0 ? MarkBandHeight : 0;
             // The music sits below its band of marks, so its boxes are measured from that much higher up.
             double musicTop = top - band;

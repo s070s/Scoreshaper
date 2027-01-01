@@ -668,7 +668,7 @@ public static class EditorTools
         .Register(new EditorTool("new-track", "New track", TrackTools.Group,
             Key(EditorAction.NewTrack, "N", true, true, "Copy the selection into a new track"),
             TrackTools.RunNewTrack))
-        // Selection to new song: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
+        // Selection to new song: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Song - bars 5-8.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
         .Register(new EditorTool("new-part", "Selection to new song", TrackTools.Group,
             Key(EditorAction.NewPart, "3", true, true, "Save the selection as a new song (a part of this one)"),
             TrackTools.RunNewPart))

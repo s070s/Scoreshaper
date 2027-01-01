@@ -1274,13 +1274,14 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (Keyboard.Modifiers == ModifierKeys.Control)
-        {
-            Model?.ChangeZoom(-Math.Sign(notches));
-        }
-        else
+        if (Keyboard.Modifiers != ModifierKeys.Control)
         {
             Model?.ScrollLines(notches);
+        }
+        else if (!MusicArea.IsMouseCaptured)
+        {
+            // A zoom would move the music away from under a drag.
+            Model?.ChangeZoom(-Math.Sign(notches));
         }
 
         eventArgs.Handled = true;
@@ -1322,6 +1323,19 @@ public partial class EditorView : UserControl
         MusicArea.ReleaseMouseCapture();
         musicPress.Release();
         Model?.ReleaseClick();
+    }
+
+    /// <summary>Puts the choice from before the press back first: letting go of the mouse would keep the new one.</summary>
+    private bool CancelScoreDrag()
+    {
+        if (!MusicArea.IsMouseCaptured || Model?.CancelClick() != true)
+        {
+            return false;
+        }
+
+        MusicArea.ReleaseMouseCapture();
+        musicPress.Release();
+        return true;
     }
 
     /// <summary>Another program, the lock screen or a menu took the mouse: the press on the music is over, so the page turns again.</summary>
@@ -1833,6 +1847,13 @@ public partial class EditorView : UserControl
         if (Model?.IsOpening == true && !FilesPanel.IsKeyboardFocusWithin)
         {
             TakeKeyWhileOpening(eventArgs);
+            return;
+        }
+
+        // Asked here, so Esc ends a drag on the score wherever the keyboard is (the roll too).
+        if (eventArgs.Key == Key.Escape && CancelScoreDrag())
+        {
+            eventArgs.Handled = true;
             return;
         }
 

@@ -331,7 +331,9 @@ public static class ChordNameTool
         }
 
         string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : $"not a chord the tools read: they will ignore it{ChordName.TransposeWords(name)}";
-        return $"Writes {name} ({reading}) above {where}.";
+        // The name typed is the one that sounds; a staff with a written pitch shows it moved.
+        string keys = chosenBeats.Select(beat => WrittenKeySignature.BothKeys(beat.Voice.Bar, screen.ConcertPitch)).FirstOrDefault(line => line.Length > 0) ?? "";
+        return $"Writes {name} ({reading}) above {where}. {keys}".TrimEnd();
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values)

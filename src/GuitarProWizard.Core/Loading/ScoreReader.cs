@@ -330,6 +330,8 @@ public static class ScoreReader
                 MusicXmlCreditFixer.Fix(score, musicXml.Document);
                 // While every staff of the file is there.
                 MusicXmlClefFixer.Fix(score, musicXml);
+                // Where another program began its lines: this page has another width, and the bars per line could not overrule them.
+                score.Tracks.ToList().ForEach(track => track.LineBreaks = null);
             }
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.

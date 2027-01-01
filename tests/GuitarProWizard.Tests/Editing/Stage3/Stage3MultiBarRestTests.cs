@@ -214,10 +214,10 @@ public class Stage3MultiBarRestTests
     public void TheEditorDrawsSectionNames_NextToAMultiBarRest()
     {
         var score = Song($"\\title \"T\" . \\track \"G\" {FullBar} {EmptyBar} {EmptyBar} {EmptyBar} {FullBar} \\section \"Coda\" {EmptyBar} {EmptyBar} {EmptyBar}");
-        score.Stylesheet.MultiTrackMultiBarRest = true;
-        score.Stylesheet.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>([0.0]);
+        // The page writes the names itself, above the line.
+        using var page = new EditorPage(score, [0], EditorLayout.Page, 1100, openMultiBarRestAt: () => 0);
 
-        Assert.Contains("Coda", Stage3Drawing.Texts(score, useEditorSettings: true));
+        Assert.Contains("Coda", page.DrawWindow(0).SelectMany(line => line.Labels).Select(label => label.Text));
     }
 
     [Fact]

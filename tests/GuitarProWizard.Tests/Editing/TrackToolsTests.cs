@@ -186,8 +186,8 @@ public class TrackToolsTests
         var before = EditTestHelper.SavedContent(screen.Score);
         var result = line.Run!();
         Assert.True(result.Success);
-        Assert.Equal("Saved T part.gp.", result.Message);
-        Assert.Equal([Path.Combine(folder.Path, "T part.gp")], opened);
+        Assert.Equal("Saved T - bar 1.gp.", result.Message);
+        Assert.Equal([Path.Combine(folder.Path, "T - bar 1.gp")], opened);
         Assert.True(File.Exists(opened[0]));
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));

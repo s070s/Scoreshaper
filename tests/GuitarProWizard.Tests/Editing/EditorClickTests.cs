@@ -190,4 +190,159 @@ public class EditorClickTests
         Assert.Equal([(0, (int?)ChordString)], Selected(screen));
     }
 
+    // ----- A selection box while the score scrolls -----
+
+    private const int LongSongBars = 40;
+    private const double BesideNotePixels = 3;
+
+    private static EditorScreen LongScreen()
+    {
+        var song = TestSongs.FromAlphaTex(string.Concat(Enumerable.Repeat(":4 1.6 2.6 3.6 4.6 | ", LongSongBars)));
+        var screen = new EditorScreen(new EditorSong(song, "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static (double X, double Y) TabNoteIn(EditorScreen screen, int bar, int beat, double beside)
+    {
+        var (placed, spot) = screen.Placed.SelectMany(placed => placed.Line.Notes.Select(spot => (placed, spot)))
+            .First(item => item.spot.Kind == StaffKind.Tab && item.spot.Note.Beat.Voice.Bar.Index == bar && item.spot.Note.Beat.Index == beat);
+        var (x, y) = Centre(screen, placed, spot.Box);
+        return (x + beside, y + beside);
+    }
+
+    private static int FirstBarOfLine(EditorScreen screen, int line) => screen.Placed[line].Line.FirstBar;
+
+    private static List<(int Bar, int Beat)> SelectedPlaces(EditorScreen screen) =>
+        screen.Selection.Items.Select(item => (item.Position.Bar, item.Position.Beat)).Distinct().Order().ToList();
+
+    private static void Scroll(EditorScreen screen, EditorMouse mouse, int lines)
+    {
+        screen.ScrollLines(lines);
+        screen.Draw().Dispose();
+        mouse.FollowLines();
+    }
+
+    [Theory]
+    [InlineData(SelectionMode.New)]
+    [InlineData(SelectionMode.Subtract)]
+    public void ABoxOverTwoLines_AfterOneLineScrolledDown_KeepsWhatItTook(SelectionMode mode)
+    {
+        var screen = LongScreen();
+        var mouse = new EditorMouse(screen);
+        screen.Selection.SelectNotes(screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes));
+        screen.Selection.Mode = mode;
+        int secondLine = FirstBarOfLine(screen, 1);
+        var from = TabNoteIn(screen, 0, 1, -BesideNotePixels);
+        var to = TabNoteIn(screen, secondLine, 2, BesideNotePixels);
+        mouse.Press(from.X, from.Y, false, true);
+        mouse.Drag(to.X, to.Y);
+        var taken = SelectedPlaces(screen);
+
+        Scroll(screen, mouse, 1);
+        var end = TabNoteIn(screen, secondLine, 2, BesideNotePixels);
+        mouse.Drag(end.X + 1, end.Y);
+
+        Assert.Equal(taken, SelectedPlaces(screen));
+        Assert.Equal(mode == SelectionMode.New, taken.Contains((0, 1)));
+    }
+
+    [Fact]
+    public void ABoxDrawnUpwards_AfterOneLineScrolledUp_KeepsWhatItTook()
+    {
+        var screen = LongScreen();
+        var mouse = new EditorMouse(screen);
+        screen.ScrollLines(1);
+        screen.Draw().Dispose();
+        int upperLine = FirstBarOfLine(screen, 0);
+        var from = TabNoteIn(screen, FirstBarOfLine(screen, 1), 2, BesideNotePixels);
+        var to = TabNoteIn(screen, upperLine, 1, -BesideNotePixels);
+        mouse.Press(from.X, from.Y, false, true);
+        mouse.Drag(to.X, to.Y);
+        var taken = SelectedPlaces(screen);
+
+        Scroll(screen, mouse, -1);
+        var end = TabNoteIn(screen, upperLine, 1, -BesideNotePixels);
+        mouse.Drag(end.X - 1, end.Y);
+
+        Assert.Equal(taken, SelectedPlaces(screen));
+        Assert.Contains((upperLine, 1), taken);
+    }
+
+    [Fact]
+    public void ABoxScrolledPastAllItsLines_KeepsWhatItTook_AndBeginsAtTheTopEdge()
+    {
+        var screen = LongScreen();
+        var mouse = new EditorMouse(screen);
+        var from = TabNoteIn(screen, 0, 1, -BesideNotePixels);
+        var to = TabNoteIn(screen, 0, 3, BesideNotePixels);
+        mouse.Press(from.X, from.Y, false, true);
+        mouse.Drag(to.X, to.Y);
+
+        Scroll(screen, mouse, 6);
+        var end = TabNoteIn(screen, FirstBarOfLine(screen, 0), 2, BesideNotePixels);
+        mouse.Drag(end.X, end.Y);
+
+        Assert.Equal(0, mouse.DragBox!.Value.Y);
+        Assert.Contains((0, 1), SelectedPlaces(screen));
+        Assert.Contains((0, 3), SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void WithoutABox_ScrollingLeavesTheChoiceAlone()
+    {
+        var screen = LongScreen();
+        var mouse = new EditorMouse(screen);
+        var note = TabNoteIn(screen, 0, 1, 0);
+        mouse.Press(note.X, note.Y, false, false);
+        mouse.Release();
+
+        Scroll(screen, mouse, 1);
+
+        Assert.Equal([(0, 1)], SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void Cancel_GivesBackTheChoiceFromBeforeThePress_EvenAfterAScroll_AndEndsTheDrag()
+    {
+        var screen = LongScreen();
+        var mouse = new EditorMouse(screen);
+        var chosen = TabNoteIn(screen, 0, 0, 0);
+        mouse.Press(chosen.X, chosen.Y, false, false);
+        mouse.Release();
+        var anchor = screen.Selection.Anchor;
+        Assert.False(mouse.Cancel());
+        var from = TabNoteIn(screen, 0, 2, -BesideNotePixels);
+        var to = TabNoteIn(screen, 0, 3, BesideNotePixels);
+        mouse.Press(from.X, from.Y, false, true);
+        mouse.Drag(to.X, to.Y);
+        Scroll(screen, mouse, 1);
+        mouse.Drag(to.X + 1, to.Y);
+
+        Assert.True(mouse.Cancel());
+        mouse.Drag(to.X + TinyMovePixels, to.Y);
+
+        Assert.Equal([(0, 0)], SelectedPlaces(screen));
+        Assert.Equal(anchor, screen.Selection.Anchor);
+        Assert.Null(mouse.DragBox);
+
+        // The next box replaces the choice as usual.
+        Scroll(screen, mouse, -1);
+        mouse.Press(from.X, from.Y, false, true);
+        mouse.Drag(to.X, to.Y);
+        Assert.Equal([(0, 2), (0, 3)], SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void TheWindow_FollowsTheLinesAfterADrawing_AsksForEscFirst_AndDoesNotZoomUnderADrag()
+    {
+        string viewModel = AppSource.File("ViewModels", "EditorViewModel.cs");
+        string view = AppSource.File("EditorView.xaml.cs");
+
+        Assert.Contains("mouse?.FollowLines();", AppSource.Method(viewModel, "private void ShowFrame()"));
+        Assert.Contains("else if (!MusicArea.IsMouseCaptured)", AppSource.Method(view, "private void OnMusicWheel("));
+        Assert.Contains("eventArgs.Key == Key.Escape && CancelScoreDrag()", AppSource.Method(view, "private void OnEditorKeyDown("));
+        Assert.Contains("Model?.CancelClick()", AppSource.Method(view, "private bool CancelScoreDrag()"));
+    }
 }

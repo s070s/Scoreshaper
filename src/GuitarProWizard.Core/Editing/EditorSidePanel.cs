@@ -328,15 +328,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         get
         {
-            var bar = CurrentStaff.Bars[Bar];
-            var written = WrittenKeySignature.Shown(bar, screen.ConcertPitch);
-            if (written == bar.KeySignature)
-            {
-                return "";
-            }
-
-            var writtenKey = KeyPick.Of((int)written, bar.KeySignatureType == KeySignatureType.Minor);
-            return $"The song sounds in {KeyOf(CurrentMasterBar).Text}; this track is written in {writtenKey.Text}.";
+            return WrittenKeySignature.BothKeys(CurrentStaff.Bars[Bar], screen.ConcertPitch);
         }
     }
 

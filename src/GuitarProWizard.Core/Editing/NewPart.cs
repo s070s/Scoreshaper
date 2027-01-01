@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
@@ -14,12 +15,11 @@ namespace GuitarProWizard.Core.Editing;
 /// so the open song never changes) with only the selected tracks, only the bars from the first to the last selected one, and in those bars only the selected
 /// notes (every other beat is a rest of the same length, so the music stays in time). A tie between two copied notes is kept; a note whose piece before it
 /// is not copied starts a new sound. Repeat signs
-/// that the cut leaves without their partner are taken off. The file is named after the song's file, else its title ("Song part.gp", "Song part 2.gp" when that exists), so an
+/// that the cut leaves without their partner are taken off. The file is named after the song's file, else its title, with its bars ("Song - bars 5-8.gp", "Song - bars 5-8 2.gp" when that exists), so an
 /// existing song is never replaced. The save is a Guitar Pro save (<see cref="SongSaver"/>): it rounds MIDI-only values and says so, and the Demo refuses.
 /// </summary>
 public static class NewPart
 {
-    private const string PartWord = " part";
     private const string UnnamedSong = "Untitled";
     private const string NoFolder = "Choose a songs folder in the settings first: the new song is saved there.";
 
@@ -41,7 +41,8 @@ public static class NewPart
         }
 
         // Named after the open file; a song that has none goes by its title.
-        path = FreePath(songsFolder, EditorAudioExport.ExportName(openPath, part.Title));
+        var (firstBar, lastBar) = BarsToKeep(items, null);
+        path = FreePath(songsFolder, EditorAudioExport.ExportName(openPath, part.Title), (firstBar + 1, lastBar + 1));
         problem = saver.Save(part, path, new SaveOptions(AudioCheck: CheckOfPart(part, items, check)), out string rounding);
         warning = string.Join(" ", new[] { leftOut, rounding }.Where(sentence => sentence.Length > 0));
         return problem;
@@ -103,18 +104,25 @@ public static class NewPart
 
     private static bool IsEmptySpace(Score source, SelectedItem item) => Selection.Find(source, item.Position) is { IsEmpty: true };
 
-    /// <summary>The path for the new song: "Title part.gp" in the folder, with " 2", " 3" ... after it while that name is taken.</summary>
-    public static string FreePath(string folder, string title)
+    /// <summary>The path for the new song: "Song - bars 5-8.gp" in the folder, with " 2", " 3" ... after the bars while that name is taken. The bars count from 1.</summary>
+    public static string FreePath(string folder, string songName, (int First, int Last) bars)
     {
-        char[] invalidLetters = Path.GetInvalidFileNameChars();
-        string name = string.Concat((string.IsNullOrWhiteSpace(title) ? UnnamedSong : title.Trim()).Select(letter => invalidLetters.Contains(letter) ? '_' : letter)) + PartWord;
-        string path = Path.Combine(folder, name + GuitarProWriter.Extension);
+        string name = FileNamer.SafeName(string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim());
+        string barsPart = EditorExport.BarsPart(bars);
+        string path = PathOf(folder, name, barsPart);
         for (int number = 2; File.Exists(path); number++)
         {
-            path = Path.Combine(folder, $"{name} {number}{GuitarProWriter.Extension}");
+            path = PathOf(folder, name, string.Create(CultureInfo.InvariantCulture, $"{barsPart} {number}"));
         }
 
         return path;
+    }
+
+    // In a deep folder only the song's name is shortened: the bars and the number tell the files apart.
+    private static string PathOf(string folder, string name, string nameEnd)
+    {
+        string fileEnd = nameEnd + GuitarProWriter.Extension;
+        return Path.Combine(folder, FileNamer.FitFileName(folder, name, fileEnd) + fileEnd);
     }
 
     /// <summary>Takes out the jumps whose way back or target is not in the kept bars; the sentence that names one, or "".</summary>
@@ -136,7 +144,7 @@ public static class NewPart
     }
 
     /// <summary>From the first to the last bar of the items, widened to the bars asked for (a held note can go on past them).</summary>
-    private static (int First, int Last) BarsToKeep(IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars)
+    internal static (int First, int Last) BarsToKeep(IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars)
     {
         int firstBar = items.Min(item => item.Position.Bar);
         int lastBar = items.Max(item => item.Position.Bar);

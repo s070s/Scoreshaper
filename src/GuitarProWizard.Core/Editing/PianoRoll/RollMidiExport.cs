@@ -47,11 +47,16 @@ public static class RollMidiExport
     private const string NoNotesInTime = "There are no notes in the time selection.";
     private const string NoneInActiveTrack = "The selection has no notes in the active track. Choose \"The tracks of the selection\" to write the notes of the other tracks.";
     private const string NoTracksOfSelection = "No notes are selected. Choose \"The active track\" or \"All tracks\".";
-    private const string SuggestedWord = " selection";
 
     /// <summary>The song of the chosen notes, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>
-    public static Score? Build(Score source, IReadOnlyList<SelectedItem> selection, RollTimeRange? time, int activeTrack, RollMidiExportOptions options, out string problem)
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> selection, RollTimeRange? time, int activeTrack, RollMidiExportOptions options, out string problem) =>
+        Build(source, selection, time, activeTrack, options, out problem, out _);
+
+    /// <summary>As the other overload, and gives the first and last bar the new song was cut from, counted from 1.</summary>
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> selection, RollTimeRange? time, int activeTrack, RollMidiExportOptions options,
+        out string problem, out (int First, int Last) bars)
     {
+        bars = default;
         var items = options.Range == RollMidiExportRange.TimeSelection
             ? NotesInTime(source, selection, time, activeTrack, options.Tracks, out problem)
             : NotesOfSelection(source, selection, activeTrack, options.Tracks, out problem);
@@ -61,7 +66,14 @@ public static class RollMidiExport
         }
 
         (int First, int Last)? keptBars = options.Range == RollMidiExportRange.TimeSelection ? BarsOf(source, time!) : null;
-        var part = NewPart.Build(source, SkipRules.WithTiedPieces(source, items), keptBars, out problem);
+        var chosen = SkipRules.WithTiedPieces(source, items);
+        var part = NewPart.Build(source, chosen, keptBars, out problem);
+        if (part is not null)
+        {
+            var (firstBar, lastBar) = NewPart.BarsToKeep(chosen, keptBars);
+            bars = (firstBar + 1, lastBar + 1);
+        }
+
         if (part is not null && options.NotesOnly)
         {
             TakeOutBends(part);
@@ -70,12 +82,11 @@ public static class RollMidiExport
         return part;
     }
 
-    /// <summary>The name the file dialog starts with: "Title selection.mid".</summary>
-    public static string SuggestedName(string title)
+    /// <summary>The name the file dialog starts with: "Song - bars 5-8.mid". The bars count from 1.</summary>
+    public static string SuggestedName(string songName, (int First, int Last) bars)
     {
-        char[] invalidLetters = Path.GetInvalidFileNameChars();
-        string name = string.IsNullOrWhiteSpace(title) ? UnnamedSong : title.Trim();
-        return string.Concat(name.Select(letter => invalidLetters.Contains(letter) ? '_' : letter)) + SuggestedWord + MidiWriter.Extension;
+        string name = string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim();
+        return FileNamer.SafeName(name) + EditorExport.BarsPart(bars) + MidiWriter.Extension;
     }
 
     /// <summary>The bars in which the stretch begins and ends; an end on a bar line does not take the next bar, one past the song ends with the last bar.</summary>

@@ -784,6 +784,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
+    /// <summary>Esc during a drag on the score: false when none is under way.</summary>
+    public bool CancelClick()
+    {
+        if (mouse?.Cancel() != true)
+        {
+            return false;
+        }
+
+        UpdateOverlay();
+        return true;
+    }
+
     public void ReleaseClick()
     {
         mouse?.Release();
@@ -2124,6 +2136,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (ShowsScore)
         {
             DrawPicture();
+            mouse?.FollowLines();
         }
         else
         {
