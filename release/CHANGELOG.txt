@@ -618,6 +618,11 @@ Editing
 - A track colour or a part set after an unsaved track change no longer ends up on another track when the change is not saved.
 - The sentence that a part had no track left comes with the change that deleted it.
 - The Keyswitch and My scales windows say 'tick' for ticking a box.
+- The Rest button enters a chord still held on the MIDI keyboard first.
+- A longer note that moves the later music says that the other tracks did not move.
+- A special note head (x, diamond and others) takes the sign of the note's new length.
+- Show dynamics off also hides crescendo and diminuendo lines, on the screen and on sheets.
+- Undo of a paste brings back a section mark without a name.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -847,6 +852,10 @@ Piano roll
 - A track without notes opens at the cursor's bar, not at the start of the song.
 - A tuplet typed for the grid is taken at Enter or when you leave the box, and the status line says why a ratio cannot be used.
 - Note names follow the key: Bb in F major, not A#.
+- The menu key opens the menu on the roll also when the chosen note is scrolled out of sight.
+- Erase held with your own key that has Shift ends when you let the key go.
+- A quick tool of the roll lets the song play on, unless it opens a window.
+- Enter with the Stamp tool plays the chord like a click does.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
