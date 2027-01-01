@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C14-C",
+  "task_id": "SS-QB6-C09-C08",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.183228763,
-    "status": "todo",
+    "execution_order": 1228.9431888769232,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB17-C14-C01"
+      "SS-QB-C17-C12"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:12:43Z",
-      "updated_at": "2026-12-24T10:13:25Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:47:07Z",
+      "updated_at": "2027-01-01T02:17:28Z",
+      "completed_at": "2027-01-01T02:17:28Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor and piano roll views, drawn controls, editor dialogs (Low)",
-    "objective": "Fix the 1 findings of SS-QB17-C14-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R6-U01-002: Find a song in the Editor finds nothing when artist and title are typed with a space between them",
+    "objective": "R6-U01-002: In EditorFiles.Filter keep a file when its name contains the whole text as today, or every word of the text (split at spaces). Use one small Core helper for this and for ResultFilter (R2-U02-003, R1-U10-010), so both boxes search alike, and use it also in AddTrackChoices.Matching (src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:50), which is meant to find 'as the Find a song box does'. Split the typed text once, not once for each file. Tests: 'rammstein engel' and 'engel rammstein' find 'Rammstein-Engel-04-10-2026.gp'; 'rammstein sonne' does not; one word and an empty text work as before; the test at tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs:44 stays green.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U01-002)"
     }
   },
   "context": {
@@ -61,14 +61,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorFiles.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/AddTrackChoices.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB17-C14-C is done and its findings no longer happen."
+        "description": "R6-U01-002 (low, ux): The beginner types what he knows: 'rammstein engel', 'accept losers', 'megadeth i thought' or 'dragonforce through the fire'. Each time the list says 'No songs found.', although all four songs are in the folder. The files are called 'Rammstein-Engel-04-10-2026.gp' or 'Megadeth - I Thought I Knew It All (ver 2 by Asterix_13).gp5': there is a dash between artist and title, and the box only finds the typed letters exactly as they stand in the name. In this folder of 1162 songs 936 names have ' - ' in them and about 200 more a dash without spaces, so typing artist and title together fails for nearly every song. The sentence makes him think that the song is not there. Fix: In EditorFiles.Filter keep a file when its name contains the whole text as today, or every word of the text (split at spaces). Use one small Core helper for this and for ResultFilter (R2-U02-003, R1-U10-010), so both boxes search alike, and use it also in AddTrackChoices.Matching (src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:50), which is meant to find 'as the Find a song box does'. Split the typed text once, not once for each file. Tests: 'rammstein engel' and 'engel rammstein' find 'Rammstein-Engel-04-10-2026.gp'; 'rammstein sonne' does not; one word and an empty text work as before; the test at tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs:44 stays green."
       }
     ],
     "non_functional": [],
@@ -77,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 1 findings of SS-QB17-C14-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R6-U01-002: In EditorFiles.Filter keep a file when its name contains the whole text as today, or every word of the text (split at spaces). Use one small Core helper for this and for ResultFilter (R2-U02-003, R1-U10-010), so both boxes search alike, and use it also in AddTrackChoices.Matching (src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:50), which is meant to find 'as the Find a song box does'. Split the typed text once, not once for each file. Tests: 'rammstein engel' and 'engel rammstein' find 'Rammstein-Engel-04-10-2026.gp'; 'rammstein sonne' does not; one word and an empty text work as before; the test at tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs:44 stays green."
       ],
       "out_of_scope": []
     },
@@ -124,7 +145,17 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C17-C12: this fix stands on it.",
+      "Root cause R6-U01-002: The typed text is taken as one string instead of as words.",
+      "Proof R6-U01-002: src/GuitarProWizard.Core/Editing/EditorFiles.cs:41 (Filter) keeps a file only when its name contains the whole typed text as one piece; callers src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:127 (Recent) and :196 (the other groups). src/GuitarProWizard.App/EditorView.xaml:165 then shows 'No songs found.'. Counted over the file names of the input folder: the four searches above give 0 hits each, a search by single words gives 2, 1, 1 and 1. The test tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs:48 covers one word only. R2-U02-003 brings a word by word search to the box above the results (ResultFilter), not to this one; R1-U10-010 changes only how accents compare.",
+      "Other findings named here: R2-U02-003 = task SS-QB-C17-C12 (The search box above the results does not find a part by its file name, by 'part 3' or by song and section together); R1-U10-010 = task SS-QB-C02-C11 (Search does not find Greek and French names when the accent is left out, and accented names stand in the wrong place in the lists); R16-T12-004 = task SS-QB16-C13-C06 (Two search boxes say nothing when nothing fits: the Editor keys page is blank, and Find in the Fretboard pane leaves only the old scale in the list).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U01-002: (R13-P22-001; goes before the plan where the two differ) SS-QB-C17-C12 has made the shared helper and uses it in EditorFiles.Filter and AddTrackChoices.Matching already. Compare the code with this text, repair only a difference, and add the tests named here that are missing. They may be green at once; that is right here.",
+      "R6-U01-002: (R18-X17-003) Use the shared helper in two more places: ScaleText.Matching (Find in the Fretboard pane) and PatternLibraryStore.Search. In the Pattern library each word may stand in the name or in the folder. Both lists keep their order. The sentence for an empty list comes with R16-T12-004, a later task, and is not part of this one. Tests: pentatonic minor finds Minor Pentatonic, minor harmonic finds Harmonic Minor, PENT still finds both pentatonic scales, no such scale finds none; a pattern Slow groove in the folder Funk is found with funk groove."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -141,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R6-U01-002 no longer happens. How to see it: Open the Editor with the songs folder set to a folder that holds 'Rammstein-Engel-04-10-2026.gp' and type 'rammstein engel' into Find a song. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -150,6 +181,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorFilesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

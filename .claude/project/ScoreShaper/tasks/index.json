@@ -20155,7 +20155,7 @@
     {
       "task_id": "SS-QB-C14-C03",
       "execution_order": 1228.692502198,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 4 small ui issues: The music keeps showing the old change in a tool window after you choose an action that cannot be shown; The column title 'MIDI number'…"
@@ -22048,7 +22048,7 @@
     {
       "task_id": "SS-QB6-C09-C08",
       "execution_order": 1228.9431888769232,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C17-C12"
@@ -22090,7 +22090,7 @@
     {
       "task_id": "SS-QB6-C09-C",
       "execution_order": 1228.945181925,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C09-C01",
@@ -24245,7 +24245,7 @@
     {
       "task_id": "SS-QB9-C13-C02",
       "execution_order": 1229.107473474,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-C12",
@@ -24272,7 +24272,7 @@
     {
       "task_id": "SS-QB9-C13-C",
       "execution_order": 1229.108407974,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C13-C01",
@@ -24321,7 +24321,7 @@
     {
       "task_id": "SS-QB9-C14-C05",
       "execution_order": 1229.109273251778,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 3 small ui issues: Fretboard pane: fret numbers on the coloured dots, and dots on the black piano keys, are hard to see in the dark look; Overview strip: a…"
@@ -24345,7 +24345,7 @@
     {
       "task_id": "SS-QB9-C14-C",
       "execution_order": 1229.109965474,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C14-C01",
@@ -24600,7 +24600,7 @@
     {
       "task_id": "SS-QB10-C02-C01",
       "execution_order": 1229.1175972262001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C05-C15"
@@ -24636,7 +24636,7 @@
     {
       "task_id": "SS-QB10-C02-C",
       "execution_order": 1229.118531727,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C02-C01",
@@ -30533,7 +30533,7 @@
     {
       "task_id": "SS-QB17-C14-C01",
       "execution_order": 1229.182968341,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C08-C05",
@@ -30544,7 +30544,7 @@
     {
       "task_id": "SS-QB17-C14-C",
       "execution_order": 1229.183228763,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB17-C14-C01"

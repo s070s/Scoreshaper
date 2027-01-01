@@ -4,7 +4,7 @@
   "tracking": {
     "project_id": "ScoreShaper",
     "execution_order": 1229.109273251778,
-    "status": "todo",
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,16 +23,16 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-23T09:41:17Z",
-      "updated_at": "2027-01-01T01:42:29Z",
-      "completed_at": null
+      "updated_at": "2027-01-01T02:17:28Z",
+      "completed_at": "2027-01-01T02:17:28Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
     "title": "Fix 3 small ui issues: Fretboard pane: fret numbers on the coloured dots, and dots on the black piano keys, are hard to see in the dark look; Overview strip: a…",

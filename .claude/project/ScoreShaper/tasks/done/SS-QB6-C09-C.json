@@ -1,16 +1,24 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C02-C",
+  "task_id": "SS-QB6-C09-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.118531727,
-    "status": "todo",
+    "execution_order": 1228.945181925,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB10-C02-C01",
-      "SS-QB10-C02-C02",
-      "SS-QB10-C02-C03",
-      "SS-QB10-C02-C04"
+      "SS-QB6-C09-C01",
+      "SS-QB6-C09-C02",
+      "SS-QB6-C09-C03",
+      "SS-QB6-C09-C04",
+      "SS-QB6-C09-C05",
+      "SS-QB6-C09-C06",
+      "SS-QB6-C09-C07",
+      "SS-QB6-C09-C08",
+      "SS-QB6-C09-C09",
+      "SS-QB6-C09-C10",
+      "SS-QB6-C09-C11",
+      "SS-QB6-C09-C12"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,20 +36,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:34:56Z",
-      "updated_at": "2026-12-23T13:35:25Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:46:10Z",
+      "updated_at": "2027-01-01T02:17:33Z",
+      "completed_at": "2027-01-01T02:17:33Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
-    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Low)",
-    "objective": "Fix the 4 findings of SS-QB10-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
+    "objective": "Fix the 14 findings of SS-QB6-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -71,7 +79,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB10-C02-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB6-C09-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -80,7 +88,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 4 findings of SS-QB10-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 14 findings of SS-QB6-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

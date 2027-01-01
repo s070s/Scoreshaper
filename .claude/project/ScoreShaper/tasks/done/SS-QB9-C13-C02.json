@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C14-C01",
+  "task_id": "SS-QB9-C13-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.182968341,
-    "status": "todo",
+    "execution_order": 1229.107473474,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C08-C05",
-      "SS-QB-C14-B12"
+      "SS-QB-C12-C12",
+      "SS-QB10-C13-C02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -22,27 +22,27 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "2027-01-01: not begun (three choice lists in the Play menu); it needs a new kind of menu line."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:13:25Z",
-      "updated_at": "2027-01-01T01:31:47Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:15Z",
+      "updated_at": "2027-01-01T02:17:28Z",
+      "completed_at": "2027-01-01T02:17:28Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
-    "title": "Fix R17-W16-002: 'Play line later', 'Metronome sound' and 'Count-in length' are in no menu of the menu bar, and Find a tool does not know them, although the gu…",
-    "objective": "R17-W16-002: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More.",
+    "title": "Fix R9-U07-001: A second export of every track asks to replace all old files but leaves some of them, so old and new parts lie side by side",
+    "objective": "R9-U07-001: Three small changes, and nothing is ever deleted. (1) Which tracks have notes: in PrepareAudioFiles, for Each track, ask before the file window which tracks have a note in the stretch, with the check that R1-C12-012 builds (it looks at the sound events, without clicks and silent tracks; one pass over the events for all tracks). When none has one, say NothingToHearSentence there. Keep the check in AudioExportJob for the single file. (2) Names: make the plan from all tracks of the song and only then take away the silent ones and those without notes. Otherwise the numbers of tracks with equal names move: with two tracks called Guitar, of which the first rests, the second would now get 'Song - Guitar.wav' and replace the old file of the first. The question, Replace and Keep both then use this shorter plan. (3) The message after the export: name the tracks without notes ('Exported 5 files. 8 string, 8 and support have no notes there, so they have no file.'), and when the folder holds other files called 'Name - *.wav' with the same song name that this export did not make, add 'Older files of this name are still in the folder: ' with up to three names and 'and 4 more'. This also covers a track that was deleted, renamed or muted since the last export. Make the sentences and the search in EditorAudioExport so they can be tested. Add one sentence to the guide. Tests: three tracks, one without notes in the selected bars: the plan has two files, the question counts two, the message names the third; an old file of the third track is named and keeps its bytes; two tracks with one name, the first without notes: the second keeps ' 2' in its file name; after Keep both no older file is named; one file for the whole song names nothing.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W16-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U07-001)"
     }
   },
   "context": {
@@ -64,15 +64,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorAudioExport.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/ToolSearch.cs",
+        "path": "src/GuitarProWizard.App/Sound/AudioExportJob.cs",
         "purpose": "named in the finding"
       },
       {
@@ -80,7 +80,7 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "path": "tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -90,7 +90,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R17-W16-002 (low, ux): With wireless headphones the line on the page runs ahead of the sound. The help for it exists: 'Play line later'. But it is only under the button with the three dots. Somebody who looks in the Play menu does not see it, and Find a tool finds nothing for 'play line later', 'delay' or 'metronome sound'; for 'late' it offers 'Save as template'. The same goes for the sound of the clicks, for the two-bar count-in and for 'Hide empty staves', which is only in the small box of the Tracks button. The guide says 'Every action of the Editor is in one of them' about the menus. Fix: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More."
+        "description": "R9-U07-001 (low, functional): A home producer sends every track of a cue as its own sound file. After the customer's changes he exports again under the same name and answers Replace to 'Replace 8 files?'. A track that has no notes in the new version, or in the bars now chosen, gets no new file, and its old file stays where it was. The message only says 'Exported 5 files.' The folder now holds five new parts and three old ones with the old music and the old length, and nothing names them. Dragged into the music program together, a part that was taken out plays again. In 460 of 1,078 songs of the folder at least one track plays its first note after bar 60, so a short cut of the song meets this easily. Fix: Three small changes, and nothing is ever deleted. (1) Which tracks have notes: in PrepareAudioFiles, for Each track, ask before the file window which tracks have a note in the stretch, with the check that R1-C12-012 builds (it looks at the sound events, without clicks and silent tracks; one pass over the events for all tracks). When none has one, say NothingToHearSentence there. Keep the check in AudioExportJob for the single file. (2) Names: make the plan from all tracks of the song and only then take away the silent ones and those without notes. Otherwise the numbers of tracks with equal names move: with two tracks called Guitar, of which the first rests, the second would now get 'Song - Guitar.wav' and replace the old file of the first. The question, Replace and Keep both then use this shorter plan. (3) The message after the export: name the tracks without notes ('Exported 5 files. 8 string, 8 and support have no notes there, so they have no file.'), and when the folder holds other files called 'Name - *.wav' with the same song name that this export did not make, add 'Older files of this name are still in the folder: ' with up to three names and 'and 4 more'. This also covers a track that was deleted, renamed or muted since the last export. Make the sentences and the search in EditorAudioExport so they can be tested. Add one sentence to the guide. Tests: three tracks, one without notes in the selected bars: the plan has two files, the question counts two, the message names the third; an old file of the third track is named and keeps its bytes; two tracks with one name, the first without notes: the second keeps ' 2' in its file name; after Keep both no older file is named; one file for the whole song names nothing."
       }
     ],
     "non_functional": [],
@@ -99,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R17-W16-002: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More."
+        "R9-U07-001: Three small changes, and nothing is ever deleted. (1) Which tracks have notes: in PrepareAudioFiles, for Each track, ask before the file window which tracks have a note in the stretch, with the check that R1-C12-012 builds (it looks at the sound events, without clicks and silent tracks; one pass over the events for all tracks). When none has one, say NothingToHearSentence there. Keep the check in AudioExportJob for the single file. (2) Names: make the plan from all tracks of the song and only then take away the silent ones and those without notes. Otherwise the numbers of tracks with equal names move: with two tracks called Guitar, of which the first rests, the second would now get 'Song - Guitar.wav' and replace the old file of the first. The question, Replace and Keep both then use this shorter plan. (3) The message after the export: name the tracks without notes ('Exported 5 files. 8 string, 8 and support have no notes there, so they have no file.'), and when the folder holds other files called 'Name - *.wav' with the same song name that this export did not make, add 'Older files of this name are still in the folder: ' with up to three names and 'and 4 more'. This also covers a track that was deleted, renamed or muted since the last export. Make the sentences and the search in EditorAudioExport so they can be tested. Add one sentence to the guide. Tests: three tracks, one without notes in the selected bars: the plan has two files, the question counts two, the message names the third; an old file of the third track is named and keeps its bytes; two tracks with one name, the first without notes: the second keeps ' 2' in its file name; after Keep both no older file is named; one file for the whole song names nothing."
       ],
       "out_of_scope": []
     },
@@ -147,10 +147,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB9-C08-C05, SS-QB-C14-B12: this fix stands on it.",
-      "Root cause R17-W16-002: The menu bar has no kind of line for a choice out of a list, so these settings were added only where the window draws such a list by itself.",
-      "Proof R17-W16-002: The three lists exist only in the menu of the button More actions: src/GuitarProWizard.App/EditorView.xaml:243, :245 and :246; Hide empty staves only in the box of the Tracks button: src/GuitarProWizard.App/EditorView.xaml:353. src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:275, :287 and :290 hold only their names; the Play menu (from src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:500) has the four switches of the same button (Play line as a bar, Hear notes, Mute hidden tracks, Play repeats) but none of the lists. src/GuitarProWizard.Core/Editing/ToolSearch.cs:106-125 (ItemsOf) collects the tools and the lines of the menu bar only. Metronome volume is found because it is a tool of the piano roll. Promises: docs/manual/guide.md:300 and docs/manual/guide.md:727. The settled answers E2-0579 ('every action is in a menu') and E4-0440 ('EditorMenuBar has all actions') say the same; E4-0078 and E4-0081 put the lists under More and do not speak of the menu bar. R9-U01-001 is about lines that are in a menu but not found with other words; these are in no menu at all.",
-      "Other findings named here: R9-U01-001 = task SS-QB9-C08-C05 (Find a tool finds nothing for 'pdf', 'png', 'wav' or 'txt', although the File menu makes all of them, and 'colour' does not find the track colours).",
+      "Do this after SS-QB-C12-C12: this fix stands on it.",
+      "Root cause R9-U07-001: Which tracks have notes in the stretch is found out only while the files are made, after the person was asked about the files.",
+      "Proof R9-U07-001: src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:177 (PrepareAudioFiles) takes every track that is not muted (src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:35, AudibleTracks, does not ask for notes), :193 looks which of these files exist and :196 asks about all of them. Only afterwards src/GuitarProWizard.App/Sound/AudioExportJob.cs:74 (Run) leaves out each track without a note in the stretch, and :94 moves only the files that were made. The old file of a track that was left out is neither replaced nor named; src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:164 shows only the count. Real values: 'Animals as Leaders - Another Year.gp5' has eight tracks; '8 string' plays first in bar 53, '8' in bar 54 and 'support' in bar 75. Export of the whole song with Each track in its own file: eight files. Then bars 1 to 50 selected, Selected bars, same name, Replace: the question counts 8 files, 5 are written, the 3 others stay as long as the whole song. The guide (docs/manual/guide.md:685) promises 'one file for every track you hear' and, for a taken name, Replace or Keep both; it says that a muted track has no file and nothing about a track without notes. tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs:156 and :224 test a muted track and one replaced file, not this case. R1-C12-012 is about files that are made and hold only clicks, R1-C12-014 about a file that cannot be replaced.",
+      "Other findings named here: R1-C12-012 = task SS-QB-C12-C12 (With the metronome or count-in on, Export as audio makes files that hold only clicks); R1-C12-014 = task SS-QB-C12-C10 (\"No file was made\" is wrong when only one of several exported sound files cannot be replaced).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -171,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R17-W16-002 no longer happens. How to see it: Open a song, press Ctrl+Q and type 'play line later', 'metronome sound', 'count-in length' and 'hide empty staves': nothing is found. Look through the Play and View menus: the lines are not there. Click the three dots: the first three are there. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R9-U07-001 no longer happens. How to see it: Open a song in which one track starts late. Export as audio, Whole song, Each track in its own file. Select the first bars, in which that track rests, export again with Selected bars and the same name, answer Replace. The message counts one file fewer than the question, and the late track's file still holds the whole song. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -183,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

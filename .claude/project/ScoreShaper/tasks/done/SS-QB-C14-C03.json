@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C02-C01",
+  "task_id": "SS-QB-C14-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1175972262001,
-    "status": "todo",
+    "execution_order": 1228.692502198,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C05-C15"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -19,29 +17,29 @@
     "execution_history": {
       "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T13:04:26Z",
+      "last_attempt_at": "2026-12-27T17:50:52Z",
       "last_error": null,
-      "resume_note": "2027-01-01: done for the run, the catalogue and the Demo log line. Open in the Editor tools: '+1 cents', 'bars 1 to 1', '1 points' and '1 beat that are not'."
+      "resume_note": "2026-12-27 (lane e group 46): only R1-C14-018 is left (a long song title pushes the dot and the folder name away, EditorView.xaml first toolbar row); the other three parts are done and joined."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:35:25Z",
-      "updated_at": "2027-01-01T01:41:00Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:10Z",
+      "updated_at": "2027-01-01T02:17:28Z",
+      "completed_at": "2027-01-01T02:17:28Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
-    "title": "Fix R10-L15-002: More texts say 'bars 5' for one bar or '1 songs', among them the heading of every printed one-bar part",
-    "objective": "R10-L15-002: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are.",
+    "title": "Fix 4 small ui issues: The music keeps showing the old change in a tool window after you choose an action that cannot be shown; The column title 'MIDI number'…",
+    "objective": "R1-C08-008: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed. R1-C14-016: Set the width to 120, or Auto with a MinWidth, and take the picture again. R1-C14-017: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height. R1-C14-018: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L15-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C08-008, R1-C14-016, R1-C14-017, R1-C14-018)"
     }
   },
   "context": {
@@ -63,43 +61,31 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/ReportWriter.cs",
+        "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Music/BarRanges.cs",
+        "path": "release/images/guide-2.10.0-kit-map.png",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorOverview.cs",
+        "path": "src/GuitarProWizard.App/TempoChangesWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       }
     ],
@@ -109,7 +95,19 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R10-L15-002 (low, language): A part of one bar is called 'bars 5' in the heading of its PDF sheet, in report.csv and in what a screen reader says for its row. With the preset for 1-bar riffs that is every part. Other places say 'Tunings and keys found in 1 songs.', '1 cells selected', '1 cuts were left out', '+1 cents', 'The song has bars 1 to 1.', 'a part may have at most 1 bars', '5 notes get 1 points louder', '1 beat that are not on a drum track', '1 file could not be deleted and stay in the save folder' or 'the first 2 stays in'. Fix: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are."
+        "description": "R1-C08-008 (low, ui): While a tool window is open the music shows what OK would do. In the Pattern library choose a pattern with Insert the pattern: its notes appear. Then change Action to Save, Rename or Delete: the notes stay in the picture although they are not in the song any more. The same happens when a box is emptied or holds a value that does not fit. Closing the window puts the picture right. Fix: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C14-016 (low, ui): In the Kit map window the title of the second column reads 'MIDI numbe'. It can also be seen in the guide's picture. Fix: Set the width to 120, or Auto with a MinWidth, and take the picture again."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C14-017 (low, ui): These three windows can be resized and maximized, but their list keeps its height. With a long list of problems or tempo changes you drag the window bigger and still see the same few rows. Fix: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-C14-018 (low, ui): The title of the open song has no limit. With a long title in a narrow window it is cut at the edge without dots, and the blue dot that says 'not saved' and the folder name after it are not visible any more. There is no tooltip with the full title. Fix: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column."
       }
     ],
     "non_functional": [],
@@ -118,7 +116,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R10-L15-002: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are."
+        "R1-C08-008: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed. R1-C14-016: Set the width to 120, or Auto with a MinWidth, and take the picture again. R1-C14-017: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height. R1-C14-018: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column."
       ],
       "out_of_scope": []
     },
@@ -166,14 +164,21 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C05-C15: this fix stands on it.",
-      "Root cause R10-L15-002: Each text writes its own word after the number, although Counts.Of and BarRanges.Describe exist.",
-      "Proof R10-L15-002: Fixed 'bars': src/GuitarProWizard.Core/Batch/SongProcessor.cs:724 (SheetHeadingFor), src/GuitarProWizard.Core/Batch/ReportWriter.cs:88 (BarsText), src/GuitarProWizard.App/ViewModels/ResultRow.cs:207 (ToString), although src/GuitarProWizard.Core/Music/BarRanges.cs:28 (Describe) knows 'bar 5'. With beats the same places say 'bars 1 (beats 3-4)' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:694). Fixed plural: src/GuitarProWizard.App/ViewModels/SongLookups.cs:339, src/GuitarProWizard.App/EditorOverview.cs:160 (help text for screen readers), src/GuitarProWizard.Core/Building/BeatChunker.cs:46 with :106, src/GuitarProWizard.App/TunerWindow.xaml.cs:107, src/GuitarProWizard.Core/Editing/BarCommands.cs:23 (NoSuchBar), src/GuitarProWizard.Core/Batch/BatchProcessor.cs:278 ('and 1 more songs skipped', with 101 skipped songs) and the log lines :117 and :228, src/GuitarProWizard.Core/Splitting/SplitRules.cs:229-230 ('at most 1 bars': Longest part 1 with a repeated passage of 2 bars; 1 is allowed by src/GuitarProWizard.Core/Settings/SettingsValidator.cs:280), src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:42 ('1 points'), src/GuitarProWizard.Core/Editing/BendTool.cs:149 and src/GuitarProWizard.Core/Editing/BendRampTool.cs:43 ('1 cents'). Wrong verb or pronoun: src/GuitarProWizard.Core/Editing/SkipRules.cs:198, :200 and :202 (WhatOf, always 'are' and 'them' after '1 beat' of :108), src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:529 ('and stay'), src/GuitarProWizard.Core/Settings/ResultSentences.cs:82 with :85 ('the first 2 stays in'). R3-D09-005 names ChangeVelocityTool.cs:43 for the verb only; none of the other places is in R3-D09-005, R3-D04-012, R2-B16-005, R1-C15-013 or R6-G15-012.",
-      "Other findings named here: R3-D09-005 = task SS-QB-C05-C15 (More sentences with wrong singular or plural: '1 note get 10 points louder', '2 syllables ... so it was left out', '1 folder(s)'); R3-D04-012 = task SS-QB-C08-C10 (Wrong grammar in the sentences of Fill drum row, Lyrics and Grace notes); R2-B16-005 = task SS-QB-C02-C15 (The catalogue page of one song says '1 songs.'); R1-C15-013 = task SS-QB-C15-C12 (With 1 empty bar the Split page says 'where 1 empty bar come in a row'); R6-G15-012 = task SS-QB6-C08-C02 (Vibrato settings says '1 swings in a beat' at the lowest speed).",
+      "R1-C08-008 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C08-008: The song is taken back in one place and the picture in another, which looks at a flag the first one has cleared.",
+      "Root cause R1-C14-016: The fixed column width is too small for its title.",
+      "Root cause R1-C14-017: A StackPanel never gives its children the room that is left.",
+      "Root cause R1-C14-018: The first element of the row takes all the room it wants.",
+      "Proof R1-C08-008: OnChanged takes the shown change out of the song without drawing the music again (src/GuitarProWizard.App/ToolDialog.xaml.cs:306); ToolTrial.TakeBackShown then has Shown null (src/GuitarProWizard.Core/Editing/ToolTrial.cs:96). A quarter of a second later ShowChange finds that nothing can be shown and calls the window's TakeBackShown (src/GuitarProWizard.App/ToolDialog.xaml.cs:333), which returns at once because Shown is null, so TrialChanged, the drawing, is never called (src/GuitarProWizard.App/ToolDialog.xaml.cs:358, src/GuitarProWizard.App/ToolDialog.xaml.cs:364).",
+      "Proof R1-C14-016: src/GuitarProWizard.App/KitMapWindow.xaml:26: the DataGridTextColumn 'MIDI number' has Width=100, and because it can be sorted the header keeps room for the sort arrow. release/images/guide-2.10.0-kit-map.png shows 'MIDI numbe'.",
+      "Proof R1-C14-017: src/GuitarProWizard.App/KitMapWindow.xaml:21 (Height=260), src/GuitarProWizard.App/SongCheckWindow.xaml:21 (280) and src/GuitarProWizard.App/TempoChangesWindow.xaml:21 (240): each DataGrid has a fixed height inside a StackPanel, while the window's first row is '*' and the pictures show a maximize button.",
+      "Proof R1-C14-018: src/GuitarProWizard.App/EditorView.xaml:275: the SongTitle TextBlock is docked left without TextTrimming, MaxWidth or ToolTip; the dot (:276) and the folder name (:278-281) come after it and get what is left. The folder name does have TextTrimming and a tooltip.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R1-C14-004 = task SS-QB-C14-B04 (Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R10-L15-002: (R13-P23-005; goes before the plan where the two differ) Run RunSizeNoticesTests, BeatChunkerTests and BatchProcessorTests besides the classes of the new tests."
+      "R1-C14-017: (R10-L26-008; goes before the plan where the two differ) In all three windows take SizeToContent away and give a starting Height of about what the window has today (Kit map 600, the other two as measured in the running app). The list itself is what scrolls: do not put the list into the ScrollViewer of the shared frame of R1-C14-004, or it has no limit again; keep only the largest height from the work area and the fixed button row of that frame, and give the list a MinHeight of about 120 so it gives way on a small screen. The size saved for the Kit map still comes back through RestoreDialog. Live check: a song with more than 100 tempo changes and one with more than 100 problems: the window opens at its small size and the list scrolls."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -189,10 +194,46 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
       ],
-      "description": "R10-L15-002 no longer happens. How to see it: Run the preset '1-bar riffs from all songs, repeats left out' with PDF sheets on and read the heading of a sheet, or the column with the bars in report.csv. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R1-C08-008 no longer happens. How to see it: Tools > Pattern library with Show the change in the music on, choose a built-in pattern so its notes appear, then set Action to Delete the pattern. The notes stay in the score behind the window. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C14-016 no longer happens. How to see it: Track > Kit map on a drum track, or the picture guide-2.10.0-kit-map.png. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C14-017 no longer happens. How to see it: Check > Check song on a song with many problems, then maximize the window. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C14-018 no longer happens. How to see it: Open a song whose title has about 90 letters in a 1100 pixel wide window and change a note: no dot is seen. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -203,7 +244,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioFileTests|FullyQualifiedName~RunSizeNoticesTests|FullyQualifiedName~BeatChunkerTests|FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

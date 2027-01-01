@@ -19,7 +19,7 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Done: menu ticks are icons that read On or Off, ticks by voice control update the preview, Space plays a sound in Add track, the roll's eyes are toggle buttons. Left (R1-U09-010): the lines Snap to grid, Scale lock, Degrees and chord preview in the View menu, Scale lock in the roll's right-click menu, and the test that every button has a command (EditorMenuBar.cs View menu, PianoRollViewModel)."
     },
     "git": {
       "base_commit": null,
@@ -28,7 +28,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-22T19:37:10Z",
-      "updated_at": "2026-12-22T19:37:10Z",
+      "updated_at": "2027-01-01T02:17:30Z",
       "completed_at": null
     },
     "done_date": null,

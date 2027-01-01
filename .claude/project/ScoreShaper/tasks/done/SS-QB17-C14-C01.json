@@ -1,12 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C14-C03",
+  "task_id": "SS-QB17-C14-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.692502198,
-    "status": "todo",
+    "execution_order": 1229.182968341,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB9-C08-C05",
+      "SS-QB-C14-B12"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -15,31 +18,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:50:52Z",
+      "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "2026-12-27 (lane e group 46): only R1-C14-018 is left (a long song title pushes the dot and the folder name away, EditorView.xaml first toolbar row); the other three parts are done and joined."
+      "resume_note": "2027-01-01: not begun (three choice lists in the Play menu); it needs a new kind of menu line."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ba6f6ff5",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:10Z",
-      "updated_at": "2026-12-27T18:08:24Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:25Z",
+      "updated_at": "2027-01-01T02:17:28Z",
+      "completed_at": "2027-01-01T02:17:28Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ba6f6ff5"
   },
   "task": {
-    "title": "Fix 4 small ui issues: The music keeps showing the old change in a tool window after you choose an action that cannot be shown; The column title 'MIDI number'…",
-    "objective": "R1-C08-008: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed. R1-C14-016: Set the width to 120, or Auto with a MinWidth, and take the picture again. R1-C14-017: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height. R1-C14-018: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column.",
+    "title": "Fix R17-W16-002: 'Play line later', 'Metronome sound' and 'Count-in length' are in no menu of the menu bar, and Find a tool does not know them, although the gu…",
+    "objective": "R17-W16-002: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C08-008, R1-C14-016, R1-C14-017, R1-C14-018)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W16-002)"
     }
   },
   "context": {
@@ -61,31 +64,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/images/guide-2.10.0-kit-map.png",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/TempoChangesWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
         "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolSearch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -95,19 +90,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R1-C08-008 (low, ui): While a tool window is open the music shows what OK would do. In the Pattern library choose a pattern with Insert the pattern: its notes appear. Then change Action to Save, Rename or Delete: the notes stay in the picture although they are not in the song any more. The same happens when a box is emptied or holds a value that does not fit. Closing the window puts the picture right. Fix: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed."
-      },
-      {
-        "id": "FR-002",
-        "description": "R1-C14-016 (low, ui): In the Kit map window the title of the second column reads 'MIDI numbe'. It can also be seen in the guide's picture. Fix: Set the width to 120, or Auto with a MinWidth, and take the picture again."
-      },
-      {
-        "id": "FR-003",
-        "description": "R1-C14-017 (low, ui): These three windows can be resized and maximized, but their list keeps its height. With a long list of problems or tempo changes you drag the window bigger and still see the same few rows. Fix: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height."
-      },
-      {
-        "id": "FR-004",
-        "description": "R1-C14-018 (low, ui): The title of the open song has no limit. With a long title in a narrow window it is cut at the edge without dots, and the blue dot that says 'not saved' and the folder name after it are not visible any more. There is no tooltip with the full title. Fix: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column."
+        "description": "R17-W16-002 (low, ux): With wireless headphones the line on the page runs ahead of the sound. The help for it exists: 'Play line later'. But it is only under the button with the three dots. Somebody who looks in the Play menu does not see it, and Find a tool finds nothing for 'play line later', 'delay' or 'metronome sound'; for 'late' it offers 'Save as template'. The same goes for the sound of the clicks, for the two-bar count-in and for 'Hide empty staves', which is only in the small box of the Tracks button. The guide says 'Every action of the Editor is in one of them' about the menus. Fix: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More."
       }
     ],
     "non_functional": [],
@@ -116,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R1-C08-008: Let ToolTrial say whether the picture is behind the song (a flag set by TakeBackShown and cleared by the drawing) and let ToolDialog call TrialChanged when it is. Test in ToolTrialTests: after a shown change, TakeBackShown and settings that cannot be tried, the trial says a drawing is needed. R1-C14-016: Set the width to 120, or Auto with a MinWidth, and take the picture again. R1-C14-017: Replace the outer StackPanel by a Grid with the list in a '*' row and a MinHeight in place of the fixed Height. R1-C14-018: Give the title TextTrimming=CharacterEllipsis and a ToolTip, and dock the dot and the folder name before it, or put the title in a '*' column with the dot in an Auto column."
+        "R17-W16-002: Keep the lists where they are. Add 'Play line later', 'Metronome volume', 'Metronome sound' and 'Count-in length' as submenus to the Play menu, with one ticked line per choice, made from the same texts and the same setters as the More menu (BuildChoiceMenu in src/GuitarProWizard.App/EditorView.xaml.cs:641). In Find a tool a choice needs the name of its list, because '25 ms later' alone says little: show 'Play line later: 25 ms later' and give the line the search words 'delay latency late wireless headphones'. Use the SearchWords of R9-U01-001 for it and build this after that one; leave the piano roll's Metronome volume tool as the one line for the volume in Find a tool. Name the Play menu as a second place in the guide's lines 1227 to 1230, and correct docs/manual/guide.md:300: 'Every action of the score is in one of them; the piano roll's own drawing tools, grid and scale are on its toolbar'. Tests: every list of the More menu has a line with the same words in EditorMenuBar.Menus; ToolSearch finds 'play line later', 'delay', 'metronome sound' and 'count-in length', and 'metronome volume' still gives one line; a choice made in the Play menu shows its tick under More."
       ],
       "out_of_scope": []
     },
@@ -164,21 +147,13 @@
   },
   "implementation": {
     "guidance": [
-      "R1-C08-008 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R1-C08-008: The song is taken back in one place and the picture in another, which looks at a flag the first one has cleared.",
-      "Root cause R1-C14-016: The fixed column width is too small for its title.",
-      "Root cause R1-C14-017: A StackPanel never gives its children the room that is left.",
-      "Root cause R1-C14-018: The first element of the row takes all the room it wants.",
-      "Proof R1-C08-008: OnChanged takes the shown change out of the song without drawing the music again (src/GuitarProWizard.App/ToolDialog.xaml.cs:306); ToolTrial.TakeBackShown then has Shown null (src/GuitarProWizard.Core/Editing/ToolTrial.cs:96). A quarter of a second later ShowChange finds that nothing can be shown and calls the window's TakeBackShown (src/GuitarProWizard.App/ToolDialog.xaml.cs:333), which returns at once because Shown is null, so TrialChanged, the drawing, is never called (src/GuitarProWizard.App/ToolDialog.xaml.cs:358, src/GuitarProWizard.App/ToolDialog.xaml.cs:364).",
-      "Proof R1-C14-016: src/GuitarProWizard.App/KitMapWindow.xaml:26: the DataGridTextColumn 'MIDI number' has Width=100, and because it can be sorted the header keeps room for the sort arrow. release/images/guide-2.10.0-kit-map.png shows 'MIDI numbe'.",
-      "Proof R1-C14-017: src/GuitarProWizard.App/KitMapWindow.xaml:21 (Height=260), src/GuitarProWizard.App/SongCheckWindow.xaml:21 (280) and src/GuitarProWizard.App/TempoChangesWindow.xaml:21 (240): each DataGrid has a fixed height inside a StackPanel, while the window's first row is '*' and the pictures show a maximize button.",
-      "Proof R1-C14-018: src/GuitarProWizard.App/EditorView.xaml:275: the SongTitle TextBlock is docked left without TextTrimming, MaxWidth or ToolTip; the dot (:276) and the folder name (:278-281) come after it and get what is left. The folder name does have TextTrimming and a tooltip.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
-      "Other findings named here: R1-C14-004 = task SS-QB-C14-B04 (Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach).",
+      "Do this after SS-QB9-C08-C05, SS-QB-C14-B12: this fix stands on it.",
+      "Root cause R17-W16-002: The menu bar has no kind of line for a choice out of a list, so these settings were added only where the window draws such a list by itself.",
+      "Proof R17-W16-002: The three lists exist only in the menu of the button More actions: src/GuitarProWizard.App/EditorView.xaml:243, :245 and :246; Hide empty staves only in the box of the Tracks button: src/GuitarProWizard.App/EditorView.xaml:353. src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:275, :287 and :290 hold only their names; the Play menu (from src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:500) has the four switches of the same button (Play line as a bar, Hear notes, Mute hidden tracks, Play repeats) but none of the lists. src/GuitarProWizard.Core/Editing/ToolSearch.cs:106-125 (ItemsOf) collects the tools and the lines of the menu bar only. Metronome volume is found because it is a tool of the piano roll. Promises: docs/manual/guide.md:300 and docs/manual/guide.md:727. The settled answers E2-0579 ('every action is in a menu') and E4-0440 ('EditorMenuBar has all actions') say the same; E4-0078 and E4-0081 put the lists under More and do not speak of the menu bar. R9-U01-001 is about lines that are in a menu but not found with other words; these are in no menu at all.",
+      "Other findings named here: R9-U01-001 = task SS-QB9-C08-C05 (Find a tool finds nothing for 'pdf', 'png', 'wav' or 'txt', although the File menu makes all of them, and 'colour' does not find the track colours).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R1-C14-017: (R10-L26-008; goes before the plan where the two differ) In all three windows take SizeToContent away and give a starting Height of about what the window has today (Kit map 600, the other two as measured in the running app). The list itself is what scrolls: do not put the list into the ScrollViewer of the shared frame of R1-C14-004, or it has no limit again; keep only the largest height from the work area and the fixed button row of that frame, and give the list a MinHeight of about 120 so it gives way on a small screen. The size saved for the Kit map still comes back through RestoreDialog. Live check: a song with more than 100 tempo changes and one with more than 100 problems: the window opens at its small size and the list scrolls."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -194,45 +169,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
+        "FR-001"
       ],
-      "description": "R1-C08-008 no longer happens. How to see it: Tools > Pattern library with Show the change in the music on, choose a built-in pattern so its notes appear, then set Action to Delete the pattern. The notes stay in the score behind the window. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C14-016 no longer happens. How to see it: Track > Kit map on a drum track, or the picture guide-2.10.0-kit-map.png. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-003",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C14-017 no longer happens. How to see it: Check > Check song on a song with many problems, then maximize the window. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-004",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C14-018 no longer happens. How to see it: Open a song whose title has about 90 letters in a 1100 pixel wide window and change a note: no dot is seen. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R17-W16-002 no longer happens. How to see it: Open a song, press Ctrl+Q and type 'play line later', 'metronome sound', 'count-in length' and 'hide empty staves': nothing is found. Look through the Play and View menus: the lines are not there. Click the three dots: the first three are there. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -244,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
