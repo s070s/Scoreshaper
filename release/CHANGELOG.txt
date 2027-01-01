@@ -640,6 +640,7 @@ Editing
 - Time signature, key and capo can be clicked on every track.
 - With Concert pitch, guitars and basses stay in their usual octave.
 - A high open string over fretted notes is found.
+- A Texts switch on the Notation page; the preset for plain notes only takes out the texts above the notes too.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1258,6 +1259,7 @@ Files
 - A part that only rests in the first bar no longer starts one bar early.
 - A results folder used as songs folder gives each part once.
 - A new part of a song is named after its file.
+- The folder From audio works as the songs folder.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1476,6 +1478,9 @@ Sound
 - Switching Loop off no longer interrupts the music.
 - Parts wait at a fermata as long as the whole band.
 - Step times of a recording no longer count the PC's sleep.
+- A refused sound file is named, with the one that stays.
+- Recordings with more than two channels keep every instrument.
+- The add-on texts no longer ask you to click Run anyway.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1635,6 +1640,8 @@ Results
 - Saved riffs are no longer forgotten while the save folder cannot be reached.
 - Sheets of large bands have one note size and fill the width.
 - Hebrew reads the right way on sheets and the page.
+- The results table lists songs by name as the other lists do.
+- Changing Concert pitch marks made sheets as out of date.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1792,6 +1799,8 @@ Windows
 - A restart of Windows during a run waits a few seconds for the report.
 - Compare says what it is reading, and says so when it fails.
 - The Lyrics window shows the bar of each line.
+- Reset all settings also resets the values of the tool windows and switches the MIDI keyboards on again.
+- New song and Kit map keep your choice when a template or a kit is changed.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
