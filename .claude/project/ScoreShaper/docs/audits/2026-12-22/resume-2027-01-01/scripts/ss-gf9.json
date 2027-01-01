@@ -1,0 +1,17 @@
+{
+  "lane": "f",
+  "message": "A preview without new files no longer asks for Process, a Demo run and the saved lists follow the shown order, the result page names mixed channels, Export takes a folder with quotation marks, settings and a backup are kept before the Save question when Windows restarts, copying settings says to close the program, notices of SkiaSharp and .NET go into the download, release scripts check the test set and the edition",
+  "done": ["SS-QB14-C17-C03", "SS-QB13-C12-C03", "SS-QB15-C18-C02", "SS-QB17-C18-C02", "SS-QB7-C17-C01", "SS-QB-C16-C05"],
+  "reopen": {
+    "SS-QB-C02-C11": "Done since the last note: a Demo run, the start page's estimate and all saved lists follow the shown order, so the songs left out by the Demo are the last rows. Left: only the Go to box of the Editor (EditorGoTo) finds names without their accents.",
+    "SS-QB-C16-B01": "Done: make-release.ps1 puts the notices of SkiaSharp's native library and of the .NET runtime into both zips and stops when one is missing. Left: the notices text of WPF is not on this PC; it is still named by its web address in THIRD-PARTY-NOTICES.txt. Save it once from the dotnet/wpf repository into release/ and copy it like the other two."
+  },
+  "changelog": {
+    "Results": ["A Preview that would make no new files says so and no longer asks you to press Process."],
+    "Files": ["Saved lists put accented names and numbers in the usual order, and the Demo takes the first songs as the table shows them.", "The Export window accepts a folder pasted with quotation marks.", "Show settings folder says to close ScoreShaper before copying or changing files there."],
+    "Sound": ["The result page says when a recording's channels were mixed into one."],
+    "Windows": ["If Windows restarts while the Save question is open, your settings and a backup copy are already kept.", "The download includes the third-party notices of SkiaSharp and .NET."]
+  },
+  "note": "LIVE: Preview a folder that is already processed; restart Windows with an unsaved song; add an 8-channel recording; export to a folder pasted with Copy as path. SUITE: run the two new checks in Budgets/EditingBudgetTests once; the writer probes of Stage 2 and 3 now pin today's verdicts. RELEASE: first real run of the edition check and of the notice copies in make-release.ps1, and of set.sha256 in make-addon.ps1.",
+  "handoffs": "ScoreShaper: preview without new files, shown order everywhere, channels on the result page, pasted export folder, restart of Windows, settings copy, licence notices, release checks done"
+}

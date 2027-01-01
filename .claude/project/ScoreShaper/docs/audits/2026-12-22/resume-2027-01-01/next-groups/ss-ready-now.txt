@@ -1,0 +1,34 @@
+SS-QB-C16-B01 | R1-C16-001: The licence texts of the parts inside the drawing library are not shipped | GuitarProWizard.Core.csproj THIRD-PARTY-NOTICES.txt make-release.ps1 ThirdPartyNoticesTests.cs packages.lock.json
+SS-QB7-C03-B07 | R7-U10-005 + R7-H16-008: Tracks with the same name cannot be told apart: messages, lists and the spoken names  | StringPlacer.cs Repitcher.cs PitchVerifier.cs PitchPlanner.cs SongProcessor.cs
+SS-QB8-C02-B01 | R8-U02-001: A song fails at Retune or Transpose because of a note in a track that is taken out anyway | SongProcessor.cs Repitcher.cs StringPlacer.cs PitchPlanner.cs TrackRule.cs
+SS-QB-C02-C11 | 4 small functional issues: Search does not find Greek and French names when the accent is left out, and accent | ResultFilter.cs EditorFiles.cs SourceScanner.cs CatalogWriter.cs SongProcessor.cs
+SS-QB-C02-C16 | R2-U02-006: A second run builds and checks every part again before it sees that the files are already there | PartWriter.cs SongProcessor.cs SongPdfTests.cs
+SS-QB-C14-C06 | 4 small accessibility issues: Ticks of the Editor's menus are only pictures: screen readers are not told which | EditorView.xaml.cs IconText.cs PianoRollView.xaml.cs App.xaml ToolDialog.Pairs.cs
+SS-QB-C15-C14 | R1-U09-015: The Windows setting for larger text has no effect, and some texts are very small | LookSettings.cs EditorOverview.cs EditorView.xaml SongOverview.cs
+SS-QB5-C14-C01 | R5-U10-001: After a move to a screen with larger scaling the Kit map window opens much too small: half as wide | KitMapWindow.xaml.cs WindowPlacementKeeper.cs WindowPlacement.cs KitMapWindow.xaml guide-2.10.0-kit-map.png
+SS-QB7-C04-C02 | R7-H15-007: A note held into the first bar of a repeat or into a second ending is silent when the music comes  | ScoreWriters.cs StraightThrough.cs
+SS-QB9-C07-C01 | R9-K13-006: Score editor: twenty small parts are used by nothing or only by tests | ScaleRemapTool.cs ChordCommands.cs RandomizeCommand.cs TrackRanges.cs EditorViewModel.cs
+SS-QB9-C08-C07 | R9-VK13-001: Tests of 'Find a tool' and of dragging results check an older copy of the code that the program d | ToolSearch.cs ToolSearchTests.cs TechniqueMenuTests.cs SlideMenuTests.cs EditorViewModel.ToolFinder.cs
+SS-QB9-C12-C01 | R9-K13-008: Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests | AudioResultScreen.cs AudioView.xaml AudioReview.cs ResultRow.cs SettingsViewModel.More.cs
+SS-QB9-C17-C01 | R9-K09-002: 'Use the built-in bank' or 'Reset all settings' while a new sound bank is still being checked is u | SoundViewModel.cs SampledSynth.cs SettingsPage.xaml MainViewModel.SettingsFile.cs MainViewModel.cs
+SS-QB10-C04-C09 | R10-VL12-001: Section names and chord names are printed over each other on the Editor's page, and chord names  | SheetRenderer.cs EditorPage.cs
+SS-QB10-C12-C01 | R10-L15-007: Long times and big numbers are written in two ways: 'Took 394 s' on the Audio page but '6 min 34  | AudioViewModel.Result.cs AudioProgress.cs AudioAddonJob.cs TimeEstimator.cs MainViewModel.Run.cs
+SS-QB12-C01-C07 | R12-N06-002: Chord names of a trumpet, clarinet or saxophone part from MusicXML are taken as sounding chords:  | ScoreReader.cs BarChords.cs OstinatoTool.cs RandomPatternTool.cs ChordNameTool.cs
+SS-QB13-C13-C05 | R13-VU08-002: When a song cannot be opened or compared, the message does not name the file: the song opened be | EditorViewModel.cs EditorSongs.cs ReadFailures.cs SongCompare.cs EditorViewModel.Compare.cs
+SS-QB14-C09-C05 | R14-Q12-003: With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its la | EditorScreen.cs EditorPage.cs
+SS-QB14-C12-C05 | R14-Q08-004: A stereo recording whose two sides are mirror images counts as silence: 'No notes were found', al | AudioFile.cs AudioAddonJob.cs AudioSongBuilder.cs AudioContract.cs BackingAudioFile.cs
+SS-QB14-C14-C06 | R14-Q26-001: The Editor never shows the file name of the open song, so two versions of one song look the same, | EditorView.xaml EditorViewModel.cs MainWindow.xaml.cs EditorFilesViewModel.cs ScoreBuilder.cs
+SS-QB15-C09-C01 | R15-S04-003 + R15-S04-007: In the score a selection box loses its first notes when you turn the mouse wheel wh | EditorMouse.cs EditorView.xaml.cs EditorScreen.cs EditorViewModel.cs RollGestures.cs
+SS-QB18-C01-C01 | R18-VU02-002: A Guitar Pro 6 file (.gpx) that was not copied completely is called damaged, with the advice to  | ReadFailures.cs NestingGuard.cs RobustnessTests.cs
+SS-PERF-BATCH-MEASURE | Batch: measure the memory and speed split | project folder)
+SS-PERF-MEM-EDITOR | Memory: where the Editor's 456 MB goes | project folder)
+SS-PERF-FRZ-PAGE | Freeze: build the first Editor page on idle | GuitarProWizard.App
+SS-PERF-FRZ-COLLECT | Freeze: the compacting collection after a big open | BigLoadMemory.cs
+SS-PERF-FRZ-OPEN | Freeze: reads off the window thread and the cover rules | GuitarProWizard.App
+SS-PERF-FRZ-DRAW | Freeze: first draw of a big song | GuitarProWizard.App
+SS-PERF-FRZ-SAVE | Freeze: save and backup of a big song | EditorBackups.cs
+SS-PERF-FRZ-PLAYOPEN | Freeze: no glitch while a song opens during play | PlayBudgetTests.cs
+SS-PERF-RDR-CHECK | Reader step 0: paper checks (newer alphaTab, licence, add-on use, id counters) | RESULT-SS-PERF.md GuitarProWizard.AudioAddon
+SS-PERF-RDR-KIT | Reader step 1: the measuring kit (repeats, cold and warm, timing marks, perf.log limits) | PerfLog.cs GuitarProWizard.Benchmarks measure-library-run.ps1
+SS-UPKEEP-MONTHLY | Monthly: merge green Dependabot PRs (recurring, local check) | MAINTAINING.md Directory.Packages.props dependabot.yml THIRD-PARTY-NOTICES.txt
+SS-UPKEEP-YEARLY | Yearly check (about 30 minutes, recurring, local) | MAINTAINING.md global.json itch-install.txt

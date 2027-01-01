@@ -1,0 +1,16 @@
+{
+  "lane": "c",
+  "message": "A MusicXML song is laid out like every other song, new parts and selection MIDI are named with their bars, Merge tracks as voices keeps words written on rests, a selection box stays on the music while scrolling and Esc cancels a drag, section names have a row of their own in the Editor, chord names of transposing parts are read as they sound and shown as written",
+  "done": ["SS-QB13-C09-C01", "SS-QB10-C06-C04", "SS-QB13-C06-C04"],
+  "reopen": {
+    "SS-QB15-C09-C01": "Done: the box stays on the music, Esc cancels a drag on the score, Ctrl and the wheel do not zoom during a drag. Left: Esc during a drag on the overview strip (Core/Editing/SongOverview.cs and its handlers in EditorView) and on the notes strip of the start page (App/PartPreview.cs).",
+    "SS-QB10-C04-C09": "Done: step 1, the section names have their own row in the Editor as on sheets. Left: step 2, chord names over vibrato, 8va and other marks on the same beat (both added notes; Sheets/BeatTextWrap.cs counts only the longest line, and a redraw for the 25 mm rule).",
+    "SS-QB12-C01-C07": "Done: the song keeps sounding chord names, page and print show the written ones, the Chord name window tells both keys. Left: a part that changes its instrument inside a MusicXML file uses one shift for all its names (the shifts per bar are in MusicXmlConcertKeys.KeysOfStaff); the Chord box window gets the same line (WrittenKeySignature.BothKeys); measure a redraw of a very long song with a transposing track, since every drawing walks all its beats."
+  },
+  "changelog": {
+    "Files": ["A MusicXML song is laid out like every other song, so Bars per line works for it.", "Selection to new song and Export selection MIDI name the file with its bars.", "Chord names of clarinet, trumpet and saxophone parts in MusicXML files are read at their sounding pitch and shown as written."],
+    "Editing": ["Merge tracks as voices keeps the texts, chord names and lyrics written on rests.", "A selection box stays on the music while scrolling, and Esc cancels a drag on the score.", "Section names no longer lie on chord names in the Editor."]
+  },
+  "note": "LIVE: an Alt box over two lines, turn the wheel, then Esc with the button still held; section names above chord names in the Editor; a trumpet lead sheet from MusicXML with Concert pitch on and off (page and print); scroll speed of a long song with a saxophone. SUITE: Merge tracks as voices drops a joined voice that has words but no note in the whole song (known edge).",
+  "handoffs": "ScoreShaper: MusicXML line breaks, names of parts with their bars, words kept when merging tracks, selection box while scrolling, section name row, chord names of transposing parts done"
+}
