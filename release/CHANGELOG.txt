@@ -644,6 +644,9 @@ Editing
 - Track colours show clearly in the overview strip, and the files list stays open when a song is closed.
 - Searching scales and patterns finds the words in any order.
 - Sentences about one cent, one point, one beat or one bar read correctly.
+- Merge tracks as voices keeps the texts, chord names and lyrics written on rests.
+- A selection box stays on the music while scrolling, and Esc cancels a drag on the score.
+- Section names no longer lie on chord names in the Editor.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1269,6 +1272,9 @@ Files
 - Saved lists put accented names and numbers in the usual order, and the Demo takes the first songs as the table shows them.
 - The Export window accepts a folder pasted with quotation marks.
 - Show settings folder says to close ScoreShaper before copying or changing files there.
+- A MusicXML song is laid out like every other song, so Bars per line works for it.
+- Selection to new song and Export selection MIDI name the file with its bars.
+- Chord names of clarinet, trumpet and saxophone parts in MusicXML files are read at their sounding pitch and shown as written.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
