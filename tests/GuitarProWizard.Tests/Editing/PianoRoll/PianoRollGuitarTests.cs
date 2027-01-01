@@ -207,7 +207,7 @@ public class PianoRollGuitarTests
 
     [Theory]
     [InlineData("", "Natural", "")]
-    [InlineData(DropDTuning, "None", "Track 2: " + OtherPlaceNotice)]
+    [InlineData(DropDTuning, "None", "B: " + OtherPlaceNotice)]
     public void CopyToTracks_AHarmonicStaysOnTheSameTuningAndSaysWhenItCannot(string secondTuning, string kind, string notice)
     {
         var screen = TwoGuitars(secondTuning);
@@ -674,7 +674,7 @@ public class PianoRollGuitarTests
         var result = screen.Apply(command);
 
         AssertDone(result);
-        Assert.Equal("Track 2: " + OtherPlaceNotice, result.Message);
+        Assert.Equal("B: " + OtherPlaceNotice, result.Message);
     }
 
     // ----- Marks on a tied chain -----

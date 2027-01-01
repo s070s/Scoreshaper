@@ -243,10 +243,10 @@ public class HitTestTests(ITestOutputHelper output)
     }
 
     /// <summary>Checks every field of the song: a click in the middle of its box gives its kind and bar, and its box holds drawn pixels (the boxes were measured on pictures).</summary>
-    private static List<(FieldKind Kind, int Bar)> CheckFields(string alphaTex, double width)
+    private static List<(FieldKind Kind, int Bar)> CheckFields(string alphaTex, double width, bool bothTracks = false)
     {
         var score = TestSongs.FromAlphaTex(alphaTex);
-        using var page = new EditorPage(score, [0], EditorLayout.Page, width);
+        using var page = new EditorPage(score, bothTracks ? [0, 1] : [0], EditorLayout.Page, width);
         var lines = page.DrawWindow(0);
         const double Scale = 2;
         var found = new List<(FieldKind, int)>();
@@ -489,5 +489,56 @@ public class HitTestTests(ITestOutputHelper output)
         }
 
         Assert.True(compared >= 16, $"Only {compared} places were compared.");
+    }
+
+    private const string TwoCapoTracks =
+        "\\title \"T\" \\tempo 120 . \\track \"A\" \\capo 2 :4 3.6 5.6 7.5 5.5 | :4 3.6 5.6 7.5 5.5 | \\track \"B\" \\capo 3 :4 3.6 5.6 7.5 5.5 | :4 3.6 5.6 7.5 5.5 |";
+
+    [Fact]
+    public void FindField_EveryTrackHasItsSignaturesAndCapo_TheTempoIsThereOnce()
+    {
+        var found = CheckFields(TwoCapoTracks, 1000, bothTracks: true);
+
+        Assert.Equal(2, found.Count(field => field.Kind == FieldKind.TimeSignature));
+        Assert.Equal(2, found.Count(field => field.Kind == FieldKind.Capo));
+        Assert.Single(found, field => field.Kind == FieldKind.Tempo);
+    }
+
+    [Theory]
+    [InlineData(FieldKind.TimeSignature)]
+    [InlineData(FieldKind.Capo)]
+    public void AClickOnAMarkOfTheSecondTrack_GivesThatTrack(FieldKind kind)
+    {
+        var score = TestSongs.FromAlphaTex(TwoCapoTracks);
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var tracks = new HashSet<int?>();
+
+        for (int y = 0; y < 700; y += 3)
+        {
+            for (int x = 0; x < 1100; x += 4)
+            {
+                if (screen.FieldAt(x, y)?.Kind == kind)
+                {
+                    tracks.Add(screen.TrackAt(x, y));
+                }
+            }
+        }
+
+        Assert.Equal([0, 1], tracks.Order());
+    }
+
+    [Fact]
+    public void FindField_BothStavesOfAPianoHaveAKeyField()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Piano\" \\instrument 0 \\ks D :4 c5 c3 e4 g2 | c5 c3 e4 g2 |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+
+        var fields = page.DrawWindow(0).SelectMany(line => line.Fields).ToList();
+
+        Assert.Equal(2, fields.Count(field => field.Kind == FieldKind.KeySignature && field.Bar == 0));
+        Assert.Equal(2, fields.Count(field => field.Kind == FieldKind.TimeSignature));
     }
 }

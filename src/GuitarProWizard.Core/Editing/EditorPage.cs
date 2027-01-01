@@ -431,12 +431,14 @@ public sealed class EditorPage : IDisposable
 
     private static TrackNamePolicy WithoutFirstLineName(TrackNamePolicy policy) => policy == TrackNamePolicy.FirstSystem ? TrackNamePolicy.Hidden : policy;
 
-    /// <summary>Concert pitch: the staves of the shown tracks are drawn at the sounding pitch (no written-pitch shift). Returns what to put back; the notes are not changed.</summary>
+    /// <summary>Concert pitch: the staves of the shown tracks are drawn at the sounding pitch (only a whole-octave shift stays). Returns what to put back; the notes are not changed.</summary>
     private List<(Staff Staff, double Shift)> ShowAtSoundingPitch()
     {
-        var staves = trackIndexes.SelectMany(index => score.Tracks[(int)index].Staves).Where(staff => !staff.IsPercussion && staff.DisplayTranspositionPitch != 0).ToList();
+        var staves = trackIndexes.SelectMany(index => score.Tracks[(int)index].Staves)
+            .Where(staff => !staff.IsPercussion && staff.DisplayTranspositionPitch != WrittenKeySignature.ConcertShift(staff))
+            .ToList();
         var before = staves.Select(staff => (staff, staff.DisplayTranspositionPitch)).ToList();
-        staves.ForEach(staff => staff.DisplayTranspositionPitch = 0);
+        staves.ForEach(staff => staff.DisplayTranspositionPitch = WrittenKeySignature.ConcertShift(staff));
         return before;
     }
 
@@ -785,12 +787,16 @@ internal static class FieldRegions
                 continue;
             }
 
-            // Tab never shows a key, and drums have none: its field stands on the first staff that draws it.
-            var keyStaff = own.Where(staff => staff.Kind == StaffKind.Standard && !staff.Bar.Staff.IsPercussion).MinBy(staff => staff.Box.Y);
-            AddSignatures(fields, bar, top, keyStaff, firstBeat.Box.X, isFirstInLine: bar == bars[0]);
+            AddCapos(fields, bar, own, beats);
+            foreach (var staff in own)
+            {
+                AddSignatures(fields, bar, staff, own, beats, isFirstInLine: bar == bars[0]);
+            }
+
+            // The tempo stands at the top of the line, where it is drawn once.
             if (top.Box.Y <= lineTop + 0.5)
             {
-                AddTempoAndCapo(fields, bar, top, firstBeat);
+                AddTempo(fields, bar, top, firstBeat);
             }
         }
 
@@ -821,10 +827,21 @@ internal static class FieldRegions
         }
     }
 
-    /// <summary>The time and key signature are drawn on the first bar of the song and where they change; the key also at the start of every line.</summary>
-    private static void AddSignatures(List<FieldSpot> fields, BarSpot bar, StaffSpot top, StaffSpot? keyStaff, double firstBeatX, bool isFirstInLine)
+    /// <summary>
+    /// The time and key signature of one staff. They are drawn on the first bar of the song and where they change; the key also at the start of every line.
+    /// A tab staff draws the time only when its track shows no note staff, and never a key; drums have no key.
+    /// </summary>
+    private static void AddSignatures(List<FieldSpot> fields, BarSpot bar, StaffSpot staff, List<StaffSpot> own, IReadOnlyList<BeatSpot> beats, bool isFirstInLine)
     {
-        var master = top.Bar.MasterBar;
+        bool isTabUnderNotes = staff.Kind == StaffKind.Tab
+            && own.Any(other => other.Kind == StaffKind.Standard && other.Bar.Staff.Track == staff.Bar.Staff.Track);
+        if (isTabUnderNotes || FirstBeatOf(beats, staff) is not { } firstBeat)
+        {
+            return;
+        }
+
+        double firstBeatX = firstBeat.Box.X;
+        var master = staff.Bar.MasterBar;
         var before = master.PreviousMasterBar;
         bool showsTime = before is null
             || before.TimeSignatureNumerator != master.TimeSignatureNumerator
@@ -833,23 +850,23 @@ internal static class FieldRegions
         double moreDigits = showsTime ? (DigitsOf(master) - 1) * TimeDigitWidth : 0;
         if (showsTime)
         {
-            var box = new SpotBox(firstBeatX - TimeLeftOfBeat - moreDigits, top.Box.Y, TimeWidth + moreDigits, top.Box.Height);
+            var box = new SpotBox(firstBeatX - TimeLeftOfBeat - moreDigits, staff.Box.Y, TimeWidth + moreDigits, staff.Box.Height);
             fields.Add(new FieldSpot(FieldKind.TimeSignature, bar.Bar, box));
         }
 
-        if (keyStaff is null)
+        if (staff.Kind != StaffKind.Standard || staff.Bar.Staff.IsPercussion)
         {
             return;
         }
 
-        int key = (int)WrittenKeySignature.Shown(keyStaff.Bar, keyStaff.ConcertPitch);
-        int keyBefore = keyStaff.Bar.PreviousBar is null ? 0 : (int)WrittenKeySignature.Shown(keyStaff.Bar.PreviousBar, keyStaff.ConcertPitch);
+        int key = (int)WrittenKeySignature.Shown(staff.Bar, staff.ConcertPitch);
+        int keyBefore = staff.Bar.PreviousBar is null ? 0 : (int)WrittenKeySignature.Shown(staff.Bar.PreviousBar, staff.ConcertPitch);
         if (key != keyBefore || (isFirstInLine && key != 0))
         {
             // A change to C major is drawn as naturals, one for each sharp or flat taken away.
             double width = AccidentalWidth * Math.Abs(key == 0 ? keyBefore : key);
             double right = firstBeatX - (showsTime ? KeyRightOfBeatWithTime + moreDigits : KeyRightOfBeatAlone);
-            fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, keyStaff.Box.Y, width, keyStaff.Box.Height)));
+            fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, staff.Box.Y, width, staff.Box.Height)));
         }
     }
 
@@ -859,17 +876,24 @@ internal static class FieldRegions
         return largest.ToString(CultureInfo.InvariantCulture).Length;
     }
 
+    /// <summary>The capo text above the first staff of each track, in bar 1.</summary>
+    private static void AddCapos(List<FieldSpot> fields, BarSpot bar, List<StaffSpot> own, IReadOnlyList<BeatSpot> beats)
+    {
+        var firstOfEachTrack = own.GroupBy(staff => staff.Bar.Staff.Track).Select(track => track.MinBy(staff => staff.Box.Y)!);
+        foreach (var staff in firstOfEachTrack.Where(staff => staff.Bar.MasterBar.Index == 0 && staff.Bar.Staff.Capo > 0))
+        {
+            if (FirstBeatOf(beats, staff) is { } firstBeat)
+            {
+                double capoTop = staff.Box.Y - GapAboveStaff - CapoHeight;
+                fields.Add(new FieldSpot(FieldKind.Capo, bar.Bar, new SpotBox(firstBeat.Box.X + CapoLeft, capoTop, CapoWidth, CapoHeight)));
+            }
+        }
+    }
+
     /// <summary>The tempo marks above the first staff of the line (over the capo text of the first bar when there is one).</summary>
-    private static void AddTempoAndCapo(List<FieldSpot> fields, BarSpot bar, StaffSpot top, BeatSpot firstBeat)
+    private static void AddTempo(List<FieldSpot> fields, BarSpot bar, StaffSpot top, BeatSpot firstBeat)
     {
         var master = top.Bar.MasterBar;
-        bool hasCapo = master.Index == 0 && top.Bar.Staff.Capo > 0;
-        double capoTop = top.Box.Y - GapAboveStaff - CapoHeight;
-        if (hasCapo)
-        {
-            fields.Add(new FieldSpot(FieldKind.Capo, bar.Bar, new SpotBox(firstBeat.Box.X + CapoLeft, capoTop, CapoWidth, CapoHeight)));
-        }
-
         // alphaTab paints each mark at its share of the way from the first notes to the end of the bar. Of two fields over each
         // other the later mark wins a click, so it is added first.
         double notesEnd = bar.Box.X + bar.Box.Width - BarEndWidth;

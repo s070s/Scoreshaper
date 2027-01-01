@@ -224,7 +224,7 @@ public static class HitTest
         int letter = ((position % DiatonicLetters) + DiatonicLetters) % DiatonicLetters;
         int octave = (position - letter) / DiatonicLetters;
         int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)WrittenKeySignature.Shown(bar, staff.ConcertPitch), letter);
-        return shown + (staff.ConcertPitch ? 0 : (int)bar.Staff.DisplayTranspositionPitch) + OctaveSignShift(bar.ClefOttava) + OctaveSignShift(octaveLine);
+        return shown + (int)(staff.ConcertPitch ? WrittenKeySignature.ConcertShift(bar.Staff) : bar.Staff.DisplayTranspositionPitch) + OctaveSignShift(bar.ClefOttava) + OctaveSignShift(octaveLine);
     }
 
     /// <summary>A clef or an octave line with 8vb sounds an octave below what it shows, one with 8va an octave above (15mb and 15ma two octaves).</summary>

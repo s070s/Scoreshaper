@@ -358,4 +358,17 @@ public class TrackToolsRefretTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
+
+    [Fact]
+    public void Refret_AHighOpenStringOverFrettedNotes_IsAlreadyAsAsked()
+    {
+        var screen = Open(Header + "\\track \"A\" \\tuning E4 B3 G3 D3 A2 E2 B1 :4 12.1 (14.2 11.3 0.1 12.4) r r |");
+        var places = Places(screen);
+        screen.Selection.SelectNotes([.. Beats(screen)[1].Notes]);
+
+        var result = Run(screen, ("lowestFret", "0"), ("highestFret", "24"));
+
+        Assert.Equal("The selected notes are already as the string range and fret area ask, so nothing was changed.", result.Message);
+        Assert.Equal(places, Places(screen));
+    }
 }

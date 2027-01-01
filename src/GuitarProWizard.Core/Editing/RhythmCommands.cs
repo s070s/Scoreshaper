@@ -930,29 +930,21 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
 public sealed class RestCommand : RhythmCommand
 {
     private readonly Duration duration;
-    private readonly bool insert;
 
-    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration, bool insert) : base(positions)
-    {
-        this.duration = duration;
-        this.insert = insert;
-    }
+    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration) : base(positions) => this.duration = duration;
 
-    public override string Description => insert ? $"Insert rest {Name(duration)}" : $"Make rest {Name(duration)}";
+    public override string Description => $"Make rest {Name(duration)}";
 
     protected override bool WritesIntoRepeatedBar => true;
 
     /// <summary>The beats lose their notes and get this length; the rest of their time becomes rests.</summary>
-    public static RestCommand ToRest(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false);
-
-    /// <summary>A rest of this length goes in front of the beat; the later beats move on, so the bar needs room.</summary>
-    public static RestCommand Insert(BeatPosition position, Duration duration) => new([position], duration, true);
+    public static RestCommand ToRest(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration);
 
     protected override string Check(Beat beat)
     {
         string problem = CheckLength(duration, 0);
         // A bar the track does not play holds only a stand-in, which the rest takes the place of.
-        if (problem.Length > 0 || insert || BarRebuild.IsUnused(beat.Voice))
+        if (problem.Length > 0 || BarRebuild.IsUnused(beat.Voice))
         {
             return problem;
         }
@@ -967,12 +959,6 @@ public sealed class RestCommand : RhythmCommand
         if (BarRebuild.IsUnused(beat.Voice))
         {
             UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(beat, Ids), duration, Ids);
-            return;
-        }
-
-        if (insert)
-        {
-            InsertRest(beat.Voice, beat.Voice.Beats.IndexOf(beat), duration, 0, Ids);
             return;
         }
 

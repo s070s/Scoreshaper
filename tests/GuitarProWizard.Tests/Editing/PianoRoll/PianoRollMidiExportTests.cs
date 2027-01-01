@@ -651,4 +651,24 @@ public class PianoRollMidiExportTests
 
         Assert.Equal([path], written);
     }
+
+    [Fact]
+    public void TheTool_SuggestsTheNameOfTheOpenFile()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        string path = Path.Combine(rig.FolderPath, "picked.mid");
+        string? suggested = null;
+        rig.Screen.SongPath = () => Path.Combine(rig.FolderPath, "Lesson 3.gp5");
+        rig.Screen.MidiExportTarget = new MidiExportTarget(name =>
+        {
+            suggested = name;
+            return path;
+        }, RollSaveRig.Saver());
+        rig.Screen.Selection.SelectNotes(RollKeyEdits.EditedNotes(rig.Model()).Take(1).Select(note => NoteOf(rig, note)));
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Lesson 3 selection.mid", suggested);
+    }
 }

@@ -14,6 +14,30 @@ public static class WrittenKeySignature
     private const int FifthsPerSemitone = 7;
     private const int MostFifthsSharp = 6;
 
+    /// <summary>
+    /// The written shift a staff has at concert pitch. Whole octaves stay. A ukulele, banjo or mandolin (known by its strings) takes the octave that instrument is
+    /// written in; any other stringed staff the octave of its sound (guitar and bass are written an octave up), and everything else none.
+    /// </summary>
+    public static double ConcertShift(Staff staff)
+    {
+        if (staff.DisplayTranspositionPitch % MusicLimits.SemitonesPerOctave == 0)
+        {
+            return staff.DisplayTranspositionPitch;
+        }
+
+        if (!staff.IsStringed)
+        {
+            return 0;
+        }
+
+        // Guitar and bass strings are left out: saxophones and keyboards of Guitar Pro files carry them too, so there the sound decides.
+        var lowToHigh = Tunings.LowToHigh(staff);
+        var borrowed = InstrumentSetups.All
+            .Where(setup => setup.Name is "Ukulele" or "Banjo" or "Mandolin")
+            .FirstOrDefault(setup => setup.LowToHigh.SequenceEqual(lowToHigh));
+        return borrowed?.WrittenShift ?? TrackLayout.DisplayShift((int)staff.Track.PlaybackInfo.Program);
+    }
+
     /// <summary>The key the bar's staff shows: the song's key moved by the staff's written pitch (an octave or none leaves it); the sounding key when <paramref name="concertPitch"/>.</summary>
     public static KeySignature Shown(Bar bar, bool concertPitch = false)
     {

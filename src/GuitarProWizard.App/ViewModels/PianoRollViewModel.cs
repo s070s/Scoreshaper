@@ -385,6 +385,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             ScrolledByHand();
         }
 
+        MoveHeldDrag();
         Repaint();
     }
 
@@ -393,6 +394,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         View.ScrollBy(delta / WheelDelta * View.BeatWidth, 0);
         ScrolledByHand();
+        MoveHeldDrag();
         Repaint();
     }
 

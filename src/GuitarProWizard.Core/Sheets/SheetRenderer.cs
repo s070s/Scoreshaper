@@ -327,7 +327,7 @@ public static class SheetRenderer
         if (sheet.ConcertPitch)
         {
             // Every staff at the sounding pitch (the drawing only: this is a copy of the part).
-            score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).ToList().ForEach(staff => staff.DisplayTranspositionPitch = 0);
+            score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).ToList().ForEach(staff => staff.DisplayTranspositionPitch = Editing.WrittenKeySignature.ConcertShift(staff));
         }
         else
         {

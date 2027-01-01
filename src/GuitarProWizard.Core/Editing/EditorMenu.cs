@@ -139,9 +139,9 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         new("Track", Children: TrackItems()),
     ];
 
-    /// <summary>The Chord name, Chord box and Lyrics lines of the Note menu, in the right-click menu too; nothing when no tool is registered.</summary>
+    /// <summary>The Text, Chord name, Chord box and Lyrics lines of the Note menu, in the right-click menu too; nothing when no tool is registered.</summary>
     private IEnumerable<MenuEntry> ChordNameItem() =>
-        tools is null ? [] : new[] { EditorAction.ChordName, EditorAction.ChordBox, EditorAction.Lyrics }.Select(action => (registry ?? EditorTools.Registry).ForAction(action)).OfType<EditorTool>().Select(ToolEntry);
+        tools is null ? [] : new[] { EditorAction.BeatText, EditorAction.ChordName, EditorAction.ChordBox, EditorAction.Lyrics }.Select(action => (registry ?? EditorTools.Registry).ForAction(action)).OfType<EditorTool>().Select(ToolEntry);
 
     /// <summary>The Move to track… line of the Edit menu, in the right-click menu too (it opens the tool's window, where Copy instead of move is a tick); nothing when no tool is registered.</summary>
     private IEnumerable<MenuEntry> MoveToTrackItem() =>

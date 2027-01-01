@@ -641,4 +641,19 @@ public class EditorMenuTests
         var bars = screen.Selection.Items.Select(item => item.Position.Bar + 1).Distinct().Order();
         Assert.Equal(expected, string.Join(",", bars));
     }
+
+    [Fact]
+    public void RightClickOnANote_OffersTextBeforeTheChordNameLines()
+    {
+        using var folder = new TempFolder("menutext");
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoGuitars), "", SongPlace.New, [], []));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
+
+        var labels = menu.Items(MenuTarget.Note).Select(item => item.Label).ToList();
+
+        int text = labels.IndexOf("Text…");
+        Assert.True(text >= 0, string.Join(", ", labels));
+        Assert.Equal(["Text…", "Chord name…", "Chord box…", "Lyrics…"], labels.Skip(text).Take(4));
+    }
 }

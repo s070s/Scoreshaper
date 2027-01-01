@@ -14,7 +14,7 @@ namespace GuitarProWizard.Core.Editing;
 /// so the open song never changes) with only the selected tracks, only the bars from the first to the last selected one, and in those bars only the selected
 /// notes (every other beat is a rest of the same length, so the music stays in time). A tie between two copied notes is kept; a note whose piece before it
 /// is not copied starts a new sound. Repeat signs
-/// that the cut leaves without their partner are taken off. The file is named after the song ("Title part.gp", "Title part 2.gp" when that exists), so an
+/// that the cut leaves without their partner are taken off. The file is named after the song's file, else its title ("Song part.gp", "Song part 2.gp" when that exists), so an
 /// existing song is never replaced. The save is a Guitar Pro save (<see cref="SongSaver"/>): it rounds MIDI-only values and says so, and the Demo refuses.
 /// </summary>
 public static class NewPart
@@ -25,7 +25,7 @@ public static class NewPart
 
     /// <summary>Writes the new song; "" in <paramref name="problem"/> and the file's path in <paramref name="path"/> when it worked. <paramref name="warning"/> is the rounding sentence of a Guitar Pro save, or "".</summary>
     public static string Write(Score source, IReadOnlyList<SelectedItem> items, string songsFolder, SongSaver saver, out string path, out string warning,
-        AudioCheck? check = null)
+        AudioCheck? check = null, string openPath = "")
     {
         path = "";
         warning = "";
@@ -40,7 +40,8 @@ public static class NewPart
             return problem;
         }
 
-        path = FreePath(songsFolder, part.Title);
+        // Named after the open file; a song that has none goes by its title.
+        path = FreePath(songsFolder, EditorAudioExport.ExportName(openPath, part.Title));
         problem = saver.Save(part, path, new SaveOptions(AudioCheck: CheckOfPart(part, items, check)), out string rounding);
         warning = string.Join(" ", new[] { leftOut, rounding }.Where(sentence => sentence.Length > 0));
         return problem;
