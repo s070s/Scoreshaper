@@ -212,7 +212,7 @@ Owner 2026-12-29. Task: `SS-30-GEN-PEDAL`.
 
 ## 8. Demo limits of the rest (agent proposal, the owner asked for a limit for every locked feature)
 
-Process and From Audio: 10 per run. Editor, maps and lanes: usable, but no save or export. Custom scales: no limit.
+Process and From Audio: 5 songs in total, together (owner 2027-01-01, `SS-DEMO2`, which comes out before 3.0; it also keeps the catalogue, the riff library across songs and the watch folder for the full version, marks printed sheets and limits Preview to 10 songs). Editor, maps and lanes: usable, but no save or export. Custom scales: no limit.
 
 ## 9. Videos
 

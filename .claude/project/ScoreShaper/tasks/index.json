@@ -31243,6 +31243,110 @@
       "title": "Polyrhythm: tuplet writer"
     },
     {
+      "task_id": "SS-DEMO2-a",
+      "execution_order": 1229.1908666666668,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [],
+      "title": "Tighter Demo: one place for the limits, and the count of saved songs"
+    },
+    {
+      "task_id": "SS-DEMO2-b",
+      "execution_order": 1229.1917333333333,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a"
+      ],
+      "title": "Tighter Demo: Process saves 5 songs in total"
+    },
+    {
+      "task_id": "SS-DEMO2-c",
+      "execution_order": 1229.1926,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a",
+        "SS-DEMO2-b"
+      ],
+      "title": "Tighter Demo: Preview covers 10 songs"
+    },
+    {
+      "task_id": "SS-DEMO2-d",
+      "execution_order": 1229.1934666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a"
+      ],
+      "title": "Tighter Demo: songs from audio count too"
+    },
+    {
+      "task_id": "SS-DEMO2-e",
+      "execution_order": 1229.1943333333334,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a"
+      ],
+      "title": "Tighter Demo: a Demo line on every printed sheet"
+    },
+    {
+      "task_id": "SS-DEMO2-f",
+      "execution_order": 1229.1951999999999,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a",
+        "SS-DEMO2-b"
+      ],
+      "title": "Tighter Demo: catalogue and riff library only in the full version"
+    },
+    {
+      "task_id": "SS-DEMO2-g",
+      "execution_order": 1229.1960666666666,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a",
+        "SS-DEMO2-b"
+      ],
+      "title": "Tighter Demo: watch folder only in the full version, and places left always in view"
+    },
+    {
+      "task_id": "SS-DEMO2-h",
+      "execution_order": 1229.1969333333332,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a",
+        "SS-DEMO2-b",
+        "SS-DEMO2-c",
+        "SS-DEMO2-d",
+        "SS-DEMO2-e",
+        "SS-DEMO2-f",
+        "SS-DEMO2-g"
+      ],
+      "title": "Tighter Demo: all texts state the new limits"
+    },
+    {
+      "task_id": "SS-DEMO2",
+      "execution_order": 1229.1978,
+      "status": "todo",
+      "owner_required": false,
+      "depends_on": [
+        "SS-DEMO2-a",
+        "SS-DEMO2-b",
+        "SS-DEMO2-c",
+        "SS-DEMO2-d",
+        "SS-DEMO2-e",
+        "SS-DEMO2-f",
+        "SS-DEMO2-g",
+        "SS-DEMO2-h"
+      ],
+      "title": "Tighter Demo in the whole app: 5 songs in total, library features only in the full version"
+    },
+    {
       "task_id": "SS-QB-SUITE",
       "execution_order": 1229.197812394,
       "status": "todo",
@@ -31709,7 +31813,8 @@
         "SS-QB-C06-D01",
         "SS-QB-C06-D02",
         "SS-QB-C06-D03",
-        "SS-QB-C16-D01"
+        "SS-QB-C16-D01",
+        "SS-DEMO2"
       ],
       "title": "Audit 2: full test suite once after all fixes"
     },

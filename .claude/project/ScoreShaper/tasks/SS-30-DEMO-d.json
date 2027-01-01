@@ -62,7 +62,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-26T14:53:17Z",
-      "updated_at": "2026-12-31T18:49:35Z",
+      "updated_at": "2027-01-01T11:21:05Z",
       "completed_at": null
     },
     "done_date": null,
@@ -70,7 +70,7 @@
   },
   "task": {
     "title": "3.0 finish: Demo limits - Process, From Audio, maps and lanes",
-    "objective": "Set 10 per run for both, and no save or export for maps and lanes.",
+    "objective": "Keep the 5 songs in total of SS-DEMO2 for Process and From Audio, and no save or export for maps and lanes.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-DEMO (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 8)"
@@ -105,7 +105,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Set 10 per run for both, and no save or export for maps and lanes."
+        "description": "Keep the 5 songs in total of SS-DEMO2 for Process and From Audio, and no save or export for maps and lanes."
       }
     ],
     "non_functional": [],
@@ -114,7 +114,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Set 10 per run for both, and no save or export for maps and lanes."
+        "Keep the 5 songs in total of SS-DEMO2 for Process and From Audio, and no save or export for maps and lanes."
       ],
       "out_of_scope": [
         "Own subtask: one list of limits",
@@ -187,7 +187,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "The limits of today stay; maps and lanes can be used but not saved",
+      "description": "The limits of SS-DEMO2 stay; maps and lanes can be used but not saved",
       "verification_method": "automated_test"
     }
   ],

@@ -61,7 +61,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-26T14:53:17Z",
-      "updated_at": "2026-12-31T18:49:35Z",
+      "updated_at": "2027-01-01T11:21:05Z",
       "completed_at": null
     },
     "done_date": null,
@@ -99,7 +99,7 @@
       },
       {
         "path": "src/GuitarProWizard.Core/Settings/DemoLimits.cs",
-        "purpose": "create"
+        "purpose": "made in SS-DEMO2-a; add the limits of 3.0"
       }
     ],
     "existing_components": []
@@ -172,7 +172,8 @@
     "guidance": [
       "Part of SS-30-DEMO (Demo limits). Read section 1 and section 8 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
       "Shared design: DemoLimits in ProductInfo holds every number and sentence; a feature asks DemoLimits.Allows(action, count) and shows its sentence. In the full version it always allows.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one.",
+      "SS-DEMO2 (owner 2027-01-01) already made DemoLimits with the limits of the present features: extend it, do not make a second list."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
