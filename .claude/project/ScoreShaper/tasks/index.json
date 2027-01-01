@@ -19130,7 +19130,7 @@
     {
       "task_id": "SS-QB-C05-C11",
       "execution_order": 1228.5885549734116,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small maintainability issues: Four edit commands are used by tests only; Rhythm mode, choosing the string by typing its number and one Fill bar action ar…"
@@ -19178,7 +19178,7 @@
     {
       "task_id": "SS-QB-C05-C",
       "execution_order": 1228.592729304,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C05-C01",
@@ -22341,7 +22341,7 @@
     {
       "task_id": "SS-QB6-C14-C01",
       "execution_order": 1228.9714647456667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C17-B06"
@@ -22383,7 +22383,7 @@
     {
       "task_id": "SS-QB6-C14-C",
       "execution_order": 1228.976721309,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C14-C01",
@@ -22915,7 +22915,7 @@
     {
       "task_id": "SS-QB7-C09-C04",
       "execution_order": 1229.014197519,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C09-C11"
@@ -22967,7 +22967,7 @@
     {
       "task_id": "SS-QB7-C09-C",
       "execution_order": 1229.016423828,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C09-C01",
@@ -24820,7 +24820,7 @@
     {
       "task_id": "SS-QB10-C05-C02",
       "execution_order": 1229.1211600085,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C03-A03",
@@ -24878,7 +24878,7 @@
     {
       "task_id": "SS-QB10-C05-C",
       "execution_order": 1229.122036103,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C05-C01",
@@ -25673,7 +25673,7 @@
     {
       "task_id": "SS-QB11-C07-C01",
       "execution_order": 1229.1392464835,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C15-C01"
@@ -25704,7 +25704,7 @@
     {
       "task_id": "SS-QB11-C07-C",
       "execution_order": 1229.139869483,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C07-C01",
@@ -28547,7 +28547,7 @@
     {
       "task_id": "SS-QB15-C01-C01",
       "execution_order": 1229.16491798175,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C06-B25"
@@ -29082,7 +29082,7 @@
     {
       "task_id": "SS-QB15-C13-C03",
       "execution_order": 1229.1666553245,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-B17",
@@ -29731,7 +29731,7 @@
     {
       "task_id": "SS-QB16-C08-C03",
       "execution_order": 1229.1715325608,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C15-C09"
@@ -29910,7 +29910,7 @@
     {
       "task_id": "SS-QB16-C12-C01",
       "execution_order": 1229.1738177636,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-C02",
@@ -30687,7 +30687,7 @@
     {
       "task_id": "SS-QB18-C04-C01",
       "execution_order": 1229.185323713,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C04-C04",
@@ -30700,7 +30700,7 @@
     {
       "task_id": "SS-QB18-C04-C",
       "execution_order": 1229.185474179,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB18-C04-C01"

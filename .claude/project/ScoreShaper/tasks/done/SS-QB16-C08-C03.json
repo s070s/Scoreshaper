@@ -1,21 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C09-C",
+  "task_id": "SS-QB16-C08-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.016423828,
-    "status": "todo",
+    "execution_order": 1229.1715325608,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB7-C09-C01",
-      "SS-QB7-C09-C02",
-      "SS-QB7-C09-C03",
-      "SS-QB7-C09-C04",
-      "SS-QB7-C09-C05",
-      "SS-QB7-C09-C06",
-      "SS-QB7-C09-C07",
-      "SS-QB7-C09-C08",
-      "SS-QB7-C09-C09"
+      "SS-QB-C15-C09"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -33,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:56:42Z",
-      "updated_at": "2026-12-23T02:57:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:30:58Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 10 findings of SS-QB7-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R16-VU01-001: The piano roll chapter of the guide gives a wrong menu place in 21 spots: it leaves out the step 'Piano roll' in the Tools menu",
+    "objective": "R16-VU01-001: Write the place as Tools, Piano roll and then the group in the 21 spots. Test in EditorGuideTests: for every place in the guide that names Tools and then a bold group, the group exists at that level in EditorMenuBar.WithTools, and a tool of the roll is never placed under a group that stands directly under Tools. Build it after or with R2-B18-004 (SS-QB-C15-C09), which touches the same chapter.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VU01-001)"
     }
   },
   "context": {
@@ -69,14 +61,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Help/EditorGuideTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB7-C09-C is done and its findings no longer happen."
+        "description": "R16-VU01-001 (low, help): The guide says for example that 'Stamp: build chord' is in the Tools menu under Pitch, 'Select note underneath' under Selection and 'Sustain pedal down' under Edit. In the program these tools stand one step deeper: Tools, Piano roll, Pitch. Pitch and Selection also exist directly under Tools, but they hold the score tools there, so a reader opens the right-looking list and does not find the tool. Edit, Piano roll view and Piano roll playback do not exist directly under Tools at all. The guide itself says it correctly once, in the chapter on the score tools. Fix: Write the place as Tools, Piano roll and then the group in the 21 spots. Test in EditorGuideTests: for every place in the guide that names Tools and then a bold group, the group exists at that level in EditorMenuBar.WithTools, and a tool of the roll is never placed under a group that stands directly under Tools. Build it after or with R2-B18-004 (SS-QB-C15-C09), which touches the same chapter."
       }
     ],
     "non_functional": [],
@@ -85,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 10 findings of SS-QB7-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R16-VU01-001: Write the place as Tools, Piano roll and then the group in the 21 spots. Test in EditorGuideTests: for every place in the guide that names Tools and then a bold group, the group exists at that level in EditorMenuBar.WithTools, and a tool of the roll is never placed under a group that stands directly under Tools. Build it after or with R2-B18-004 (SS-QB-C15-C09), which touches the same chapter."
       ],
       "out_of_scope": []
     },
@@ -132,7 +145,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C15-C09: this fix stands on it.",
+      "Root cause R16-VU01-001: The roll's tools were moved into one submenu later, and only one sentence of the guide was changed.",
+      "Proof R16-VU01-001: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:554-561 (WithTools) puts the groups of the score tools directly under Tools and all groups of the roll under one line 'Piano roll'; src/GuitarProWizard.Core/Editing/EditorMenu.cs:159-166 builds the Tools submenu of the right-click menu in the same way. src/GuitarProWizard.Core/Editing/EditorTools.cs:49-53 parts the two kinds. docs/manual/guide.md:719 describes it right. Counted with a script, 21 places without the step: docs/manual/guide.md:1622, 1667, 1727, 1734, 1763, 1854, 1871, 1895, 1939, 1949 and 2027 (Piano roll view); 1789, 1798, 1803, 1805 and 1823 (Piano roll playback); 1730, 1850 and 1891 (Edit); 1684 (Selection); 1765 (Pitch). tests/GuitarProWizard.Tests/Help/EditorGuideTests.cs:80 checks only that every roll tool is named, not where it is said to be. No finding in titles.tsv is about this; R2-B18-004 (SS-QB-C15-C09) corrects the same chapter for another reason.",
+      "Other findings named here: R2-B18-004 = task SS-QB-C15-C09 (Eight small sentences of the piano roll chapter and one of the questions do not match the app).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -149,8 +170,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
-      "verification_method": "automated_test"
+      "description": "R16-VU01-001 no longer happens. How to see it: Open a song, open Tools in the menu bar and look under Pitch for 'Stamp: build chord', as docs/manual/guide.md:1765 says. It is under Tools, Piano roll, Pitch. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -158,6 +179,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorGuideTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

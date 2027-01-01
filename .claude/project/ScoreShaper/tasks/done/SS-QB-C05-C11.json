@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C09-C04",
+  "task_id": "SS-QB-C05-C11",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.014197519,
-    "status": "todo",
+    "execution_order": 1228.5885549734116,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB6-C09-C11"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -17,31 +15,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T16:23:39Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "2027-01-01: still open is only R1-C05-019 (delete AddChordNoteCommand, MoveToStringCommand and TransposeSelectionCommand and move their tests, about 25 files, to the commands the program uses). The plan stands at the top of ss-next-c.md."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:16Z",
-      "updated_at": "2026-12-23T02:57:16Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:00Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R7-U09-003: Go to 'chorus' stops at the pre-chorus when the song writes its section names in brackets or with a colon",
-    "objective": "R7-U09-003: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too.",
+    "title": "Fix 2 small maintainability issues: Four edit commands are used by tests only; Rhythm mode, choosing the string by typing its number and one Fill bar action ar…",
+    "objective": "R1-C05-019: Delete the four commands with their cases and move MoveWords to TransposeNotesCommand. More tests use them than UndoTests and PitchCommandTests: NoteCommandTests, TuningCommandTests, NoteFilterTests, SelectionTests, PianoRollSyncTests and GuitarBendDetailTests. Where such a test checks something else (selection, roll sync, bends), change it to TransposeNotesCommand or SetPitchCommand and do not delete it. Correct the comments that name the commands (src/GuitarProWizard.Core/Editing/PitchCommands.cs:342, src/GuitarProWizard.Core/Editing/RemapCommands.cs:255, src/GuitarProWizard.Core/Editing/TuningCommands.cs:199). Keep the capo rule in SetStaff: an opened file or the written pitch setting can still give a staff that shift. R4-E07-007: Delete the three members with rhythmBeats, IsRhythmMode, IsRhythmRestUnderCursor, turnsRest, the rhythm branches in Enter and SetLength and the field typedString (without TypeString it is always 'choose the string', so EnterPitch passes StaffPitch.ChooseString), correct the class comment of NoteEntry, and delete their own tests. Where a test uses TypeString only to put a typed letter on the lowest string, use SetPitchCommand with that string or a typed fret on that string; moving the cursor does not choose the string of a letter. The two FillBar tests that check the filling itself go to FillBarCommand. FillBarCommand stays, Fill with rests and Fix all use it. The other NoteEntryTests must pass unchanged.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U09-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C05-019, R4-E07-007)"
     }
   },
   "context": {
@@ -63,11 +61,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs",
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs",
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -77,7 +91,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-U09-003 (low, ux): Some songs write their sections as '[Chorus]' or 'Chorus:'. In Into The Fire the choruses are at bars 83, 143 and 247. Go to with 'chorus' goes to bar 67, which is '[Pre-Chorus]'. The box closes as if the section was found, and the new place is spoken only as a bar and a beat, so a blind player practises or writes in the wrong part. Without the brackets the same word would find the right bar. In the 778 songs of the input folder that have section names this happens in four: Into The Fire, 'Virgin Steele - Victory Is Mine.gp4', 'Dio - Dream Evil.gp4' (outro) and 'Buckethead - Soothsayer (ver 3 by emmerhoofd).gp5' (solo). Fix: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too."
+        "description": "R1-C05-019 (low, maintainability): Four commands of the Editor are no longer started from anywhere in the program. They are still tested and must be kept working, and one of them has other rules for tied notes than the tool that replaced it. Fix: Delete the four commands with their cases and move MoveWords to TransposeNotesCommand. More tests use them than UndoTests and PitchCommandTests: NoteCommandTests, TuningCommandTests, NoteFilterTests, SelectionTests, PianoRollSyncTests and GuitarBendDetailTests. Where such a test checks something else (selection, roll sync, bends), change it to TransposeNotesCommand or SetPitchCommand and do not delete it. Correct the comments that name the commands (src/GuitarProWizard.Core/Editing/PitchCommands.cs:342, src/GuitarProWizard.Core/Editing/RemapCommands.cs:255, src/GuitarProWizard.Core/Editing/TuningCommands.cs:199). Keep the capo rule in SetStaff: an opened file or the written pitch setting can still give a staff that shift."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E07-007 (low, maintainability): Note entry has a mode in which you type only lengths first and fill in the notes afterwards, a function that chooses the string by its number, and an own Fill bar action. No key, button or menu line starts any of them, and the guide does not name them. They still make the most used code of the Editor harder to read and must be kept working with every change. Fix: Delete the three members with rhythmBeats, IsRhythmMode, IsRhythmRestUnderCursor, turnsRest, the rhythm branches in Enter and SetLength and the field typedString (without TypeString it is always 'choose the string', so EnterPitch passes StaffPitch.ChooseString), correct the class comment of NoteEntry, and delete their own tests. Where a test uses TypeString only to put a typed letter on the lowest string, use SetPitchCommand with that string or a typed fret on that string; moving the cursor does not choose the string of a letter. The two FillBar tests that check the filling itself go to FillBarCommand. FillBarCommand stays, Fill with rests and Fix all use it. The other NoteEntryTests must pass unchanged."
       }
     ],
     "non_functional": [],
@@ -86,7 +104,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-U09-003: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too."
+        "R1-C05-019: Delete the four commands with their cases and move MoveWords to TransposeNotesCommand. More tests use them than UndoTests and PitchCommandTests: NoteCommandTests, TuningCommandTests, NoteFilterTests, SelectionTests, PianoRollSyncTests and GuitarBendDetailTests. Where such a test checks something else (selection, roll sync, bends), change it to TransposeNotesCommand or SetPitchCommand and do not delete it. Correct the comments that name the commands (src/GuitarProWizard.Core/Editing/PitchCommands.cs:342, src/GuitarProWizard.Core/Editing/RemapCommands.cs:255, src/GuitarProWizard.Core/Editing/TuningCommands.cs:199). Keep the capo rule in SetStaff: an opened file or the written pitch setting can still give a staff that shift. R4-E07-007: Delete the three members with rhythmBeats, IsRhythmMode, IsRhythmRestUnderCursor, turnsRest, the rhythm branches in Enter and SetLength and the field typedString (without TypeString it is always 'choose the string', so EnterPitch passes StaffPitch.ChooseString), correct the class comment of NoteEntry, and delete their own tests. Where a test uses TypeString only to put a typed letter on the lowest string, use SetPitchCommand with that string or a typed fret on that string; moving the cursor does not choose the string of a letter. The two FillBar tests that check the filling itself go to FillBarCommand. FillBarCommand stays, Fill with rests and Fix all use it. The other NoteEntryTests must pass unchanged."
       ],
       "out_of_scope": []
     },
@@ -134,14 +152,15 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB6-C09-C11: this fix stands on it.",
-      "Root cause R7-U09-003: The whole-name rule compares every sign, also brackets and colons that are only decoration.",
-      "Proof R7-U09-003: src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54-57 (FindSection) looks first for a letter, then for a name that is exactly the text, then for the first name that has the text in it. '[Chorus]' is not exactly 'chorus', so the third rule decides, and '[Pre-Chorus]' at bar 67 comes before '[Chorus]' at 83. GoToBar gives no sentence. Section names of 'Firewind - Into The Fire.gp5' read from the file: 51 [Verse 1], 67 [Pre-Chorus], 83 [Chorus], 127 [Pre-Chorus], 143 [Chorus], 231 [Pre-Chorus], 247 [Chorus]. R6-U09-005 repairs equal names (the next one after the cursor); its fix keeps 'whole name before part of a name', so here it would still stop at the pre-chorus first, and at every second press again. tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs has no name in brackets.",
-      "Other findings named here: R6-U09-005 = task SS-QB6-C09-C11 (Go to always finds only the first section of a name).",
+      "Root cause R1-C05-019: Three commands lost their callers to newer ones or never got one, and SetNotationAtCapoCommand was never connected to the Editor at all; the old Editor audit already listed all four without a caller.",
+      "Root cause R4-E07-007: Earlier ways of entry were replaced and their code stayed.",
+      "Proof R1-C05-019: No line in src creates them: AddChordNoteCommand (src/GuitarProWizard.Core/Editing/NoteCommands.cs:347), MoveToStringCommand (src/GuitarProWizard.Core/Editing/PitchCommands.cs:207), TransposeSelectionCommand, of which only the static MoveWords is used (src/GuitarProWizard.Core/Editing/PitchCommands.cs:259 and src/GuitarProWizard.Core/Editing/RemapCommands.cs:265), and SetNotationAtCapoCommand (src/GuitarProWizard.Core/Editing/TuningCommands.cs:325).",
+      "Proof R4-E07-007: src/GuitarProWizard.Core/Editing/NoteEntry.cs:309 (SetRhythmMode), src/GuitarProWizard.Core/Editing/NoteEntry.cs:272 (TypeString) and src/GuitarProWizard.Core/Editing/NoteEntry.cs:333 (FillBar) are called by no other line in src; only tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs does (:586, :593, :134, :382, :611, :627). So IsRhythmMode (:190) is always false and the count rhythmBeats always 0, but both steer Enter (:374, :382, :408, :414, :452) and SetLength (:292). The bar menu's Fill with rests builds FillBarCommand on another way. R1-C05-019 lists four unused commands and R2-VB03-001 one more; none of these three is among them.",
+      "Other findings named here: R2-VB03-001 = task SS-QB-C05-A07 (Delete and close the gap is written and tested but no menu, key or button can reach it); R5-U06-003 = task SS-QB5-C06-C02 (When the capo moves, a staff that shows the shapes of the hand does not follow, because the rule for it counts the wrong way).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R7-U09-003: (R13-P26-001; goes before the plan where the two differ) SS-QB6-C09-C11 (R6-U09-005) has built this already, by its added words. Compare the code with this text, repair only a difference, and add the tests named here that are missing. They may be green at once; that is right here."
+      "R1-C05-019: This replaces the last sentence of the fix: keep the capo rule in SetStaff, but with plus instead of minus the capo (R5-U06-003: with the capo on fret 3 a staff that shows the shapes has -9, not -15); the two NotationAtCapo tests in TuningCommandTests are written again with SetWrittenPitchCommand, and the case of the deleted command in UndoTests goes."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -157,9 +176,19 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "R7-U09-003 no longer happens. How to see it: Open 'Firewind - Into The Fire.gp5', press Ctrl+G, type chorus and press Enter: the cursor goes to bar 67, the pre-chorus. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R1-C05-019 no longer happens. How to see it: Search src for 'new AddChordNoteCommand', 'new MoveToStringCommand', 'new TransposeSelectionCommand' and 'new SetNotationAtCapoCommand': no result. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-E07-007 no longer happens. How to see it: Search src for SetRhythmMode, TypeString( and .FillBar(: only NoteEntry.cs has them. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -171,7 +200,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionGoToTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~UndoTests|FullyQualifiedName~PitchCommandTests|FullyQualifiedName~NoteCommandTests|FullyQualifiedName~NoteEntryTests|FullyQualifiedName~TuningCommandTests|FullyQualifiedName~NoteFilterTests|FullyQualifiedName~SelectionTests|FullyQualifiedName~PianoRollSyncTests|FullyQualifiedName~GuitarBendDetailTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

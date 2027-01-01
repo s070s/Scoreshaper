@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C13-C03",
+  "task_id": "SS-QB11-C07-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1666553245,
-    "status": "todo",
+    "execution_order": 1229.1392464835,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C13-B17",
-      "SS-QB17-C13-B02"
+      "SS-QB11-C15-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:36Z",
-      "updated_at": "2026-12-24T04:34:36Z",
-      "completed_at": null
+      "created_at": "2026-12-23T16:48:31Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R15-S04-004: The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection box, the repeat button or in the velocity lane",
-    "objective": "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down.",
+    "title": "Fix R11-M18-007: In a MusicXML song without loudness marks, a mark set with Dynamics… is not shown on the page or in print, and nothing says why",
+    "objective": "R11-M18-007: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S04-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M18-007)"
     }
   },
   "context": {
@@ -64,23 +63,19 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "path": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "path": "src/GuitarProWizard.Core/Editing/LoudnessTools.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -90,7 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S04-004 (low, ux): When you drag a note to the edge of the piano roll, the roll scrolls along and you can go on. The other drags stop at the edge: a stretch of time or a loop flag on the ruler, the arrows of the time selection, the handles that stretch the chosen notes, the repeat button and a line in the velocity lane. In a window 1,200 pixels wide with 60 pixels for a beat, the roll shows about five bars. So the repeat button gives at most one or two copies of a four-bar loop, although up to 64 are meant to be possible, and a stretch of eight bars cannot be drawn without zooming out first. Nothing says that Shift and the wheel would scroll meanwhile. Fix: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
+        "description": "R11-M18-007 (low, ux): A person opens a MusicXML song that has no loudness marks, selects notes and gives them mf with Dynamics. The notes get softer or louder, but no mark appears, neither on the page nor on the sheets. It looks as if the tool did not work. The reason is that 'Show dynamics' in the View menu came switched off with the song. The same happens in a Guitar Pro song whose own rule hides the marks. Fix: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown."
       }
     ],
     "non_functional": [],
@@ -99,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
+        "R11-M18-007: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown."
       ],
       "out_of_scope": []
     },
@@ -147,13 +142,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C13-B17: this fix stands on it.",
-      "Root cause R15-S04-004: The scrolling at the edge was built into the drags of notes only; the drags that came later have their own way beside it.",
-      "Proof R15-S04-004: The timer that scrolls is started only in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:474-477 (ShowFeedback), and only when RollGestures asks for it. Its tick (:532-538, OnAutoScrollTick) stops at once when RollGestures is not active. The other drags do not run through RollGestures: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:118-141 (ExtrasMouseMove: arrows, handles, repeat button), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:49 (RulerMouseMove) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:114 (lane.Move) only turn the place of the mouse into a time. With the window at full size the mouse cannot go further than the edge of the screen. The limit of 64 copies: src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:80 (MostRepeats) and :196 (RepeatCount). The rule makes no exception: BR-GE25 'While dragging, does the roll scroll when the mouse reaches the edge? Yes, auto-scroll' (the list of rules for the piano roll). R4-E15-003 is about gaps of Brush, Erase and Cut, which do scroll.",
-      "Other findings named here: R4-E15-003 = task SS-QB-C13-B17 (Brush, Erase and Cut leave gaps while the piano roll scrolls along during the drag).",
+      "Do this after SS-QB11-C15-C01: this fix stands on it.",
+      "Root cause R11-M18-007: The rule that hides the marks comes with the file, and the tool that sets a mark does not look at it.",
+      "Proof R11-M18-007: alphaTab's MusicXML reader sets Stylesheet.HideDynamics to true for each song and to false only when it meets a dynamics direction (AlphaTab.Importer/MusicXmlImporter.cs, lines 108 and 1978; a mark inside a note, line 3179, does not set it either, so such marks are hidden from the start). DynamicsEffectInfo then draws no mark. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:24-63 (Apply) changes the loudness and neither shows the marks nor says that they are hidden; src/GuitarProWizard.Core/Editing/LoudnessTools.cs:41-47 (RunDynamic) adds nothing. The only place that changes the rule is the menu line (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:134-143, reached from src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:303). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:179 starts with a song that shows its marks.",
+      "Other findings named here: R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -171,7 +167,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S04-004 no longer happens. How to see it: Select four bars in the piano roll, drag the repeat button to the right edge of the window and hold it there: the roll stands still. Do the same with a note: the roll scrolls. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R11-M18-007 no longer happens. How to see it: Open a MusicXML song without loudness marks, select a note, choose Dynamics… and mf: nothing changes on the page. Then switch on View > Show dynamics. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -183,7 +179,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollSelectionExtrasTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3DynamicsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

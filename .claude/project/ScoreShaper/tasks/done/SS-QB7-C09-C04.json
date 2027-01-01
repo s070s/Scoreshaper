@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB11-C07-C01",
+  "task_id": "SS-QB7-C09-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1392464835,
-    "status": "todo",
+    "execution_order": 1229.014197519,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB11-C15-C01"
+      "SS-QB6-C09-C11"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T16:48:31Z",
-      "updated_at": "2026-12-23T16:48:31Z",
-      "completed_at": null
+      "created_at": "2026-12-23T02:57:16Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R11-M18-007: In a MusicXML song without loudness marks, a mark set with Dynamics… is not shown on the page or in print, and nothing says why",
-    "objective": "R11-M18-007: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown.",
+    "title": "Fix R7-U09-003: Go to 'chorus' stops at the pre-chorus when the song writes its section names in brackets or with a colon",
+    "objective": "R7-U09-003: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M18-007)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U09-003)"
     }
   },
   "context": {
@@ -63,19 +63,11 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/LoudnessTools.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -85,7 +77,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R11-M18-007 (low, ux): A person opens a MusicXML song that has no loudness marks, selects notes and gives them mf with Dynamics. The notes get softer or louder, but no mark appears, neither on the page nor on the sheets. It looks as if the tool did not work. The reason is that 'Show dynamics' in the View menu came switched off with the song. The same happens in a Guitar Pro song whose own rule hides the marks. Fix: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown."
+        "description": "R7-U09-003 (low, ux): Some songs write their sections as '[Chorus]' or 'Chorus:'. In Into The Fire the choruses are at bars 83, 143 and 247. Go to with 'chorus' goes to bar 67, which is '[Pre-Chorus]'. The box closes as if the section was found, and the new place is spoken only as a bar and a beat, so a blind player practises or writes in the wrong part. Without the brackets the same word would find the right bar. In the 778 songs of the input folder that have section names this happens in four: Into The Fire, 'Virgin Steele - Victory Is Mine.gp4', 'Dio - Dream Evil.gp4' (outro) and 'Buckethead - Soothsayer (ver 3 by emmerhoofd).gp5' (solo). Fix: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too."
       }
     ],
     "non_functional": [],
@@ -94,7 +86,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R11-M18-007: When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown."
+        "R7-U09-003: Build it in the same change as R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, quotation marks, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'Outro:' is found by 'outro' although 'Outro Chorus:' comes first; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too."
       ],
       "out_of_scope": []
     },
@@ -142,14 +134,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB11-C15-C01: this fix stands on it.",
-      "Root cause R11-M18-007: The rule that hides the marks comes with the file, and the tool that sets a mark does not look at it.",
-      "Proof R11-M18-007: alphaTab's MusicXML reader sets Stylesheet.HideDynamics to true for each song and to false only when it meets a dynamics direction (AlphaTab.Importer/MusicXmlImporter.cs, lines 108 and 1978; a mark inside a note, line 3179, does not set it either, so such marks are hidden from the start). DynamicsEffectInfo then draws no mark. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:24-63 (Apply) changes the loudness and neither shows the marks nor says that they are hidden; src/GuitarProWizard.Core/Editing/LoudnessTools.cs:41-47 (RunDynamic) adds nothing. The only place that changes the rule is the menu line (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:134-143, reached from src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:303). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:179 starts with a song that shows its marks.",
-      "Other findings named here: R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Do this after SS-QB6-C09-C11: this fix stands on it.",
+      "Root cause R7-U09-003: The whole-name rule compares every sign, also brackets and colons that are only decoration.",
+      "Proof R7-U09-003: src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54-57 (FindSection) looks first for a letter, then for a name that is exactly the text, then for the first name that has the text in it. '[Chorus]' is not exactly 'chorus', so the third rule decides, and '[Pre-Chorus]' at bar 67 comes before '[Chorus]' at 83. GoToBar gives no sentence. Section names of 'Firewind - Into The Fire.gp5' read from the file: 51 [Verse 1], 67 [Pre-Chorus], 83 [Chorus], 127 [Pre-Chorus], 143 [Chorus], 231 [Pre-Chorus], 247 [Chorus]. R6-U09-005 repairs equal names (the next one after the cursor); its fix keeps 'whole name before part of a name', so here it would still stop at the pre-chorus first, and at every second press again. tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs has no name in brackets.",
+      "Other findings named here: R6-U09-005 = task SS-QB6-C09-C11 (Go to always finds only the first section of a name).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+      "R7-U09-003: (R13-P26-001; goes before the plan where the two differ) SS-QB6-C09-C11 (R6-U09-005) has built this already, by its added words. Compare the code with this text, repair only a difference, and add the tests named here that are missing. They may be green at once; that is right here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -167,7 +159,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R11-M18-007 no longer happens. How to see it: Open a MusicXML song without loudness marks, select a note, choose Dynamics… and mf: nothing changes on the page. Then switch on View > Show dynamics. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R7-U09-003 no longer happens. How to see it: Open 'Firewind - Into The Fire.gp5', press Ctrl+G, type chorus and press Enter: the cursor goes to bar 67, the pre-chorus. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -179,7 +171,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3DynamicsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionGoToTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

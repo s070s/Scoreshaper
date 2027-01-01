@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C04-C",
+  "task_id": "SS-QB6-C14-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.185474179,
-    "status": "todo",
+    "execution_order": 1228.9714647456667,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB18-C04-C01"
+      "SS-QB-C17-B06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:31Z",
-      "updated_at": "2026-12-24T12:42:59Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:47:13Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Audit 2 fixes: Sheets, layout, exports (PDF, MusicXML, text tab, audio) (Low)",
-    "objective": "Fix the 1 findings of SS-QB18-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R6-G10-001: The picture of the fretboard with its scale cannot be copied, although that was decided",
+    "objective": "R6-G10-001: Add a 'Copy picture' button beside Hear in the Fretboard pane, on only while there is a fretboard (the pane model's HasNoBoard is false). It draws FretboardControl as it stands (strings, frets, numbers, scale, chord and cursor notes) on the page colour of the score into a picture at twice the size and puts it on the clipboard. Dialogs.CopyText (src/GuitarProWizard.App/Dialogs.cs:510) takes only text, so give it a sister for a picture with the same sentence when another program holds the clipboard; as there, the button says 'Copied'. Do it after R1-C17-018, so the picture has the right strings. Add one sentence to the guide's part about the pane. The test project does not hold the window classes, so no unit test can reach this button: look at it live once in the closing walk (a guitar track, a track without strings, the picture pasted into Paint in light and dark).",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G10-001)"
     }
   },
   "context": {
@@ -61,14 +61,31 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/FretboardControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB18-C04-C is done and its findings no longer happen."
+        "description": "R6-G10-001 (low, functional): You decided that no printed or saved scale diagram is built, because the Fretboard pane shows it and its picture can be copied with a 'Copy picture' line. That line was never made. A teacher who wants to put the marked scale into a worksheet or a message has no way to get it out of ScoreShaper except a screenshot of the window. The task that held the decision is marked as done, and nothing says that this part was left out. Fix: Add a 'Copy picture' button beside Hear in the Fretboard pane, on only while there is a fretboard (the pane model's HasNoBoard is false). It draws FretboardControl as it stands (strings, frets, numbers, scale, chord and cursor notes) on the page colour of the score into a picture at twice the size and puts it on the clipboard. Dialogs.CopyText (src/GuitarProWizard.App/Dialogs.cs:510) takes only text, so give it a sister for a picture with the same sentence when another program holds the clipboard; as there, the button says 'Copied'. Do it after R1-C17-018, so the picture has the right strings. Add one sentence to the guide's part about the pane. The test project does not hold the window classes, so no unit test can reach this button: look at it live once in the closing walk (a guitar track, a track without strings, the picture pasted into Paint in light and dark)."
       }
     ],
     "non_functional": [],
@@ -77,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 1 findings of SS-QB18-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R6-G10-001: Add a 'Copy picture' button beside Hear in the Fretboard pane, on only while there is a fretboard (the pane model's HasNoBoard is false). It draws FretboardControl as it stands (strings, frets, numbers, scale, chord and cursor notes) on the page colour of the score into a picture at twice the size and puts it on the clipboard. Dialogs.CopyText (src/GuitarProWizard.App/Dialogs.cs:510) takes only text, so give it a sister for a picture with the same sentence when another program holds the clipboard; as there, the button says 'Copied'. Do it after R1-C17-018, so the picture has the right strings. Add one sentence to the guide's part about the pane. The test project does not hold the window classes, so no unit test can reach this button: look at it live once in the closing walk (a guitar track, a track without strings, the picture pasted into Paint in light and dark)."
       ],
       "out_of_scope": []
     },
@@ -124,7 +141,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C17-B06: this fix stands on it.",
+      "Root cause R6-G10-001: The answer was carried into the task as a settled note but not into its requirements, so the task could be finished without it.",
+      "Proof R6-G10-001: The decision: line 1510 of .claude/project/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md of the 2026-12-plan questionnaire (E4-0410, 'No; the Fretboard pane shows it live, a picture can be copied with a Copy picture line'). It is a settled point (line 149) of the task SS-ED4-SCALE-TEXT, done with commit ec880ceb; its two requirements name only the interval text and Hear, and its resume note does not say that the picture was left out. In the app: the pane in src/GuitarProWizard.App/EditorView.xaml:501-545 has Previous beat, Next beat, Find, Scale, Hear, My scales, Frets and Chord, no copy button and no right-click menu. src/GuitarProWizard.App/FretboardControl.cs:15 (FretboardControl) only draws and reports clicks. A search over src for 'Copy picture', 'SetImage' and 'RenderTargetBitmap' finds nothing, and git log -S 'Copy picture' over src finds no commit, so it was never there and never taken out. docs/manual/guide.md:357-368 describes the pane without it.",
+      "Other findings named here: R1-C17-018 = task SS-QB-C17-B06 (The fretboard pane keeps the old strings after a tuning change, and with fewer strings it runs into an error each time it is drawn).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -141,7 +167,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R6-G10-001 no longer happens. How to see it: Open a guitar song, press Ctrl+F6, choose a scale: there is no line or button for copying the picture, and a right click on the fretboard opens nothing. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -150,6 +176,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

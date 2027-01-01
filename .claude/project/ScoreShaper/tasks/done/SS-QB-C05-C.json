@@ -1,16 +1,28 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C04-C01",
+  "task_id": "SS-QB-C05-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.185323713,
-    "status": "todo",
+    "execution_order": 1228.592729304,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C04-C04",
-      "SS-QB-C04-C06",
-      "SS-QB5-C04-B01",
-      "SS-QB16-C01-C01"
+      "SS-QB-C05-C01",
+      "SS-QB-C05-C02",
+      "SS-QB-C05-C03",
+      "SS-QB-C05-C04",
+      "SS-QB-C05-C05",
+      "SS-QB-C05-C06",
+      "SS-QB-C05-C07",
+      "SS-QB-C05-C08",
+      "SS-QB-C05-C09",
+      "SS-QB-C05-C10",
+      "SS-QB-C05-C11",
+      "SS-QB-C05-C12",
+      "SS-QB-C05-C13",
+      "SS-QB-C05-C14",
+      "SS-QB-C05-C15",
+      "SS-QB-C05-C16"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +40,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:59Z",
-      "updated_at": "2026-12-24T12:42:59Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:36:23Z",
+      "updated_at": "2027-01-01T01:42:32Z",
+      "completed_at": "2027-01-01T01:42:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R18-X02-004: A crescendo or diminuendo does not look at the loudness marks under it and after it: it overshoots, and a diminuendo to pp ends in silence",
-    "objective": "R18-X02-004: In HairpinSwell give each line a start and an end: the start is the loudness of the mark of its first beat with notes. The end is the mark of its last beat with notes when that lies in the direction of the line; else the mark of the first note after the line when that lies in the direction of the line; else the start plus or minus LoudnessChange as today. The wanted value at each place lies on the straight way from start to end and is not cut. A note without an exact velocity gets the wanted value minus the velocity of the mark of its own beat, added to what alphaTab gave it, so accents and ghost notes keep their distance; a note with an exact velocity gets the wanted value minus the start added, because its mark is not heard. Only the sum is cut to 1 to 127. Lines over notes with one mark and no target give the same bytes as today. A line over one held note stays as R4-U07-003 made it. Build it after R4-E17-006, R4-U07-003, R5-F02-002 and R16-T07-001; the shares that R16-T07-001 remembers for a cut line then also hold the start and the end of the whole line. Add to the guide at Crescendo and Diminuendo that the line goes to the mark at its end. Tests: mp mf f under a crescendo ends at 95; mf with pp on the last note ends at 31; p, crescendo, next note mp ends at 63; p, crescendo, next note ff ends at 111; a crescendo followed by a softer mark keeps 32; one mark throughout gives the old bytes, also at ff and at pp; an accent under the line stays one step above its neighbours; notes with exact velocities rise by the same way; a line cut into two parts joins without a jump.",
+    "title": "Audit 2 fixes: Editor notes, rhythm, pitch, velocity, generators and transforms (Low)",
+    "objective": "Fix the 35 findings of SS-QB-C05-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X02-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -64,27 +76,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Export/HairpinSwell.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/HairpinCommand.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R18-X02-004 (low, sound): Many songs write the way of a crescendo with marks: mp, mf, f under the line, or a pp where a diminuendo ends. ScoreShaper always adds or takes away the same amount on top of these marks. A crescendo from mp to f ends as loud as MIDI can be and then falls back. A diminuendo from mf to pp ends with notes that cannot be heard. When the target mark stands on the note after the line, the line ends too loud or too soft for it and the next note jumps. You hear it in Play, in MIDI files and in sound files. Fix: In HairpinSwell give each line a start and an end: the start is the loudness of the mark of its first beat with notes. The end is the mark of its last beat with notes when that lies in the direction of the line; else the mark of the first note after the line when that lies in the direction of the line; else the start plus or minus LoudnessChange as today. The wanted value at each place lies on the straight way from start to end and is not cut. A note without an exact velocity gets the wanted value minus the velocity of the mark of its own beat, added to what alphaTab gave it, so accents and ghost notes keep their distance; a note with an exact velocity gets the wanted value minus the start added, because its mark is not heard. Only the sum is cut to 1 to 127. Lines over notes with one mark and no target give the same bytes as today. A line over one held note stays as R4-U07-003 made it. Build it after R4-E17-006, R4-U07-003, R5-F02-002 and R16-T07-001; the shares that R16-T07-001 remembers for a cut line then also hold the start and the end of the whole line. Add to the guide at Crescendo and Diminuendo that the line goes to the mark at its end. Tests: mp mf f under a crescendo ends at 95; mf with pp on the last note ends at 31; p, crescendo, next note mp ends at 63; p, crescendo, next note ff ends at 111; a crescendo followed by a softer mark keeps 32; one mark throughout gives the old bytes, also at ff and at pp; an accent under the line stays one step above its neighbours; notes with exact velocities rise by the same way; a line cut into two parts joins without a jump."
+        "description": "Every subtask of SS-QB-C05-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -93,7 +92,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R18-X02-004: In HairpinSwell give each line a start and an end: the start is the loudness of the mark of its first beat with notes. The end is the mark of its last beat with notes when that lies in the direction of the line; else the mark of the first note after the line when that lies in the direction of the line; else the start plus or minus LoudnessChange as today. The wanted value at each place lies on the straight way from start to end and is not cut. A note without an exact velocity gets the wanted value minus the velocity of the mark of its own beat, added to what alphaTab gave it, so accents and ghost notes keep their distance; a note with an exact velocity gets the wanted value minus the start added, because its mark is not heard. Only the sum is cut to 1 to 127. Lines over notes with one mark and no target give the same bytes as today. A line over one held note stays as R4-U07-003 made it. Build it after R4-E17-006, R4-U07-003, R5-F02-002 and R16-T07-001; the shares that R16-T07-001 remembers for a cut line then also hold the start and the end of the whole line. Add to the guide at Crescendo and Diminuendo that the line goes to the mark at its end. Tests: mp mf f under a crescendo ends at 95; mf with pp on the last note ends at 31; p, crescendo, next note mp ends at 63; p, crescendo, next note ff ends at 111; a crescendo followed by a softer mark keeps 32; one mark throughout gives the old bytes, also at ff and at pp; an accent under the line stays one step above its neighbours; notes with exact velocities rise by the same way; a line cut into two parts joins without a jump."
+        "Fix the 35 findings of SS-QB-C05-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -140,16 +139,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C04-C04, SS-QB-C04-C06, SS-QB5-C04-B01, SS-QB16-C01-C01: this fix stands on it.",
-      "Root cause R18-X02-004: The line has a fixed amount instead of a start and an end.",
-      "Proof R18-X02-004: src/GuitarProWizard.Core/Export/HairpinSwell.cs:77-93 (Swell) adds HairpinCommand.LoudnessChange (32, src/GuitarProWizard.Core/Editing/HairpinCommand.cs:15) times the place in the line to the velocity of each note. That velocity already holds the mark of the note's own beat (alphaTab, MidiFileGenerator.cs:1301-1321), so a rise that is written with marks is counted twice, and no code reads the mark after the line. Worked through: AC/DC 'Highway To Hell' (03-12-2026.gp), fifth track, bar 25: marks mp to f under the crescendo; the last note is f = 95 + 32 = 127, the next note is mf = 79. In Flames 'Cloud Connected' (.gpx), track Synthesizer I, bar 169: diminuendo p to pp: 31 - 32 is held at 1, the next note is ppp = 15, so the end of the line is softer than what follows. Counted over all real songs: 399 lines of two or more beats in 74 songs; in 67 lines (23 songs) the marks under the line already go its way, in 16 more (8 songs) the mark on the next note is the target but not exactly 32 away; together 28 songs. The decision E3-0072 asks for 'a smooth change over its beats'. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs (AHairpin_SwellsTheMidiInAStraightLine) has one mark throughout. R4-E17-006, R4-U07-003, R5-F02-002 and R16-T07-001 change the same class for ties, one long note, percent bars and cut parts, not the amount.",
-      "Settled (R18-X02-004): How loud should the end of a crescendo or diminuendo be? -> As loud as the mark at its end or right after it, and two steps when there is none (This is how a musician reads the line, and nothing changes for lines without a mark at the end.)",
-      "Other findings named here: R4-U07-003 = task SS-QB-C04-C06 (A crescendo over one long held note is drawn but not heard); R4-E17-006 = task SS-QB-C04-C04 (With a tied note under a crescendo or diminuendo, the first note after the line gets louder or softer too); R5-F02-002 = task SS-QB5-C04-B01 (Swing, humanized timing, exact loudness and crescendos are not heard in the bars marked 'repeat the previous bar'); R16-T07-001 = task SS-QB16-C01-C01 (A crescendo or fade that goes over the end of a part starts anew in the next part, so the parts one after another jump in loudness where the song does not).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -166,7 +156,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R18-X02-004 no longer happens. How to see it: Write four notes at mf, set pp on the last one with Dynamics…, select all four and choose Diminuendo. Save as MIDI: the last note has velocity 1 and not 31. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -175,11 +165,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3HairpinTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

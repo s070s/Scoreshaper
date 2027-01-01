@@ -1,16 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C05-C02",
+  "task_id": "SS-QB15-C13-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1211600085,
-    "status": "todo",
+    "execution_order": 1229.1666553245,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C03-A03",
-      "SS-QB-C06-B14",
-      "SS-QB9-C05-B01",
-      "SS-QB-C06-B25"
+      "SS-QB-C13-B17",
+      "SS-QB17-C13-B02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:35:29Z",
-      "updated_at": "2026-12-23T13:35:29Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:36Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R10-L01-006: Transpose, a new tuning, a capo and Refret put bent notes on open strings, where a finger cannot bend them, and nothing says so",
-    "objective": "R10-L01-006: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2.",
+    "title": "Fix R15-S04-004: The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection box, the repeat button or in the velocity lane",
+    "objective": "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L01-006)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S04-004)"
     }
   },
   "context": {
@@ -66,11 +64,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -80,7 +90,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R10-L01-006 (low, functional): A note on fret 2 with a bend, moved down by two half steps, becomes an open string with the same bend. An open string cannot be bent with the finger, and hardly be given vibrato. The same pitch is often free on the next lower string. In the real songs one half step down does this to 2,071 bent notes, two to 2,708 and five to 2,598. A capo on fret 1 with Keep the sound does it to 517 bends in 36 songs, and Refret, which even prefers open strings, to 346 bends in every tenth bar. ScoreShaper gives no hint. Fix: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2."
+        "description": "R15-S04-004 (low, ux): When you drag a note to the edge of the piano roll, the roll scrolls along and you can go on. The other drags stop at the edge: a stretch of time or a loop flag on the ruler, the arrows of the time selection, the handles that stretch the chosen notes, the repeat button and a line in the velocity lane. In a window 1,200 pixels wide with 60 pixels for a beat, the roll shows about five bars. So the repeat button gives at most one or two copies of a four-bar loop, although up to 64 are meant to be possible, and a stretch of eight bars cannot be drawn without zooming out first. Nothing says that Shift and the wheel would scroll meanwhile. Fix: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
       }
     ],
     "non_functional": [],
@@ -89,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R10-L01-006: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2."
+        "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
       ],
       "out_of_scope": []
     },
@@ -137,15 +147,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C03-A03, SS-QB-C06-B14, SS-QB9-C05-B01, SS-QB-C06-B25: this fix stands on it.",
-      "Root cause R10-L01-006: The choice of the string knows only frets, not what the hand does with the note; the rule is missing in each of the three places that choose a string.",
-      "Proof R10-L01-006: src/GuitarProWizard.Core/Editing/PitchCommands.cs:534 (MovePlanner.PlanBeat): a note keeps its string as soon as StaffPitch.FretFits (:26) says that the new fret is 0 or more; bends and vibrato are not looked at. Reached from src/GuitarProWizard.Core/Editing/RemapCommands.cs:168. Counted over all guitar and bass tracks without ties, harmonics and muted notes; at five half steps down 3,868 of the 4,790 bent or shaken notes have a place on the next lower string that no other note of the beat uses. R9-K03-001 chooses other strings only when a chord becomes too wide, so a single bent note stays on the open string.",
-      "The same fault, seen at another place (R10-L02-004); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: A new tuning, a capo and Refret put bent notes on open strings, where a finger cannot bend them. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) keeps the string of a note whenever its fret fits, and :378 (FitsFrets) looks at the fret and the trill only; no line there reads the bend or the vibrato. Used by src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) for tuning, capo and Change instrument and by the batch. Worked through for 'Meshuggah-Corridor of Chameleons.gp3', track 2, bar 61, beat 8: bend on fret 1 of string 7 (34 + 1 = 35), half a step up: 35 - 35 = fret 0. Refret: src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (FretCost) gives an open string the cost 0; 'Black Sabbath - Warning.gp5', track 2, bar 210, beat 2, a bend on fret 4 of string 3 (59), hand on fret 2: string 3 costs 2, the open string 2 costs 0 and is taken. R10-L01-006 repairs MovePlanner.PlanBeat only, which none of these uses; the search of R1-U06-001 leaves open strings out of the stretch and would choose them even more often. Its older plan: Put the rule of R10-L01-006 in one helper (a sounding note with a bend that rises or with note vibrato, that was not on fret 0, wants a fret above 0) and use it in StringPlacer.PlaceAll (first a free string where every such note of the chain has a fret above 0, then its own string as now) and in RefretCommand (an open string counts as a place of last choice for such a note, also with the default area). Tests in RepitchTests: a bend on fret 1 of string 2, half a step up, goes to string 3 with the same pitch; on the lowest string it stays on the open string; without a bend it stays on its string. In TrackToolsRefretTests: a bend on fret 4 of string 3 with the default settings does not go to the open string 2. Checker: True (StringPlacer.cs:67 and :378, TabPlanner.FretCost), but one cause and one helper with R10-L01-006. That finding now names all three places, with the numbers for the capo and for Refret and the tests of this one.",
-      "Other findings named here: R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R1-U06-001 = task SS-QB-C03-A03 (Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1); R1-U06-004 = task SS-QB-C06-B14 (Refret, and moving notes by semitones, drop hammer-ons, pull-offs and slides without a word); R9-K03-001 = task SS-QB9-C05-B01 (Moving a chord in the Editor can write one no hand can play: an open C one semitone down becomes frets 14, 2, 1, 8 and 0); R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area).",
+      "Do this after SS-QB-C13-B17: this fix stands on it.",
+      "Root cause R15-S04-004: The scrolling at the edge was built into the drags of notes only; the drags that came later have their own way beside it.",
+      "Proof R15-S04-004: The timer that scrolls is started only in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:474-477 (ShowFeedback), and only when RollGestures asks for it. Its tick (:532-538, OnAutoScrollTick) stops at once when RollGestures is not active. The other drags do not run through RollGestures: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:118-141 (ExtrasMouseMove: arrows, handles, repeat button), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:49 (RulerMouseMove) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:114 (lane.Move) only turn the place of the mouse into a time. With the window at full size the mouse cannot go further than the edge of the screen. The limit of 64 copies: src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:80 (MostRepeats) and :196 (RepeatCount). The rule makes no exception: BR-GE25 'While dragging, does the roll scroll when the mouse reaches the edge? Yes, auto-scroll' (the list of rules for the piano roll). R4-E15-003 is about gaps of Brush, Erase and Cut, which do scroll.",
+      "Other findings named here: R4-E15-003 = task SS-QB-C13-B17 (Brush, Erase and Cut leave gaps while the piano roll scrolls along during the drag).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R10-L01-006: (R11-U06-001) The helper that says whether a note needs a finger also says yes for a note from which a shift or legato slide starts, for a note with a slide in from below and for a note with a slide out up or down, when the note did not stand on fret 0 before. It does not say yes for the note a slide comes down to, nor for a slide in from above: a slide down to the open string is normal and stands 1,883 times in the real songs. The two notes of a slide go to the other string together, as the group they are already in StringPlacer. In MovePlanner the joined slides come only after R1-U06-004, which keeps such pairs together; slides in and out can be done at once. Tests: a slide 1 to 3 on the A string of a bass becomes 5 to 7 on the E string with capo 1; the same slide on the E string has no lower string and becomes 0 to 2; a slide 3 to 1 on the A string becomes 2 to 0 on the A string; a slide in from below on fret 2, moved two half steps down, goes to fret 5 of the next lower string; a slide that began on an open string stays where the placer puts it now; Undo gives the old bytes."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -163,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R10-L01-006 no longer happens. How to see it: Write fret 2 on string 2 with a full bend and transpose it by -2 semitones: the tab shows a bend on 0. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S04-004 no longer happens. How to see it: Select four bars in the piano roll, drag the repeat button to the right edge of the window and hold it there: the roll stands still. Do the same with a note: the roll scrolls. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -175,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollSelectionExtrasTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,15 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C12-C01",
+  "task_id": "SS-QB15-C01-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1738177636,
-    "status": "todo",
+    "execution_order": 1229.16491798175,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C13-C02",
-      "SS-QB11-C12-C01",
-      "SS-QB14-C12-C09"
+      "SS-QB-C06-B25"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5469c19f",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:31:06Z",
-      "updated_at": "2026-12-24T07:31:06Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:15Z",
+      "updated_at": "2027-01-01T01:42:26Z",
+      "completed_at": "2027-01-01T01:42:26Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5469c19f"
   },
   "task": {
-    "title": "Fix R16-T13-002 + R16-T13-003: Plugging in a MIDI keyboard writes 'MIDI keyboard found' in the red error box of the Editor and wipes the sentence that stood th…",
-    "objective": "R16-T13-002: Let MidiInputHub.Notice carry whether the sentence is a problem (a small record with Text and IsProblem): false in Rescan, true in ReportLost. In PianoRollViewModel.MidiInput call host.ShowNotice for good news and host.ShowMessage for a problem. Good news is written only when the Editor's line is empty or holds exactly the 'was unplugged' sentence of the same keyboard, which is no longer true then; the MIDI input page of All settings shows it anyway. Report each loss once: when OnDeviceClosed has reported a keyboard and Windows still lists it, the look two seconds later must not report it again, because the second 'unplugged' line would write over 'Recording stopped. Recorded 24 notes.' Put the choice into a small function in Core and test: found gives a notice, lost gives an error, found over another sentence changes nothing, found over its own 'unplugged' line takes that line's place, one loss told by both ways gives one sentence. Build it as one task with R16-T13-003. R16-T13-003: In MidiInputViewModel.ShowDevices work the line out again: take it away when the keyboard it names is now on, or, for an unplugged one, when it is there again. On this page use the short form 'MIDI keyboard found: Keystation. Switch it on above.' Let Rescan raise one sentence for all new keyboards of one look; when some of them are on and some off, 'Turn on' names only those that are off. Keep the words in the one function for MIDI sentences of R2-U07-003 and the place name that R14-Q14-004 gives ('All settings, MIDI input'). Put the rule into Core and test: one new keyboard off, then switched on, gives no line; two new ones give one sentence with both names; one on and one off name only the second for turning on; an unplugged one that comes back gives no old line. One task with R16-T13-002, which changes the same event; build it after R2-U07-003, R11-U07-001 and R14-Q14-004.",
+    "title": "Fix R15-S15-002: A chord played on a MIDI keyboard or pasted onto a guitar in another tuning can get frets no hand can reach, such as 1 and 8 together, althoug…",
+    "objective": "R15-S15-002: Class TabPlanner. In ChordSearch.Run keep the lowest and highest fretted fret of the notes placed so far (open strings do not count), and when the row of notes is complete add 50 for each fret of stretch over four; 50 is more than any way of the hand and, for the usual stretches, less than the 1,000 for leaving a note out. Add at most 800 in all, so that a note is never left out only because of the stretch. Share the number four with R1-U06-001. Every chord whose cheapest place spans at most four frets keeps its place. Build it with R2-B15-002, which changes the same search. Tests in TabPlannerTests: F2 and F3 with the hand at 6 give frets 1 and 3; the open E major chord and one single note stay as they are; two notes that can only be played far apart are both still placed. One test in ScoreMidiStepEntryTests with the chord of bar 43.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T13-002, R16-T13-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S15-002)"
     }
   },
   "context": {
@@ -65,35 +63,35 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs",
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "path": "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": "tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -103,11 +101,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-T13-002 (low, ux): You plug in your MIDI keyboard or switch it on while ScoreShaper is open. The Editor then shows 'MIDI keyboard found: Keystation.' in the red box with the error sign, as if something had gone wrong, although it is good news. It also takes the place of whatever stood there: if the cable came loose during a recording, the line 'Recording stopped. Recorded 24 notes.' is gone as soon as the keyboard is back. If you are on another page at that moment, the red line waits for you in the Editor. Fix: Let MidiInputHub.Notice carry whether the sentence is a problem (a small record with Text and IsProblem): false in Rescan, true in ReportLost. In PianoRollViewModel.MidiInput call host.ShowNotice for good news and host.ShowMessage for a problem. Good news is written only when the Editor's line is empty or holds exactly the 'was unplugged' sentence of the same keyboard, which is no longer true then; the MIDI input page of All settings shows it anyway. Report each loss once: when OnDeviceClosed has reported a keyboard and Windows still lists it, the look two seconds later must not report it again, because the second 'unplugged' line would write over 'Recording stopped. Recorded 24 notes.' Put the choice into a small function in Core and test: found gives a notice, lost gives an error, found over another sentence changes nothing, found over its own 'unplugged' line takes that line's place, one loss told by both ways gives one sentence. Build it as one task with R16-T13-003."
-      },
-      {
-        "id": "FR-002",
-        "description": "R16-T13-003 (low, ux): You plug in a new keyboard and open All settings, MIDI input, to switch it on. Under the list stands 'MIDI keyboard found: Keystation. Turn it on in Settings, MIDI input.', although you are already there. You switch it on, the row says 'On, ready to play', and the line below still tells you to turn it on, until ScoreShaper is closed or another keyboard comes or goes. When two keyboards are found at the same look, for example after a USB hub is connected, only the second one is named. The same line also keeps saying that a keyboard was unplugged until something new happens. Fix: In MidiInputViewModel.ShowDevices work the line out again: take it away when the keyboard it names is now on, or, for an unplugged one, when it is there again. On this page use the short form 'MIDI keyboard found: Keystation. Switch it on above.' Let Rescan raise one sentence for all new keyboards of one look; when some of them are on and some off, 'Turn on' names only those that are off. Keep the words in the one function for MIDI sentences of R2-U07-003 and the place name that R14-Q14-004 gives ('All settings, MIDI input'). Put the rule into Core and test: one new keyboard off, then switched on, gives no line; two new ones give one sentence with both names; one on and one off name only the second for turning on; an unplugged one that comes back gives no old line. One task with R16-T13-002, which changes the same event; build it after R2-U07-003, R11-U07-001 and R14-Q14-004."
+        "description": "R15-S15-002 (low, functional): ScoreShaper chooses the strings of a chord you play on a MIDI keyboard, paste onto a guitar with another tuning or move with Refret on one beat. The guide says that it chooses the strings together and that the hand stays near where it was. But it only looks how far each note is from the place of the hand, never how far the notes are from each other. In bar 43 of 'Speed Metal Symphony' the hand is around fret 6 and the next chord is a low F with the F above it, which every guitarist plays on frets 1 and 3. ScoreShaper writes frets 1 and 8 on two neighbouring strings. The notes sound right, but the chord must be put right by hand. This is rare: of 369,882 different chords of the real guitar and bass tracks, 2,959 in 307 songs would come out wider than four frets, 772 of them wider than five. Fix: Class TabPlanner. In ChordSearch.Run keep the lowest and highest fretted fret of the notes placed so far (open strings do not count), and when the row of notes is complete add 50 for each fret of stretch over four; 50 is more than any way of the hand and, for the usual stretches, less than the 1,000 for leaving a note out. Add at most 800 in all, so that a note is never left out only because of the stretch. Share the number four with R1-U06-001. Every chord whose cheapest place spans at most four frets keeps its place. Build it with R2-B15-002, which changes the same search. Tests in TabPlannerTests: F2 and F3 with the hand at 6 give frets 1 and 3; the open E major chord and one single note stay as they are; two notes that can only be played far apart are both still placed. One test in ScoreMidiStepEntryTests with the chord of bar 43."
       }
     ],
     "non_functional": [],
@@ -116,7 +110,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-T13-002: Let MidiInputHub.Notice carry whether the sentence is a problem (a small record with Text and IsProblem): false in Rescan, true in ReportLost. In PianoRollViewModel.MidiInput call host.ShowNotice for good news and host.ShowMessage for a problem. Good news is written only when the Editor's line is empty or holds exactly the 'was unplugged' sentence of the same keyboard, which is no longer true then; the MIDI input page of All settings shows it anyway. Report each loss once: when OnDeviceClosed has reported a keyboard and Windows still lists it, the look two seconds later must not report it again, because the second 'unplugged' line would write over 'Recording stopped. Recorded 24 notes.' Put the choice into a small function in Core and test: found gives a notice, lost gives an error, found over another sentence changes nothing, found over its own 'unplugged' line takes that line's place, one loss told by both ways gives one sentence. Build it as one task with R16-T13-003. R16-T13-003: In MidiInputViewModel.ShowDevices work the line out again: take it away when the keyboard it names is now on, or, for an unplugged one, when it is there again. On this page use the short form 'MIDI keyboard found: Keystation. Switch it on above.' Let Rescan raise one sentence for all new keyboards of one look; when some of them are on and some off, 'Turn on' names only those that are off. Keep the words in the one function for MIDI sentences of R2-U07-003 and the place name that R14-Q14-004 gives ('All settings, MIDI input'). Put the rule into Core and test: one new keyboard off, then switched on, gives no line; two new ones give one sentence with both names; one on and one off name only the second for turning on; an unplugged one that comes back gives no old line. One task with R16-T13-002, which changes the same event; build it after R2-U07-003, R11-U07-001 and R14-Q14-004."
+        "R15-S15-002: Class TabPlanner. In ChordSearch.Run keep the lowest and highest fretted fret of the notes placed so far (open strings do not count), and when the row of notes is complete add 50 for each fret of stretch over four; 50 is more than any way of the hand and, for the usual stretches, less than the 1,000 for leaving a note out. Add at most 800 in all, so that a note is never left out only because of the stretch. Share the number four with R1-U06-001. Every chord whose cheapest place spans at most four frets keeps its place. Build it with R2-B15-002, which changes the same search. Tests in TabPlannerTests: F2 and F3 with the hand at 6 give frets 1 and 3; the open E major chord and one single note stay as they are; two notes that can only be played far apart are both still placed. One test in ScoreMidiStepEntryTests with the chord of bar 43."
       ],
       "out_of_scope": []
     },
@@ -164,12 +158,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C13-C02, SS-QB11-C12-C01, SS-QB14-C12-C09: this fix stands on it.",
-      "Root cause R16-T13-002: One event brings both good and bad news without saying which it is, and it is joined to the method for errors.",
-      "Root cause R16-T13-003: The line keeps the last event as a finished sentence, while the thing it speaks of (on or off, there or not) changes afterwards.",
-      "Proof R16-T13-002: src/GuitarProWizard.App/Sound/MidiInputHub.cs:149 (Rescan) raises Notice for each keyboard that is new since the last look; the list leaves out only the first look after the start (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs, Refresh, isFirstScan), so a keyboard that was unplugged and comes back counts as new too. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:44 (StartMidiInput) joins this event straight to host.ShowMessage, and that is made once with the Editor (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:62), not only while the roll shows. src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:251 (ShowMessage) is ShowResult(message, success: false), and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:213-217 (ShowResult) sets the kind Error and replaces Message. The same event carries the bad news 'was unplugged or switched off' (src/GuitarProWizard.App/Sound/MidiInputHub.cs:215, ReportLost), for which the red box is right. R6-G15-008 is the same slip in another place (Repeat and stretch in the roll); its repair does not touch this event.",
-      "Proof R16-T13-003: src/GuitarProWizard.App/Sound/MidiInputHub.cs:149 (Rescan) raises the sentence once for each new name in a loop, and src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:25 (the constructor) puts each one into Notice, so the last one wins. Nothing else ever writes Notice. Switching the keyboard on goes through ChangeDevice to MidiInputHub.SetDeviceOn (src/GuitarProWizard.App/Sound/MidiInputHub.cs:110-118), which raises only DevicesChanged. The method that listens to it, ShowDevices in the same MidiInputViewModel, refreshes the rows and leaves Notice as it is. The page shows Notice under the list of keyboards: src/GuitarProWizard.App/SettingsPage.xaml:946. A new keyboard that was never seen is off (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs, StartsOn), so the sentence with 'Turn it on' is the usual one.",
-      "Other findings named here: R2-U07-003 = task SS-QB-C13-C02 (When the music program holds the MIDI keyboard, Record says that no keyboard is on and tells you to plug it in); R14-Q14-004 = task SS-QB14-C12-C09 (Messages and the quick starts send you to 'Settings, MIDI input', 'Settings, Sound' and the 'front page', but the screen calls these places All settings and Start); R11-U07-001 = task SS-QB11-C12-C01 (With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and name the wrong keyboard); R6-G15-008 = task SS-QB6-C13-C03 (After a finished Repeat or stretch in the piano roll, the note about skipped notes shows as a red error).",
+      "Do this after SS-QB-C06-B25: this fix stands on it.",
+      "Root cause R15-S15-002: The search for one chord adds up distances from the hand and has no price for the stretch between the notes.",
+      "Proof R15-S15-002: src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (ChordSearch.FretCost): the price of a note is only its distance from the hand, and src/GuitarProWizard.Core/Midi/TabPlanner.cs:127 adds the prices note by note; nothing compares the frets of one chord. Callers: src/GuitarProWizard.Core/Editing/PitchCommands.cs:46 (StaffPitch.ChooseStrings), used by src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:89 (CheckStrings), src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:546 (PlaceOnStrings), src/GuitarProWizard.Core/Editing/RefretCommand.cs:109 (PlanBeat) and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:758. None of the first three looks at the stretch afterwards. Worked through for 'Cacophony - Speed Metal Symphony (ver 2 by Adam Musial).gp5', Marty Friedman, bar 43, beat 2: the beat before has frets 5 and 7, hand 6. F3 (53) costs 3 on fret 3 of the D string and 2 on fret 8 of the A string; F2 (41) has only fret 1 of the low E string, price 5. 5 and 2 make 7, 5 and 3 make 8, so frets 1 and 8 win against 1 and 3. Counted with a copy of the search over all chords without ties, harmonics and muted strings that span at most four frets in the real tab and differ from the chord before. docs/manual/guide.md:521 makes the promise. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs:30 and :50 try one open chord and one single note. The planned repairs do not cover this: R6-U08-001 gives a price for the reach of the hand only to the new search over a whole voice and keeps this one for a single beat in the Editor; R1-U06-001, R9-K03-001 and R10-L07-002 change the new tuning, Transpose and Harmonize; R9-U08-001 only finds the hand behind open strings, and with it 3,017 chords are still wider than four frets.",
+      "Other findings named here: R1-U06-001 = task SS-QB-C03-A03 (Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1); R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area); R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R9-K03-001 = task SS-QB9-C05-B01 (Moving a chord in the Editor can write one no hand can play: an open C one semitone down becomes frets 14, 2, 1, 8 and 0); R10-L07-002 = task SS-QB10-C05-B04 (Harmonize writes chords no hand can reach, such as fret 3 with fret 11, even where the next string has the same note at fret 2); R9-U08-001 = task SS-QB9-C05-B03 (After an open string the Editor thinks the hand is back at the nut: the next played or pasted note gets frets 1 to 3 in the middle of a riff higher up).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -188,19 +180,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "R16-T13-002 no longer happens. How to see it: Start ScoreShaper, open a song, then plug in a MIDI keyboard. After about two seconds the red box above the music says that it was found. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002"
-      ],
-      "description": "R16-T13-003 no longer happens. How to see it: Plug in a keyboard ScoreShaper has not seen before while it is open, open All settings, MIDI input, and switch it on: the row says 'On, ready to play' and the line under it still asks you to turn it on. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S15-002 no longer happens. How to see it: Open 'Cacophony - Speed Metal Symphony (ver 2 by Adam Musial).gp5', track Marty Friedman, bar 43. Delete the chord on the second beat, switch on Note, MIDI keyboard and play F2 and F3 together there: the tab shows fret 1 on the lowest string and fret 8 on the string beside it. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -212,7 +194,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiInputTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TabPlannerTests|FullyQualifiedName~ScoreMidiStepEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
