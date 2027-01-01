@@ -21,7 +21,7 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Owner said yes on 2027-01-01; free to build."
     },
     "git": {
       "base_commit": null,
@@ -30,7 +30,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-23T04:59:50Z",
-      "updated_at": "2026-12-23T04:59:50Z",
+      "updated_at": "2027-01-01T05:06:14Z",
       "completed_at": null
     },
     "done_date": null,
@@ -162,7 +162,8 @@
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R8-U02-001: (R15-S25-003; goes before the plan where the two differ) This narrows an owner rule and needs the yes of the owner. With the yes the rule reads: a note that cannot be played in a track that is saved fails the song and nothing is written; the line about it among the limits of this task is meant in the same way. Change the sentence in HANDOFF.md, in SPEC.md, in README.md:83, in release/QUICK-START.txt:94 and in release/QUICK-START-Demo.txt:118 together with the guide. With a no, only the guide is changed: it says that tracks which are taken out count too."
+      "R8-U02-001: (R15-S25-003; goes before the plan where the two differ) This narrows an owner rule and needs the yes of the owner. With the yes the rule reads: a note that cannot be played in a track that is saved fails the song and nothing is written; the line about it among the limits of this task is meant in the same way. Change the sentence in HANDOFF.md, in SPEC.md, in README.md:83, in release/QUICK-START.txt:94 and in release/QUICK-START-Demo.txt:118 together with the guide. With a no, only the guide is changed: it says that tracks which are taken out count too.",
+      "Owner 2027-01-01: YES. A note that cannot be played stops a song only when its track is saved; a track that is left out of the saved file no longer stops it. The rule now reads: a note that cannot be played in a track that is saved fails the song and nothing is written. Change that sentence in HANDOFF.md, SPEC.md, README.md, release/QUICK-START.txt, release/QUICK-START-Demo.txt and the guide together with the code."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",

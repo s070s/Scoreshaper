@@ -18,6 +18,6 @@ Newer than `../resume-2026-12-27/README.md`. That file still holds "How a group 
 - Alone or big: SS-QB14-C09-C05 (multi-bar rests), SS-QB7-C04-C02 (held notes into repeats), SS-QB7-C03-B07, SS-QB-C15-C14; SS-QB-C02-C16 is measured first.
 - Small rests with a note in their record: SS-QB-C02-C11, SS-QB-C16-B01, SS-QB-C14-C06, SS-QB15-C09-C01, SS-QB10-C04-C09, SS-QB12-C01-C07.
 - Last, with every lane idle: SS-QB9-C07-C01, the rest of SS-QB9-C08-C07, SS-QB9-C12-C01 (code that nothing uses).
-- Waits for the owner: SS-QB8-C02-B01, whether a song is still made when a note cannot be played in a track that is not saved anyway (recommended: yes).
+- SS-QB8-C02-B01: the owner said yes on 2027-01-01 (only tracks that are saved can stop a song); free to build, the files whose sentence changes are in its record.
 - Then SS-QB-SUITE, SS-QB-LIVE, SS-QB-PICTURES, README.md brought up to date, SS-QB-RELEASE. Store upload and tag only after the owner's go.
 - First real run at the release: the edition check and the notice copies in `release/make-release.ps1`, and `set.sha256` in `make-addon.ps1`.
