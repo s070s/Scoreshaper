@@ -239,9 +239,11 @@ public sealed class KitMapWindowState
         heldRedo ??= screen.History.HoldRedo();
         lastBeforeShown = screen.History.LastCommand;
         int stepsBefore = screen.History.UndoSteps;
+        bool hadUnsavedChanges = screen.History.IsModified;
         var result = screen.Apply(new SetKitMapCommand(trackIndex, Pieces));
         shownSteps = screen.History.UndoSteps - stepsBefore;
         shownCommand = screen.History.LastCommand;
+        screen.ShownChange = shownSteps > 0 ? new ShownChange(TakeBack, hadUnsavedChanges) : null;
         return result.Success ? "" : result.Message;
     }
 
@@ -286,6 +288,7 @@ public sealed class KitMapWindowState
         }
 
         shownSteps = 0;
+        screen.ShownChange = null;
     }
 
     private void Restore()

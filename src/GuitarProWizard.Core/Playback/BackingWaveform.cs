@@ -10,6 +10,9 @@ public static class BackingWaveform
     public const int BinsPerSecond = 50;
 
     private const double FullScale = 32768;
+    private const float SilentLevel = 0.0001f;
+    private const float LoudEnough = 0.5f;
+    private const double LoudShare = 0.99;
 
     /// <summary>The loudest sample of each bin, from 0 (silent) to 1 (full scale), over every channel of interleaved 16-bit frames.</summary>
     public static float[] Peaks(ReadOnlySpan<short> interleaved, int channels, int sampleRate)
@@ -33,6 +36,27 @@ public static class BackingWaveform
         }
 
         return peaks;
+    }
+
+    /// <summary>
+    /// The heights the strip draws: the bins against the file's own loud places, so a quiet recording shows its shape too. A file that is loud enough stays as
+    /// it is; a silent one gives only zeros. The loudest bin alone is not the measure: one click would make the strip flat again.
+    /// </summary>
+    public static float[] Heights(IReadOnlyList<float> peaks)
+    {
+        var sounding = peaks.Where(peak => peak >= SilentLevel).Order().ToList();
+        if (sounding.Count == 0)
+        {
+            return new float[peaks.Count];
+        }
+
+        float loud = sounding[(int)Math.Ceiling(sounding.Count * LoudShare) - 1];
+        if (loud >= LoudEnough)
+        {
+            return [.. peaks];
+        }
+
+        return [.. peaks.Select(peak => Math.Min(1, peak / loud))];
     }
 
     /// <summary>The loudest bin between two times of the file (seconds); 0 where the file has no sound (before its start, after its end, or an empty stretch).</summary>

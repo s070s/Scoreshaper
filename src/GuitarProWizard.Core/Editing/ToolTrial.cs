@@ -57,6 +57,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         heldRedo ??= screen.History.HoldRedo();
         lastBeforeShown = screen.History.LastCommand;
         int stepsBefore = screen.History.UndoSteps;
+        bool hadUnsavedChanges = screen.History.IsModified;
         // The roll draws the notes of before the change faintly (FR-L07); only a screen that has a roll needs them read.
         var notesBefore = screen.RollView is null ? null : RollNoteTools.ModelOf(screen);
         var result = tool.Run(screen, values);
@@ -65,6 +66,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         Shown = result.Success ? values : null;
         shownResult = result.Success ? result : null;
         screen.TrialOriginal = result.Success && shownSteps > 0 ? notesBefore : null;
+        screen.ShownChange = shownSteps > 0 ? new ShownChange(TakeBack, hadUnsavedChanges) : null;
         return result;
     }
 
@@ -93,6 +95,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         }
 
         KeptResult = shownResult;
+        screen.ShownChange = null;
         shownSteps = 0;
         heldRedo = null;
         return true;
@@ -129,6 +132,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         shownSteps = 0;
 
         Shown = null;
+        screen.ShownChange = null;
         screen.TrialOriginal = null;
         screen.Selection.Restore(selection, anchor);
         if (isWithdrawn)

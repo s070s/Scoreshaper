@@ -8,7 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 /// <param name="PickPath">Asks for the .mid file to write, starting with the suggested name; returns the path, or null on Cancel.</param>
 /// <param name="ConfirmForGood">Asks before a file is replaced on a drive without a Recycle Bin; true for yes. Null asks nothing, so such a file stays.</param>
-public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver, Func<string, bool>? ConfirmForGood = null);
+/// <param name="Written">Told the path of a file that was written.</param>
+public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver, Func<string, bool>? ConfirmForGood = null, Action<string>? Written = null);
 
 /// <summary>
 /// Export selection MIDI (FR-O03, O10, O21, O22): one tool with a window of three choices. The window is the tools dialog, which keeps the last choices
@@ -79,6 +80,12 @@ public static class RollMidiExportTool
         }
 
         problem = target.Saver.Save(part, path, new SaveOptions(ConfirmedForGood: isGoneForGood && target.ConfirmForGood is not null));
-        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, isCopy: false, isPicked: true) };
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        target.Written?.Invoke(path);
+        return EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, isCopy: false, isPicked: true) };
     }
 }

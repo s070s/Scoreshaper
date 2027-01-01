@@ -206,7 +206,7 @@ pushed with butler (channels `windows` and `windows-demo`), so the download coun
 
 **Download & install instructions (itch.io field):** the text of section 9a (browser step, unzip, double-click
 ScoreShaper.exe, "More info" → "Run anyway", the Smart App Control case, the SHA-256 compare line);
-QUICK-START.txt explains the three steps of the front page. Requirements: Windows 10 or 11 (64-bit), no account or internet.
+QUICK-START.txt explains the three steps of the Start page. Requirements: Windows 10 or 11 (64-bit), no account or internet.
 
 **Rules to keep:** never buy your own product to unlock Gumroad Discover or fake reviews (both stores treat it as
 fraud); keep the AI disclosure honest; one-time test purchases with the 100 % code or a download key are fine.
@@ -331,7 +331,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > 5. If Windows blocks it and shows **no** "Run anyway" button, your PC uses Smart App Control, which blocks every
 >    unsigned program. ScoreShaper cannot run there; write to me within 14 days for a full refund. Please do not
 >    turn Windows security off for it. The free demo lets you test your PC before you pay.
-> 6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
+> 6. QUICK-START.txt explains the three steps on the Start page; F1 opens the full guide.
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:

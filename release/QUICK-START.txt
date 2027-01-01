@@ -27,7 +27,7 @@ START
    do not switch Windows security off for it. To see whether Smart App Control is on: Windows
    Security > App & browser control > Smart App Control settings. The free Demo lets you test your
    PC before you pay.
-   The front page on the left walks you through the three steps every run needs:
+   The Start page on the left walks you through the three steps every run needs:
 2. "1. Your songs": press "Choose a folder, or drop one here" (or drag a folder onto the card) and pick the folder with
    your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .kar, MusicXML, alphaTex). Subfolders are included. The card
    says how many songs it found.

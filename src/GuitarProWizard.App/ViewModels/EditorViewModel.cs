@@ -861,6 +861,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return menu.Items(MenuTarget.Track);
     }
 
+    // The red line spoke of the number before.
+    partial void OnGoToTextChanged(string value) => GoToMessage = "";
+
     /// <summary>The Go to button or Ctrl+G: opens the box with an empty entry.</summary>
     public void OpenGoTo()
     {
@@ -1736,7 +1739,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
             MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver(),
-                question => Dialogs.Ask(question, "Replace", removesFiles: true)),
+                question => Dialogs.Ask(question, "Replace", removesFiles: true),
+                path => Files.ReadAgainAfterWriting(Path.GetDirectoryName(path) ?? "")),
             VelocityStep = () => editorSettings().VelocityStep,
             SongPath = () => openSong?.FilePath ?? "",
             LaneClipboard = screen?.LaneClipboard ?? keptLaneValues,
@@ -2427,12 +2431,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The same for any way of leaving the Editor; only a song that goes away is asked about.</summary>
     public bool ConfirmLeave(EditorLeaving leaving)
     {
+        // A change that a window only shows is not accepted; taken back first, as it is taken back by its number of steps.
+        screen?.ShownChange?.TakeBack();
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
         return !EditorSaving.AsksBeforeLeaving(leaving) || SaveFlow().ConfirmLeave(
             () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, EditorSaving.PlainSavePath(openSong), SongTitle);
     }
+
+    /// <summary>Windows ends the session and every question about leaving was answered with yes: this session's backup copies go, as at a close.</summary>
+    public void RemoveCopiesOnLeaving() => ForgetBackups();
 
     private void RefreshSaveState()
     {
@@ -2506,7 +2515,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RememberViewOfOpenSong();
             saveSettings();
             Files.ShowRecent();
-            _ = Files.RefreshAsync();
             RefreshToolbar();
         }
 
@@ -2516,6 +2524,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowSaveNotice(EditorSaving.SavedNotice(saved.Line, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = saved.Folder;
         savedSentence = saved.Line;
+        // A save into a listed folder was read already when its folder was named above.
+        if (!isCopy && !Files.Lists(saved.Folder))
+        {
+            _ = Files.RefreshAsync();
+        }
+
         return true;
     }
 

@@ -28,7 +28,7 @@ under [Questions and problems](#questions-and-problems).
 
 ## The three steps
 
-The front page holds everything a normal run needs, in three cards. The number of a card turns into a green check when
+The Start page holds everything a normal run needs, in three cards. The number of a card turns into a green check when
 that step is done.
 
 1. **Your songs** – press **Choose a folder, or drop one here**, or drag a folder from Explorer onto the card. The card then

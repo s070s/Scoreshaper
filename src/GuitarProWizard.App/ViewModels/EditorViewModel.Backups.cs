@@ -75,7 +75,19 @@ public sealed partial class EditorViewModel
     {
         // A tick after a spoiled copy comes sooner; the next one waits the setting's time again.
         TimeBackups(backupMinutes());
-        if (isMakingBackup || isMakingFiles || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
+        if (isMakingBackup || isMakingFiles || screen is null || openSong is null)
+        {
+            return;
+        }
+
+        bool isShownOverSavedSong = screen.ShownChange is { HadUnsavedChanges: false };
+        var tick = EditorBackups.TickFor(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup, isShownOverSavedSong);
+        if (tick == BackupTick.RemoveCopies)
+        {
+            RemoveBackups();
+        }
+
+        if (tick != BackupTick.Copy)
         {
             return;
         }

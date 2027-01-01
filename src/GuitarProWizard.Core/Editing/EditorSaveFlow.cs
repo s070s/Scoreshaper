@@ -179,9 +179,19 @@ public sealed class EditorCloseGuard(Action takeTypedValue, Func<bool> confirmLe
 {
     private long? answeredStamp;
 
+    /// <summary>True when every question about leaving was answered with yes and the app closes whatever follows (Windows ends the session).</summary>
+    public bool IsLeavingAgreed { get; private set; }
+
+    public void AgreeLeaving() => IsLeavingAgreed = true;
+
     /// <summary>True when the window may close; false after Cancel. A running take is not in the song yet, so it is always asked about.</summary>
     public bool ConfirmClose(bool isWaitingForRun, bool isRecording)
     {
+        if (IsLeavingAgreed)
+        {
+            return true;
+        }
+
         // A value still being typed is not in the song yet: taken in first, it changes the stamp.
         takeTypedValue();
         bool isAnswered = isWaitingForRun && !isRecording && answeredStamp == EditHistory.ChangeStamp;

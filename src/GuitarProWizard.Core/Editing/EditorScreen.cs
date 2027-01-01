@@ -7,6 +7,12 @@ using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing;
 
+/// <summary>What a tick of the backup timer does (<see cref="EditorBackups.TickFor"/>).</summary>
+public enum BackupTick { Nothing, Copy, RemoveCopies }
+
+/// <summary>A change that a window only shows: how it is taken back, and whether the song had unsaved changes before it.</summary>
+public sealed record ShownChange(Action TakeBack, bool HadUnsavedChanges);
+
 /// <summary>A drawn line and where its top left corner is in the window's pixels.</summary>
 public sealed record PlacedLine(EditorLine Line, double X, double Y);
 
@@ -99,6 +105,9 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>The path of the file the song is saved in now ("" while it has none); the track colours are kept under it (the window sets it).</summary>
     public Func<string> SongPath { get; set; } = () => "";
+
+    /// <summary>The change a window shows in the music now, not yet accepted; null when none is shown.</summary>
+    public ShownChange? ShownChange { get; set; }
 
     /// <summary>Raised after a track was given a colour or lost it: the strip, the overview and the roll draw it again.</summary>
     public event Action? TrackColoursChanged;

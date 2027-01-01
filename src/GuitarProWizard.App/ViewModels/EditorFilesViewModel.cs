@@ -85,11 +85,17 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     /// <summary>ScoreShaper wrote into this folder: the list is read again when it shows it.</summary>
     public void ReadAgainAfterWriting(string folder)
     {
-        var (songsFolder, saveFolder) = folders();
-        if (FilesRereading.LiesIn(folder, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)))
+        if (Lists(folder))
         {
             _ = RefreshAsync();
         }
+    }
+
+    /// <summary>Whether the list shows what is in this folder.</summary>
+    public bool Lists(string folder)
+    {
+        var (songsFolder, saveFolder) = folders();
+        return FilesRereading.LiesIn(folder, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
     }
 
     private readonly FilesRereading rereading = new();

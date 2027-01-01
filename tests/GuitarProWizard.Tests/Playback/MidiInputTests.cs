@@ -417,4 +417,63 @@ public sealed class MidiInputTests
     {
         Assert.Equal("MIDI keyboard Keys was switched off in All settings.", MidiInputDeviceList.SwitchedOffSentence("Keys"));
     }
+
+    // ----- Two keyboards with one name, told apart by Windows' name of the connection -----
+
+    private static readonly (string Name, string InterfaceName)[] Twins = [("Keys", "usb-a"), ("Keys", "usb-b")];
+
+    [Fact]
+    public void TwoEqualKeyboards_TheSecondKeepsItsNameAndStaysOpen_WhenTheFirstGoesAndComesBack()
+    {
+        var settings = new MidiInputSettings();
+        var list = new MidiInputDeviceList(() => settings);
+        var deviceNames = new MidiDeviceNames();
+        list.Refresh(deviceNames.Shown(Twins));
+        list.SetOn("Keys", false);
+
+        var alone = deviceNames.Shown([Twins[1]]);
+        list.Refresh(alone);
+
+        Assert.Equal(["Keys (2)"], alone);
+        Assert.Equal(["Keys (2)"], list.OnNames);
+        Assert.False(MidiInputDeviceList.MustReopen(1, "usb-b", "usb-b", alone, "Keys (2)"));
+
+        var back = deviceNames.Shown(Twins);
+        list.Refresh(back);
+
+        Assert.Equal(["Keys", "Keys (2)"], back);
+        Assert.Equal(["Keys (2)"], list.OnNames);
+    }
+
+    [Fact]
+    public void ANewKeyboard_TakesTheFirstFreeName_AndAnotherOneUnderAShownNameIsOpenedAnew()
+    {
+        var deviceNames = new MidiDeviceNames();
+        deviceNames.Shown(Twins);
+        deviceNames.Shown([Twins[1]]);
+
+        var names = deviceNames.Shown([("Keys", "usb-c"), Twins[1]]);
+
+        Assert.Equal(["Keys", "Keys (2)"], names);
+        Assert.True(MidiInputDeviceList.MustReopen(0, "usb-a", "usb-c", names, "Keys"));
+    }
+
+    [Fact]
+    public void WithoutNamesOfTheConnections_KeyboardsAreNumberedAndReopenedByTheirPlace()
+    {
+        var deviceNames = new MidiDeviceNames();
+
+        Assert.Equal(["Keys", "Keys (2)"], deviceNames.Shown([("Keys", ""), ("Keys", "")]));
+        Assert.Equal(["Keys"], deviceNames.Shown([("Keys", "")]));
+        Assert.False(MidiInputDeviceList.MustReopen(0, "", "", ["Keys"], "Keys"));
+        Assert.True(MidiInputDeviceList.MustReopen(1, "", "", ["Keys"], "Keys (2)"));
+    }
+
+    [Fact]
+    public void TheApp_ComparesTheNamesOfTheConnectionsBeforeItReopens()
+    {
+        string stale = AppSource.Method(AppSource.File("Sound", "MidiInputHub.cs"), "private static void CloseStaleConnections(");
+
+        Assert.Contains("input.InterfaceOf(device.Name)", stale);
+    }
 }

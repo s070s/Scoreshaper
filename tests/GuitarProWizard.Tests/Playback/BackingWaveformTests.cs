@@ -53,4 +53,44 @@ public sealed class BackingWaveformTests
         Assert.Equal(0f, BackingWaveform.PeakBetween(peaks, -2, -1));
         Assert.Equal(0f, BackingWaveform.PeakBetween([], 0, 1));
     }
+
+    private static float[] HalfAndHalf(float first, float second) => [.. Enumerable.Range(0, 200).Select(bin => bin < 100 ? first : second)];
+
+    [Fact]
+    public void Heights_OfAQuietRecording_AreAgainstItsOwnLoudPlaces()
+    {
+        float[] heights = BackingWaveform.Heights(HalfAndHalf(0.03f, 0.015f));
+
+        Assert.Equal(1f, heights[0], 3);
+        Assert.Equal(0.5f, heights[199], 3);
+    }
+
+    [Fact]
+    public void Heights_AreNotMadeFlatByOneClick()
+    {
+        float[] peaks = HalfAndHalf(0.03f, 0.015f);
+        peaks[199] = 1;
+
+        float[] heights = BackingWaveform.Heights(peaks);
+
+        Assert.Equal(1f, heights[0], 3);
+        Assert.Equal(0.5f, heights[198], 3);
+        Assert.Equal(1f, heights[199]);
+    }
+
+    [Fact]
+    public void Heights_OfSilence_AreNone_AndOfALoudRecording_AreAsItIs()
+    {
+        float[] loud = HalfAndHalf(0.8f, 0.2f);
+        loud[0] = 1;
+
+        Assert.All(BackingWaveform.Heights(HalfAndHalf(0f, 0.00005f)).Take(100), height => Assert.Equal(0f, height));
+        Assert.Equal(loud, BackingWaveform.Heights(loud));
+    }
+
+    [Fact]
+    public void TheApp_DrawsTheHeights()
+    {
+        Assert.Contains("BackingWaveform.Heights(", GuitarProWizard.Tests.Editing.AppSource.File("EditorWaveform.cs"));
+    }
 }

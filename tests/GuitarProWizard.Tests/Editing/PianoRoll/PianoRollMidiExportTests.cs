@@ -635,4 +635,20 @@ public class PianoRollMidiExportTests
         Assert.Equal([(0L, 43), (BarTicks, 45)], RollSaveRig.MidiNotes(midi).Select(note => ((long)note.Time, (int)note.Pitch)));
     }
 
+    [Fact]
+    public void TheTool_TellsWhichFileItWrote_AndNothingWhenTheFileWindowIsCancelled()
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        string path = Path.Combine(rig.FolderPath, "told.mid");
+        var written = new List<string>();
+        rig.Screen.Selection.SelectNotes([NoteOf(rig, RollKeyEdits.EditedNotes(rig.Model())[0])]);
+        var values = ToolValues.Defaults(RollMidiExportTool.Fields);
+
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ => null, RollSaveRig.Saver(), Written: written.Add);
+        EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, values);
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ => path, RollSaveRig.Saver(), Written: written.Add);
+        EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, values);
+
+        Assert.Equal([path], written);
+    }
 }

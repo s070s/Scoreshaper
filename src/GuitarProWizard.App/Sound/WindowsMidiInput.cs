@@ -19,17 +19,21 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
     private const int CallbackFunction = 0x30000;
     private const int MessageClose = 0x3C2;
     private const int MessageData = 0x3C3;
+    private const int QueryInterfaceName = 0x080C;
+    private const int QueryInterfaceNameSize = 0x080D;
 
     private readonly MidiInProc callback;
     private readonly object gate = new();
     private readonly Dictionary<int, Connection> connections = [];
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private int lastConnectionId;
+    private readonly MidiDeviceNames deviceNames = new();
+    private Dictionary<string, string> interfaces = [];
 
     private delegate void MidiInProc(IntPtr handle, int message, IntPtr instance, IntPtr parameter1, IntPtr parameter2);
 
     /// <summary>An open device: its handle, its unique name, and the device number it was opened with (see <see cref="MidiInputDeviceList.MustReopen"/>).</summary>
-    private sealed record Connection(IntPtr Handle, string Name, int Index);
+    private sealed record Connection(IntPtr Handle, string Name, int Index, string Interface);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct MidiInCaps
@@ -59,16 +63,67 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
     /// <summary>The unique names of the connected input devices, in Windows' order (empty with none).</summary>
     public IReadOnlyList<string> ListDevices()
     {
-        var names = new List<string>();
+        var found = new List<(string Name, string InterfaceName)>();
         uint count = midiInGetNumDevs();
         for (uint device = 0; device < count; device++)
         {
             var caps = new MidiInCaps();
             bool isRead = midiInGetDevCapsW((UIntPtr)device, ref caps, (uint)Marshal.SizeOf<MidiInCaps>()) == NoError;
-            names.Add(isRead ? caps.Name : $"MIDI input {device + 1}");
+            found.Add((isRead ? caps.Name : $"MIDI input {device + 1}", InterfaceNameOfNumber(device)));
         }
 
-        return MidiInputDeviceList.UniqueNames(names);
+        var names = deviceNames.Shown(found);
+        var byName = new Dictionary<string, string>();
+        for (int index = 0; index < names.Count; index++)
+        {
+            byName[names[index]] = found[index].InterfaceName;
+        }
+
+        lock (gate)
+        {
+            interfaces = byName;
+        }
+
+        return names;
+    }
+
+    /// <summary>Windows' own name of the connection the shown name stood for at the last listing; "" when it gave none.</summary>
+    public string InterfaceOf(string name)
+    {
+        lock (gate)
+        {
+            return interfaces.GetValueOrDefault(name, "");
+        }
+    }
+
+    /// <summary>Windows' own name of the connection an open device was opened with; "" when it is not open or has none.</summary>
+    public string OpenedInterface(string name)
+    {
+        lock (gate)
+        {
+            return connections.Values.FirstOrDefault(connection => connection.Name == name)?.Interface ?? "";
+        }
+    }
+
+    // The interface name is asked with the device's number in the place of a handle.
+    private static string InterfaceNameOfNumber(uint device)
+    {
+        uint bytes = 0;
+        if (midiInMessage((IntPtr)device, QueryInterfaceNameSize, ref bytes, IntPtr.Zero) != NoError || bytes == 0)
+        {
+            return "";
+        }
+
+        IntPtr buffer = Marshal.AllocHGlobal((int)bytes);
+        try
+        {
+            bool isRead = midiInMessage((IntPtr)device, QueryInterfaceName, buffer, (IntPtr)bytes) == NoError;
+            return isRead ? Marshal.PtrToStringUni(buffer) ?? "" : "";
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
     }
 
     public bool IsOpen(string name)
@@ -113,7 +168,7 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
         lock (gate)
         {
-            connections[id] = new Connection(handle, name, index);
+            connections[id] = new Connection(handle, name, index, InterfaceOf(name));
         }
 
         if (midiInStart(handle) == NoError)
@@ -233,6 +288,12 @@ internal sealed class WindowsMidiInput : IMidiInputSource, IDisposable
 
     [DllImport("winmm.dll")]
     private static extern uint midiInGetNumDevs();
+
+    [DllImport("winmm.dll")]
+    private static extern int midiInMessage(IntPtr device, int message, ref uint size, IntPtr unused);
+
+    [DllImport("winmm.dll")]
+    private static extern int midiInMessage(IntPtr device, int message, IntPtr buffer, IntPtr size);
 
     [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
     private static extern int midiInGetDevCapsW(UIntPtr deviceId, ref MidiInCaps caps, uint size);

@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Help;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What a key of the Editor does. <see cref="EditorKeyActions"/> runs each one.</summary>
@@ -582,6 +584,23 @@ public static class EditorKeys
         new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Keyboard piano: play an octave lower (Minus; the number pad minus too)", EditorKeyScope.Roll),
         new("=", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals; the number pad plus too)", EditorKeyScope.Roll),
     ];
+
+    /// <summary>
+    /// The keys that are not taken while a song is being read and the old one is covered: close the window, its menu, and the keys that work everywhere in
+    /// ScoreShaper. Alt alone, F10 and the menu letters would put the keyboard into the menu bar under the cover.
+    /// </summary>
+    public static bool PassesWhileOpening(string keyName, bool ctrl, bool shift, bool alt)
+    {
+        if (alt)
+        {
+            return !ctrl && !shift && keyName is "F4" or "Space";
+        }
+
+        // Windows gives the "/" key two names.
+        string name = keyName == "Oem2" ? "OemQuestion" : keyName;
+        return !shift && AppKeys.All.Append(AppKeys.ShortcutsSecondKey)
+            .Any(key => key.Group == AppKeys.EverywhereGroup && key.KeyName == name && key.Ctrl == ctrl);
+    }
 
     /// <summary>Every default key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>). The person's own keys are not in it.</summary>
     public static readonly IReadOnlyList<EditorKey> Defaults = With(EditorTools.Registry);

@@ -1782,6 +1782,21 @@ public partial class EditorView : UserControl
         return true;
     }
 
+    // Under the cover only F6 (to the song search box) and the keys of the whole program do something.
+    private void TakeKeyWhileOpening(KeyEventArgs eventArgs)
+    {
+        var modifiers = Keyboard.Modifiers;
+        var key = PressedKey.Of(eventArgs);
+        if (key == Key.F6 && (modifiers & ~ModifierKeys.Shift) == ModifierKeys.None && FilesPanel.IsVisible)
+        {
+            SongSearchBox.Focus();
+            eventArgs.Handled = true;
+            return;
+        }
+
+        eventArgs.Handled = !EditorKeys.PassesWhileOpening(key.ToString(), modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt));
+    }
+
     /// <summary>
     /// F6 and Shift+F6 move between the files panel, the toolbar, the notices and the check bar, the music, the piano roll, the song overview, the fretboard and percussion panes, the track strip,
     /// the status line and the details panel, so the keyboard reaches every part (Tab inside the music switches tab and staff). A panel that is hidden is left out, and so are notices without a button.
@@ -1791,7 +1806,7 @@ public partial class EditorView : UserControl
         // While a song is read in the background the old song takes no key (the files panel stays usable: another song may be chosen).
         if (Model?.IsOpening == true && !FilesPanel.IsKeyboardFocusWithin)
         {
-            eventArgs.Handled = true;
+            TakeKeyWhileOpening(eventArgs);
             return;
         }
 

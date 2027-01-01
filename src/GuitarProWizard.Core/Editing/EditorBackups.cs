@@ -115,6 +115,25 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>A backup is written when the song has unsaved changes that no backup holds yet (never in the Demo).</summary>
     public static bool IsDue(bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup) => !demoEdition && hasUnsavedChanges && changedSinceBackup;
 
+    /// <summary>
+    /// What a tick of the backup timer does. A change that a window only shows over a saved song is not kept. A song that is clean again after a change (saved,
+    /// or undone by hand) needs no copy of this session any more.
+    /// </summary>
+    public static BackupTick TickFor(bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup, bool isShownOverSavedSong)
+    {
+        if (isShownOverSavedSong)
+        {
+            return BackupTick.Nothing;
+        }
+
+        if (IsDue(demoEdition, hasUnsavedChanges, changedSinceBackup))
+        {
+            return BackupTick.Copy;
+        }
+
+        return changedSinceBackup && !hasUnsavedChanges ? BackupTick.RemoveCopies : BackupTick.Nothing;
+    }
+
     /// <summary>"Restore the unsaved changes of Test Track 03.gp?" with what the two answers do.</summary>
     public static string RestoreQuestion(string name) =>
         $"Restore the unsaved changes of {name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy.";

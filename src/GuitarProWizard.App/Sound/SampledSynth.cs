@@ -22,7 +22,7 @@ public sealed class SampledSynth : ISoundOutput
 {
     public const int DefaultSampleRate = 44100;
 
-    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in Settings, Sound.";
+    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in All settings, Sound.";
 
     public const string SpeakersSentence = "ScoreShaper's sound could not reach your speakers, so Windows' sound plays.";
 

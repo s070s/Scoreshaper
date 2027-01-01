@@ -80,4 +80,75 @@ public sealed class SongsListAndOpeningTests : IDisposable
         Assert.Contains("Editor.Files.RefreshAsync()", AppSource.File("ViewModels", "MainViewModel.Run.cs"));
         Assert.Contains("Files.ReadAgainAfterWriting(value)", AppSource.File("ViewModels", "EditorViewModel.cs"));
     }
+
+    [Fact]
+    public void TheApp_ReadsTheListOnceAfterAPlainSave_AndAfterExportSelectionMidi()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+
+        Assert.Contains("if (!isCopy && !Files.Lists(saved.Folder))", AppSource.Method(editor, "private bool Write("));
+        Assert.Contains("path => Files.ReadAgainAfterWriting(Path.GetDirectoryName(path) ?? \"\")", editor);
+    }
+
+    [Theory]
+    [InlineData("F4", false, false, true, true)]
+    [InlineData("Space", false, false, true, true)]
+    [InlineData("F1", false, false, false, true)]
+    [InlineData("F1", true, false, false, true)]
+    [InlineData("OemQuestion", true, false, false, true)]
+    [InlineData("Oem2", true, false, false, true)]
+    [InlineData("D1", true, false, false, true)]
+    [InlineData("D2", true, false, false, true)]
+    [InlineData("D3", true, false, false, true)]
+    [InlineData("LeftAlt", false, false, true, false)]
+    [InlineData("F10", false, false, false, false)]
+    [InlineData("F", false, false, true, false)]
+    [InlineData("Delete", false, false, false, false)]
+    [InlineData("S", true, false, false, false)]
+    [InlineData("O", true, false, false, false)]
+    [InlineData("Z", true, false, false, false)]
+    [InlineData("Space", false, false, false, false)]
+    public void WhileASongIsRead_OnlyTheKeysOfTheWholeProgramPass(string keyName, bool ctrl, bool shift, bool alt, bool passes)
+    {
+        Assert.Equal(passes, EditorKeys.PassesWhileOpening(keyName, ctrl, shift, alt));
+    }
+
+    [Fact]
+    public void TheApp_LetsThoseKeysThrough_AndF6GoesToTheSongSearch()
+    {
+        string view = AppSource.File("EditorView.xaml.cs");
+        string taken = AppSource.Method(view, "private void TakeKeyWhileOpening(");
+
+        Assert.Contains("TakeKeyWhileOpening(eventArgs);", view);
+        Assert.Contains("SongSearchBox.Focus();", taken);
+        Assert.Contains("eventArgs.Handled = !EditorKeys.PassesWhileOpening(", taken);
+    }
+
+    [Fact]
+    public void TheApp_TakesTheRedLineOfGoToAway_WhenTheNumberIsTypedAgain()
+    {
+        Assert.Contains("partial void OnGoToTextChanged(string value) => GoToMessage = \"\";", AppSource.File("ViewModels", "EditorViewModel.cs"));
+    }
+
+    [Theory]
+    [InlineData("docs", "manual", "guide.md")]
+    [InlineData("release", "QUICK-START.txt", "")]
+    [InlineData("release", "QUICK-START-Demo.txt", "")]
+    [InlineData("release", "itch-install.txt", "")]
+    public void TheShownTexts_NameTheStartPage(string folderName, string second, string third)
+    {
+        string text = File.ReadAllText(GuitarProWizard.Tests.Playback.RepositoryFile.Path(folderName, second, third));
+
+        Assert.DoesNotContain("front page", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TheStoreTextAndTheSoundMessage_NameTheRealPages()
+    {
+        string store = File.ReadAllText(GuitarProWizard.Tests.Playback.RepositoryFile.Path("release", "STORE-LISTING.md"));
+
+        Assert.DoesNotContain("steps of the front page", store);
+        Assert.DoesNotContain("steps on the front page", store);
+        Assert.Contains("in All settings, Sound.", AppSource.File("Sound", "SampledSynth.cs"));
+    }
 }

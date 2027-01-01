@@ -15,7 +15,8 @@ namespace GuitarProWizard.App;
 public sealed class EditorWaveform : FrameworkElement
 {
     public static readonly DependencyProperty PeaksProperty = DependencyProperty.Register(
-        nameof(Peaks), typeof(IReadOnlyList<float>), typeof(EditorWaveform), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(Peaks), typeof(IReadOnlyList<float>), typeof(EditorWaveform),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnPeaksChanged));
 
     /// <summary>For each written bar the start and end of its first time, in seconds; null for a bar that is never played.</summary>
     public static readonly DependencyProperty BarTimesProperty = DependencyProperty.Register(
@@ -29,6 +30,9 @@ public sealed class EditorWaveform : FrameworkElement
     private const double BarLineOpacity = 0.25;
     private const double SmallestBarWidth = 3;
     private const double QuietLevel = 0.01;
+
+    // Worked out once for a file, not at every drawing.
+    private float[] heights = [];
 
     public IReadOnlyList<float>? Peaks
     {
@@ -48,6 +52,9 @@ public sealed class EditorWaveform : FrameworkElement
         set => SetValue(OffsetSecondsProperty, value);
     }
 
+    private static void OnPeaksChanged(DependencyObject element, DependencyPropertyChangedEventArgs change) =>
+        ((EditorWaveform)element).heights = BackingWaveform.Heights(change.NewValue as IReadOnlyList<float> ?? []);
+
     protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, StripHeight);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new DrawnElementPeer(this, AutomationControlType.Image);
@@ -58,7 +65,7 @@ public sealed class EditorWaveform : FrameworkElement
         Brush wave = ResourceBrush("ScoreNoteBrush", Brushes.Black);
         Brush line = ResourceBrush("ScoreStaffLineBrush", Brushes.Gray);
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, StripHeight));
-        if (Peaks is not { Count: > 0 } peaks || BarTimes is not { Count: > 0 } times || ActualWidth < 1)
+        if (heights.Length == 0 || BarTimes is not { Count: > 0 } times || ActualWidth < 1)
         {
             return;
         }
@@ -80,7 +87,7 @@ public sealed class EditorWaveform : FrameworkElement
         double middle = StripHeight / 2;
         for (double x = 0; x < ActualWidth; x++)
         {
-            float level = LevelAt(peaks, times, x, unit);
+            float level = LevelAt(heights, times, x, unit);
             if (level >= QuietLevel)
             {
                 double height = Math.Max(1, level * StripHeight);
@@ -92,7 +99,7 @@ public sealed class EditorWaveform : FrameworkElement
     }
 
     /// <summary>The loudest sample of the file's time that the pixel column at x covers: its place in its bar gives a time of the song, less the offset a time of the file.</summary>
-    private float LevelAt(IReadOnlyList<float> peaks, IReadOnlyList<(double Start, double End)?> times, double x, double unit)
+    private float LevelAt(float[] peaks, IReadOnlyList<(double Start, double End)?> times, double x, double unit)
     {
         int bar = Math.Min(times.Count - 1, (int)(x / unit));
         // Skipped here: an empty stretch would still give the level of one short piece.
