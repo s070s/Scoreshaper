@@ -628,6 +628,11 @@ Editing
 - An empty place shows the hint that fits its track: a fret, a letter or a drum.
 - A hand that moves a little during Ctrl and a click keeps the click.
 - The question after a crash gives the time of the copy and says when the song file was changed since.
+- Transpose keeps notes joined by a hammer-on, pull-off or slide on one string.
+- A bent, shaken or slid note is no longer moved to an open string.
+- A chord entered from a keyboard stays within reach of the hand.
+- Setting a loudness mark shows the song's dynamics.
+- Copy picture puts the fretboard on the clipboard.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -861,6 +866,8 @@ Piano roll
 - Erase held with your own key that has Shift ends when you let the key go.
 - A quick tool of the roll lets the song play on, unless it opens a window.
 - Enter with the Stamp tool plays the chord like a click does.
+- Every drag in the piano roll scrolls at the edge.
+- Messages about MIDI keyboards are shown once, as news or as a problem, and go when they are out of date.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1445,6 +1452,7 @@ Sound
 - A recording above full level is turned down as a whole and no longer cut flat.
 - An add-on file that another program holds is no longer called damaged.
 - A wrong length in a sound file no longer decides how much of it is read.
+- A crescendo or diminuendo ends at the loudness mark there.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1750,6 +1758,7 @@ Windows
 - The texts say that the Demo's Editor does not export or print either, that support is by e-mail and by comments, and how PCs with an ARM processor are served; the support details name the processor.
 - After a click on + or - or New random in a tool window, Enter runs the tool.
 - A long title on the Audio page no longer runs into the time.
+- Fret numbers and marks on the fretboard and keyboard are easier to see.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
