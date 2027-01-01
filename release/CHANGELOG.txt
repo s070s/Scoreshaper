@@ -1742,8 +1742,9 @@ Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a so
 
 Keys
 - The score's keys follow Guitar Pro 8: + makes a note shorter and - makes it longer, Ctrl+Up and Ctrl+Down change track, Octave moves to Ctrl+Shift+Up and Ctrl+Shift+Down. The letters A to G no longer write notes: use Up, Down and Enter, or type a fret number.
-- New keys: F4 Check bar lengths, Ctrl+F4 Keep note, F9 Loop, Ctrl+M Tempo, Alt+Enter full screen, Ctrl+Shift+B Mixer, Shift+Up and Shift+Down for velocity, B for the Bend window, Alt+Insert for Insert bars after, Alt+O for the Voice menu.
+- New keys: F4 Check bar lengths, Alt+Enter full screen, Ctrl+Shift+B Mixer, Shift+Up and Shift+Down for velocity, B for the Bend window, Alt+Insert for Insert bars after, Alt+O for the Voice menu.
 - Backspace no longer deletes; Delete does.
+- Moved keys: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part (now Selection to new song) Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). You can choose your own keys under All settings > Editor keys.
 - All settings > Editor keys: pick your own key for any score action, with a search box, Reset and Reset all.
 - Find a tool also lists the menu lines with their keys, and says why a line is greyed.
 

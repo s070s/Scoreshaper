@@ -63,6 +63,9 @@ public sealed class MidiSong
     /// <summary>Where the latest track of the file ends; 0 when the file was read without its end marks.</summary>
     public long EndTick { get; init; }
 
+    /// <summary>The shortest end mark of the tracks that have notes (<see cref="PartEnd"/>); 0 as <see cref="EndTick"/>.</summary>
+    public long NoteTracksEndTick { get; init; }
+
     public List<MidiPart> Parts { get; } = [];
 
     /// <summary>Sorted by tick; the first one is at tick 0.</summary>

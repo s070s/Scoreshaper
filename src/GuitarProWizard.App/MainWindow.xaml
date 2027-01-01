@@ -321,7 +321,14 @@
                               <DataTemplate>
                                 <StackPanel ToolTip="{Binding Description}">
                                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                  <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                      <Style TargetType="TextBlock" BasedOn="{StaticResource ListSecondText}">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+                                      </Style>
+                                    </TextBlock.Style>
+                                  </TextBlock>
                                 </StackPanel>
                               </DataTemplate>
                             </ListBox.ItemTemplate>

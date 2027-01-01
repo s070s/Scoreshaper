@@ -6,7 +6,7 @@ namespace GuitarProWizard.App;
 public static class SupportPage
 {
     private const string Text =
-        "Write a comment on the ScoreShaper page on itch.io. I reply within 1 week.\n\n" +
+        "Write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io. I reply within 1 week.\n\n" +
         "Write:\n" +
         "- what you did and what happened,\n" +
         "- the support details below (press Copy support details): the version and Windows, nothing personal.\n\n" +

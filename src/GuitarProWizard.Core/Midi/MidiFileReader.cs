@@ -126,6 +126,7 @@ public static class MidiFileReader
             Artist = karaokeTexts.ElementAtOrDefault(1) ?? "",
             TicksPerQuarter = division.TicksPerQuarterNote,
             EndTick = LatestEndMark(file),
+            NoteTracksEndTick = PartEnd.ShortestMarkOfNoteTracks(file),
         };
         var tempoMap = file.GetTempoMap();
         AddTimeSignatures(song, tempoMap);

@@ -200,7 +200,7 @@ public class EditorSavingTests
 
         Assert.DoesNotContain("Save changes", question);
         Assert.Contains(EditorSaving.DemoLine, question);
-        Assert.Equal("The Demo Editor does not save. The full version saves your songs.", EditorSaving.DemoLine);
+        Assert.Equal("The Demo Editor does not save, export or print. The full version does.", EditorSaving.DemoLine);
     }
 
     // ----- Names and file types of Save as -----

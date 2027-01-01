@@ -89,11 +89,12 @@ public sealed partial class MainViewModel
     [RelayCommand(CanExecute = nameof(SelectedRowCanOpen))]
     private void OpenInEditor()
     {
+        // Read before opening: the Editor area may change the chosen row. A song row opens the original song, which is no part.
+        bool opensPart = !OpensOriginalSong();
         string path = FileOfSelectedRow(wholeSong: true);
         if (path.Length > 0)
         {
-            OpenSongInEditorArea(path);
-            MarkStarted(GetStartedStep.OpenInEditor);
+            OpenSongInEditorArea(path, opensPart ? () => MarkStarted(GetStartedStep.OpenInEditor) : null);
         }
     }
 

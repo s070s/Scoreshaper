@@ -247,6 +247,19 @@ public sealed partial class EditorViewModel
     /// <summary>"Reopen last song" at the start: the line about cut off saves stays above the song.</summary>
     public void OpenLastSong(string path) => OpenPath(path, SayCutSaves);
 
+    /// <summary>
+    /// Opens a song and runs <paramref name="whenShown"/> once it is the open song: not after a question about unsaved changes was answered Cancel, and
+    /// not for a file that cannot be read.
+    /// </summary>
+    public void OpenPathThen(string path, Action? whenShown) =>
+        OpenPath(path, () =>
+        {
+            if (IsOpenSong(path))
+            {
+                whenShown?.Invoke();
+            }
+        });
+
     /// <summary>A song that cannot be read: when it has a backup copy, asks to restore it. True when the question was answered with Restore and the copy opened.</summary>
     private bool OfferBackupFor(string path)
     {

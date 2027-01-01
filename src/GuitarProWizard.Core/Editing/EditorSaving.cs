@@ -43,7 +43,7 @@ public sealed record SaveOverAnswers(string First, string Second, bool IsNewSong
 public static class EditorSaving
 {
     /// <summary>The line of the Demo Editor, next to the Buy button.</summary>
-    public const string DemoLine = "The Demo Editor does not save. The full version saves your songs.";
+    public const string DemoLine = "The Demo Editor does not save, export or print. The full version does.";
 
     /// <summary>The file types of Save as, in the order of the file dialog's choices.</summary>
     public static readonly IReadOnlyList<string> SaveEndings = [GuitarProWriter.Extension, MidiWriter.Extension];

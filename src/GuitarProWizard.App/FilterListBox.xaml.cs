@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -27,12 +28,29 @@ public partial class FilterListBox : UserControl
     public FilterListBox()
     {
         InitializeComponent();
+        // The first entries can come after the list was opened; their tick boxes are there once the window has drawn them.
+        ((INotifyCollectionChanged)ChoiceItems.Items).CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, MoveIntoFirstChoice);
     }
 
-    /// <summary>The keyboard moves to the first tick box as soon as the list opens (a pop-up is outside the window's Tab order).</summary>
+    /// <summary>The keyboard moves into the list as soon as it opens (a pop-up is outside the window's Tab order).</summary>
     private void OnChoicesOpened(object? sender, EventArgs eventArgs)
     {
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ChoiceItems.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)));
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            ChoicesBorder.Focus();
+            MoveIntoFirstChoice();
+        });
+    }
+
+    /// <summary>From the list's border to its first tick box; a keyboard that is on a tick box or elsewhere stays where it is.</summary>
+    private void MoveIntoFirstChoice()
+    {
+        if (!ChoicesBorder.IsKeyboardFocused || ChoiceItems.Items.Count == 0)
+        {
+            return;
+        }
+
+        ChoiceItems.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 
     /// <summary>Esc closes the list and gives the keyboard back to the arrow button.</summary>

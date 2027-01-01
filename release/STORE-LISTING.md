@@ -130,7 +130,7 @@ retune, midi to tab, batch, musicxml, windows.
   choose Keep, then Show more, then Keep anyway; in Firefox choose Allow download.
 - *Can I correct a song in ScoreShaper?* Yes, in the Editor (second item on the left): open a song, type frets or
   notes, change lengths, ties and rests, play it and save it. Every action is in the menu bar and in the right-click
-  menu. Most actions have a key, and you can set your own. The Demo's Editor never saves.
+  menu. Most actions have a key, and you can set your own. The Demo's Editor does not save, export or print.
 - *Does the Editor keep every value when I save as Guitar Pro?* A Guitar Pro file has no place for exact MIDI values,
   so a Guitar Pro save rounds them: loudness to the nearest dynamic, timing shifts and keyswitches are dropped, and a
   pitch wheel becomes the nearest bend or vibrato. One warning tells you what was rounded. Save a MIDI file to keep
@@ -155,7 +155,7 @@ If ScoreShaper does not work on your PC or with your files, write within 14 days
 refund.
 
 **Support text:**
-Questions or problems? Write a comment on this page; I reply within 1 week. Please say what you did and what happened,
+Questions or problems? Write to scoreshaper@gmail.com or leave a comment on this page; I reply within 1 week. Please say what you did and what happened,
 and paste the support details (in ScoreShaper: Help > Support > Copy support details). Comments are public, so please do
 not paste log files or folder names: if I need files, I reply with how to send them.
 
@@ -164,7 +164,7 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | File | Use |
 |---|---|
 | `release/out/ScoreShaper-<version>-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-<version>-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-Demo-<version>-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor does not save, export or print, and never renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -206,7 +206,7 @@ pushed with butler (channels `windows` and `windows-demo`), so the download coun
 
 **Download & install instructions (itch.io field):** the text of section 9a (browser step, unzip, double-click
 ScoreShaper.exe, "More info" → "Run anyway", the Smart App Control case, the SHA-256 compare line);
-QUICK-START.txt explains the three steps of the Start page. Requirements: Windows 10 or 11 (64-bit), no account or internet.
+QUICK-START.txt explains the three steps of the Start page. Requirements: Windows 10 or 11 (64-bit) on a PC with an Intel or AMD processor (not tested on ARM), no account or internet.
 
 **Rules to keep:** never buy your own product to unlock Gumroad Discover or fake reviews (both stores treat it as
 fraud); keep the AI disclosure honest; one-time test purchases with the 100 % code or a download key are fine.
@@ -298,6 +298,7 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 - [ ] Version number raised in `Directory.Build.props` and `release/CHANGELOG.txt` updated
 - [ ] `pwsh release/make-release.ps1` – all tests pass, zip made (there is no GitHub build; every check runs on this PC)
 - [ ] Zip tested on a second PC (unzip, start, Preview, Process on a few songs)
+- [ ] Default keys compared with those of the last tag (`git diff v<last> -- src/GuitarProWizard.Core/Editing/EditorKeys.cs src/GuitarProWizard.Core/Editing/EditorTools.cs`), and each new or moved key named in `release/CHANGELOG.txt`
 - [ ] Screenshots and covers up to date (`pwsh release/make-images.ps1` after new screenshots)
 - [ ] Store pages filled in, prices and launch code set
 - [ ] Test purchase made on each store
@@ -339,7 +340,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > ScoreShaper-Demo-2.10.0-win-x64.zip: B66BD526C7027F638185AEB4242B2D53C814F3B422E341173F8590C7EE42F3DB
 > ScoreShaper-Audio-Addon-2.10.0-win-x64.zip: 5CDD2875FA0724676777B9591E4421621FB6EAF6FCD8A66F1A1A40CE98085C37
 >
-> Needs Windows 10 or 11 (64-bit). No account, no internet.
+> Needs Windows 10 or 11 (64-bit) on a PC with an Intel or AMD processor; not tested on ARM. No account, no internet.
 
 **Screenshots:** `screenshot-1-results.png` … `-6-library.png`, then `screenshot-8-editor-menu-bar.png` and
 `screenshot-9-editor-right-click.png` (2.6.0), then `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png`
@@ -359,7 +360,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.
 >
 > Buyers get it free (every update is free). Not sure yet? The free demo has every setting and saves 10 songs
-> per run; its Editor never saves, renames or deletes. I made ScoreShaper myself and answer every comment here.
+> per run; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 2 – title:** Free demo: try ScoreShaper on your own songs
 
@@ -379,7 +380,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 >   gap you set (none, or 1 to 4 bars) in All settings, Output page.
 > - Many small Editor fixes: Insert mode, Save, clicks, Undo and the messages.
 >
-> Buyers get it free (every update is free). The free demo has every setting; its Editor never saves. I made
+> Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print. I made
 > ScoreShaper myself and answer every comment here.
 
 **Devlog 4 – title:** ScoreShaper 2.1.0: 58 score tools in the Editor
@@ -395,7 +396,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Fretboard and Percussion panes** to enter notes by clicking. The main window now opens maximized.
 >
 > Every tool is one undo step. A Guitar Pro save rounds values only MIDI can hold and tells you once; a MIDI file
-> keeps them all. Buyers get it free (every update is free). The free demo has every setting; its Editor never saves.
+> keeps them all. Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print.
 > I made ScoreShaper myself and answer every comment here.
 
 **Devlog 5 – title:** ScoreShaper 2.1.1: Editor fixes
@@ -408,7 +409,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **A length button on a rest changes the rest:** click 1 on the first of eight eighth rests and the bar holds one
 >   whole rest.
 >
-> Buyers get it free (every update is free). The free demo has every setting; its Editor never saves. I made
+> Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print. I made
 > ScoreShaper myself and answer every comment here.
 
 **Devlog 6 – title:** ScoreShaper 2.6.0: tidier menus, cleaner playback, a faster start (type "Release")
@@ -422,7 +423,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Faster:** a quicker start, and a big song opens without freezing the window.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
-> The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.
+> The free demo has every setting; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 7 – title:** ScoreShaper 2.7.0: an editor for guitar techniques, drums, song structure and text (type "Release")
 
@@ -436,7 +437,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Marks stay:** These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
-> The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.
+> The free demo has every setting; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 ### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
 

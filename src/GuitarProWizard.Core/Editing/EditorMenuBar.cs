@@ -682,7 +682,7 @@ public static class EditorMenuBar
 
     public const string NothingToUndoReason = "Nothing to undo.";
     public const string NothingToRedoReason = "Nothing to redo.";
-    public const string DemoDoesNotSaveReason = "The Demo does not save.";
+    public const string DemoDoesNotSaveReason = "The Demo does not save, export or print.";
     public const string PageLayoutOnlyReason = "Fit width works in the page layout only.";
     public const string NoFileReason = "This song has no saved file to change.";
     public const string NoReviewReason = "This song has no notes to check.";

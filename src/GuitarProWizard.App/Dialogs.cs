@@ -560,7 +560,7 @@ public static class Dialogs
         string supportDetails = HelpTexts.SupportDetails() + Environment.NewLine + Environment.NewLine + CrashLog.ReadForSupport(logPath);
         Show(
             $"{AppTitle} hit a problem",
-            StillRunningText() + " If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did. Do not paste the details into the public comment; I reply with how to send them.",
+            StillRunningText() + " If it happens again, write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io, and say what you did. Do not paste the details into a public comment; I reply with how to send them.",
             new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
             new DialogButton("Open problem logs", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));

@@ -440,18 +440,15 @@ public sealed partial class SongLookups : ObservableObject
 
     private void Refill(ObservableCollection<FilterChoice> choices, IReadOnlyList<string> texts)
     {
-        if (choices.Select(choice => choice.Text).SequenceEqual(texts))
-        {
-            return;
-        }
+        // The entries that stay are the same objects, so the tick box with the keyboard, the scroll place and the ticks stay too.
+        FoundChoices.Sync(choices, texts, choice => choice.Text, NewChoice);
+    }
 
-        choices.Clear();
-        foreach (string text in texts)
-        {
-            var choice = new FilterChoice(text);
-            choice.PropertyChanged += OnFilterChoiceChanged;
-            choices.Add(choice);
-        }
+    private FilterChoice NewChoice(string text)
+    {
+        var choice = new FilterChoice(text);
+        choice.PropertyChanged += OnFilterChoiceChanged;
+        return choice;
     }
 
     /// <summary>The ticks follow the typed filter text.</summary>

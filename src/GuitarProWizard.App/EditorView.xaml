@@ -203,8 +203,8 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <DockPanel AutomationProperties.Name="{Binding Label}" ToolTip="{Binding OffReason}">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Style="{StaticResource ListSecondText}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Style="{StaticResource ListSecondText}" />
                     <TextBlock x:Name="ToolName" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                   <DataTemplate.Triggers>

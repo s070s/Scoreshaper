@@ -156,10 +156,13 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Shows the Editor with this song open (the Audio area's Check the notes).</summary>
-    private void OpenSongInEditorArea(string path)
+    private void OpenSongInEditorArea(string path) => OpenSongInEditorArea(path, null);
+
+    /// <summary>The same; <paramref name="whenShown"/> runs once the song is in the Editor, never when it did not open.</summary>
+    private void OpenSongInEditorArea(string path, Action? whenShown)
     {
         ShowArea(AppArea.Editor);
-        Editor.OpenPath(path);
+        Editor.OpenPathThen(path, whenShown);
     }
 
     /// <summary>

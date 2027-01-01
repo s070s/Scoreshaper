@@ -227,11 +227,18 @@ public sealed class NotePreview
             endTick = Math.Max(endTick, part.Notes.Count == 0 ? 0 : part.Notes.Max(note => Math.Max(note.StartTick, note.EndTick)));
         }
 
+        // The silent bars up to the part's end mark belong to it: they are drawn as empty space and can be marked.
+        if (PartEnd.Of(song) is { } partEnd)
+        {
+            endTick = partEnd;
+            DurationSeconds = Math.Max(DurationSeconds, clock.SecondsAt(partEnd));
+        }
+
         melodicPitches = PitchesOf(isDrums: false);
         drumPitches = PitchesOf(isDrums: true);
     }
 
-    /// <summary>The time of the last note's end; 0 when the part has no notes.</summary>
+    /// <summary>The time of the part's end, or of the last note's end when that is later; 0 when the part has no notes.</summary>
     public double DurationSeconds { get; }
 
     /// <summary>One entry per part of the song (also parts without notes), so a part keeps its colour number.</summary>
@@ -257,7 +264,7 @@ public sealed class NotePreview
         return clock.BarBeatAtTick(Math.Min(tick, Math.Max(0, endTick - 1)));
     }
 
-    /// <summary>How many bars the part has, counted like BarBeatAt (the last bar is the one that holds the last note).</summary>
+    /// <summary>How many bars the part has, counted like BarBeatAt (the last bar ends at the part's end, see <see cref="PartEnd"/>).</summary>
     public int BarCount => clock.BarBeatAtTick(Math.Max(0, endTick - 1)).Bar;
 
     /// <summary>Where a bar starts, in seconds (bars counted from 1).</summary>

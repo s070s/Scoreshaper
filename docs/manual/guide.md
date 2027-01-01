@@ -18,7 +18,8 @@ moved to the Recycle Bin.
    certificate, so Windows shows "Unknown publisher". Click **More info**, then **Run anyway**. Windows asks once for
    this copy of the program; a new version asks again.
 
-ScoreShaper needs Windows 10 or 11 (64-bit) and works completely offline. It collects no data.
+ScoreShaper needs Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.
+It works completely offline and collects no data.
 
 To check that your zip is the file that was published, open PowerShell in the folder of the zip and run
 `Get-FileHash <name of the zip> -Algorithm SHA256`. The result must match the SHA-256 on the store page.
@@ -728,14 +729,18 @@ sound changes.
   key, capo, tuning or repeat mark in the music opens its box.
 
 Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
-shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
-**Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another kind it makes the triplet instead, in a full bar too), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
-**Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
+shows the same keys as the menu bar, in this order: **Cut**, **Copy**, **Paste**, **Delete**, **Move to track…**, **Select all**,
+**Shorter note**, **Longer note**, **Rest**, **Tie**, **Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another
+kind it makes the triplet instead, in a full bar too), the submenu **Lengths** (**Split note**, **Join notes**, **Halve lengths**,
+**Double lengths**, **Double dot**, **Quintuplet**, **Sextuplet**, **Septuplet**), **Insert mode**, the submenu **Accidental**
+(**Spell sharp**, **Spell flat**, **Spell natural** or **Spell automatic**), **Chord name…**, **Chord box…**, **Lyrics…**, the
+submenus **Technique** and **Tools** (the same groups as in the menu bar), **Loop these bars**, **Clear the loop** and the
+submenus **Bar** and **Track**. A right-click inside the selection keeps
 the selection. Selecting a whole bar (or a range, a track or the whole song) leaves out voices that have nothing at all in a bar, so tools such as the
-lengths, **Clear bar** and **Chord builder** work on the voices that have music. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending…** (a window with the ticks
+lengths, **Clear bar** and **Chord builder** work on the voices that have music. The **Bar** submenu has **Select bar**, **Insert bar before**, **Insert bar after…**, **Delete bar**, **Clear bar**, **Ending…** (a window with the ticks
 **1.** to **8.** for the selected bars, see below), **Time signature…**, **Key signature…**,
-**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…**, **Tuning…**, **Capo**, **Show** (**Staff only**,
-**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track…**, which
+**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…** (**Kit map…** on a drum track), **Tuning…**, **Capo**, **Show** (**Staff only**,
+**Tab only** or **Staff and tab**), **Colour** (eight colours and **No colour**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track…**, which
 asks once first, **Duplicate track**, **Reset mixer**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
@@ -1477,7 +1482,7 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
   again without saving removes only the copies made or restored since ScoreShaper started, so the kept one is offered at the next start. A song
   that is saved or deleted loses its copies, and a renamed song keeps them under its new name. When a copy cannot be written, the message line
   says so once.
-- **Demo**: the Demo Editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
+- **Demo**: the Demo Editor opens, edits and plays songs, but it does not save, export or print, never renames or deletes a song, and it keeps no
   backups. Closing a song there says that the changes are lost. The full version saves.
 
 ### All the keys
@@ -2729,8 +2734,8 @@ as **Custom**, because its values differ from the new preset.
 
 ## Demo and Full
 
-The free **Demo** has every setting of the full version, with two differences. The Editor never saves,
-renames or deletes a song (see below). And **Preview** shows
+The free **Demo** has every setting of the full version, with two differences. The Editor does not save, export or print,
+and it never renames or deletes a song (see below). And **Preview** shows
 every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
 Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
 "Over the Demo limit". Songs that are already in the save folder count among the 10. Songs that a filter, **Skip same music** or "nothing to
@@ -2744,8 +2749,8 @@ When you have the full version: unzip it into its own folder and start **ScoreSh
 presets and finished files stay. Move the **Audio Add-on** folder over if you use it, then delete the Demo folder and
 its shortcut.
 
-The **Editor** is in the Demo too: it opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps
-no backups. See [Editor](#editor).
+The **Editor** is in the Demo too: it opens, edits and plays songs, but it does not save, export or print, it never renames or
+deletes a song, and it keeps no backups. See [Editor](#editor).
 
 ## Questions and problems
 
@@ -2759,7 +2764,7 @@ another program, not Explorer, starts the file.
 **Windows blocks it and offers no "Run anyway".** Your PC uses Smart App Control, which blocks every unsigned program;
 Windows offers no way around it for one program, so ScoreShaper cannot run on that PC. To see whether it is on, open
 Windows Security, then **App & browser control**, then **Smart App Control settings**. Please do not switch Windows
-security off for ScoreShaper. Write to support within 14 days of your purchase for a full refund. The free Demo shows
+security off for ScoreShaper. Write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io within 14 days of your purchase for a full refund. The free Demo shows
 whether it starts on your PC before you pay.
 
 **Why does a song say Failed?** The results give the reason in the row: a damaged or unusual file that cannot be
@@ -2773,6 +2778,15 @@ per run. Move the finished songs out of the songs folder, then press **Process**
 **How do I change to a new version?** Close ScoreShaper. Unzip the new version into its own folder and start
 **ScoreShaper.exe** there. Your settings, presets and files stay. If you use the **Audio Add-on**, move its folder over
 (when the new version says it is too old, download the new one). Then delete the old folder and its shortcut.
+
+**How do I remove ScoreShaper?** Close ScoreShaper and delete its files: the folder `ScoreShaper-<version>` from the zip, or,
+when you put **ScoreShaper.exe** into a folder with other things, only the files that came with it. Delete its shortcut too.
+To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type `%AppData%`, press Enter
+and delete the folder `ScoreShaper` there; then do the same with `%LocalAppData%`. ScoreShaper also unpacks about 20 MB of
+its own files for each version into the folder of temporary files. To delete them, close ScoreShaper, press Windows+R, type
+`%TEMP%\.net`, press Enter and delete the folder `ScoreShaper` there. You can do this at any time, also after a change of
+the version: ScoreShaper makes what it needs again at the next start. Your songs and results are in your own folders and
+stay. The Demo and the full version share these three folders.
 
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
@@ -2807,7 +2821,7 @@ preparing practice material for your pupils. See Help → Licence agreement.
 
 ## Support
 
-Write a comment on the ScoreShaper page on itch.io (Help → Support has the link). I reply within 1 week. Please say what you did
+Write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io (Help → Support has the link). I reply within 1 week. Please say what you did
 and what happened, and paste the support details (the **Copy support details** button on that page copies the version and Windows
 details, nothing personal). Comments there are public, so please do not paste log files or folder names: if I need the `log.txt` and
 `report.csv` files of the run (in the newest folder inside `_reports`) or the newest file whose name starts with problem- in the problem logs folder, I reply with how to send them.

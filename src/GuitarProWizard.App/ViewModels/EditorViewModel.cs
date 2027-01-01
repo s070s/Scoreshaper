@@ -646,6 +646,29 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FitsWidth));
     }
 
+    /// <summary>
+    /// All settings were put back: everything here that is shown from them is read again. The open song is drawn with the new view choices and plays with
+    /// the new play choices, the piano roll shows or hides, and the tool windows take the new "show the change in the music" switch.
+    /// </summary>
+    public void SettingsReplaced()
+    {
+        toolRunner.ShowsChange = editorSettings().ToolShowsChange;
+        PianoRoll.Show(ShowsRoll);
+        if (screen is not null)
+        {
+            screen.IsScoreHidden = !ShowsScore;
+            ShowSavedView();
+            ApplyPlaySettings();
+            ShowScoreAgain();
+            PianoRoll.ShowColourChange();
+            PublishScoreVoice();
+            Redraw();
+        }
+
+        // Every property reads the settings again.
+        OnPropertyChanged(string.Empty);
+    }
+
     /// <summary>A song opens at the saved zoom (or Fit width), layout and Hide empty staves.</summary>
     private void ShowSavedView()
     {

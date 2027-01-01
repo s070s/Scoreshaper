@@ -20,4 +20,4 @@ If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x
 If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder.
 To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 
-Needs Windows 10 or 11 (64-bit). No account, no internet.
+Needs Windows 10 or 11 (64-bit) on a PC with an Intel or AMD processor; not tested on ARM. No account, no internet.

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
@@ -80,7 +81,8 @@ public static class HelpTexts
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
-               $"Windows: {WindowsName()}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}{Environment.NewLine}" +
+               // The processor's kind (X64, Arm64), also when the program runs translated: it is not tried on ARM.
+               $"Windows: {WindowsName()}, {RuntimeInformation.OSArchitecture}{Environment.NewLine}" +
                $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}";
     }
 

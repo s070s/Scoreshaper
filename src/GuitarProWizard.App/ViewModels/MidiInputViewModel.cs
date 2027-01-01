@@ -82,6 +82,13 @@ public sealed partial class MidiInputViewModel : ObservableObject
         }
     }
 
+    /// <summary>The page shows the saved offset and tidying again (they were put back from outside the page).</summary>
+    public void ShowChoice()
+    {
+        OnPropertyChanged(nameof(RecordOffsetMilliseconds));
+        OnPropertyChanged(nameof(RecordTidyingIndex));
+    }
+
     /// <summary>The MIDI input page came on screen: looks for keyboards again at once, so one plugged in a moment ago is listed.</summary>
     public void LookAgain() => MidiInputHub.Rescan();
 

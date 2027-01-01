@@ -240,7 +240,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            player.Play(sound, start, [], result.Loop?.Start, result.Loop?.End, countIn: countIn);
+            player.Play(sound, start, [], result.Loop?.Start, result.Loop?.End, countIn: countIn, endOfMusic: result.EndOfMusicMilliseconds);
         }
 
         // This sound has started, so a Play after Pause goes on from the line again.
