@@ -1,12 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C13-C09",
+  "task_id": "SS-QB17-C09-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1667277135,
-    "status": "todo",
+    "execution_order": 1229.181145387,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB17-C09-C01",
+      "SS-QB17-C09-C02",
+      "SS-QB17-C09-C03"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:36Z",
-      "updated_at": "2026-12-24T04:34:36Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:12:43Z",
+      "updated_at": "2027-01-01T01:16:14Z",
+      "completed_at": "2027-01-01T01:16:14Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Fix R15-S03-004: In the piano roll the menu key opens the menu far away when the first chosen note is scrolled out of sight",
-    "objective": "R15-S03-004: In OpenMenuByKey limit the anchor to the visible grid: x between KeyColumnWidth and the right edge of the grid, y between RulerHeight and the bottom of the grid (above the lane), with Math.Max for a very small area so the upper limit is never below the lower one. One small function in Core (RollViewport: point in, visible point out). Tests: a note left, right, above and below the view, and a grid of height 0. Do not look for the first visible note; that is not needed.",
+    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
+    "objective": "Fix the 3 findings of SS-QB17-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S03-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -59,31 +63,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S03-004 (low, accessibility): The menu key and Shift+F10 open the menu at the first chosen note. If that note is not on the screen, for example after Ctrl+A in the middle of a song or after scrolling on, the menu does not open in the piano roll but at the edge of the screen, over the files panel or another window. With nothing chosen the same happens when the cursor is out of sight. The score does it better: there the menu opens in the corner of the music in this case. Fix: In OpenMenuByKey limit the anchor to the visible grid: x between KeyColumnWidth and the right edge of the grid, y between RulerHeight and the bottom of the grid (above the lane), with Math.Max for a very small area so the upper limit is never below the lower one. One small function in Core (RollViewport: point in, visible point out). Tests: a note left, right, above and below the view, and a grid of height 0. Do not look for the first visible note; that is not needed."
+        "description": "Every subtask of SS-QB17-C09-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -92,7 +79,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S03-004: In OpenMenuByKey limit the anchor to the visible grid: x between KeyColumnWidth and the right edge of the grid, y between RulerHeight and the bottom of the grid (above the lane), with Math.Max for a very small area so the upper limit is never below the lower one. One small function in Core (RollViewport: point in, visible point out). Tests: a note left, right, above and below the view, and a grid of height 0. Do not look for the first visible note; that is not needed."
+        "Fix the 3 findings of SS-QB17-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -139,14 +126,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "R15-S03-004 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R15-S03-004: The place of the menu is worked out from the note alone; the visible part of the roll is never asked.",
-      "Proof R15-S03-004: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:122-124 (OpenMenuByKey) sets MenuAnchor to View.XOf(first.Start) and View.YOf(first.Pitch), or View.XOf(CursorTick()), without a look at what is visible. src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:223 (XOf) subtracts the scrolled time, so a note 40 bars to the left has a place thousands of units left of the roll. src/GuitarProWizard.App/PianoRollView.xaml.cs:448-452 (ShowMenu) uses the numbers as offsets of the menu; Windows only pushes a menu back onto the screen, not into the roll. The score uses only what is drawn and falls back to its own corner: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:926-935 (MenuAtCursor). Requirement BR-GE37 names the menu, not a place off the screen.",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -163,7 +143,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S03-004 no longer happens. How to see it: Open a long song in the piano roll, scroll to the middle, press Ctrl+A and then Shift+F10. The menu opens at the left edge of the screen. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -172,11 +152,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollRulerViewsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

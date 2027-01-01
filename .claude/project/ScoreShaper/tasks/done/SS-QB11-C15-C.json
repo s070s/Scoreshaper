@@ -1,15 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C09-C",
+  "task_id": "SS-QB11-C15-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.181145387,
-    "status": "todo",
+    "execution_order": 1229.145684152,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB17-C09-C01",
-      "SS-QB17-C09-C02",
-      "SS-QB17-C09-C03"
+      "SS-QB11-C15-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:12:43Z",
-      "updated_at": "2026-12-24T10:13:18Z",
-      "completed_at": null
+      "created_at": "2026-12-23T16:48:02Z",
+      "updated_at": "2027-01-01T01:16:14Z",
+      "completed_at": "2027-01-01T01:16:14Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 3 findings of SS-QB17-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
+    "objective": "Fix the 1 findings of SS-QB11-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -70,7 +68,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB17-C09-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB11-C15-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -79,7 +77,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 3 findings of SS-QB17-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 1 findings of SS-QB11-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

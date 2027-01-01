@@ -20316,7 +20316,7 @@
     {
       "task_id": "SS-QB-C15-C09",
       "execution_order": 1228.7055009975002,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C05-B03"
@@ -25958,7 +25958,7 @@
     {
       "task_id": "SS-QB11-C15-C01",
       "execution_order": 1229.1452688185,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R11-M18-008: 'Show dynamics' switched off hides only the letters (p, mf, f): crescendo and diminuendo lines stay, although the guide says they go too"
@@ -25966,7 +25966,7 @@
     {
       "task_id": "SS-QB11-C15-C",
       "execution_order": 1229.145684152,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C15-C01"
@@ -26279,7 +26279,7 @@
     {
       "task_id": "SS-QB12-C05-C01",
       "execution_order": 1229.1500381253334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB11-C01-C02",
@@ -26298,7 +26298,7 @@
     {
       "task_id": "SS-QB12-C05-C",
       "execution_order": 1229.150114376,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C05-C01",
@@ -29145,7 +29145,7 @@
     {
       "task_id": "SS-QB15-C13-C09",
       "execution_order": 1229.1667277135,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R15-S03-004: In the piano roll the menu key opens the menu far away when the first chosen note is scrolled out of sight"
@@ -29273,7 +29273,7 @@
     {
       "task_id": "SS-QB15-C14-C09",
       "execution_order": 1229.1668823635455,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R15-S05-004: With an own key that has Shift, the piano roll's Erase tool stays on after you let the key go, and the next click deletes a note"
@@ -29308,7 +29308,7 @@
     {
       "task_id": "SS-QB15-C15-C01",
       "execution_order": 1229.166981076,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C09-A18"
@@ -29318,7 +29318,7 @@
     {
       "task_id": "SS-QB15-C15-C",
       "execution_order": 1229.167053465,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C15-C01"
@@ -30341,7 +30341,7 @@
     {
       "task_id": "SS-QB17-C06-C01",
       "execution_order": 1229.1800518495002,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C03-C01"
@@ -30351,7 +30351,7 @@
     {
       "task_id": "SS-QB17-C06-C",
       "execution_order": 1229.180103699,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB17-C06-C01"
@@ -30392,7 +30392,7 @@
     {
       "task_id": "SS-QB17-C09-C02",
       "execution_order": 1229.1808849650001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-B20",
@@ -30414,7 +30414,7 @@
     {
       "task_id": "SS-QB17-C09-C",
       "execution_order": 1229.181145387,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB17-C09-C01",
@@ -30501,7 +30501,7 @@
     {
       "task_id": "SS-QB17-C13-C01",
       "execution_order": 1229.1823606896667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C12-C02"
@@ -30522,7 +30522,7 @@
     {
       "task_id": "SS-QB17-C13-C",
       "execution_order": 1229.182707919,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB17-C13-C01",

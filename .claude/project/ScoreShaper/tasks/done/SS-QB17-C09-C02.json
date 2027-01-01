@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C05-C",
+  "task_id": "SS-QB17-C09-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.150114376,
-    "status": "todo",
+    "execution_order": 1229.1808849650001,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C05-C01",
-      "SS-QB12-C05-C02"
+      "SS-QB-C13-B20",
+      "SS-QB6-C15-B01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:42:38Z",
-      "updated_at": "2026-12-23T19:43:02Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:18Z",
+      "updated_at": "2027-01-01T01:16:08Z",
+      "completed_at": "2027-01-01T01:16:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor notes, rhythm, pitch, velocity, generators and transforms (Low)",
-    "objective": "Fix the 2 findings of SS-QB12-C05-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R17-VW11-001: In the piano roll, Quantize, Join, palm mute and every other quick tool stop the playing song, while a drag, Delete or an arrow key lets it p…",
+    "objective": "R17-VW11-001: In src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs one small method RunFromRoll(Action run): it remembers whether the song plays and History.SongRevision, runs, and calls PlayAgainIfWasPlaying only when the revision has changed and no window was opened. RunTool, RunToolAtBar and RunRollTool go through it, and the lines of the roll's right-click menu get their own call RunRollMenu in IPianoRollHost in place of RunMenu, which the score uses too. The revision is needed because Stop all sound comes the same way and must not start the song again. ToolRunner says with a small property OpenedWindow whether its last run asked in a window; a tool with a window leaves the sound stopped as today, so a song that Hear has paused does not go on by itself (R14-Q13-003). The score stays as it is: there the guide says that a change stops the sound. Build it after R4-E22-002 and R6-G04-004, which change what PlayAgainIfWasPlaying plays. Guide 1213, after 'A change to the song stops the sound.': 'In the piano roll the song plays on after a change made without a window.' Tests in ToolRunnerTests: OpenedWindow is true after a run that asked and false after RunSaved and after a tool without settings. Look once at the running app with a loop: Q, J, a side button, palm mute from the menu, Stop all sound, and Transpose with OK and with Cancel.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-VW11-001)"
     }
   },
   "context": {
@@ -62,14 +62,51 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB12-C05-C is done and its findings no longer happen."
+        "description": "R17-VW11-001 (low, functional): You let a loop go round in the piano roll and correct it while you listen. Move a note, delete one or change a velocity: the music starts again at the same place and you hear the change at once. Press Q for Quantize, G for Strum, J for Join, L for vibrato, click a button of the side tool bar or choose palm mute in the right-click menu: the change is made, but the music stops and nothing says why. You must press Play again after each of them. The plan of the piano roll says that changes made while playing are heard at once, and the guide says that notes changed while the song plays are heard on the next pass. Fix: In src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs one small method RunFromRoll(Action run): it remembers whether the song plays and History.SongRevision, runs, and calls PlayAgainIfWasPlaying only when the revision has changed and no window was opened. RunTool, RunToolAtBar and RunRollTool go through it, and the lines of the roll's right-click menu get their own call RunRollMenu in IPianoRollHost in place of RunMenu, which the score uses too. The revision is needed because Stop all sound comes the same way and must not start the song again. ToolRunner says with a small property OpenedWindow whether its last run asked in a window; a tool with a window leaves the sound stopped as today, so a song that Hear has paused does not go on by itself (R14-Q13-003). The score stays as it is: there the guide says that a change stops the sound. Build it after R4-E22-002 and R6-G04-004, which change what PlayAgainIfWasPlaying plays. Guide 1213, after 'A change to the song stops the sound.': 'In the piano roll the song plays on after a change made without a window.' Tests in ToolRunnerTests: OpenedWindow is true after a run that asked and false after RunSaved and after a tool without settings. Look once at the running app with a loop: Q, J, a side button, palm mute from the menu, Stop all sound, and Transpose with OK and with Cancel."
       }
     ],
     "non_functional": [],
@@ -78,7 +115,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 2 findings of SS-QB12-C05-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R17-VW11-001: In src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs one small method RunFromRoll(Action run): it remembers whether the song plays and History.SongRevision, runs, and calls PlayAgainIfWasPlaying only when the revision has changed and no window was opened. RunTool, RunToolAtBar and RunRollTool go through it, and the lines of the roll's right-click menu get their own call RunRollMenu in IPianoRollHost in place of RunMenu, which the score uses too. The revision is needed because Stop all sound comes the same way and must not start the song again. ToolRunner says with a small property OpenedWindow whether its last run asked in a window; a tool with a window leaves the sound stopped as today, so a song that Hear has paused does not go on by itself (R14-Q13-003). The score stays as it is: there the guide says that a change stops the sound. Build it after R4-E22-002 and R6-G04-004, which change what PlayAgainIfWasPlaying plays. Guide 1213, after 'A change to the song stops the sound.': 'In the piano roll the song plays on after a change made without a window.' Tests in ToolRunnerTests: OpenedWindow is true after a run that asked and false after RunSaved and after a tool without settings. Look once at the running app with a loop: Q, J, a side button, palm mute from the menu, Stop all sound, and Transpose with OK and with Cancel."
       ],
       "out_of_scope": []
     },
@@ -125,7 +162,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C13-B20, SS-QB6-C15-B01: this fix stands on it.",
+      "Root cause R17-VW11-001: Playing again after a change is written into the few edits the roll makes itself, not into the one way that all changes from the roll take.",
+      "Proof R17-VW11-001: Every change of the song that is not a volume or pan change pauses the play: src/GuitarProWizard.Core/Editing/EditorTransport.cs:547 (OnSongChanged) raises SongChanged, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1424 answers it with StopSound. The edits of the roll itself start again: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:170 (ApplyRollEdit), :215 (ApplyRollVelocity), :233 (ApplyRollTempo) and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs:31 call PlayAgainIfWasPlaying (:193, its note says 'playing starts again at the cursor so the new music is heard at once'). The tools of the roll take another way: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:45 and :46 (RunRollToolKey, RunToolKey), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:119 (side tool bar), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:43 (Guitar menu) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:667 (lines of the right-click menu) call RunTool, RunRollTool or RunMenu of the Editor (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:265 and :275), which all end in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:938 (RunMenu), and that method never starts the sound again. Q and G run at once without a window: src/GuitarProWizard.Core/Editing/EditorMenu.cs:201 and :203 (runsAtOnce: true).",
+      "Other findings named here: R4-E22-002 = task SS-QB-C13-B20 (When you change a note while the piano roll plays a chosen stretch, playing leaves the stretch and runs on through the song); R6-G04-004 = task SS-QB6-C15-B01 (After a note is changed in the piano roll, or Undo is used, while the song plays, Stop no longer goes back to where you pressed Play).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -142,7 +187,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R17-VW11-001 no longer happens. How to see it: Open a song in the piano roll, switch Loop on and play. Select some notes and press the arrow up: the music goes on with the new notes. Press Q or J: the music stops. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -151,6 +196,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C14-C09",
+  "task_id": "SS-QB17-C06-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1668823635455,
-    "status": "todo",
+    "execution_order": 1229.180103699,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB17-C06-C01"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:38Z",
-      "updated_at": "2026-12-24T04:34:38Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:12:43Z",
+      "updated_at": "2027-01-01T01:16:14Z",
+      "completed_at": "2027-01-01T01:16:14Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Fix R15-S05-004: With an own key that has Shift, the piano roll's Erase tool stays on after you let the key go, and the next click deletes a note",
-    "objective": "R15-S05-004: Remember the name of the key that switched the held tool on (in PianoRollViewModel, beside heldTool) and end the tool when a key with that name goes up, whatever Shift says at that moment, because Shift is often let go first. OnRollKeyUp then needs no lookup. Test in the roll's model: switched on by X or by Shift+X, ended by the key up of X; the key up of another key leaves it on.",
+    "title": "Audit 2 fixes: Editor bars, voices, staves, tracks, tunings, drums (Low)",
+    "objective": "Fix the 1 findings of SS-QB17-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S05-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -59,35 +61,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S05-004 (low, functional): The Erase tool of the piano roll works while its key is held, and the tool you had comes back when you let go. Give it an own key with Shift in All settings, Editor keys, for example Shift+X. Holding the key switches Erase on, but letting it go does not switch it off. The next click on a note, meant for the Pencil or Select tool, deletes the note. Undo brings it back, and choosing a tool or leaving the roll ends it. Fix: Remember the name of the key that switched the held tool on (in PianoRollViewModel, beside heldTool) and end the tool when a key with that name goes up, whatever Shift says at that moment, because Shift is often let go first. OnRollKeyUp then needs no lookup. Test in the roll's model: switched on by X or by Shift+X, ended by the key up of X; the key up of another key leaves it on."
+        "description": "Every subtask of SS-QB17-C06-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -96,7 +77,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S05-004: Remember the name of the key that switched the held tool on (in PianoRollViewModel, beside heldTool) and end the tool when a key with that name goes up, whatever Shift says at that moment, because Shift is often let go first. OnRollKeyUp then needs no lookup. Test in the roll's model: switched on by X or by Shift+X, ended by the key up of X; the key up of another key leaves it on."
+        "Fix the 1 findings of SS-QB17-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -143,14 +124,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Root cause R15-S05-004: The key up asks the key table as if the Erase key never had Shift.",
-      "Proof R15-S05-004: The key down looks the key up with Shift: src/GuitarProWizard.App/PianoRollView.xaml.cs:145-146 (HandleRollScopeKey), and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:186 (HoldErase) sets the held tool. The key up looks it up with shift: false: src/GuitarProWizard.App/PianoRollView.xaml.cs:194 (OnRollKeyUp). For a row with Shift the exact match in Find fails, and its second half takes only rows without Shift (src/GuitarProWizard.Core/Editing/EditorKeys.cs:634-635), so the row is not found and ReleaseHeldTool (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:132) is not called. Only the loss of the keyboard calls it otherwise (src/GuitarProWizard.App/PianoRollView.xaml.cs:402) or a chosen tool clears it (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:188). src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:83 (FindProblem) accepts such a key, and the planned repair of R1-C08-002 says on purpose that a piano roll action may take a plain key or Shift with a key. The words of the row promise 'the tool you had comes back when you let go': src/GuitarProWizard.Core/Editing/EditorKeys.cs:544. No test presses and lets go of a changed Erase key.",
-      "Other findings named here: R1-C08-002 = task SS-QB-C08-B01 (The Editor keys page accepts keys that can never work: Alt with a key, Ctrl or Alt for piano roll actions, and F6).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -167,7 +141,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S05-004 no longer happens. How to see it: All settings, Editor keys: change 'Roll erase' to Shift+X. In the piano roll choose Pencil, press Shift+X, let go of both keys and click a note: it is deleted, and the Erase button is still lit. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -176,11 +150,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

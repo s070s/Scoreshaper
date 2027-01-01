@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C13-C",
+  "task_id": "SS-QB15-C15-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.182707919,
-    "status": "todo",
+    "execution_order": 1229.166981076,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB17-C13-C01",
-      "SS-QB17-C13-C02"
+      "SS-QB-C09-A18"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -18,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T17:24:50Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Built with lane e group 45: Half/double time, Repeat selected and Close gaps say when the later music of the other tracks did not move (Editing/LaterMusic.cs). Still open (note R16-T25-004, lane c): a longer note that pushes (length buttons, dot, Double lengths, Lengthen by; Push in RhythmCommand) gives 'The later music of this track moved on; the other tracks did not.' Use LaterMusic.Take before and LeftOthersBehind after; none in Insert mode, with one track, or when only rests were used up. RhythmCommand works on many beats: take the smallest cost."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:12:43Z",
-      "updated_at": "2026-12-24T10:13:24Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:39Z",
+      "updated_at": "2027-01-01T01:16:08Z",
+      "completed_at": "2027-01-01T01:16:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Audit 2 fixes: View models of the Editor and the piano roll (Low)",
-    "objective": "Fix the 2 findings of SS-QB17-C13-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R15-VS15-002: Double time on some bars of one instrument makes the rest of that instrument play too early against the band, and nothing says how to put it…",
+    "objective": "R15-VS15-002: Words only, the rule stays. Preview of HalfDoubleTool for Double time: 'Every selected length halves; the music after the selection in the same tracks moves earlier.' For Half time the same with 'doubles' and 'later'. When later notes did move and another track of the song has notes behind the selection that did not, HalfDoubleCommand adds to its message after Double time: 'These tracks are now ahead of the others. Repeat selected fills the gap and brings them back.' and after Half time: 'These tracks are now behind the others.' Two sentences in docs/manual/guide.md:1000: to keep the band together select the same bars in all tracks, or use Repeat selected after Double time. Build it after R2-U06-002 (SS-QB-C09-A18), so that Repeat selected repeats the right notes. Tests: two tracks, Double time on a bar of one gives the sentence, on the same bar of both does not, and on the last bar with notes does not.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VS15-002)"
     }
   },
   "context": {
@@ -62,14 +61,31 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HalfDoubleTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB17-C13-C is done and its findings no longer happen."
+        "description": "R15-VS15-002 (low, ux): You make two bars of a guitar twice as fast. The two bars become one, and all later music of this guitar moves one bar forward, while drums, bass and the other guitars stay where they are. From there on the guitar is one bar ahead, often to the end of the song. That the later music moves is the wanted rule of the tool, and the window says it. But it does not say that this goes for the selected tracks only, and the message after it is silent. The way out is easy when you know it: Repeat selected plays the quick bars a second time and brings all later bars back into place, or you select the same bars in every track. Fix: Words only, the rule stays. Preview of HalfDoubleTool for Double time: 'Every selected length halves; the music after the selection in the same tracks moves earlier.' For Half time the same with 'doubles' and 'later'. When later notes did move and another track of the song has notes behind the selection that did not, HalfDoubleCommand adds to its message after Double time: 'These tracks are now ahead of the others. Repeat selected fills the gap and brings them back.' and after Half time: 'These tracks are now behind the others.' Two sentences in docs/manual/guide.md:1000: to keep the band together select the same bars in all tracks, or use Repeat selected after Double time. Build it after R2-U06-002 (SS-QB-C09-A18), so that Repeat selected repeats the right notes. Tests: two tracks, Double time on a bar of one gives the sentence, on the same bar of both does not, and on the last bar with notes does not."
       }
     ],
     "non_functional": [],
@@ -78,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 2 findings of SS-QB17-C13-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R15-VS15-002: Words only, the rule stays. Preview of HalfDoubleTool for Double time: 'Every selected length halves; the music after the selection in the same tracks moves earlier.' For Half time the same with 'doubles' and 'later'. When later notes did move and another track of the song has notes behind the selection that did not, HalfDoubleCommand adds to its message after Double time: 'These tracks are now ahead of the others. Repeat selected fills the gap and brings them back.' and after Half time: 'These tracks are now behind the others.' Two sentences in docs/manual/guide.md:1000: to keep the band together select the same bars in all tracks, or use Repeat selected after Double time. Build it after R2-U06-002 (SS-QB-C09-A18), so that Repeat selected repeats the right notes. Tests: two tracks, Double time on a bar of one gives the sentence, on the same bar of both does not, and on the last bar with notes does not."
       ],
       "out_of_scope": []
     },
@@ -125,7 +141,18 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C09-A18: this fix stands on it.",
+      "Root cause R15-VS15-002: The texts speak of 'the music after the selection' and never name the other tracks.",
+      "Proof R15-VS15-002: src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs (LastBeatOf and Spans) moves the music of each selected voice up to its next empty bar or the end of the song; no other track is looked at. src/GuitarProWizard.Core/Editing/HalfDoubleTool.cs (Preview): 'Every selected length halves; the music after the selection moves earlier.' The message after OK names only beats that were skipped and lost slides (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs, end of Apply). docs/manual/guide.md:1000 says the same as the window. The rule itself is the requirement of the finished task SS-TL-TIM-HALFDOUBLE and stays. Worked through bar by bar with a copy of the rule on six real songs (places 104, 223, 456, 628, 746 and 1094 of the input folder), each bar of each track on its own: Double time runs in 1,306 cases, and in 1,206 of them later bars of the track no longer stand with the other tracks. On four of the songs I ran Repeat selected with one copy after it: in all 710 cases where it ran, every later note was back at its old place. Half time runs in only 184 of 2,371 cases: 1,122 are refused because the track plays on to the end of the song, where the message already names the way out, and the rest because of tuplets, grace notes and ties (R7-H11-003 is about the first two).",
+      "Other findings named here: R2-U06-002 = task SS-QB-C09-A18 (Notes selected one by one drop out of the selection when a tool or a new tuning puts them on another string); R7-H11-003 = task SS-QB7-C06-B03 (Repeat selected and Half/double time refuse in about half of all bars of real songs, because of a triplet or grace note somewhere later); R17-W18-001 = task SS-QB17-C05-B04 (Half time says there is no room although the bars behind the passage are empty, and the empty bars it tells you to add 'after them' with Ctrl+Insert do not help).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-VS15-002: (R16-T25-004) Make the test (later notes of the changed tracks moved, and another track has notes behind this place that did not) one small helper and use it in three more places. Repeat selected: the preview says that the music after it in the same tracks moves on. Repeat selected and Close gaps: after OK the message adds The other tracks did not move. A longer note that pushes (length buttons, dot, Double lengths, Lengthen by: Push in RhythmCommand) gives the message The later music of this track moved on; the other tracks did not. No sentence when only rests were used up, in a song with one track, when the same bars were changed in all tracks that play there, and none in Insert mode. Tests: an eighth made a quarter in a full bar of one of two tracks gives the sentence; with a rest behind the note none; one track none; an entry in Insert mode none; Repeat selected and Close gaps on one of two tracks give it, on both not.",
+      "R15-VS15-002: The proof says that the refusal of Half time already names the way out; that is wrong, bars added right behind the selection do not help (R17-W18-001, there already, repairs it). The sentence These tracks are now behind the others comes only when later notes really moved, not when empty bars or rests took up the longer notes.",
+      "R15-VS15-002: (R18-VX20-001; goes before the plan where the two differ) R17-W18-001 (SS-QB17-C05-B04) is there already, it is no later task: Half time uses the empty bars behind the passage and refuses only when the song is full to its end, with its own sentence. Leave both as they are."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -142,7 +169,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R15-VS15-002 no longer happens. How to see it: Open 'Motorhead - Ace Of Spades', select bar 67 of the guitar of Eddie Clarke only, Tools, Half/double time, Double time, and play from there: the guitar is half a bar ahead of the bass. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -151,6 +178,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HalfDoubleCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

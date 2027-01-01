@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C15-C",
+  "task_id": "SS-QB17-C13-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.167053465,
-    "status": "todo",
+    "execution_order": 1229.1823606896667,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB15-C15-C01"
+      "SS-QB16-C12-C02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:33:55Z",
-      "updated_at": "2026-12-24T04:34:39Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:24Z",
+      "updated_at": "2027-01-01T01:16:08Z",
+      "completed_at": "2027-01-01T01:16:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
-    "objective": "Fix the 1 findings of SS-QB15-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R17-W13-002: With keys still held on a MIDI keyboard, the Rest button puts the rest before the chord, while the R key puts it after the chord",
+    "objective": "R17-W13-002: In the Rest choice of the toolbar (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:124) call EnterHeldMidiChord before Run; it does nothing when no chord is open. Leave the right-click menu alone: there the person points at the beat that shall become a rest. In docs/manual/guide.md:519 write 'R, the Rest button and Rest in the Note menu'. The test project cannot make the view model, so test the order in Core, beside ScoreMidiStepEntryTests: C E G held, the open chord taken out and entered, then EditorToolbar.Rest, gives chord and rest in two undo steps; with no key held only the rest. SS-QB16-C12-C02 (R16-U05-002) changes the same method: build it after that task and keep its notice.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W13-002)"
     }
   },
   "context": {
@@ -61,14 +61,39 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB15-C15-C is done and its findings no longer happen."
+        "description": "R17-W13-002 (low, functional): With MIDI keyboard entry on, a chord goes into the song when all its keys are up. The guide says for the R key: when keys are still held, the chord played so far is entered first, then the rest. The Rest button of the toolbar does not do that. Hold a chord with one hand and click Rest with the other: the rest goes in where the chord should stand, and the chord comes one place later when you let go. The two have changed places, and nothing says so. Fix: In the Rest choice of the toolbar (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:124) call EnterHeldMidiChord before Run; it does nothing when no chord is open. Leave the right-click menu alone: there the person points at the beat that shall become a rest. In docs/manual/guide.md:519 write 'R, the Rest button and Rest in the Note menu'. The test project cannot make the view model, so test the order in Core, beside ScoreMidiStepEntryTests: C E G held, the open chord taken out and entered, then EditorToolbar.Rest, gives chord and rest in two undo steps; with no key held only the rest. SS-QB16-C12-C02 (R16-U05-002) changes the same method: build it after that task and keep its notice."
       }
     ],
     "non_functional": [],
@@ -77,7 +102,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 1 findings of SS-QB15-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R17-W13-002: In the Rest choice of the toolbar (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:124) call EnterHeldMidiChord before Run; it does nothing when no chord is open. Leave the right-click menu alone: there the person points at the beat that shall become a rest. In docs/manual/guide.md:519 write 'R, the Rest button and Rest in the Note menu'. The test project cannot make the view model, so test the order in Core, beside ScoreMidiStepEntryTests: C E G held, the open chord taken out and entered, then EditorToolbar.Rest, gives chord and rest in two undo steps; with no key held only the rest. SS-QB16-C12-C02 (R16-U05-002) changes the same method: build it after that task and keep its notice."
       ],
       "out_of_scope": []
     },
@@ -124,7 +149,14 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB16-C12-C02: this fix stands on it.",
+      "Root cause R17-W13-002: The step 'enter the held chord first' stands in the key route only and not where a rest is entered.",
+      "Proof R17-W13-002: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:851-854 (PressKey) calls EnterHeldMidiChord before the action Rest; it is the only caller of that method (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:113). The toolbar button (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:124) goes through Run to src/GuitarProWizard.Core/Editing/EditorToolbar.cs:137 (Rest): nothing is selected, so EnterRest writes the rest at the cursor and moves the cursor on. When the keys go up, HandleScoreMidiEvent enters the chord at the new place of the cursor. The line Rest of the Note menu is right, because src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:342 (RunAction) presses the key. The right-click line is another case: src/GuitarProWizard.Core/Editing/EditorMenu.cs:60-85 (Select) first selects the clicked note or rest, so Rest clears that beat, the cursor stays there and nothing changes places. docs/manual/guide.md:519 tells the rule for R only.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -141,7 +173,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R17-W13-002 no longer happens. How to see it: Connect a MIDI keyboard, choose Note, MIDI keyboard, and put the cursor in an empty bar. Hold C, E and G and click the Rest button, then let go: rest, chord. Do the same with R in place of the button: chord, rest. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -150,6 +182,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreMidiStepEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,15 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C05-C01",
+  "task_id": "SS-QB11-C15-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1500381253334,
-    "status": "todo",
+    "execution_order": 1229.1452688185,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB11-C01-C02",
-      "SS-QB13-C09-C08"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -26,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "1ac6b275",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:43:02Z",
-      "updated_at": "2026-12-23T19:43:02Z",
-      "completed_at": null
+      "created_at": "2026-12-23T16:48:41Z",
+      "updated_at": "2027-01-01T01:16:08Z",
+      "completed_at": "2027-01-01T01:16:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "1ac6b275"
   },
   "task": {
-    "title": "Fix R12-VN02-002: In songs opened from MusicXML the note heads of ghost notes, x notes and diamonds keep their old shape when the length is changed: a half not…",
-    "objective": "R12-VN02-002: In block D of the MusicXML step take the head off again when the file says normal (the brackets are kept by the ghost mark). For the other heads that come in four lengths keep one small table of the four signs of each head, and in the one place where the length commands end (Resize and VoiceFlow.Write) replace a head that stands in this table by the sign of the new length. Tests: a ghost quarter made a half note has no head in its style; an x and a diamond get the half note sign and with Undo the old one; a head outside the table stays.",
+    "title": "Fix R11-M18-008: 'Show dynamics' switched off hides only the letters (p, mf, f): crescendo and diminuendo lines stay, although the guide says they go too",
+    "objective": "R11-M18-008: Where the page and the sheets make their alphaTab settings, switch the notation element for the crescendo off when the song hides its dynamics (NotationElement.EffectCrescendo), and on otherwise. Playing keeps the swell. Tests: the drawn page and the sheet of a song with a hairpin have the line when dynamics are shown and none when they are hidden.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-VN02-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M18-008)"
     }
   },
   "context": {
@@ -64,19 +61,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs",
+        "path": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/VoiceStyleKeeper.cs",
+        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -86,7 +87,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R12-VN02-002 (low, ui): Some MusicXML files name the head of a note: normal with brackets for a ghost note, x, diamond, slash. Change such a note from a quarter to a half or a whole note in the Editor, and its head stays black; the other way round a quarter keeps the open head of a half note. The page and the print show another length than the song plays. After a Guitar Pro save and a new opening it is gone, so the page changes by itself. Fix: In block D of the MusicXML step take the head off again when the file says normal (the brackets are kept by the ghost mark). For the other heads that come in four lengths keep one small table of the four signs of each head, and in the one place where the length commands end (Resize and VoiceFlow.Write) replace a head that stands in this table by the sign of the new length. Tests: a ghost quarter made a half note has no head in its style; an x and a diamond get the half note sign and with Undo the old one; a head outside the table stays."
+        "description": "R11-M18-008 (low, functional): The guide says that Show dynamics in the View menu shows or hides dynamics and hairpins, in print too. When it is switched off, the letters disappear, but the crescendo and diminuendo lines stay on the page and on the sheets. Fix: Where the page and the sheets make their alphaTab settings, switch the notation element for the crescendo off when the song hides its dynamics (NotationElement.EffectCrescendo), and on otherwise. Playing keeps the swell. Tests: the drawn page and the sheet of a song with a hairpin have the line when dynamics are shown and none when they are hidden."
       }
     ],
     "non_functional": [],
@@ -95,7 +96,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R12-VN02-002: In block D of the MusicXML step take the head off again when the file says normal (the brackets are kept by the ghost mark). For the other heads that come in four lengths keep one small table of the four signs of each head, and in the one place where the length commands end (Resize and VoiceFlow.Write) replace a head that stands in this table by the sign of the new length. Tests: a ghost quarter made a half note has no head in its style; an x and a diamond get the half note sign and with Undo the old one; a head outside the table stays."
+        "R11-M18-008: Where the page and the sheets make their alphaTab settings, switch the notation element for the crescendo off when the song hides its dynamics (NotationElement.EffectCrescendo), and on otherwise. Playing keeps the swell. Tests: the drawn page and the sheet of a song with a hairpin have the line when dynamics are shown and none when they are hidden."
       ],
       "out_of_scope": []
     },
@@ -143,15 +144,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB11-C01-C02: this fix stands on it.",
-      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to step 4 of (D).",
-      "Root cause R12-VN02-002: The head is stored as a finished sign for one length, and no edit renews it.",
-      "Proof R12-VN02-002: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:2773 (_parseNoteHead) and :3726 (_applyNoteHead) choose one fixed sign by the length at the time of reading (doubleWhole, whole, half, filled) and keep it in Note.Style.NoteHead; 'normal' does the same (:2951). AlphaTab.Rendering.Glyphs/ScoreBeatGlyph.cs:350 (_createNoteHeadGlyph) draws a head that stands in the style before it looks at the length. A length change in the app sets only the length: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:242 (Resize) and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:399 (Write); a search for NoteHead in src finds only src/GuitarProWizard.Core/Editing/VoiceStyleKeeper.cs:28, which colours it. src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import) does not touch heads. R9-K19-005 (heads lost under voice colours) and R11-VM18-003 are about other steps.",
-      "Other findings named here: R9-K19-005 = task SS-QB9-C06-C07 (In songs opened from MusicXML, notes of voices 2 to 4 lose their special note heads on the screen, because the voice colours replace them); R11-VM18-003 = task SS-QB11-C01-B09 (Muted strings (x) in a tab from MusicXML come in as normal ringing notes); R13-VP21-001 = task SS-QB13-C09-C08 (In a song opened from MusicXML, Undo, paste, a split and every edit in the piano roll turn special note heads (x, diamond, slash) into normal round ones).",
+      "Root cause R11-M18-008: alphaTab's rule for hidden dynamics does not cover hairpins; the app took it for granted.",
+      "Proof R11-M18-008: docs/manual/guide.md:472 and the comment at src/GuitarProWizard.Core/Editing/DynamicCommand.cs:129 name both. The command only sets Stylesheet.HideDynamics (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:141). In alphaTab 1.8.4 the drawing code asks for that rule in one place only, DynamicsEffectInfo (AlphaTab.Rendering.Effects/DynamicsEffectInfo.cs, line 28); CrescendoEffectInfo.ShouldCreateGlyph answers 'beat.Crescendo != CrescendoType.None' and does not look at it. The app does not switch the hairpins off anywhere else: the notation elements it sets are at src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:148-152 and src/GuitarProWizard.Core/Editing/EditorPage.cs:227-229, none for hairpins. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:179 tests the rule itself, not what is drawn.",
+      "Other findings named here: R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R12-VN02-002: (R13-P21-003; goes before the plan where the two differ) Copies of a note keep their head since R13-VP21-001. In place of the words about Resize and VoiceFlow.Write as the one place where the length commands end: there are eleven such places. Make one small helper that sets Duration and Dots of a beat and changes a head that stands in the table to the sign of the new length, and use it in every place in Editing that gives a beat with notes a new length: Resize, InsertCopy, the split into two and the join in RhythmCommands, VoiceFlow.Write, QuantizeCommand, MapSubdivisionCommand, BeatSplitting, DisplaceCommand, Retrograde and LayoutWriter (there after the notes are added). A beat whose length does not change keeps its heads as they are. Tests in addition: a diamond quarter split into two, two diamonds joined, and a diamond made longer in the piano roll have the sign of the new length, and Undo gives the old one back."
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -169,7 +168,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R12-VN02-002 no longer happens. How to see it: Open a MusicXML file with a quarter note that has the notehead normal with parentheses yes, select it and make it a half note: the page shows a black head with a stem and brackets. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R11-M18-008 no longer happens. How to see it: Set a crescendo over four notes and mf on the first one, then switch View > Show dynamics off: the mf goes, the line stays. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -181,7 +180,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RhythmCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3DynamicsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
