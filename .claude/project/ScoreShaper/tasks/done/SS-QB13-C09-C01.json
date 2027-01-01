@@ -1,20 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C06-C",
+  "task_id": "SS-QB13-C09-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.123204228,
-    "status": "todo",
+    "execution_order": 1229.1584556561002,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB10-C06-C01",
-      "SS-QB10-C06-C02",
-      "SS-QB10-C06-C03",
-      "SS-QB10-C06-C04",
-      "SS-QB10-C06-C05",
-      "SS-QB10-C06-C06",
-      "SS-QB10-C06-C07",
-      "SS-QB10-C06-C08"
+      "SS-QB11-C01-C02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -32,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d2be63bb",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:34:56Z",
-      "updated_at": "2026-12-23T13:35:31Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:07Z",
+      "updated_at": "2027-01-01T02:37:37Z",
+      "completed_at": "2027-01-01T02:37:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d2be63bb"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor bars, voices, staves, tracks, tunings, drums (Low)",
-    "objective": "Fix the 13 findings of SS-QB10-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R13-P02-003: The Editor keeps the line breaks of the program that wrote a MusicXML song: 'Bars per line' cannot overrule them, and the print breaks elsewhe…",
+    "objective": "R13-P02-003: In ScoreReader.Import set LineBreaks to null for every track, so a MusicXML song is laid out like every other song. Leave the bars per line of the song and the tracks as they are. Tests: a MusicXML song with new-system before bar 5 has no track with LineBreaks after opening; with 3 bars per line the page of such a song has 3 bars in each full line.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P02-003)"
     }
   },
   "context": {
@@ -68,14 +61,31 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB10-C06-C is done and its findings no longer happen."
+        "description": "R13-P02-003 (low, ui): MuseScore, Finale, Sibelius and others note in a MusicXML file where each line of their own page began. ScoreShaper's Editor page starts a new line at the same bars, although its page has another width. When the old line had four bars and only three fit, you get a line with three bars and then a line with one bar, stretched over the whole width. The setting 'Bars per line' does not help, because the old breaks stay in force, although the guide says that it fixes how many bars each line of the sheet and the print holds. The print and the PDF do not know the old breaks, so the paper looks different from the screen. When bars are added or deleted the breaks stay at the old bar numbers. After saving as a Guitar Pro file and opening it again they are gone. Fix: In ScoreReader.Import set LineBreaks to null for every track, so a MusicXML song is laid out like every other song. Leave the bars per line of the song and the tracks as they are. Tests: a MusicXML song with new-system before bar 5 has no track with LineBreaks after opening; with 3 bars per line the page of such a song has 3 bars in each full line."
       }
     ],
     "non_functional": [],
@@ -84,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 13 findings of SS-QB10-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R13-P02-003: In ScoreReader.Import set LineBreaks to null for every track, so a MusicXML song is laid out like every other song. Leave the bars per line of the song and the tracks as they are. Tests: a MusicXML song with new-system before bar 5 has no track with LineBreaks after opening; with 3 bars per line the page of such a song has 3 bars in each full line."
       ],
       "out_of_scope": []
     },
@@ -131,7 +141,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this may stand anywhere in (D).",
+      "Root cause R13-P02-003: alphaTab stores the breaks in a field the app does not know.",
+      "Proof R13-P02-003: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:856 (_parsePrint) puts every print element with new-system or new-page into Track.LineBreaks (lines 862 and 866). AlphaTab.Rendering.Layout/VerticalLayoutBase.cs:463 (_needsLineBreak) ends the line when all shown tracks have a break there; it is asked beside the number of bars per row (lines 279 and 451), so both count. src/GuitarProWizard.Core/Editing/EditorPage.cs:240 (Render) draws the open song itself in LayoutMode.Page (line 248) with BarsPerRow from the setting (lines 235 and 252). A search for LineBreaks over src finds nothing: no part of the app reads, moves or clears them. Print and PDF use a copy that was written as a Guitar Pro file and read again (src/GuitarProWizard.Core/Editing/EditorExport.cs:263 and src/GuitarProWizard.Core/Sheets/SheetWriter.cs:56), and GpifWriter has no place for LineBreaks. Guide: docs/manual/guide.md:678. That the programs write the breaks into every part, which is needed when several tracks are shown, is from memory; with one shown track it always happens.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -148,7 +166,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R13-P02-003 no longer happens. How to see it: Take a one-part MusicXML file with print new-system=\"yes\" at bars 5, 9 and 13. Open it and set Bars per line to 3: lines of 3, 1, 3, 1 bars instead of 3 each. Print preview shows 3 each. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -157,6 +175,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPageTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

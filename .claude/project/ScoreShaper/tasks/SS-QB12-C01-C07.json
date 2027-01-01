@@ -21,7 +21,7 @@
       "max_attempts": 3,
       "last_attempt_at": "2026-12-27T13:42:20Z",
       "last_error": null,
-      "resume_note": "Not started on 2026-12-27: both halves belong together (the names sound as the notes in Loading/ConcertKeyFixer, and the drawing shows them moved in EditorPage/SheetRenderer or WrittenKeySignature.Show/Restore). It needs one group that owns both."
+      "resume_note": "Done: the song keeps sounding chord names, page and print show the written ones, the Chord name window tells both keys. Left: a part that changes its instrument inside a MusicXML file uses one shift for all its names (the shifts per bar are in MusicXmlConcertKeys.KeysOfStaff); the Chord box window gets the same line (WrittenKeySignature.BothKeys); measure a redraw of a very long song with a transposing track, since every drawing walks all its beats."
     },
     "git": {
       "base_commit": null,
@@ -30,7 +30,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-23T19:42:55Z",
-      "updated_at": "2026-12-27T14:23:32Z",
+      "updated_at": "2027-01-01T02:37:44Z",
       "completed_at": null
     },
     "done_date": null,
