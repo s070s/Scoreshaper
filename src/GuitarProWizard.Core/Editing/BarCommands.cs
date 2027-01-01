@@ -22,7 +22,12 @@ internal static class BarLayout
     public static List<Staff> StavesOf(Score score) => score.Tracks.SelectMany(track => track.Staves).ToList();
 
     /// <summary>The sentence for a bar that is not in the song, with the bars it has (the same words as Play from bar's).</summary>
-    public static string NoSuchBar(Score score) => score.MasterBars.Count == 0 ? "The song has no bars." : $"The song has bars 1 to {score.MasterBars.Count}.";
+    public static string NoSuchBar(Score score) => score.MasterBars.Count switch
+    {
+        0 => "The song has no bars.",
+        1 => "The song has only bar 1.",
+        var count => $"The song has bars 1 to {count}.",
+    };
 
     public static BarColumn Take(Score score, int index)
     {

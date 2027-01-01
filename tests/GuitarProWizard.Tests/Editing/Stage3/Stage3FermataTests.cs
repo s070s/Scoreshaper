@@ -1,5 +1,8 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -32,6 +35,77 @@ public class Stage3FermataTests
         var tempoMap = midi.GetTempoMap();
         var starts = midi.GetNotes().Select(note => Math.Round(note.TimeAs<MetricTimeSpan>(tempoMap).TotalSeconds, 4)).Distinct().Order().ToList();
         return starts[beat];
+    }
+
+    // The fermata stands on the whole note of bar 3; the bass plays quarters there and the third track rests.
+    private const string Band = "\\title \"B\" . \\tempo 120 \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6.1 | :4 5.6 6.6 7.6 8.6 "
+        + "\\track \"B\" :4 3.4 3.4 3.4 3.4 | 3.4 3.4 3.4 3.4 | 3.4 3.4 3.4 3.4 | 3.4 3.4 3.4 3.4 "
+        + "\\track \"R\" :4 3.5 3.5 3.5 3.5 | 3.5 3.5 3.5 3.5 | r.1 | :4 3.5 3.5 3.5 3.5 |";
+
+    private static Score BandWithFermata()
+    {
+        var score = TestSongs.FromAlphaTex(Band);
+        Assert.True(new FermataCommand([Item(2, 0, 0)], FermataType.Medium).Apply(score).Success);
+        return score;
+    }
+
+    private static string Tempos(byte[] midiBytes)
+    {
+        var changes = MidiFile.Read(new MemoryStream(midiBytes)).GetTempoMap().GetTempoChanges();
+        return string.Join(",", changes.Select(change => $"{change.Time}:{change.Value.MicrosecondsPerQuarterNote}"));
+    }
+
+    private static SongPart PartOfTrack(Score score, int track)
+    {
+        Assert.Equal("", SongParts.Add(score, $"Part {track}", out var part));
+        Assert.Equal("", SongParts.SetTrack(part!, score.Tracks[track], true));
+        foreach (var other in score.Tracks.Where(other => other.Index != track))
+        {
+            Assert.Equal("", SongParts.SetTrack(part!, other, false));
+        }
+
+        return part!;
+    }
+
+    [Fact]
+    public void ExportedParts_HoldAFermataAsLongAsTheWholeSong()
+    {
+        var score = BandWithFermata();
+        using var folder = new TempFolder("fermata-parts");
+        SongPart?[] parts = [PartOfTrack(score, 0), PartOfTrack(score, 1), PartOfTrack(score, 2)];
+        var request = new ExportRequest(ExportFormat.Midi, folder.Path, "Band", parts);
+
+        var result = EditorExport.Run(score, [], request, new SheetSettings(), new SongSaver(isDemo: false));
+
+        Assert.Equal("", result.Problem);
+        string whole = Tempos(MidiWriter.ToBytes(score));
+        Assert.Contains(",", whole);
+        Assert.Equal([whole, whole, whole], result.Files.Select(file => Tempos(File.ReadAllBytes(file))).ToArray());
+    }
+
+    [Fact]
+    public void ANewPartThatBeginsBeforeTheFermata_HoldsItAsLongAsTheWholeSong()
+    {
+        var score = BandWithFermata();
+        SelectedItem[] items = [.. Enumerable.Range(0, 4).Select(beat => Item(0, 0, beat)), .. Enumerable.Range(0, 4).Select(beat => Item(1, 0, beat)), Item(2, 0, 0)];
+
+        var part = NewPart.Build(score, items, out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal(Tempos(MidiWriter.ToBytes(score)), Tempos(MidiWriter.ToBytes(part!)));
+    }
+
+    [Fact]
+    public void PartsOfOneRun_HoldAFermataAsLongAsTheWholeSong()
+    {
+        var score = BandWithFermata();
+        var pool = new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score)));
+        int[] bars = [0, 1, 2, 3];
+
+        var parts = Enumerable.Range(0, 3).Select(track => ScoreBuilder.Build(pool, bars, [track], new KeepSettings()).Score).ToList();
+
+        string whole = Tempos(MidiWriter.ToBytes(score));
+        Assert.All(parts, part => Assert.Equal(whole, Tempos(MidiWriter.ToBytes(part))));
     }
 
     [Theory]

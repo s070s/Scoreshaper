@@ -48,12 +48,15 @@ public static class BendRampTool
 
         if (end == values.Int(StartKey))
         {
-            return RampVelocityTool.EqualEndsSentence(notes.Count, $"{end} cents of bend", influence);
+            return RampVelocityTool.EqualEndsSentence(notes.Count, $"{CentsOf(end)} of bend", influence);
         }
 
         string direction = end > values.Int(StartKey) ? "up" : "down";
-        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)} cents of bend, {values.Int(InfluenceKey)}% ramp.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {CentsOf(end)} of bend, {values.Int(InfluenceKey)}% ramp.";
     }
+
+    // A bend can be negative, and -1 is one cent too.
+    private static string CentsOf(int cents) => Math.Abs(cents) == 1 ? $"{cents} cent" : $"{cents} cents";
 
     private static RampCurve CurveOf(ToolValues values) => values.Text(CurveKey) switch
     {

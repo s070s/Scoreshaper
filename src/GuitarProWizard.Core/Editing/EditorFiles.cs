@@ -15,6 +15,13 @@ public static class EditorFiles
     /// <summary>The songs folder's subfolder where songs made from audio are saved (owner rule).</summary>
     public const string FromAudioFolder = "From audio";
 
+    /// <summary>Where songs made from audio go: the songs folder itself when it is the "From audio" folder, else the one inside it.</summary>
+    public static string AudioFolderOf(string songsFolder)
+    {
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(songsFolder));
+        return name.Equals(FromAudioFolder, StringComparison.OrdinalIgnoreCase) ? songsFolder : Path.Combine(songsFolder, FromAudioFolder);
+    }
+
     /// <summary>
     /// Your songs: the songs folder with its subfolders; the ones in "From audio" are their own list, and the save folder
     /// (when it is inside) is left out. Made by ScoreShaper: the save folder. A folder that cannot be read gives an empty list.
@@ -23,7 +30,7 @@ public static class EditorFiles
     {
         try
         {
-            string audioFolder = Path.Combine(songsFolder, FromAudioFolder);
+            string audioFolder = AudioFolderOf(songsFolder);
             var songs = Find(songsFolder, saveFolder);
             var fromAudio = songs.Where(path => SourceScanner.IsSameOrInside(Path.GetDirectoryName(path) ?? "", audioFolder)).ToList();
             return new EditorFileLists(songs.Except(fromAudio).ToList(), fromAudio, Find(saveFolder, ""));

@@ -121,7 +121,11 @@ public sealed partial class AudioViewModel
     {
         // The file is taken or refused before the first wait, so the sentence can join what was said about it.
         _ = SetFileAsync(path);
-        ChoiceProblem = $"{ChoiceProblem} {moreSentence}".Trim();
+        // A file that was refused shows its refusal and not that line.
+        if (ChoiceProblem.Length == 0)
+        {
+            ChoiceProblem = moreSentence;
+        }
     }
 
     /// <summary>Takes the chosen file away; Start over on the result screen uses it (screen 08 has no button for it, Change replaces the file).</summary>
@@ -226,13 +230,13 @@ public sealed partial class AudioViewModel
     {
         if (!AudioChoice.IsSoundFile(path))
         {
-            ChoiceProblem = AudioFailures.UnknownFormat;
+            ChoiceProblem = AudioChoice.Refused(path, AudioFailures.UnknownFormat, SoundFilePath, AudioChoice.StillChosen);
             return;
         }
 
         if (!File.Exists(path))
         {
-            ChoiceProblem = AudioChoice.NotFound;
+            ChoiceProblem = AudioChoice.Refused(path, AudioChoice.NotFound, SoundFilePath, AudioChoice.StillChosen);
             return;
         }
 

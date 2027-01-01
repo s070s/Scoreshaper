@@ -1276,6 +1276,12 @@ public sealed class EditorScreen : IDisposable
         return true;
     }
 
+    /// <summary>The staff below the capo text at this point of the line: the text stands above its staff, so on none. Null away from a capo text.</summary>
+    private static StaffSpot? StaffUnderCapo(EditorLine line, double lineX, double lineY) =>
+        line.Fields.FirstOrDefault(field => field.Kind == FieldKind.Capo && field.Box.Contains(lineX, lineY)) is { } capo
+            ? line.Staves.Where(staff => staff.Box.Y >= capo.Box.Y + capo.Box.Height).MinBy(staff => staff.Box.Y)
+            : null;
+
     /// <summary>The track whose staff is at the point of the last drawn bitmap, or null when the point is not on a staff.</summary>
     public int? TrackAt(double x, double y)
     {
@@ -1284,7 +1290,7 @@ public sealed class EditorScreen : IDisposable
         {
             double lineX = (x - spot.X) / scale;
             double lineY = (y - spot.Y) / scale;
-            var staff = spot.Line.Staves.FirstOrDefault(candidate => candidate.Box.Contains(lineX, lineY));
+            var staff = spot.Line.Staves.FirstOrDefault(candidate => candidate.Box.Contains(lineX, lineY)) ?? StaffUnderCapo(spot.Line, lineX, lineY);
             if (staff is not null)
             {
                 return (int)staff.Bar.Staff.Track.Index;

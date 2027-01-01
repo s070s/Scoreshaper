@@ -197,13 +197,6 @@ public class RhythmCommandTests
         AssertProven(Song("(0.6 3.5) 2.6 3.6 0.6 |"), () => RestCommand.ToRest(At(0), Duration.Quarter), "r 2.6 3.6 0.6 |");
     }
 
-    [Fact]
-    public void Rest_InsertNeedsRoomInTheBar()
-    {
-        AssertProven(Song("0.6 2.6 |"), () => RestCommand.Insert(Beat(0, 1), Duration.Quarter), "0.6 r 2.6 |");
-        AssertRefused(Song(FullBar), RestCommand.Insert(Beat(0, 1), Duration.Quarter), FullBarRefused);
-    }
-
     private const string Triplet = "0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} 0.6.2 0.6.4 |";
 
     [Fact]

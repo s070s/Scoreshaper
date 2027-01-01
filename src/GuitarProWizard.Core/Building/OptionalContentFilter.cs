@@ -25,7 +25,7 @@ public static class OptionalContentFilter
             OldSongWords.TakeOutOfNotices(score);
         }
 
-        bool keepsEverything = keep.Lyrics && keep.ChordNames && keep.Dynamics && keep.PlayingTechniques;
+        bool keepsEverything = keep.Lyrics && keep.ChordNames && keep.Dynamics && keep.PlayingTechniques && keep.Texts;
         if (keepsEverything)
         {
             return;
@@ -211,6 +211,11 @@ public static class OptionalContentFilter
         if (!keep.ChordNames)
         {
             beat.ChordId = null;
+        }
+
+        if (!keep.Texts)
+        {
+            beat.Text = null;
         }
 
         if (!keep.Dynamics)

@@ -107,6 +107,12 @@ public enum MenuSetting
 
     /// <summary>A track with nothing to play on a line leaves that line (the Editor's own setting, also in the Tracks box).</summary>
     HideEmptyStaves,
+
+    // The lists of the More menu that the Play menu has too: each of their lines is one choice (MenuBarItem.Choice).
+    LineDelay,
+    MetronomeVolume,
+    MetronomeSound,
+    CountInLength,
 }
 
 /// <summary>
@@ -124,7 +130,9 @@ public sealed record MenuBarItem(
     bool TakesKeyboard = false,
     IReadOnlyList<MenuBarItem>? Children = null,
     AppKeyAction? App = null,
-    int Voice = 0)
+    int Voice = 0,
+    int? Choice = null,
+    string ListName = "")
 {
     public bool IsSeparator => Label.Length == 0;
 
@@ -314,6 +322,22 @@ public static class EditorMenuBar
     private const string NoteMenuTitle = "Note";
 
     private static readonly string[] StringedTrackLines = [TuningLine, "Capo", "Tab only", "Staff and tab"];
+
+    private const int LineDelayStep = 25;
+    public const int MostLineDelay = 300;
+
+    /// <summary>The choices of the four lists of the More menu and the Play menu, as the settings keep them.</summary>
+    public static IReadOnlyList<int> LineDelayChoices => [.. Enumerable.Range(0, (MostLineDelay / LineDelayStep) + 1).Select(step => step * LineDelayStep)];
+
+    public static IReadOnlyList<int> MetronomeVolumeChoices => [ClickTrack.SilentVolumePercent, 25, 50, 75, ClickTrack.LoudestVolumePercent];
+
+    public static IReadOnlyList<int> MetronomeSoundChoices => [(int)ClickSound.Click, (int)ClickSound.WoodBlock];
+
+    public static IReadOnlyList<int> CountInBarsChoices => [ClickSounds.OneBar, ClickSounds.TwoBars];
+
+    // A submenu with one line for each choice of a list.
+    private static MenuBarItem ChoiceList(string title, MenuSetting setting, IReadOnlyList<int> choices, Func<int, string> labelOf) =>
+        new(title, Children: [.. choices.Select(choice => new MenuBarItem(labelOf(choice), Setting: setting, Choice: choice, ListName: title))]);
 
     private static readonly MenuBarItem Separator = new("");
 
@@ -530,6 +554,10 @@ public static class EditorMenuBar
             new(HearNotesLine, Setting: MenuSetting.HearEnteredNotes),
             new(MuteHiddenTracksLine, Setting: MenuSetting.MuteHiddenTracks),
             new(PlayRepeatsLine, Setting: MenuSetting.PlayRepeats),
+            ChoiceList(LineDelayMenuLine, MenuSetting.LineDelay, LineDelayChoices, LineDelayLabel),
+            ChoiceList(MetronomeVolumeMenuLine, MenuSetting.MetronomeVolume, MetronomeVolumeChoices, MetronomeVolumeLabel),
+            ChoiceList(MetronomeSoundMenuLine, MenuSetting.MetronomeSound, MetronomeSoundChoices, choice => ClickSounds.Label((ClickSound)choice)),
+            ChoiceList(CountInLengthMenuLine, MenuSetting.CountInLength, CountInBarsChoices, ClickSounds.CountInLabel),
             Separator,
             new("Loop", EditorAction.ToggleLoop, Setting: MenuSetting.PlayLoops),
             Line(LoopBarsLine, EditorAction.LoopBars),

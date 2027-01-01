@@ -89,7 +89,21 @@ public partial class AddTrackWindow : Window, IDisposable
     }
 
     /// <summary>A click on a line plays the chord with its sound (no sound while the mouse is only over it).</summary>
-    private void OnLineClick(object sender, MouseButtonEventArgs eventArgs)
+    private void OnLineClick(object sender, MouseButtonEventArgs eventArgs) => PlayLine(sender);
+
+    /// <summary>Space on a line plays it too, so a sound can be heard without the mouse.</summary>
+    private void OnLineKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != Key.Space)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        PlayLine(sender);
+    }
+
+    private void PlayLine(object sender)
     {
         if (sender is not ListBoxItem { DataContext: SoundLine line })
         {

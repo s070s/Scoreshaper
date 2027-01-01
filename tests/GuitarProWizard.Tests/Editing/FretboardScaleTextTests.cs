@@ -159,6 +159,12 @@ public class FretboardScaleTextTests
     }
 
     [Theory]
+    [InlineData("pentatonic minor", "Minor Pentatonic")]
+    [InlineData("minor harmonic", "Harmonic Minor")]
+    public void Find_TakesTheWordsInAnyOrder(string typed, string found) =>
+        Assert.Contains(found, ScaleText.Matching(ScaleCatalog.BuiltInNames, typed));
+
+    [Theory]
     [InlineData("0", "24", 0, 24)]
     [InlineData("", "", 0, 24)]
     [InlineData("5", "12", 5, 12)]

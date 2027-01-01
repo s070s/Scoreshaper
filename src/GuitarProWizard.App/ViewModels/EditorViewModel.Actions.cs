@@ -244,6 +244,37 @@ public sealed partial class EditorViewModel
         _ => false,
     };
 
+    /// <summary>Whether a line of the menu bar is on: its setting, or for a line of a list whether it is the choice in use.</summary>
+    public bool IsLineOn(MenuBarItem item) => item.Choice is { } choice ? choice == ChoiceInUse(item.Setting) : IsSettingOn(item.Setting);
+
+    private int? ChoiceInUse(MenuSetting list) => list switch
+    {
+        MenuSetting.LineDelay => LineDelayMilliseconds,
+        MenuSetting.MetronomeVolume => MetronomeVolumePercent,
+        MenuSetting.MetronomeSound => (int)MetronomeSound,
+        MenuSetting.CountInLength => CountInBars,
+        _ => null,
+    };
+
+    private void Choose(MenuSetting list, int choice)
+    {
+        switch (list)
+        {
+            case MenuSetting.LineDelay:
+                LineDelayMilliseconds = choice;
+                break;
+            case MenuSetting.MetronomeVolume:
+                MetronomeVolumePercent = choice;
+                break;
+            case MenuSetting.MetronomeSound:
+                MetronomeSound = (ClickSound)choice;
+                break;
+            case MenuSetting.CountInLength:
+                CountInBars = choice;
+                break;
+        }
+    }
+
     /// <summary>Whether the voice (1 to 4) is the one typing goes to now: the Voice menu ticks it.</summary>
     public bool IsActiveVoice(int voice) => screen is not null && screen.Cursor.ActiveVoice == voice - 1;
 
@@ -251,7 +282,11 @@ public sealed partial class EditorViewModel
     public void RunMenuBarItem(MenuBarItem item)
     {
         TakeTypedValue();
-        if (item.Setting != MenuSetting.None && !EditorMenuBar.IsTickOnly(item.Setting))
+        if (item.Choice is { } choice)
+        {
+            Choose(item.Setting, choice);
+        }
+        else if (item.Setting != MenuSetting.None && !EditorMenuBar.IsTickOnly(item.Setting))
         {
             SwitchSetting(item.Setting);
         }

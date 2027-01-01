@@ -9,8 +9,8 @@ using NAudio.Wave.SampleProviders;
 namespace GuitarProWizard.App.Sound;
 
 /// <summary>
-/// A backing audio file read into memory for playing: 16-bit stereo frames at the speakers' sample rate (a mono file is played on both sides, a file with more than two
-/// channels plays its first two), with its waveform. Memory is about 10 MB for each minute. Needs no window or sound device, so it is made on a pool thread when the file is
+/// A backing audio file read into memory for playing: 16-bit stereo frames at the speakers' sample rate (a mono file is played on both sides; of a file with more than two
+/// channels the first two are left and right and all others are added to both, so no channel is lost), with its waveform. Memory is about 10 MB for each minute. Needs no window or sound device, so it is made on a pool thread when the file is
 /// added and the tests read generated files with it.
 /// </summary>
 public sealed class BackingAudioData
@@ -50,6 +50,9 @@ public static class BackingAudioFile
 
     private const int FramesPerRead = 4096;
     private const float FullScale = 32767f;
+
+    // How loud channel 3 and up are on each side.
+    private const float ExtraChannelShare = 0.7f;
 
     /// <summary>The words of the file open dialog's filter: the kinds the Editor plays along with.</summary>
     public static IReadOnlyList<string> Endings => AudioChoice.SoundEndings;
@@ -193,9 +196,15 @@ public static class BackingAudioFile
             cancellation.ThrowIfCancellationRequested();
             for (int frame = 0; frame + channels <= count; frame += channels)
             {
-                // A mono file sounds on both sides; more than two channels: the first two.
+                // A mono file sounds on both sides; channel 3 and up sound on both sides too.
                 float right = channels > 1 ? buffer[frame + 1] : buffer[frame];
-                yield return (buffer[frame], right);
+                float others = 0;
+                for (int channel = 2; channel < channels; channel++)
+                {
+                    others += buffer[frame + channel] * ExtraChannelShare;
+                }
+
+                yield return (buffer[frame] + others, right + others);
             }
         }
     }

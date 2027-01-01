@@ -66,7 +66,7 @@ public static class ScaleText
     public static IReadOnlyList<string> Matching(IEnumerable<string> names, string text)
     {
         string wanted = text.Trim();
-        return [.. names.Where(name => name.Contains(wanted, StringComparison.OrdinalIgnoreCase))];
+        return [.. names.Where(name => Library.ShownText.Matches(wanted, name, "", 0))];
     }
 
     /// <summary>The line beside the Find box when no scale name has the typed text; "" for an empty box and for one that finds something.</summary>

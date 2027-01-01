@@ -75,7 +75,6 @@ public partial class ToolDialog
         foreach (string name in field.Choices!)
         {
             var box = new CheckBox { Content = name, MinWidth = 130, VerticalAlignment = VerticalAlignment.Center };
-            box.Click += (sender, eventArgs) => OnChanged();
             var (picker, _, read, write) = MakePitch(field with { Label = $"{name} note" }, FirstNote);
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             DockPanel.SetDock(box, Dock.Left);
@@ -97,6 +96,11 @@ public partial class ToolDialog
         }
 
         Write(text);
+        foreach (var row in rows)
+        {
+            WhenTicked(row.Box, OnChanged);
+        }
+
         return (panel, rows[0].Box, () => string.Join(", ", rows.Where(row => row.Box.IsChecked == true).Select(row => $"{row.Name}={row.Read()}")), Write);
     }
 }

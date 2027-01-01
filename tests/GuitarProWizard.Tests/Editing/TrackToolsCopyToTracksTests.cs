@@ -79,7 +79,7 @@ public class TrackToolsCopyToTracksTests
         var result = Run(screen, ("copy", "true"), ("tracks", "2 3"));
 
         Assert.False(result.Success);
-        Assert.Contains("Track 3", result.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Ukulele: ", result.Message, StringComparison.Ordinal);
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal(before, Content(screen));
     }

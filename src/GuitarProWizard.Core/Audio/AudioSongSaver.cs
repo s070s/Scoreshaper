@@ -35,7 +35,7 @@ public sealed class AudioSongSaver
             return new AudioSaveResult("", folderProblem);
         }
 
-        string folder = Path.Combine(songsFolder, EditorFiles.FromAudioFolder);
+        string folder = EditorFiles.AudioFolderOf(songsFolder);
         string path = PlanPath(songsFolder, folder, soundFilePath);
         if (DragMidi.IsTooLong(path))
         {
@@ -62,7 +62,7 @@ public sealed class AudioSongSaver
             return name;
         }
 
-        return FileNamer.FitFileName(Path.Combine(songsFolder, EditorFiles.FromAudioFolder), name, GuitarProWriter.Extension);
+        return FileNamer.FitFileName(EditorFiles.AudioFolderOf(songsFolder), name, GuitarProWriter.Extension);
     }
 
     /// <summary>The path for the song: the planned name, with a number added when it is taken.</summary>

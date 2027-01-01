@@ -121,6 +121,7 @@ public sealed partial class MainViewModel : ObservableObject
             () => Settings.CurrentSettings.Output.BackupMinutes, SaveLastSettingsQuickly, () => Settings.CurrentSettings.Sheets);
         Editor.ShowEditorInFront = ShowEditorInFront;
         Editor.SongsFolderInput = () => Settings.CurrentSettings.Input;
+        Editor.PropertyChanged += OnEditorPropertyChanged;
         Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings, SaveLastSettingsQuickly);
         SoundDevice.ChoiceOf = () => Settings.CurrentSettings.Sound;
         SoundPage = new SoundViewModel(() => Settings.CurrentSettings.Sound, SaveLastSettings);

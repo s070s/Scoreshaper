@@ -73,4 +73,15 @@ public class RollEdgeScrollTests
         Assert.Contains("MoveOtherDrag(x, y, modifiers);", mouse);
         Assert.Contains("ScrollWhileAtAnEdge();", mouse);
     }
+
+    [Fact]
+    public void TheWheelDuringADrag_MovesTheDragToo()
+    {
+        string roll = AppSource.File("ViewModels", "PianoRollViewModel.cs");
+        string mouse = AppSource.File("ViewModels", "PianoRollViewModel.Mouse.cs");
+
+        Assert.Contains("MoveHeldDrag();", AppSource.Method(roll, "public void Wheel("));
+        Assert.Contains("MoveHeldDrag();", AppSource.Method(roll, "public void ScrollSideways("));
+        Assert.Contains("MoveHeldDrag();", AppSource.Method(mouse, "private void OnAutoScrollTick()"));
+    }
 }

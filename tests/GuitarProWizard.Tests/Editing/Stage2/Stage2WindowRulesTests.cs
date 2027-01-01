@@ -190,7 +190,7 @@ public partial class Stage2WindowRulesTests
         Assert.DoesNotContain("ShowChangeBox.Click", code);
         Assert.Contains("box.Checked += ", code);
         Assert.Contains("box.Unchecked += ", code);
-        Assert.Equal(3, Regex.Count(code, @"WhenTicked\((?!CheckBox)"));
+        Assert.Equal(3, Regex.Count(code, @"WhenTicked\((?!System\.Windows\.Controls\.Primitives\.ToggleButton)"));
     }
 
     [Fact]

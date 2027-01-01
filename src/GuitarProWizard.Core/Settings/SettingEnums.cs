@@ -74,7 +74,7 @@ public static class TrackOperationNames
 }
 
 /// <summary>The switches of the Notation page.</summary>
-public enum KeepSwitch { Lyrics, ChordNames, SectionMarkers, Dynamics, PlayingTechniques }
+public enum KeepSwitch { Lyrics, ChordNames, SectionMarkers, Dynamics, PlayingTechniques, Texts }
 
 /// <summary>Rules about which settings apply, shared by the checks and the app's screen.</summary>
 public static class SettingRules
@@ -142,6 +142,7 @@ public static class SettingRules
             SectionMarkers = keep.SectionMarkers && IsUsed(KeepSwitch.SectionMarkers),
             Dynamics = keep.Dynamics && IsUsed(KeepSwitch.Dynamics),
             PlayingTechniques = keep.PlayingTechniques && IsUsed(KeepSwitch.PlayingTechniques),
+            Texts = keep.Texts && IsUsed(KeepSwitch.Texts),
         };
     }
 

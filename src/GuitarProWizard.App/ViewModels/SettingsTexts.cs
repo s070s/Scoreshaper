@@ -56,6 +56,8 @@ public sealed class SettingsTexts : ObservableObject
 
     public string DynamicsReason => NotationReason(KeepSwitch.Dynamics);
 
+    public string TextsReason => NotationReason(KeepSwitch.Texts);
+
     public string PlayingTechniquesReason => NotationReason(KeepSwitch.PlayingTechniques);
 
     private string NotationReason(KeepSwitch keepSwitch) => SettingRules.NotationReason(keepSwitch, owner.Format, owner.MakeSheets);

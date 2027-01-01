@@ -17,6 +17,7 @@ to finish when the two files differ.
 
 import argparse
 import hashlib
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -128,17 +129,20 @@ def main():
         # A new model for every export: the rotary embedding keeps a cache that the first trace fills.
         return as_tuple_model(load_model(str(checkpoint), "cpu"))
 
+    # Both copies are made and checked in the work folder, so a bad file never takes the place of the shipped one.
+    first_copy = arguments.work / OUTPUT_NAME
     second_copy = arguments.work / ("again-" + OUTPUT_NAME)
-    export(fresh_model(), arguments.output)
+    export(fresh_model(), first_copy)
     export(fresh_model(), second_copy)
-    first_hash, second_hash = sha256_of(arguments.output), sha256_of(second_copy)
+    first_hash, second_hash = sha256_of(first_copy), sha256_of(second_copy)
     if first_hash != second_hash:
         sys.exit(f"Two exports of the same model differ ({first_hash} and {second_hash}); the conversion is not reproducible.")
 
     print("Checking the ONNX file against PyTorch")
-    check_against_torch(fresh_model(), arguments.output)
+    check_against_torch(fresh_model(), first_copy)
 
-    opsets = {entry.domain or "ai.onnx": entry.version for entry in onnx.load(str(arguments.output)).opset_import}
+    opsets = {entry.domain or "ai.onnx": entry.version for entry in onnx.load(str(first_copy)).opset_import}
+    shutil.copyfile(first_copy, arguments.output)
     print(f"torch {torch.__version__}, onnx {onnx.__version__}")
     print(f"{arguments.output.name}: {arguments.output.stat().st_size} bytes, opset {opsets}, SHA-256 {first_hash}")
 

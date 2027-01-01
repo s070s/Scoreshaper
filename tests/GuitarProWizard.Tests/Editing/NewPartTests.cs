@@ -319,4 +319,23 @@ public class NewPartTests
         Assert.Equal("", problem);
         Assert.NotNull(part);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\\title \"Tune\" ")]
+    public void TheNewSong_IsNamedAfterTheOpenFile(string title)
+    {
+        using var folder = new TempFolder("newpartname");
+        var score = TestSongs.FromAlphaTex(title + ". \\track \"Lead\" :4 1.6 2.6 3.6 4.6 |");
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SongPath = () => Path.Combine(folder.Path, "Lesson 3.gp5");
+        var opened = new List<string>();
+        screen.PartTarget = new NewPartTarget(() => folder.Path, new SongSaver(isDemo: false), opened.Add);
+        screen.Selection.SelectBeat(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1]);
+
+        Assert.True(TrackTools.RunNewPart(screen, ToolValues.Defaults([])).Success);
+        Assert.True(TrackTools.RunNewPart(screen, ToolValues.Defaults([])).Success);
+
+        Assert.Equal(["Lesson 3 part.gp", "Lesson 3 part 2.gp"], opened.Select(path => Path.GetFileName(path)));
+    }
 }

@@ -50,6 +50,8 @@ public static class SourceScanner
         string realOutputFolder = RealPaths.Of(outputFolder);
         // Filled by each results folder before its files and subfolders are looked at.
         var madeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // A results folder chosen as songs folder: the MIDI twins of its parts and the MIDI made for dragging are left out.
+        var partTwins = PartMidiTwins.Of(input, cancel);
         var pending = new Stack<(string Folder, string RealFolder)>();
         pending.Push((input.InputFolder, RealPaths.Of(input.InputFolder)));
         while (pending.Count > 0 && files.Count < stopAfter)
@@ -75,10 +77,10 @@ public static class SourceScanner
                     madeFiles.UnionWith(SavedResults.Read(folder, cancel).NamedFiles);
                 }
 
-                AddMatchingFiles(folder, allowedTypes, madeFiles, files, skipped);
+                AddMatchingFiles(folder, allowedTypes, madeFiles, partTwins, files, skipped);
                 if (input.IncludeSubfolders)
                 {
-                    AddSubfolders(folder, realFolder, isEarlierResults, allowedTypes, pending, skipped);
+                    AddSubfolders(folder, realFolder, isEarlierResults, partTwins.IsInResults, allowedTypes, pending, skipped);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -92,7 +94,7 @@ public static class SourceScanner
     }
 
     private static void AddMatchingFiles(
-        string folder, HashSet<string> allowedTypes, HashSet<string> madeFiles, List<string> files, SkippedFiles? skipped)
+        string folder, HashSet<string> allowedTypes, HashSet<string> madeFiles, PartMidiTwins partTwins, List<string> files, SkippedFiles? skipped)
     {
         // The file info already holds the attributes, so a temp file that vanishes meanwhile cannot drop the folder.
         foreach (var info in new DirectoryInfo(folder).EnumerateFiles())
@@ -103,6 +105,12 @@ public static class SourceScanner
             if (madeFiles.Count > 0 && madeFiles.Contains(Path.GetFullPath(file)))
             {
                 skipped?.CountMadeByScoreShaper();
+                continue;
+            }
+
+            if (partTwins.Holds(file))
+            {
+                skipped?.CountPartMidi();
                 continue;
             }
 
@@ -170,15 +178,16 @@ public static class SourceScanner
         || (InputFileTypes.GoesWithMidi(extension) && allowedTypes.Contains(InputFileTypes.Midi));
 
     private static void AddSubfolders(
-        string folder, string realFolder, bool isEarlierResults, HashSet<string> allowedTypes, Stack<(string Folder, string RealFolder)> pending,
-        SkippedFiles? skipped)
+        string folder, string realFolder, bool isEarlierResults, bool isInResults, HashSet<string> allowedTypes,
+        Stack<(string Folder, string RealFolder)> pending, SkippedFiles? skipped)
     {
         // The folder info already holds the attributes: asked by name again, a folder whose name ends in a dot is not found.
         foreach (var info in new DirectoryInfo(folder).EnumerateDirectories())
         {
             string subfolder = Path.Combine(folder, info.Name);
             var attributes = info.Attributes;
-            if ((isEarlierResults && EarlierResults.IsOwnFolder(info.Name)) || IsBinOfAnotherSystem(info.Name))
+            bool isForDragging = isInResults && info.Name.Equals(Export.DragMidi.FolderName, StringComparison.OrdinalIgnoreCase);
+            if ((isEarlierResults && EarlierResults.IsOwnFolder(info.Name)) || IsBinOfAnotherSystem(info.Name) || isForDragging)
             {
                 continue;
             }
@@ -244,6 +253,7 @@ public sealed class SkippedFiles
     private int officeTemp;
     private int otherTypes;
     private int madeByScoreShaper;
+    private int partMidi;
     // Songs of other programs, by ending in lower case.
     private readonly SortedDictionary<string, int> unreadableTypes = [];
 
@@ -304,10 +314,21 @@ public sealed class SkippedFiles
 
     public void CountMadeByScoreShaper() => madeByScoreShaper++;
 
-    /// <summary>"Left out: 214 files made by ScoreShaper.", or "" when there are none.</summary>
-    public string MadeByScoreShaperText => madeByScoreShaper == 0
+    public void CountPartMidi() => partMidi++;
+
+    /// <summary>"Left out: 214 files made by ScoreShaper.", and the sentence about MIDI files of parts, or "" when there are none.</summary>
+    public string MadeByScoreShaperText => string.Join(" ", new[] { MadeText, PartMidiText }.Where(sentence => sentence.Length > 0));
+
+    private string MadeText => madeByScoreShaper == 0
         ? ""
         : $"Left out: {madeByScoreShaper:N0} {(madeByScoreShaper == 1 ? "file" : "files")} made by ScoreShaper.";
+
+    private string PartMidiText => partMidi switch
+    {
+        0 => "",
+        1 => "Left out: 1 MIDI file of a part that is read as a Guitar Pro file.",
+        _ => $"Left out: {partMidi:N0} MIDI files of parts that are read as Guitar Pro files.",
+    };
 
     /// <summary>"Not read: 2 .xml files (tick MusicXML as .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
     /// <param name="withExportAdvice">False when the run says already what to do with songs of other programs.</param>

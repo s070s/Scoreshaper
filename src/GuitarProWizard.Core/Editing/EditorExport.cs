@@ -394,6 +394,8 @@ public static class EditorExport
     {
         var copy = ScoreReader.Load(filledSongBytes);
         EditorExtras.CopyAll(score, copy);
+        // Before the tracks are taken out: a fermata holds as long as it does with the whole band.
+        Export.FermataHold.KeepLengths(copy);
         var keep = SongParts.IndexesOf(score, part).ToHashSet();
         foreach (int index in Enumerable.Range(0, copy.Tracks.Count).Reverse().Where(index => !keep.Contains(index)))
         {

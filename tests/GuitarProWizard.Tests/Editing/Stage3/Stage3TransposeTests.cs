@@ -119,7 +119,6 @@ public class Stage3TransposeTests
         }
 
         var plain = TestSongs.FromAlphaTex(Notes);
-        Assert.True(new SetWrittenPitchCommand(0, 0).Apply(plain).Success);
         using var plainPage = new EditorPage(plain, [0], EditorLayout.Page, PageWidth);
         double plainTop = plainPage.DrawWindow(0)[0].Notes.Where(spot => spot.Kind == StaffKind.Standard).Min(spot => spot.Box.Y);
         double written = Top(false);
@@ -172,7 +171,8 @@ public class Stage3TransposeTests
         SheetRenderer.Draw(written, new SheetSettings(), 800);
 
         Assert.False(new SheetSettings().ConcertPitch);
-        Assert.Equal(0, (int)StaffOf(concert).DisplayTranspositionPitch);
+        // A guitar is written an octave up: concert pitch keeps that octave.
+        Assert.Equal(-12, (int)StaffOf(concert).DisplayTranspositionPitch);
         Assert.Equal(-7, (int)StaffOf(written).DisplayTranspositionPitch);
         Assert.Equal(sound, Sound(concert));
     }
@@ -206,5 +206,27 @@ public class Stage3TransposeTests
         Assert.Equal(-2, SetWrittenPitchCommand.Of(screen.Score.Tracks[0]));
         Assert.True(screen.Undo().Success);
         Assert.Equal(9, SetWrittenPitchCommand.Of(screen.Score.Tracks[0]));
+    }
+
+    // Program, strings from the highest, written shift of the staff, shift at concert pitch.
+    [Theory]
+    [InlineData(25, "E4 B3 G3 D3 A2 E2", -12, -12)]
+    [InlineData(72, "E4 B3 G3 D3 A2 E2", 12, 12)]
+    [InlineData(43, "E4 B3 G3 D3 A2 E2", -12, -12)]
+    [InlineData(56, "E4 B3 G3 D3 A2 E2", -2, 0)]
+    [InlineData(66, "E4 B3 G3 D3 A2 E2", -14, 0)]
+    [InlineData(0, "E4 B3 G3 D3 A2 E2", -3, 0)]
+    [InlineData(25, "E4 B3 G3 D3 A2 E2", -10, -12)]
+    [InlineData(25, "E4 B3 G3 D3 A2 E2", -14, -12)]
+    [InlineData(25, "D4 B3 G3 D3 G4", -9, -12)]
+    [InlineData(25, "A4 E4 C4 G4", 2, 0)]
+    [InlineData(25, "E5 A4 D4 G3", -2, 0)]
+    public void AtConcertPitch_OnlyAWholeOctaveOfTheInstrumentStays(int program, string tuning, int shift, int expected)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" \\tuning {tuning} :4 0.1 r r r |");
+        score.Tracks[0].PlaybackInfo.Program = program;
+        StaffOf(score).DisplayTranspositionPitch = shift;
+
+        Assert.Equal(expected, (int)WrittenKeySignature.ConcertShift(StaffOf(score)));
     }
 }

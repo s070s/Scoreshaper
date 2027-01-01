@@ -61,10 +61,10 @@ public static class SheetWriter
 
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
     public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
-        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null) =>
-        Draw(new PartSource(partGuitarProBytes, families, songBars), sheet, readPart);
+        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null, double? firstPageRoom = null) =>
+        Draw(new PartSource(partGuitarProBytes, families, songBars), sheet, readPart, firstPageRoom);
 
-    private static SheetDrawing Draw(PartSource source, SheetSettings sheet, AlphaTab.Model.Score? readPart)
+    private static SheetDrawing Draw(PartSource source, SheetSettings sheet, AlphaTab.Model.Score? readPart, double? firstPageRoom)
     {
         // alphaTab reads one file at a time for the whole program, so a part read once is used for everything: the
         // notes are recorded before tidying instead of reading the part twice.
@@ -86,6 +86,11 @@ public static class SheetWriter
         else if (sheet.BarsPerLine > 0)
         {
             drawing = FitFixedBarsPerLine(source, copy, sheet, width, drawing);
+        }
+
+        if (firstPageRoom is { } room)
+        {
+            drawing = FitTallestLine(source, copy, sheet, width, drawing, room);
         }
 
         if (drawing.Pieces.Count == 0)
@@ -146,6 +151,37 @@ public static class SheetWriter
                 score.Tracks[index].LineBreaks = breaksBefore[index];
             }
         }
+    }
+
+    /// <summary>
+    /// A line much taller than the page (a large band) would be shrunk as a finished picture, which makes it narrower too. The whole part is then
+    /// drawn with smaller music instead, so all pages have one note size and the music fills the width.
+    /// </summary>
+    private static SheetDrawing FitTallestLine(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing drawing, double room)
+    {
+        if (TallestLineFits(drawing, sheet, room, PagePlanner.SmallestExtraShrink))
+        {
+            return drawing;
+        }
+
+        SheetDrawing? chosen = null;
+        foreach (double size in SmallerSizesFor(sheet.NoteSize).Where(size => size < drawing.MusicSize))
+        {
+            chosen = TryDrawSmaller(source, copy, sheet, width, size) ?? chosen;
+            if (chosen != null && TallestLineFits(chosen, sheet, room, 1))
+            {
+                break;
+            }
+        }
+
+        return chosen == null ? drawing : WithNormalHeader(drawing, chosen);
+    }
+
+    /// <summary>True when every line of music keeps at least this share of its size on a page with this much room.</summary>
+    private static bool TallestLineFits(SheetDrawing drawing, SheetSettings sheet, double room, double share)
+    {
+        double scale = DrawingScale(sheet);
+        return drawing.Pieces.Where(piece => !IsAboveTheMusic(piece)).All(piece => room >= SheetPdfWriter.LineHeight(piece, scale) * share);
     }
 
     /// <summary>
@@ -316,7 +352,7 @@ public static class SheetWriter
 
     private static SheetFile MakeNow(PartSource source, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
-        var drawing = Draw(source, sheet, readPart);
+        var drawing = Draw(source, sheet, readPart, SheetPdfWriter.FirstPageMusicRoom(heading, sheet.Paper));
         return SheetPdfWriter.Write(drawing, heading, sheet.Paper, DrawingScale(sheet)) with { Drawing = drawing };
     }
 }

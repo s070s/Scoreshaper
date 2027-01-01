@@ -27,8 +27,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 {
     private const string NewSongTitle = "Untitled";
     private const int PlayTickMilliseconds = 40;
-    private const int LineDelayStep = 25;
-    private const int MostLineDelay = 300;
 
     /// <summary>How long after the last edit or key the song's sound is made ahead, so typing never waits for it.</summary>
     private const int PrepareAfterMilliseconds = 1000;
@@ -645,6 +643,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         saveQuickly();
         OnPropertyChanged(nameof(FitsWidth));
     }
+
+    /// <summary>Reset all settings: the tool windows open with their first values again.</summary>
+    public void ForgetToolValues() => toolRunner.Settings.Clear();
 
     /// <summary>
     /// All settings were put back: everything here that is shown from them is read again. The open song is drawn with the new view choices and plays with
@@ -2748,9 +2749,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(MetronomeVolumePercent), settings => settings.MetronomeVolumePercent = value);
     }
 
-    /// <summary>The volumes of the More menu's Metronome volume list (the roll's tool takes any value from 0 to 100).</summary>
-    public static IReadOnlyList<int> MetronomeVolumeChoices { get; } = [ClickTrack.SilentVolumePercent, 25, 50, 75, ClickTrack.LoudestVolumePercent];
-
     public const string MetronomeVolumeToolTip = "Metronome volume: how loud the metronome and the count-in click.";
 
     /// <summary>The sound of the metronome and the count-in (the More menu's Metronome sound list); a change while playing is heard at once.</summary>
@@ -2759,9 +2757,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         get => Enum.IsDefined(editorSettings().MetronomeSound) ? editorSettings().MetronomeSound : ClickSound.Click;
         set => ChangePlaySetting(nameof(MetronomeSound), settings => settings.MetronomeSound = value);
     }
-
-    /// <summary>The sounds of the More menu's Metronome sound list, as the numbers the choice list works with.</summary>
-    public static IReadOnlyList<int> MetronomeSoundChoices { get; } = [(int)ClickSound.Click, (int)ClickSound.WoodBlock];
 
     public const string MetronomeSoundToolTip = "Metronome sound: the sound of the metronome and the count-in clicks.";
 
@@ -2797,9 +2792,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(CountInBars), settings => settings.CountInBars = ClickSounds.CountInBarsOf(value));
     }
 
-    /// <summary>The lengths of the More menu's Count-in length list.</summary>
-    public static IReadOnlyList<int> CountInBarsChoices { get; } = [ClickSounds.OneBar, ClickSounds.TwoBars];
-
     public const string CountInBarsToolTip = "Count-in length: how many bars of clicks come before the music.";
 
     /// <summary>The speed choices: the same list as the Start area's Now playing bar.</summary>
@@ -2829,13 +2821,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>How much later the play line may be drawn: 0 to 300 ms in steps of 25.</summary>
-    public static IReadOnlyList<int> LineDelayChoices { get; } = [.. Enumerable.Range(0, (MostLineDelay / LineDelayStep) + 1).Select(step => step * LineDelayStep)];
-
     /// <summary>The play line is drawn this much later than the notes are sent, for sound that reaches the ears late.</summary>
     public int LineDelayMilliseconds
     {
-        get => Math.Clamp(editorSettings().LineDelayMilliseconds, 0, MostLineDelay);
+        get => Math.Clamp(editorSettings().LineDelayMilliseconds, 0, EditorMenuBar.MostLineDelay);
         set => ChangePlaySetting(nameof(LineDelayMilliseconds), settings => settings.LineDelayMilliseconds = value);
     }
 

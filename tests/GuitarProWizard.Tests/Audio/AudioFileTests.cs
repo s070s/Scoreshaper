@@ -29,6 +29,41 @@ public sealed class AudioFileTests : IDisposable
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
+    // Each channel has its own level; 0 is an empty input.
+    private string WriteLevelWav(string name, params float[] levels)
+    {
+        string path = Path.Combine(folder, name);
+        using var writer = new WaveFileWriter(path, new WaveFormat(AudioFile.SampleRate, 16, levels.Length));
+        for (int frame = 0; frame < AudioFile.SampleRate / 2; frame++)
+        {
+            float wave = MathF.Sin((float)(2 * Math.PI * ToneHertz * frame / AudioFile.SampleRate));
+            foreach (float level in levels)
+            {
+                writer.WriteSample(wave * level);
+            }
+        }
+
+        return path;
+    }
+
+    [Fact]
+    public void EightChannels_EmptyInputsDoNotMakeTheGuitarQuiet()
+    {
+        AudioSamples samples = AudioFile.Read(WriteLevelWav("five.wav", 0, 0, 0, 0, 0.5f, 0, 0, 0));
+
+        Assert.InRange(samples.Samples.Max(), 0.49f, 0.51f);
+        Assert.Equal(8, samples.SourceChannels);
+    }
+
+    [Fact]
+    public void EightChannels_WithOnlyAPair_ReadAsTheStereoFile()
+    {
+        AudioSamples eight = AudioFile.Read(WriteLevelWav("eight.wav", 0.5f, 0.25f, 0, 0, 0, 0, 0, 0));
+        AudioSamples two = AudioFile.Read(WriteLevelWav("two.wav", 0.5f, 0.25f));
+
+        Assert.Equal(two.Samples, eight.Samples);
+    }
+
     [Fact]
     public void Wav_ReadsBackAtTheRightLengthAndPitch()
     {

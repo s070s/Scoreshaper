@@ -38,6 +38,41 @@ public sealed class BackingAudioFileTests : IDisposable
         return path;
     }
 
+    // Each channel has its own level; 0 is an empty input.
+    private string MakeLevelWav(string name, params float[] levels)
+    {
+        string path = Path.Combine(folder, name);
+        using var writer = new WaveFileWriter(path, new WaveFormat(SourceRate, 16, levels.Length));
+        for (int frame = 0; frame < SourceRate / 2; frame++)
+        {
+            float wave = MathF.Sin((float)(2 * Math.PI * ToneHertz * frame / SourceRate));
+            foreach (float level in levels)
+            {
+                writer.WriteSample(wave * level);
+            }
+        }
+
+        return path;
+    }
+
+    [Fact]
+    public void EightChannels_AToneOnChannel5_IsHeardOnBothSidesAndSeen()
+    {
+        var data = BackingAudioFile.Load(MakeLevelWav("five.wav", 0, 0, 0, 0, 0.5f, 0, 0, 0), SourceRate);
+
+        Assert.InRange(data.Peaks.Max(), 0.34, 0.36);
+        Assert.Equal(data.Samples[100], data.Samples[101]);
+    }
+
+    [Fact]
+    public void EightChannels_WithOnlyAPairOn1And2_SoundAsTheStereoFile()
+    {
+        var eight = BackingAudioFile.Load(MakeLevelWav("eight.wav", 0.5f, 0.25f, 0, 0, 0, 0, 0, 0), SourceRate);
+        var two = BackingAudioFile.Load(MakeLevelWav("two.wav", 0.5f, 0.25f), SourceRate);
+
+        Assert.Equal(two.Samples.Take((int)two.Frames * 2), eight.Samples.Take((int)eight.Frames * 2));
+    }
+
     [Fact]
     public void Wav_ReadsAsStereoFramesAtThePlayRate_WithItsWaveform()
     {

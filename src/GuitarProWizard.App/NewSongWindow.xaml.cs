@@ -97,15 +97,13 @@ public partial class NewSongWindow : Window
         string chosen = TemplateName;
         string problem = templates.Rename(template, newName);
         ProblemText.Text = problem;
+        string plainName = TemplateStore.PlainName(newName);
         if (problem.Length == 0)
         {
-            string plainName = TemplateStore.PlainName(newName);
             LastTemplate = SongTemplates.RememberedName(LastTemplate, template.Name, plainName);
-            // The choice follows only when the renamed template was the chosen one.
-            chosen = SongTemplates.RememberedName(chosen, template.Name, plainName);
         }
 
-        ShowTemplates(chosen);
+        ShowTemplates(SongTemplates.ChosenAfter(chosen, template.Name, plainName, problem.Length == 0));
     }
 
     private void OnDeleteTemplateClick(object sender, RoutedEventArgs eventArgs)
@@ -116,8 +114,10 @@ public partial class NewSongWindow : Window
             return;
         }
 
-        ProblemText.Text = templates.Delete(template);
-        ShowTemplates("");
+        string chosen = TemplateName;
+        string problem = templates.Delete(template);
+        ProblemText.Text = problem;
+        ShowTemplates(SongTemplates.ChosenAfter(chosen, template.Name, null, problem.Length == 0));
     }
 
     private static SongTemplate? TemplateOf(object sender) =>

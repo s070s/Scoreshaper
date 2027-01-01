@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Batch;
 
 namespace GuitarProWizard.AudioAddon;
 
@@ -201,7 +201,7 @@ public sealed class AudioAddonJob : IAudioAddon
     private static string DescribeReading(AudioSamples sound, bool isDrums)
     {
         string length = $"{Math.Round(sound.Seconds)} s of sound";
-        return AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
+        return AudioChoice.WithChannelsNote(AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length, sound.SourceChannels);
     }
 
     /// <summary>"96 BPM, 4/4": the tempo in quarter notes (as the Editor counts it) and the time signature, as the progress list shows them.</summary>
@@ -221,8 +221,11 @@ public sealed class AudioAddonJob : IAudioAddon
     /// multiplied by how much slower or faster the finished steps really were than expected. While the model counts its windows,
     /// only the part of <c>expectedModelSeconds</c> that is still to do and the steps after the running one are left.
     /// </summary>
-    private sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, double expectedModelSeconds, bool isLengthKnown, CancellationToken cancellation)
+    internal sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, double expectedModelSeconds, bool isLengthKnown, CancellationToken cancellation,
+        Func<TimeSpan>? clock = null)
     {
+        // A clock that leaves out sleep: a night with the lid closed is not slow work.
+        private readonly Func<TimeSpan> _now = clock ?? AwakeTime();
         private double[] _expected = expectedSeconds;
         private double _expectedModel = expectedModelSeconds;
         private bool _isLengthKnown = isLengthKnown;
@@ -235,14 +238,14 @@ public sealed class AudioAddonJob : IAudioAddon
             cancellation.ThrowIfCancellationRequested();
             progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, string.Empty, TimeLeft()));
 
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            TimeSpan startedAt = _now();
             T result = work();
-            stopwatch.Stop();
+            TimeSpan took = _now() - startedAt;
 
             _expectedOfFinished += _expected[_nextStep];
-            _actualOfFinished += stopwatch.Elapsed.TotalSeconds;
+            _actualOfFinished += took.TotalSeconds;
             _nextStep++;
-            progress.Report(new AudioStep(name, Done: true, stopwatch.Elapsed, describe(result), TimeLeft()));
+            progress.Report(new AudioStep(name, Done: true, took, describe(result), TimeLeft()));
             return result;
         }
 
@@ -260,6 +263,12 @@ public sealed class AudioAddonJob : IAudioAddon
             double modelLeft = _expectedModel * (all - done) / all;
             double laterSteps = _expected.Skip(_nextStep + 1).Sum();
             progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, $"{done} of {all} windows", AtMeasuredSpeed(modelLeft + laterSteps)));
+        }
+
+        private static Func<TimeSpan> AwakeTime()
+        {
+            var awakeClock = new AwakeClock();
+            return () => awakeClock.Elapsed;
         }
 
         // The running step counts as not begun: this is for the moment a step starts or ends.

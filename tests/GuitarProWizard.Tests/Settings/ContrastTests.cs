@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
@@ -52,6 +53,24 @@ public class ContrastTests
         double ratio = ContrastColours.Between(FromHex(foreground), FromHex(background));
 
         Assert.True(ratio >= minimum, $"{name}: {foreground} on {background} is {ratio:0.00}:1, needs {minimum}:1");
+    }
+
+    /// <summary>A row of the overview strip in a track's own colour, drawn at full strength, against the empty cells (the staff line colour at 12 %).</summary>
+    [Fact]
+    public void EveryTrackColour_StandsOutFromAnEmptyCellOfTheOverview()
+    {
+        foreach (ThemeColours theme in new[] { Light, Dark })
+        {
+            RollColours sheet = theme.IsDark ? RollColours.Dark : RollColours.Light;
+            Rgb empty = Over(Flat(theme.StaffLine, Strip(theme)), 0.12, Strip(theme));
+            for (int number = 0; number < RollTrackColours.Count; number++)
+            {
+                var colour = RollTrackColours.Of(number, sheet);
+                double ratio = ContrastColours.Between(new Rgb(colour.Red, colour.Green, colour.Blue), empty);
+
+                Assert.True(ratio >= ContrastColours.MinimumGraphicContrast, $"{theme.Name}: colour {number} is {ratio:0.00}:1");
+            }
+        }
     }
 
     [Fact]

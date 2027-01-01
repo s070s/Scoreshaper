@@ -174,7 +174,6 @@ public partial class ToolDialog
         {
             var button = new System.Windows.Controls.Primitives.ToggleButton { Content = step, MinWidth = 40, Margin = new Thickness(0, 0, 4, 4) };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label}: step {step}");
-            button.Click += (sender, eventArgs) => OnChanged();
             buttons.Add(button);
             panel.Children.Add(button);
         }
@@ -192,6 +191,7 @@ public partial class ToolDialog
             .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         Write(text);
+        buttons.ForEach(button => WhenTicked(button, OnChanged));
         return (panel, buttons[0], Read, Write);
     }
 

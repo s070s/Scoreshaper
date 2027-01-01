@@ -298,6 +298,7 @@ public sealed partial class BatchProcessor
             }
 
             earlierNames = new EarlierSongNames(earlierResults, settings.Output.OutputFolder, settings.Input.InputFolder);
+            partMidiTwins = new Lazy<PartMidiTwins>(() => PartMidiTwins.Of(settings.Input));
             FindOwnFiles();
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
@@ -700,7 +701,7 @@ public sealed partial class BatchProcessor
         {
             int degree = settings.Run.ParallelFiles ? SongsAtOnce() : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
-            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames);
+            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames, partMidiTwins: partMidiTwins);
             // The biggest files start first, so no long song is left running alone at the end while other cores
             // wait; NoBuffering hands out one group at a time. The report is still sorted by name.
             var groups = indexes
@@ -765,7 +766,7 @@ public sealed partial class BatchProcessor
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
             new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index]),
                 IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath), earlierNames,
-                sameMusicRanks[index]);
+                sameMusicRanks[index], partMidiTwins);
 
         private NoteWritten? NoteWrittenFor(FileReport report)
         {
@@ -774,7 +775,7 @@ public sealed partial class BatchProcessor
                 return null;
             }
 
-            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames);
+            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames, partMidiTwins: partMidiTwins);
             string songName = namer.SongNameOf(report.SourcePath, report.RelativePath);
             return (path, bytes, bars) => writtenList.Add(path, bytes, report.RelativePath, bars, songName);
         }

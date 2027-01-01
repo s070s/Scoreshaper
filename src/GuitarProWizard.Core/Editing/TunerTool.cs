@@ -126,7 +126,8 @@ public sealed class TunerState
     {
         string direction = reading.Cents < 0 ? "too low, tighten the string" : "too high, loosen the string";
         string cents = reading.Cents.ToString("+0;-0;0", CultureInfo.InvariantCulture);
-        return $"{cents} cents, {(reading.IsInTune ? "in tune" : direction)}";
+        string unit = cents is "+1" or "-1" ? "cent" : "cents";
+        return $"{cents} {unit}, {(reading.IsInTune ? "in tune" : direction)}";
     }
 
     private static TunerReading FarFromAimed(TunerReading reading)

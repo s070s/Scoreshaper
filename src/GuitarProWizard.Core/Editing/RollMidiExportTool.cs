@@ -66,7 +66,7 @@ public static class RollMidiExportTool
             return EditResult.Refused(problem);
         }
 
-        string? path = target.PickPath(RollMidiExport.SuggestedName(screen.Score.Title));
+        string? path = target.PickPath(RollMidiExport.SuggestedName(EditorAudioExport.ExportName(screen.SongPath(), screen.Score.Title)));
         if (path is null)
         {
             return EditResult.Done([]);

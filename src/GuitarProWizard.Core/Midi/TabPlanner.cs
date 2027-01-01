@@ -105,7 +105,21 @@ public static class TabPlanner
     {
         int FretCost(int stringIndex, int fret) => fret == 0 ? 0 : Math.Abs(fret - handPosition);
         var prices = new ChordPrices(FretCost, LeaveOutCost, needsFinger?.ToArray(), OpenStringFingerPrice, StretchPricePerFret);
-        return CheapestPlaces(pitches, tuning.OpenStrings, lowestFret, highestFret, prices).Places;
+        var places = CheapestPlaces(pitches, tuning.OpenStrings, lowestFret, highestFret, prices).Places;
+        if (pitches.Count > tuning.OpenStrings.Length || IsComfortable(places))
+        {
+            return places;
+        }
+
+        // A high open string can sound under lower fretted notes, which the search above (higher note, higher string) never tries.
+        return new AnyStringSearch(pitches, tuning.OpenStrings, lowestFret, highestFret, prices).Cheapest() ?? places;
+    }
+
+    /// <summary>Every note is placed and the fretted notes are within the stretch of a hand.</summary>
+    private static bool IsComfortable(FretPlace?[] places)
+    {
+        var frets = places.Where(place => place is { Fret: > 0 }).Select(place => place!.Fret).ToList();
+        return places.All(place => place is not null) && (frets.Count == 0 || frets.Max() - frets.Min() <= Pitch.ChordSearch.HandStretch);
     }
 
     /// <summary>
@@ -258,6 +272,57 @@ public static class TabPlanner
     {
         var frets = places.Where(place => place is { Fret: > 0 }).Select(place => place!.Fret).ToList();
         return frets.Count == 0 ? previous : (int)Math.Round(frets.Average());
+    }
+
+    /// <summary>
+    /// The cheapest places with any free string for each note, every note placed and the fretted ones within the stretch of a hand. A branch ends as
+    /// soon as its price or its stretch is over the limit, so it needs no memory.
+    /// </summary>
+    private sealed class AnyStringSearch(IReadOnlyList<int> pitches, int[] openStrings, int lowestFret, int highestFret, ChordPrices prices)
+    {
+        private readonly int[] highToLow = Enumerable.Range(0, pitches.Count).OrderByDescending(index => pitches[index]).ToArray();
+        private readonly FretPlace?[] current = new FretPlace?[pitches.Count];
+        private FretPlace?[]? cheapest;
+        private int cheapestCost = int.MaxValue;
+
+        /// <summary>Places in the order of the pitches; null when no such places exist.</summary>
+        public FretPlace?[]? Cheapest()
+        {
+            Place(0, 0, 0, Frets.None);
+            return cheapest;
+        }
+
+        private void Place(int position, int takenStrings, int cost, Frets placed)
+        {
+            if (position == highToLow.Length)
+            {
+                cheapest = (FretPlace?[])current.Clone();
+                cheapestCost = cost;
+                return;
+            }
+
+            int note = highToLow[position];
+            for (int stringIndex = 0; stringIndex < openStrings.Length; stringIndex++)
+            {
+                int fret = pitches[note] - openStrings[stringIndex];
+                bool isTaken = (takenStrings & (1 << stringIndex)) != 0;
+                if (isTaken || fret < lowestFret || fret > highestFret)
+                {
+                    continue;
+                }
+
+                var withFret = placed.With(fret);
+                int openFingerPrice = fret == 0 && prices.NeedsFinger?[note] == true ? prices.OpenStringFingerPrice : 0;
+                int newCost = cost + prices.FretCost(stringIndex, fret) + openFingerPrice;
+                if (newCost >= cheapestCost || withFret.Highest - withFret.Lowest > Pitch.ChordSearch.HandStretch)
+                {
+                    continue;
+                }
+
+                current[note] = new FretPlace(stringIndex + 1, fret);
+                Place(position + 1, takenStrings | (1 << stringIndex), newCost, withFret);
+            }
+        }
     }
 
     /// <summary>

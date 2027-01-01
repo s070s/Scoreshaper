@@ -31,7 +31,7 @@ public static class TrackTools
         }
 
         string problem = NewPart.Write(screen.Score, screen.Selection.Items, target.SongsFolder(), target.Saver, out string path, out string warning,
-            screen.Review?.Check);
+            screen.Review?.Check, screen.SongPath());
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);

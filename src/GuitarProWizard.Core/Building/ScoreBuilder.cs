@@ -51,6 +51,8 @@ public static class ScoreBuilder
 
     private static void MoveBar(Score copy, int sourceBar, IReadOnlyList<int> trackIndexes, Score part)
     {
+        // While the copy still holds every track: the part waits at a fermata as long as the whole band.
+        Export.FermataHold.KeepLengths(copy, sourceBar);
         ScoreFacts.MoveInto(part, copy.MasterBars[sourceBar]);
         for (int partTrack = 0; partTrack < trackIndexes.Count; partTrack++)
         {

@@ -652,14 +652,22 @@ public sealed partial class PianoRollViewModel
         int slowdown = AutoScrollSlowdown();
         View.ScrollBy(slowdown * dx, slowdown * dy);
         Repaint();
-        if (roll is null)
+        MoveHeldDrag();
+    }
+
+    /// <summary>The roll moved under a held mouse: the drag is worked out again at the same place, so the marks follow and a release gives what they show.</summary>
+    private void MoveHeldDrag()
+    {
+        if (gestures is { IsActive: true } roll)
         {
-            MoveOtherDrag(lastPoint.X, lastPoint.Y, lastModifiers);
+            MoveGesture(roll, lastPoint.X, lastPoint.Y, lastModifiers);
             return;
         }
 
-        roll.Move(lastPoint.X, lastPoint.Y, lastModifiers);
-        ShowFeedback(roll.Feedback);
+        if (IsGestureActive)
+        {
+            MoveOtherDrag(lastPoint.X, lastPoint.Y, lastModifiers);
+        }
     }
 
     /// <summary>Moves a drag that is not one of the notes: an arrow, a handle, the repeat button, the ruler or the lane.</summary>

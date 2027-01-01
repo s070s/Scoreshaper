@@ -41,7 +41,7 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
         }
 
         // What the notes lost there, such as a harmonic that does not ring on another tuning.
-        string notice = addition.Notice.Length > 0 ? $"Track {targetTrack + 1}: {addition.Notice}" : "";
+        string notice = addition.Notice.Length > 0 ? $"{RollOperations.TrackName(score, targetTrack)}: {addition.Notice}" : "";
         return new EditResult(true, notice, [.. taken.ChangedBars.Union(written.ChangedBars).Order()]);
     }
 
@@ -72,13 +72,13 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
             if (!written.Success || problem.Length > 0)
             {
                 UndoFirst(score, written.Success ? index + 1 : index);
-                return EditResult.Refused($"Track {tracks[index] + 1}: {(written.Success ? problem : written.Message)}");
+                return EditResult.Refused($"{RollOperations.TrackName(score, tracks[index])}: {(written.Success ? problem : written.Message)}");
             }
 
             changedBars.UnionWith(written.ChangedBars);
             if (additions[index].Notice.Length > 0)
             {
-                notices.Add($"Track {tracks[index] + 1}: {additions[index].Notice}");
+                notices.Add($"{RollOperations.TrackName(score, tracks[index])}: {additions[index].Notice}");
             }
         }
 
@@ -99,6 +99,10 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
 
 public static partial class RollOperations
 {
+    /// <summary>The track in a sentence: its name, or its number when it has none.</summary>
+    internal static string TrackName(Score score, int track) =>
+        string.IsNullOrEmpty(score.Tracks[track].Name) ? $"Track {track + 1}" : score.Tracks[track].Name;
+
     /// <summary>What <see cref="MoveToTrack"/> made: the command and the sentence that names what stays behind, or the sentence that says why not.</summary>
     public sealed record MoveResult(MoveNotesToTrackCommand? Command, string Refusal, string Skipped = "");
 
@@ -144,7 +148,7 @@ public static partial class RollOperations
 
             if (pasted.Command is null)
             {
-                return new CopyResult(null, $"Track {track + 1}: {pasted.Refusal}");
+                return new CopyResult(null, $"{TrackName(score, track)}: {pasted.Refusal}");
             }
 
             additions.Add(pasted.Command);

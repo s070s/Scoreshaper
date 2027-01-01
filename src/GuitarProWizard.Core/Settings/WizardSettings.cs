@@ -298,6 +298,7 @@ public sealed class KeepSettings
     public bool SectionMarkers { get; set; } = true;
     public bool Dynamics { get; set; } = true;
     public bool PlayingTechniques { get; set; } = true;
+    public bool Texts { get; set; } = true;
 }
 
 /// <summary>Transpose, move to a key, and retune (spec "Pitch").</summary>

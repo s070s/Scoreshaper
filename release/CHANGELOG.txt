@@ -636,6 +636,14 @@ Editing
 - A name that is taken keeps the name window open, so you can change it.
 - The guide answers eight common questions about the Editor.
 - A bend point is let go when another window takes the mouse.
+- Text… is in the right-click menu.
+- Time signature, key and capo can be clicked on every track.
+- With Concert pitch, guitars and basses stay in their usual octave.
+- A high open string over fretted notes is found.
+- A Texts switch on the Notation page; the preset for plain notes only takes out the texts above the notes too.
+- Track colours show clearly in the overview strip, and the files list stays open when a song is closed.
+- Searching scales and patterns finds the words in any order.
+- Sentences about one cent, one point, one beat or one bar read correctly.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -871,6 +879,8 @@ Piano roll
 - Enter with the Stamp tool plays the chord like a click does.
 - Every drag in the piano roll scrolls at the edge.
 - Messages about MIDI keyboards are shown once, as news or as a problem, and go when they are out of date.
+- The mouse wheel during a drag moves the faint marks too, and letting go gives what they show.
+- Messages about a target track name the track.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1249,6 +1259,10 @@ Files
 - The files panel lists songs sooner, keeps a song chosen after a rename or a delete, and shows the folder of songs with the same name.
 - The questions before a rename, a delete and a save over a file name its folder.
 - Export refuses paths that are too long for other programs and writes nothing.
+- A part that only rests in the first bar no longer starts one bar early.
+- A results folder used as songs folder gives each part once.
+- A new part of a song is named after its file.
+- The folder From audio works as the songs folder.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1465,6 +1479,13 @@ Sound
 - A sound bank that is gone or held by another program is named as such.
 - The preview names the bar as written and which time through it is.
 - Switching Loop off no longer interrupts the music.
+- Parts wait at a fermata as long as the whole band.
+- Step times of a recording no longer count the PC's sleep.
+- A refused sound file is named, with the one that stays.
+- Recordings with more than two channels keep every instrument.
+- The add-on texts no longer ask you to click Run anyway.
+- Export as audio with a file for each track asks only about the files it will make, and names tracks without notes and older files left in the folder.
+- Play line later, Metronome volume, Metronome sound and Count-in length are also in the Play menu and in Find a tool.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1621,6 +1642,11 @@ Results
 - Writing out repeats says when a jump plays them again.
 - A catalogue run speaks of the catalogue, not of files and parts.
 - The results table stays when you delete the results of another folder.
+- Saved riffs are no longer forgotten while the save folder cannot be reached.
+- Sheets of large bands have one note size and fill the width.
+- Hebrew reads the right way on sheets and the page.
+- The results table lists songs by name as the other lists do.
+- Changing Concert pitch marks made sheets as out of date.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1778,6 +1804,10 @@ Windows
 - A restart of Windows during a run waits a few seconds for the report.
 - Compare says what it is reading, and says so when it fails.
 - The Lyrics window shows the bar of each line.
+- Reset all settings also resets the values of the tool windows and switches the MIDI keyboards on again.
+- New song and Kit map keep your choice when a template or a kit is changed.
+- A long song title no longer hides the not-saved dot and the folder name.
+- Screen readers say which menu lines are on, voice control ticks update tool previews, and Space plays a sound in Add track.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.

@@ -175,4 +175,35 @@ public class TabPlannerTests
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"{watch.Elapsed}");
     }
 
+    private static readonly Tuning SevenStrings = new([64, 59, 55, 50, 45, 40, 35]);
+
+    [Fact]
+    public void PlaceChord_PutsAHighOpenStringOverFrettedNotes()
+    {
+        var places = TabPlanner.PlaceChord([73, 66, 64, 62], SevenStrings, handPosition: 12);
+
+        Assert.Equal([14, 11, 0, 12], places.Select(place => place!.Fret));
+        Assert.Equal([2, 3, 1, 4], places.Select(place => place!.String));
+    }
+
+    [Fact]
+    public void PlaceChord_NoOrderWithinTheStretchOfAHand_KeepsTheFirstResult()
+    {
+        var places = TabPlanner.PlaceChord([41, 86], Guitar, handPosition: 1);
+
+        Assert.Equal([1, 22], places.Select(place => place!.Fret));
+        Assert.Equal([6, 1], places.Select(place => place!.String));
+    }
+
+    [Fact]
+    public void PlaceChord_TenNotesThatNoOrderCanHold_AreAnsweredAtOnce()
+    {
+        var tenStrings = new Tuning([64, 59, 55, 50, 45, 40, 35, 30, 25, 20]);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var places = TabPlanner.PlaceChord([88, 21, 64, 59, 55, 50, 45, 40, 35, 30], tenStrings, handPosition: 1);
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
+        Assert.Equal([24, 1, 5, 4, 5, 5, 5, 5, 5, 5], places.Select(place => place!.Fret));
+    }
 }

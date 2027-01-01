@@ -473,7 +473,7 @@ public sealed class AcrossSongsTests : IDisposable
     }
 
     [Fact]
-    public void TwoRunsIntoOneSaveFolder_KeepBothRiffsInTheList_AndNoLineOfADeletedFile()
+    public void TwoRunsIntoOneSaveFolder_KeepBothRiffsInTheList_AndTheLineOfADeletedFileUnused()
     {
         string output = Path.Combine(temp.Path, "out");
         var first = PartRegister.Load(output);
@@ -486,7 +486,67 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(2, IndexLines(output).Length);
         File.Delete(Path.Combine(output, "a - 01.gp"));
         third.Save(output, [SavedRiff(output, "c", "three")]);
-        Assert.Equal(["b - 01.gp", "c - 01.gp"], IndexLines(output).Select(line => line.Split('\t')[^1]));
+        Assert.Equal(["b - 01.gp", "c - 01.gp", "a - 01.gp"], IndexLines(output).Select(line => line.Split('\t')[^1]));
+        var later = PartRegister.Load(output);
+        Assert.Equal("", later.EarlierRunFile("bass", "one"));
+        later.Save(output, [SavedRiff(output, "d", "one")]);
+        Assert.EndsWith("d - 01.gp", Assert.Single(IndexLines(output), line => line.Contains("\tone\t", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Equal(3, IndexLines(output).Length);
+    }
+
+    [Fact]
+    public void ListOfRiffs_WhileTheSaveFolderIsAway_KeepsEveryLine()
+    {
+        string output = Path.Combine(temp.Path, "out");
+        PartRegister.Load(output).Save(output, [SavedRiff(output, "a", "one"), SavedRiff(output, "b", "two"), SavedRiff(output, "c", "three")]);
+        File.Delete(Path.Combine(output, "c - 01.gp"));
+
+        var register = PartRegister.Load(output, "", file => !file.EndsWith("c - 01.gp", StringComparison.Ordinal), _ => false);
+
+        Assert.NotEqual("", register.EarlierRunFile("bass", "three"));
+        register.Save(output, []);
+        Assert.Equal(3, IndexLines(output).Length);
+    }
+
+    // A list with riff one, and the list another PC left beside it with riff two.
+    private (string Output, string OtherList) TwoLists()
+    {
+        string output = Path.Combine(temp.Path, "out");
+        PartRegister.Load(output).Save(output, [SavedRiff(output, "a", "one"), SavedRiff(output, "b", "two")]);
+        string[] lines = IndexLines(output);
+        string otherList = Path.Combine(output, "_reports", "part-index-LAPTOP.tsv");
+        File.WriteAllLines(PartRegister.IndexPath(output), [lines[0]]);
+        File.WriteAllLines(otherList, [lines[1]]);
+        return (output, otherList);
+    }
+
+    [Fact]
+    public void ASecondListBesideTheList_CountsAndIsJoinedIntoIt()
+    {
+        var (output, otherList) = TwoLists();
+
+        var register = PartRegister.Load(output);
+
+        Assert.NotEqual("", register.EarlierRunFile("bass", "one"));
+        Assert.NotEqual("", register.EarlierRunFile("bass", "two"));
+        register.Save(output, []);
+        Assert.Equal(2, IndexLines(output).Length);
+        Assert.False(File.Exists(otherList));
+    }
+
+    [Fact]
+    public void ASecondList_StaysWhenTheListCannotBeSaved()
+    {
+        var (output, otherList) = TwoLists();
+        var register = PartRegister.Load(output);
+
+        using (new FileStream(PartRegister.IndexPath(output), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.ThrowsAny<Exception>(() => register.Save(output, []));
+        }
+
+        Assert.Single(IndexLines(output));
+        Assert.True(File.Exists(otherList));
     }
 
     [Fact]

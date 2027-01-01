@@ -33,6 +33,19 @@ public sealed class ToolSettingsStore
     /// <summary>Remembers the settings of a tool (also in the file, for the next start); a choice with fixed keys is kept as its key.</summary>
     public void Save(EditorTool tool, ToolValues values) => Keep(tool.Id, WithoutForgotten(tool, values.SavedTexts(tool.Fields))!);
 
+    /// <summary>Reset all settings: every tool (and the Print window) is as never used, also in the file. The files of saved items are others.</summary>
+    public void Clear()
+    {
+        saved = [];
+        file.Change(
+            read =>
+            {
+                read.Clear();
+                return "";
+            },
+            read => saved = read);
+    }
+
     /// <summary>The saved texts without the fields the tool does not remember (also those an older version saved).</summary>
     private static Dictionary<string, string>? WithoutForgotten(EditorTool tool, Dictionary<string, string>? texts) =>
         texts?.Where(entry => !tool.ForgottenKeys.Contains(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value);

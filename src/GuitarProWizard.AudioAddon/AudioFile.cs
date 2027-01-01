@@ -9,7 +9,7 @@ namespace GuitarProWizard.AudioAddon;
 /// A sound file as one channel of float samples at <see cref="AudioFile.SampleRate"/>; SourceSampleRate is the rate the file had and
 /// ClaimedSeconds the length its head claims (0 when not known).
 /// </summary>
-public sealed record AudioSamples(float[] Samples, int SampleRate, int SourceSampleRate = 0, double ClaimedSeconds = 0)
+public sealed record AudioSamples(float[] Samples, int SampleRate, int SourceSampleRate = 0, double ClaimedSeconds = 0, int SourceChannels = 0)
 {
     public double Seconds => (double)Samples.Length / SampleRate;
 }
@@ -50,7 +50,7 @@ public static class AudioFile
                 throw new InvalidDataException(AudioFailures.Damaged);
             }
 
-            return new AudioSamples(samples, SampleRate, sourceSampleRate, reader.TotalTime.TotalSeconds);
+            return new AudioSamples(samples, SampleRate, sourceSampleRate, reader.TotalTime.TotalSeconds, reader.WaveFormat.Channels);
         }
         catch (Exception error) when (error is COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -106,6 +106,7 @@ public static class AudioFile
         long mostFrames = (long)((MostSeconds + SparedSeconds) * source.WaveFormat.SampleRate);
         int channels = source.WaveFormat.Channels;
         var mono = new List<float>();
+        var loudestOfChannel = new float[channels];
         var buffer = new float[SamplesPerReadPerChannel * channels];
 
         int count;
@@ -118,9 +119,10 @@ public static class AudioFile
                 for (int channel = 0; channel < channels; channel++)
                 {
                     sum += buffer[frame + channel];
+                    loudestOfChannel[channel] = Math.Max(loudestOfChannel[channel], Math.Abs(buffer[frame + channel]));
                 }
 
-                mono.Add(sum / channels);
+                mono.Add(sum);
             }
 
             if (mono.Count > mostFrames)
@@ -130,6 +132,13 @@ public static class AudioFile
         }
 
         float[] samples = [.. mono];
+        // One and two channels are averaged; of more, the empty inputs do not count, or they would make the instrument quiet.
+        int divisor = channels > 2 ? Math.Max(1, loudestOfChannel.Count(loudest => loudest > AudioChoice.SilentChannelLevel)) : channels;
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] /= divisor;
+        }
+
         BringDownToFullLevel(samples);
         return Resampler.Resample(samples, source.WaveFormat.SampleRate, SampleRate, cancellation);
     }

@@ -139,6 +139,19 @@ internal static class MidiInputHub
         DevicesChanged?.Invoke();
     }
 
+    /// <summary>Reset all settings: every listed keyboard is on again and remembered, as at a first start.</summary>
+    public static void StartAgain()
+    {
+        if (list is null)
+        {
+            return;
+        }
+
+        MidiKeyboardsReset.AllOnAgain(list);
+        Reconcile();
+        DevicesChanged?.Invoke();
+    }
+
     /// <summary>Looks at the connected devices again: new ones are listed, gone ones leave (with a sentence), wanted ones are opened and unwanted ones closed.</summary>
     public static void Rescan()
     {

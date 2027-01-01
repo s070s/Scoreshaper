@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -63,6 +64,34 @@ public static class AudioChoice
     /// <summary>True when the path ends in a sound file type the add-on reads (WAV, MP3, FLAC or M4A).</summary>
     public static bool IsSoundFile(string path) =>
         SoundEndings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    public const string StillChosen = "is still chosen.";
+    public const string StillPlays = "still plays along.";
+
+    // Above this a channel holds sound; an input with nothing plugged in stays below it.
+    public const float SilentChannelLevel = 0.001f;
+
+    /// <summary>
+    /// The sentence for a sound file that was not taken: it names the refused file (once) and the earlier file that stays
+    /// (<paramref name="stayingPath"/>, "" for none), with <paramref name="stayingEnd"/> behind its name.
+    /// </summary>
+    public static string Refused(string refusedPath, string sentence, string stayingPath, string stayingEnd)
+    {
+        string name = Path.GetFileName(refusedPath);
+        string named = sentence.Contains(name, StringComparison.OrdinalIgnoreCase) ? sentence : $"{name}: {sentence}";
+        string staying = Path.GetFileName(stayingPath);
+        if (staying.Length == 0 || stayingPath.Equals(refusedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return NoticeNames.WithName(named, name);
+        }
+
+        return NoticeNames.WithName(NoticeNames.WithName($"{named} {staying} {stayingEnd}", name), staying);
+    }
+
+    /// <summary>The reading line, with what became of a file with more than two channels.</summary>
+    public static string WithChannelsNote(string line, int channels) => channels <= 2
+        ? line
+        : $"{line}. This file has {channels.ToString(CultureInfo.InvariantCulture)} channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.";
 
     /// <summary>The length as a musician reads it: 0:38, 4:05 or 1:02:03.</summary>
     public static string LengthText(TimeSpan length)

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>One row of "Find a tool": the menu line it runs (as the menu bar runs it), its words, group (a tool's group, else the menu), live key, and whether it can run now (else why not).</summary>
@@ -96,6 +98,7 @@ public static class ToolSearch
             ["Move to track"] = "copy to track, copy to another track",
             ["Sound"] = "change instrument",
             ["Lyrics"] = "words, sing",
+            [EditorMenuBar.LineDelayMenuLine] = "delay latency late wireless headphones",
         };
         // The lines of the Colour submenu are found by its title.
         foreach (string colour in TrackColours.Names.Append(EditorMenuBar.NoColourLine))
@@ -121,7 +124,7 @@ public static class ToolSearch
         string query = Clean(text);
         var queryWords = WordsOf(query);
         return ItemsOf(tools)
-            .Select((candidate, index) => (Candidate: candidate, Index: index, Rank: query.Length == 0 ? 0 : RankOf(candidate.Label, candidate.Group, candidate.KeyWords, SearchWordsOf(candidate.Label), query, queryWords)))
+            .Select((candidate, index) => (Candidate: candidate, Index: index, Rank: query.Length == 0 ? 0 : RankOf(candidate.Label, candidate.Group, candidate.KeyWords, SearchWordsOf(candidate), query, queryWords)))
             .Where(found => found.Rank is not null)
             .OrderBy(found => found.Rank)
             .ThenBy(found => RecentPlace(recent, IdOf(found.Candidate.Line)))
@@ -132,7 +135,8 @@ public static class ToolSearch
 
     /// <summary>The id that stands for a line in the recent list: its key action, else its setting, voice, app action or track line.</summary>
     public static string IdOf(MenuBarItem line) =>
-        line.Action is { } action ? action.ToString()
+        line.Choice is { } choice ? $"{line.Setting} {choice.ToString(CultureInfo.InvariantCulture)}"
+        : line.Action is { } action ? action.ToString()
         : line.Setting != MenuSetting.None ? line.Setting.ToString()
         : line.Voice > 0 ? $"Voice{line.Voice}"
         : line.App is { } app ? app.ToString()
@@ -155,7 +159,7 @@ public static class ToolSearch
     {
         var line = candidate.Line;
         bool isEnabled = candidate.Tool is { } tool ? EditorMenuBar.IsToolEnabled(tool, state) : EditorMenuBar.IsEnabled(line, state);
-        return new FoundItem(line, candidate.Tool is null ? line.Label : candidate.Tool.MenuLabel, candidate.Group, line.KeyText, isEnabled, isEnabled ? "" : EditorMenuBar.OffReason(line, state));
+        return new FoundItem(line, candidate.Tool is null ? candidate.Label : candidate.Tool.MenuLabel, candidate.Group, line.KeyText, isEnabled, isEnabled ? "" : EditorMenuBar.OffReason(line, state));
     }
 
     /// <summary>Every tool of the registry, then every line of the menu bar that is not a tool's (once per action; the Find a tool line itself and the Part list are left out).</summary>
@@ -167,11 +171,14 @@ public static class ToolSearch
         {
             foreach (var line in menu.Lines)
             {
-                bool isLeftOut = line.Action == EditorAction.FindTool || line.Setting == MenuSetting.PartChoice;
+                // The piano roll's Metronome volume tool is the one line for the volume.
+                bool isLeftOut = line.Action == EditorAction.FindTool || line.Setting is MenuSetting.PartChoice or MenuSetting.MetronomeVolume;
                 if (!isLeftOut && seen.Add(IdOf(line)))
                 {
                     string keyWords = line.Action is { } action ? EditorKeys.All.FirstOrDefault(row => row.Action == action)?.Words ?? "" : "";
-                    items.Add(new Candidate(line.Label, menu.Title, keyWords, line, null));
+                    // A choice says little without the name of its list.
+                    string label = line.ListName.Length > 0 ? $"{line.ListName}: {line.Label}" : line.Label;
+                    items.Add(new Candidate(label, menu.Title, keyWords, line, null));
                 }
             }
         }
@@ -181,7 +188,8 @@ public static class ToolSearch
 
     private sealed record Candidate(string Label, string Group, string KeyWords, MenuBarItem Line, EditorTool? Tool);
 
-    private static string SearchWordsOf(string label) => SearchWords.GetValueOrDefault(label.TrimEnd('…'), "");
+    private static string SearchWordsOf(Candidate candidate) =>
+        SearchWords.GetValueOrDefault(candidate.Line.ListName.Length > 0 ? candidate.Line.ListName : candidate.Label.TrimEnd('…'), "");
 
     /// <summary>The rank of a line for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
     private static int? RankOf(string label, string group, string keyWords, string searchWords, string query, IReadOnlyList<string> queryWords)

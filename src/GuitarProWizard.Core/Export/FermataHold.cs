@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AlphaTab.Midi;
 using AlphaTab.Model;
 
@@ -13,6 +14,48 @@ internal static class FermataHold
     private const double DefaultBeatsPerMinute = 120;
 
     private sealed record Span(double Start, double End, double Slowdown);
+
+    /// <summary>The fermata lengths of a bar as worked out while all tracks were there, by place in the bar (see <see cref="KeepLengths(Score)"/>).</summary>
+    private static readonly ConditionalWeakTable<MasterBar, Dictionary<double, double>> KeptLengths = new();
+
+    /// <summary>
+    /// Works out every fermata's length on a song that still holds all its tracks and keeps it with the bar, so a part made from these bars waits as long
+    /// as the whole band does.
+    /// </summary>
+    public static void KeepLengths(Score score)
+    {
+        for (int index = 0; index < score.MasterBars.Count; index++)
+        {
+            KeepLengths(score, index);
+        }
+    }
+
+    /// <summary>The same for one bar.</summary>
+    public static void KeepLengths(Score score, int masterBarIndex)
+    {
+        var masterBar = score.MasterBars[masterBarIndex];
+        if (masterBar.Fermata is not { } fermatas)
+        {
+            return;
+        }
+
+        var lengths = new Dictionary<double, double>();
+        foreach (double offset in fermatas.Keys())
+        {
+            lengths[offset] = WorkedOutDuration(score, masterBarIndex, offset);
+        }
+
+        KeptLengths.AddOrUpdate(masterBar, lengths);
+    }
+
+    /// <summary>A bar that is made as a copy of another one keeps its lengths.</summary>
+    public static void Carry(MasterBar from, MasterBar to)
+    {
+        if (KeptLengths.TryGetValue(from, out var lengths))
+        {
+            KeptLengths.AddOrUpdate(to, lengths);
+        }
+    }
 
     /// <summary>
     /// How many times slower the clock runs under this beat because a fermata starts with it and holds it to its end; 1 else.
@@ -107,12 +150,18 @@ internal static class FermataHold
         return spans;
     }
 
+    /// <summary>The kept length of the fermata at this place, else the one worked out from the tracks of the score.</summary>
+    private static double DurationAt(Score score, int masterBarIndex, double offset) =>
+        KeptLengths.TryGetValue(score.MasterBars[masterBarIndex], out var kept) && kept.TryGetValue(offset, out double length)
+            ? length
+            : WorkedOutDuration(score, masterBarIndex, offset);
+
     /// <summary>
     /// The ticks the fermata at this place of the bar holds (0 when no beat starts there): up to the next struck note of any track, but no longer than the
     /// longest note that starts at the fermata. Measured on the written places; grace notes do not count. An empty beat (an unused voice, a new bar) has no
     /// notes, so it counts as a rest: alone at its place it is held up to the next struck note or the end of the bar.
     /// </summary>
-    private static double DurationAt(Score score, int masterBarIndex, double offset)
+    private static double WorkedOutDuration(Score score, int masterBarIndex, double offset)
     {
         var beats = score.Tracks.SelectMany(track => track.Staves)
             .SelectMany(staff => staff.Bars[masterBarIndex].Voices)

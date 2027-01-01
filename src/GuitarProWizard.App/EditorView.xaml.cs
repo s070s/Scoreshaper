@@ -47,10 +47,10 @@ public partial class EditorView : UserControl
         SidePanel.IsKeyboardFocusWithinChanged += (_, _) => ReleaseDetailsHoldUnlessInUse();
         BuildMenuBar();
         PopupKeyboard.Watch(TracksPopup, FocusMusic);
-        BuildChoiceMenu(LineDelayMenu, EditorViewModel.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
-        BuildChoiceMenu(MetronomeVolumeMenu, EditorViewModel.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
-        BuildChoiceMenu(MetronomeSoundMenu, EditorViewModel.MetronomeSoundChoices, choice => ClickSounds.Label((ClickSound)choice), model => (int)model.MetronomeSound, (model, value) => model.MetronomeSound = (ClickSound)value);
-        BuildChoiceMenu(CountInLengthMenu, EditorViewModel.CountInBarsChoices, ClickSounds.CountInLabel, model => model.CountInBars, (model, value) => model.CountInBars = value);
+        BuildChoiceMenu(LineDelayMenu, EditorMenuBar.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
+        BuildChoiceMenu(MetronomeVolumeMenu, EditorMenuBar.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
+        BuildChoiceMenu(MetronomeSoundMenu, EditorMenuBar.MetronomeSoundChoices, choice => ClickSounds.Label((ClickSound)choice), model => (int)model.MetronomeSound, (model, value) => model.MetronomeSound = (ClickSound)value);
+        BuildChoiceMenu(CountInLengthMenu, EditorMenuBar.CountInBarsChoices, ClickSounds.CountInLabel, model => model.CountInBars, (model, value) => model.CountInBars = value);
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
@@ -239,7 +239,8 @@ public partial class EditorView : UserControl
             GiveKeyboardToPageLater();
         }
 
-        if (filesFloat && eventArgs.PropertyName == nameof(EditorViewModel.SongTitle) && Model is { } model)
+        // Each opened song has a new overview; a changed title (or closing the song) leaves the list open.
+        if (filesFloat && eventArgs.PropertyName == nameof(EditorViewModel.Overview) && Model is { Overview: not null } model)
         {
             model.IsFilesPanelShown = false;
         }
@@ -1032,7 +1033,8 @@ public partial class EditorView : UserControl
     {
         foreach (int choice in choices)
         {
-            var line = new MenuItem { Header = labelOf(choice), Tag = choice, IsCheckable = true, StaysOpenOnClick = false };
+            var line = new MenuItem { Header = labelOf(choice), Tag = choice, StaysOpenOnClick = false };
+            line.SetResourceReference(StyleProperty, "IconMenuItem");
             line.Click += (sender, eventArgs) =>
             {
                 if (Model is { } model)
@@ -1047,7 +1049,7 @@ public partial class EditorView : UserControl
         {
             foreach (MenuItem line in list.Items)
             {
-                line.IsChecked = Model is { } model && line.Tag is int choice && choice == current(model);
+                ShowOnOff(line, Model is { } model && line.Tag is int choice && choice == current(model));
             }
         };
     }
@@ -1155,14 +1157,14 @@ public partial class EditorView : UserControl
             string tip = line.IsEnabled ? EditorMenuBar.DisabledTip(item, state) : EditorMenuBar.OffReason(item, state);
             line.InputGestureText = item.KeyText;
             line.ToolTip = tip.Length > 0 ? tip : null;
-            if (item.Setting != MenuSetting.None)
+            if (MenuTicks.IsOnOff(item.Setting))
             {
-                line.Icon = model.IsSettingOn(item.Setting) ? CheckMarkIcon : null;
+                ShowOnOff(line, model.IsLineOn(item));
             }
 
             if (item.Voice > 0)
             {
-                line.Icon = model.IsActiveVoice(item.Voice) ? CheckMarkIcon : null;
+                ShowOnOff(line, model.IsActiveVoice(item.Voice));
             }
 
             if (item.Action == EditorAction.SelectionMode)
@@ -1182,13 +1184,24 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>
+    /// A line that is on or off: the tick for the eyes, "On" or "Off" for a screen reader. Not a checkable line: a toggle through UI Automation
+    /// would set its tick without running it.
+    /// </summary>
+    private static void ShowOnOff(MenuItem line, bool isOn)
+    {
+        line.Icon = isOn ? CheckMarkIcon : null;
+        System.Windows.Automation.AutomationProperties.SetItemStatus(line, MenuTicks.StatusOf(isOn));
+    }
+
     /// <summary>The View menu's Part list: All tracks and the song's parts, the one on screen ticked; choosing one shows only its tracks.</summary>
     private static void FillPartLines(MenuItem list, EditorViewModel model)
     {
         list.Items.Clear();
         foreach (var (name, isShown) in model.PartLines())
         {
-            var line = new MenuItem { Header = name, IsCheckable = true, IsChecked = isShown, StaysOpenOnClick = false };
+            var line = new MenuItem { Header = name, StaysOpenOnClick = false };
+            ShowOnOff(line, isShown);
             // The style of every other menu line: it reads no "_" of a part's name as an access key.
             line.SetResourceReference(StyleProperty, "IconMenuItem");
             line.Click += (sender, eventArgs) => model.ShowPartNamed(name);
@@ -1550,7 +1563,8 @@ public partial class EditorView : UserControl
         for (int index = 0; index < choices.Count; index++)
         {
             int picked = index;
-            var line = new MenuItem { Header = choices[index].Label, Style = (Style)FindResource("IconMenuItem"), Icon = choices[index].IsCurrent ? CheckMarkIcon : null };
+            var line = new MenuItem { Header = choices[index].Label, Style = (Style)FindResource("IconMenuItem") };
+            ShowOnOff(line, choices[index].IsCurrent);
             line.Click += (_, _) => model.PickStatus(kind, picked);
             list.Items.Add(line);
         }

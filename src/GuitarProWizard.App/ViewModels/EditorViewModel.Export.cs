@@ -158,8 +158,9 @@ public sealed partial class EditorViewModel
         }
 
         string songName = EditorAudioExport.ExportName(openSong?.FilePath ?? "", SongTitle);
+        AudioLeftOut? leftOut = null;
         var result = Dialogs.AskAudioExport(player.HasBarSelection, HasBackingAudio, player.PlaysRepeats, AudioExportJob.BankPathOf(choice, SampledSound.BuiltInBankPath),
-            choices => PrepareAudioFiles(current, player, songName, choices));
+            choices => PrepareAudioFiles(current, player, songName, choices, out leftOut));
         if (result is null)
         {
             return;
@@ -171,21 +172,29 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        ShowSaveNotice(EditorExport.DoneLine(result.Files), NoticeKind.Success);
+        var olderFiles = leftOut?.OlderSearch is { } search ? EditorAudioExport.OlderFiles(search.Folder, search.BaseName, result.Files) : [];
+        ShowSaveNotice(EditorAudioExport.DoneSentence(result.Files, leftOut?.TracksWithoutNotes ?? [], olderFiles), NoticeKind.Success);
         SaveNoticeFolder = Path.GetDirectoryName(result.Files[0]) ?? "";
     }
 
+    /// <summary>What an export of every track leaves to say: the tracks without notes, and where to look for older files (null: nowhere).</summary>
+    private sealed record AudioLeftOut(IReadOnlyList<string> TracksWithoutNotes, (string Folder, string BaseName)? OlderSearch);
+
     /// <summary>Asks where to save (the song's title in the Made by ScoreShaper folder to begin with) and, when files are taken, Replace or Keep both; then the files with what plays in each. Null items: stay in the window.</summary>
-    private (IReadOnlyList<AudioExportItem>? Items, string Problem) PrepareAudioFiles(EditorScreen current, EditorTransport player, string songName, AudioChoices choices)
+    private (IReadOnlyList<AudioExportItem>? Items, string Problem) PrepareAudioFiles(EditorScreen current, EditorTransport player, string songName, AudioChoices choices,
+        out AudioLeftOut? leftOut)
     {
+        leftOut = null;
         var (start, problem) = player.ExportStart(choices.SelectedBarsOnly);
         if (start is null)
         {
             return (null, problem);
         }
 
-        var tracks = EditorAudioExport.AudibleTracks(current.Score, start.SilentChunks);
-        if (choices.EachTrack && tracks.Count == 0)
+        // Which tracks have notes is found out before the file window, so the question counts only the files that will be made.
+        var tracks = EditorAudioExport.AllTracks(current.Score);
+        var written = choices.EachTrack ? EditorAudioExport.TracksWithNotes(tracks, AudioRender.ChunksWithNotes(start)) : null;
+        if (written is { Count: 0 })
         {
             return (null, AudioExportJob.NothingToHearSentence);
         }
@@ -206,7 +215,7 @@ public sealed partial class EditorViewModel
 
         string folder = Path.GetDirectoryName(path) ?? "";
         string baseName = Path.GetFileNameWithoutExtension(path);
-        var plan = EditorAudioExport.Plan(folder, baseName, choices.EachTrack, tracks);
+        var plan = EditorAudioExport.Plan(folder, baseName, choices.EachTrack, tracks, written);
         string tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
         if (tooLong.Length > 0)
         {
@@ -214,6 +223,7 @@ public sealed partial class EditorViewModel
         }
 
         var taken = EditorAudioExport.Taken(plan);
+        bool keepsBoth = false;
         if (taken.Count > 0)
         {
             var answer = Dialogs.AskThreeWay(EditorAudioExport.TakenQuestion(taken), "Replace", "Keep both");
@@ -224,7 +234,8 @@ public sealed partial class EditorViewModel
 
             if (answer == ThreeWayChoice.Second)
             {
-                plan = EditorAudioExport.KeepBoth(folder, baseName, choices.EachTrack, tracks);
+                keepsBoth = true;
+                plan = EditorAudioExport.KeepBoth(folder, baseName, choices.EachTrack, tracks, written);
                 // The new names are longer.
                 tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
                 if (tooLong.Length > 0)
@@ -232,6 +243,13 @@ public sealed partial class EditorViewModel
                     return (null, tooLong);
                 }
             }
+        }
+
+        if (written is not null)
+        {
+            var withoutNotes = EditorAudioExport.AudibleTracks(current.Score, start.SilentChunks).Where(track => !written.Contains(track.Track)).Select(track => track.Name).ToList();
+            // After Keep both the older files were kept on purpose, so they are not named.
+            leftOut = new AudioLeftOut(withoutNotes, keepsBoth ? null : (folder, baseName));
         }
 
         int trackCount = current.Score.Tracks.Count;

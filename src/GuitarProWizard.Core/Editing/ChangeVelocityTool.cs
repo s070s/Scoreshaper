@@ -49,7 +49,7 @@ public static class ChangeVelocityTool
 
         bool isOne = notes.Count == 1;
         string get = isOne ? "gets" : "get";
-        string what = IsPercent(values) ? $"{(isOne ? "is" : "are")} scaled to {amount}%" : amount < 0 ? $"{get} {-amount} points softer" : $"{get} {amount} points louder";
+        string what = IsPercent(values) ? $"{(isOne ? "is" : "are")} scaled to {amount}%" : amount < 0 ? $"{get} {Counts.Of(-amount, "point")} softer" : $"{get} {Counts.Of(amount, "point")} louder";
         return $"{Counts.Of(notes.Count, "note")} {what}.";
     }
 

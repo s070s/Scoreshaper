@@ -573,6 +573,15 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Concert pitch is ticked in the Editor, not on the settings pages, and changes the sheets of a run.</summary>
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName == nameof(EditorViewModel.ConcertPitch))
+        {
+            MarkResultsStale(eventArgs.PropertyName);
+        }
+    }
+
     /// <summary>Adds the songs that finished since the last time to the table, at most twice a second.</summary>
     private void ShowFinishedSongs(IReadOnlyList<ResultRow> finishedRows)
     {
@@ -1070,7 +1079,7 @@ public sealed partial class MainViewModel
 
             // Built off the window's thread: a big folder has hundreds of thousands of rows.
             List<FileReport> tableFiles = isWatchBatch ? batchFiles : result.Files;
-            List<ResultRow> newRows = await Task.Run(() => RowsOf(tableFiles, isWatchBatch));
+            List<ResultRow> newRows = await Task.Run(() => RowsOf(tableFiles));
             ShowResult(result, isCatalogRun, isSecondPass, isWatchBatch, newRows, isSecondPass ? batchFiles.Count : null);
             isResultShown = true;
             ResultsAreStale = resultsKey != screenKey;
@@ -1320,9 +1329,10 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The rows of the finished table, each with the line the search reads. Songs that could not be made come first, so they are never below the fold.</summary>
-    private static List<ResultRow> RowsOf(List<FileReport> files, bool isWatchBatch)
+    private static List<ResultRow> RowsOf(List<FileReport> files)
     {
-        IEnumerable<FileReport> ordered = isWatchBatch ? files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase) : files;
+        // By name as the other lists show songs (a run itself goes by letter code).
+        var ordered = files.OrderBy(file => file.RelativePath, Core.Library.ShownText.Order);
         var rows = ReportRows.FailedFirst(ordered).SelectMany(ResultRow.FromFileReport).ToList();
         rows.ForEach(row => row.ToLine());
         return rows;

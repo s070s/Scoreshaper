@@ -165,6 +165,7 @@ public static class BuiltInPresets
             settings.Keep.SectionMarkers = false;
             settings.Keep.Dynamics = false;
             settings.Keep.PlayingTechniques = false;
+            settings.Keep.Texts = false;
         },
 
         // ----- Instruments in separate files -----
