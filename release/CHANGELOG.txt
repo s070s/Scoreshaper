@@ -624,6 +624,10 @@ Editing
 - Show dynamics off also hides crescendo and diminuendo lines, on the screen and on sheets.
 - Undo of a paste brings back a section mark without a name.
 - The guide lists every line of the right-click menu.
+- A click on any tempo mark opens it, also one with a word or inside a bar.
+- An empty place shows the hint that fits its track: a fret, a letter or a drum.
+- A hand that moves a little during Ctrl and a click keeps the click.
+- The question after a crash gives the time of the copy and says when the song file was changed since.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1224,6 +1228,9 @@ Files
 - The songs list shows a new MIDI file right after Export selection MIDI.
 - Restarting Windows with a tool window open no longer saves a change that the window only showed, and leaves no backup copy behind.
 - The guide and the quick start say how to remove ScoreShaper.
+- Print and Export say when hidden tracks are included.
+- All exports suggest the open file's name; a file with only some bars names them.
+- Find a song opens the groups that hold a hit, and an empty box puts them back.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1426,6 +1433,9 @@ Sound
 - With two equal MIDI keyboards, unplugging one no longer cuts off or renames the other.
 - The waveform of a quiet recording shows its shape.
 - Silent bars at the end of a part are shown, looped and joined with it.
+- An M4A recording can play along with a song.
+- ScoreShaper's own sound plays on speakers set to very high or very low rates.
+- The Tuner uses far less processor time with fast microphones.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1575,6 +1585,8 @@ Results
 - Notes that sound stand out on the notes strip with a frame, and tracks keep different colours with a grey main colour.
 - A key pressed for something else no longer answers a question that a run asks.
 - A screen reader hears bars and beats on the notes strip instead of a number every second.
+- The Audio page's time left and "Took" do not count the time the PC slept.
+- The key line of the Audio page says when you chose the key yourself.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1725,6 +1737,8 @@ Windows
 - With a contrast theme the chosen line in Find a tool, the preset list and the files panel can be seen and read.
 - The lists of tunings and keys no longer jump or lose the keyboard while songs are read.
 - The texts say that the Demo's Editor does not export or print either, that support is by e-mail and by comments, and how PCs with an ARM processor are served; the support details name the processor.
+- After a click on + or - or New random in a tool window, Enter runs the tool.
+- A long title on the Audio page no longer runs into the time.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
