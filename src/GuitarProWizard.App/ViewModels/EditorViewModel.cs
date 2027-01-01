@@ -139,7 +139,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             new ToolbarChoice("⁀", "Tie", () => EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
             new ToolbarChoice("Split", "Split note", () => EditorKeys.WithKey("Split the note into two of half the length", EditorAction.SplitNote), () => false, () => Run(current => current.Split())),
             new ToolbarChoice("Join", "Join notes", () => EditorKeys.WithKey("Join the selected notes into one", EditorAction.JoinNotes), () => false, () => Run(current => current.Join())),
-            new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => RestFromToolbar()),
             new ToolbarChoice("Insert", "Insert mode", () => EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];
         VoiceChoices = Enumerable.Range(1, AddVoiceCommand.MostVoices).Select(voice => new ToolbarChoice($"{voice}", $"Voice {voice}",
@@ -1335,6 +1335,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         // A box takes the song's value back once it has handed over its text: a refused or tidied entry is put right.
         Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, RefreshToolbar);
+    }
+
+    /// <summary>The Rest button: a chord still held on the MIDI keyboard is entered first, as with the R key.</summary>
+    private void RestFromToolbar()
+    {
+        EnterHeldMidiChord();
+        Run(current => current.Rest());
     }
 
     /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>

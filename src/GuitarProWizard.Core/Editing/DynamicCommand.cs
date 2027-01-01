@@ -1,3 +1,4 @@
+using AlphaTab;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -283,4 +284,8 @@ public sealed class ShowDynamicsCommand(bool show) : IEditCommand
     }
 
     public void Undo(Score score) => score.Stylesheet.HideDynamics = show;
+
+    /// <summary>alphaTab's rule for hidden dynamics leaves the hairpins out of it: the drawing switches them off too (playing keeps the swell).</summary>
+    public static void ApplyToDrawing(Score score, AlphaTab.Settings settings) =>
+        settings.Notation.Elements.Set(NotationElement.EffectCrescendo, !score.Stylesheet.HideDynamics);
 }

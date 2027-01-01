@@ -323,6 +323,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private EditResult Push(Score score, List<Beat> beats)
     {
         var written = WrittenLengths.Of(beats);
+        // Taken before anything changes: it asks afterwards whether later notes moved away from those of the other tracks.
+        var later = LaterMusic.Take(score, [.. beats.Select(beat => new SelectedItem(BeatPosition.Of(beat), null))]);
         var untied = TiesToRelease(beats).ToList();
         tiesBefore = BeatSnapshot.Take(untied.Concat(TieRelease.Partners(untied)));
         untied.ForEach(ReleaseTies);
@@ -353,7 +355,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         written.ForgetWhereChanged();
-        string message = string.Join(" ", flows.Select(flow => flow.WrittenOutMessage).Append(MessageWithRestMarks()).Where(sentence => sentence.Length > 0));
+        string behind = later.LeftOthersBehind(score) ? "The later music of this track moved on; the other tracks did not." : "";
+        var sentences = flows.Select(flow => flow.WrittenOutMessage).Append(MessageWithRestMarks()).Append(behind);
+        string message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
         RememberChanged(beats);
         return EditResult.Done(changed.Distinct().Order().ToList()) with { Message = message };
     }
@@ -484,8 +488,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         int oldTicks = Ticks(beat.Duration, (int)beat.Dots);
         DynamicValue? loudness = beat.Notes.Count > 0 ? beat.Dynamics : null; // read before the notes may go
-        beat.Duration = length.Duration;
-        beat.Dots = length.Dots;
+        NoteHeads.SetLength(beat, length.Duration, length.Dots);
         // A dead slap has no notes, but it is heard until its mark goes.
         if (length.BecomesRest && (beat.Notes.Count > 0 || beat.DeadSlapped))
         {
@@ -544,8 +547,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         var copy = BeatSnapshot.Copy(source);
         copy.Voice = voice;
-        copy.Duration = duration;
-        copy.Dots = dots;
+        NoteHeads.SetLength(copy, duration, dots);
         copy.Id = ids.TakeBeatId();
         foreach (var note in copy.Notes)
         {
@@ -1169,7 +1171,7 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
     protected override void Change(Beat beat)
     {
         var half = OneShorter(beat.Duration);
-        beat.Duration = half;
+        NoteHeads.SetLength(beat, half, (int)beat.Dots);
         var voice = beat.Voice;
         var second = InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false, Ids);
         secondHalves.Add(second);
@@ -1368,8 +1370,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
         Renumber(voice, at);
         var pieces = BeatChunker.RestPieces(total);
-        first.Duration = pieces[0].Duration;
-        first.Dots = pieces[0].Dots;
+        NoteHeads.SetLength(first, pieces[0].Duration, pieces[0].Dots);
         bool tied = first.Notes.Count > 0;
         for (int index = 1; index < pieces.Count; index++)
         {

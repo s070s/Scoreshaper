@@ -256,8 +256,7 @@ public sealed partial class ClipboardContent
     private static ClipBeat PieceOf(ClipBeat clip, (int Ticks, Duration Duration, int Dots) length, bool isFirst)
     {
         var copy = BeatSnapshot.Copy(clip.Copy);
-        copy.Duration = length.Duration;
-        copy.Dots = length.Dots;
+        NoteHeads.SetLength(copy, length.Duration, length.Dots);
         copy.DisplayDuration = length.Ticks;
         if (isFirst)
         {

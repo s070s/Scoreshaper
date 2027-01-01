@@ -100,6 +100,7 @@ public static class SheetRenderer
         var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers, shortNames);
         var settings = PrintSettings(sheet);
         settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
+        Editing.ShowDynamicsCommand.ApplyToDrawing(score, settings);
         var hiddenSigns = new List<Action>();
         var hiddenMarks = new List<Automation>();
         var apartBars = new List<MasterBar>();

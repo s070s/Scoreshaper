@@ -158,6 +158,7 @@ public sealed class BeatSnapshot
             var note = entry.Notes[index];
             GiveValues(values.Notes[index], note, NoteValues);
             NotePerformances.Copy(values.Notes[index], note);
+            NoteHeads.Restore(values.Notes[index], note);
             note.Id = entry.NoteIds[index];
             beat.AddNote(note);
         }

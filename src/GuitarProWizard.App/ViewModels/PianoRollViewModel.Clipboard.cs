@@ -171,9 +171,10 @@ public sealed partial class PianoRollViewModel
         host.HoldForMenu();
         var selected = SelectedNotes();
         var first = selected.Select(Model.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
-        MenuAnchor = first is null
+        var (x, y) = first is null
             ? (View.XOf(CursorTick()), RollViewport.RulerHeight + View.RowHeight)
             : (View.XOf(first.Start), View.YOf(first.Pitch) + View.RowHeight);
+        MenuAnchor = View.PointInGrid(x, y);
         if (selected.Count > 0)
         {
             ShowNoteMenu(pasteTick: null);

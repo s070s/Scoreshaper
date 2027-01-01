@@ -265,6 +265,7 @@ public sealed class EditorPage : IDisposable
     private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
     {
         var settings = ElementSettings();
+        ShowDynamicsCommand.ApplyToDrawing(score, settings);
         // alphaTab draws the score-info texts above the first line of every window, even mid-song: the title frame is kept for the window that starts at the first bar of the page layout.
         var titleRows = firstBar == 0 && layout == EditorLayout.Page ? TitleFrame.Rows(score, settings) : [];
         if (titleRows.Count == 0)

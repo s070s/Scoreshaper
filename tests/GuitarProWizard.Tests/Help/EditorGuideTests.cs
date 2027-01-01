@@ -17,6 +17,19 @@ public sealed class EditorGuideTests
         Assert.Equal(2, guide.Split("Recording needs **Loop** off.").Length - 1);
     }
 
+    [Theory]
+    [InlineData("randomize")]
+    [InlineData("keyswitch")]
+    public void Guide_NamesTheFieldsOfTheWindowAsTheyAreLabelled(string toolId)
+    {
+        string guide = Regex.Replace(File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))), @"\s+", " ");
+
+        foreach (var field in EditorTools.Registry.ForId(toolId)!.Fields)
+        {
+            Assert.Contains($"**{field.Label}**", guide, StringComparison.Ordinal);
+        }
+    }
+
     private static string FindRepositoryFile(string relativePath)
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

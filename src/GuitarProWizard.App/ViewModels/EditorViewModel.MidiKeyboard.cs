@@ -145,7 +145,7 @@ public sealed partial class EditorViewModel
         EnterHeldMidiChord();
     }
 
-    /// <summary>The R key while keys are held: the chord played so far is entered first, then the rest.</summary>
+    /// <summary>A rest (the R key or the Rest button) while keys are held: the chord played so far is entered first, then the rest.</summary>
     private void EnterHeldMidiChord()
     {
         if (screen is null || ShowsRoll || midiKeys.Flush() is not { } chord)

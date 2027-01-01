@@ -120,6 +120,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Shows the Tempo changes window (the window supplies it; unset, nothing is shown). The window changes the song itself, one undo step for each change, through the Tempo command.</summary>
     public Action<TempoChangesWindowState> ShowTempoChanges { get; set; } = _ => { };
 
+    /// <summary>Whether the last run showed a window or asked a question.</summary>
+    public bool OpenedWindow { get; private set; }
+
+    /// <summary>For a caller whose next step may not come through here, so an older run does not speak for it.</summary>
+    public void ForgetWindow() => OpenedWindow = false;
+
     /// <summary>
     /// Runs the tool; a tool that goes on (<see cref="EditorTool.Continue"/>, the Chord name window's Next) opens its dialog again after each OK that
     /// worked, with the settings the tool gives, until the musician cancels or the tool has nowhere to go on.
@@ -127,6 +133,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     public EditResult Run(EditorTool tool, EditorScreen screen)
     {
         using var hold = HoldCursor();
+        ForgetWindow();
         lastChosen = null;
         var stepBefore = screen.History.LastCommand;
         var result = RunOnce(tool, screen);
@@ -180,6 +187,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
         if (tool.Id == TunerTool.Id)
         {
+            OpenedWindow = true;
             ShowTuner(TunerTool.Open(screen));
             return EditResult.Done([]);
         }
@@ -259,8 +267,10 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
     }
 
-    private ToolValues? AskOnce(EditorTool tool, EditorScreen screen, ToolValues values, ToolTrial trial, string? focusKey) =>
-        ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
+    private ToolValues? AskOnce(EditorTool tool, EditorScreen screen, ToolValues values, ToolTrial trial, string? focusKey)
+    {
+        OpenedWindow = true;
+        return ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
         {
             // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
             Trial = tool.NoTrial ? null : trial,
@@ -275,11 +285,19 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score, ScaleRemapTool.TouchedBars(screen)),
             SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score, ScaleRemapTool.TouchedBars(screen)).Scale.Name,
         });
+    }
+
+    private bool Asks(string question, string button, bool removes)
+    {
+        OpenedWindow = true;
+        return Confirm(question, button, removes);
+    }
 
     /// <summary>Runs a tool at once with the settings it was last given in its dialog (its defaults before that), with no dialog: the piano roll's Q and G keys.</summary>
     public EditResult RunSaved(EditorTool tool, EditorScreen screen)
     {
         using var hold = HoldCursor(); // a tool can ask a question in the middle of its run
+        ForgetWindow();
         return OnTheCursorsNote(tool, screen,
             () => IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool)));
     }
@@ -414,12 +432,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return true;
         }
 
-        if (tool.Question?.Invoke(values) is var (question, button, removes) && !Confirm(question, button, removes))
+        if (tool.Question?.Invoke(values) is var (question, button, removes) && !Asks(question, button, removes))
         {
             return false;
         }
 
-        if (tool.QuestionAbout?.Invoke(screen, values) is var (songQuestion, songButton, songRemoves) && !Confirm(songQuestion, songButton, songRemoves))
+        if (tool.QuestionAbout?.Invoke(screen, values) is var (songQuestion, songButton, songRemoves) && !Asks(songQuestion, songButton, songRemoves))
         {
             return false;
         }
@@ -447,6 +465,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(problem);
         }
 
+        OpenedWindow = true;
         if (!ShowChordBox(state))
         {
             return EditResult.Done([]);
@@ -471,6 +490,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(problem);
         }
 
+        OpenedWindow = true;
         ShowScaleFinder(state);
         return EditResult.Done([]);
     }
@@ -483,6 +503,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(problem);
         }
 
+        OpenedWindow = true;
         ShowChordLibrary(state);
         return EditResult.Done([]);
     }
@@ -490,6 +511,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>The Tempo changes window: it lists the song's tempos and changes them itself; the music is drawn again afterwards (the result names no bar).</summary>
     private EditResult RunTempoChanges(EditorScreen screen)
     {
+        OpenedWindow = true;
         ShowTempoChanges(new TempoChangesWindowState(screen));
         return EditResult.Done([]);
     }
@@ -506,7 +528,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         return result;
     }
 
-    private bool AskKeepFrets(string question) => Confirm(question, "Keep the frets", false);
+    private bool AskKeepFrets(string question) => Asks(question, "Keep the frets", false);
 
     /// <summary>A run that added no undo step and left the selection alone (a view, playback or file line) is not one to repeat: the last tool stays.</summary>
     private void RecordIfRepeatable(EditorTool tool, ToolValues values, EditorScreen screen, SongState before)

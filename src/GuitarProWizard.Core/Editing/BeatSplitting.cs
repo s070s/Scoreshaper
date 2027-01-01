@@ -148,8 +148,7 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
             bool isContinuation = lengthIndex > 0;
             KeepNotes(piece, slice.NoteIndexes);
             var length = slice.Lengths[lengthIndex];
-            piece.Duration = length.Duration;
-            piece.Dots = length.Dots;
+            NoteHeads.SetLength(piece, length.Duration, length.Dots);
             piece.TupletNumerator = length.TupletNumerator;
             piece.TupletDenominator = length.TupletDenominator;
             if (piece != beat)

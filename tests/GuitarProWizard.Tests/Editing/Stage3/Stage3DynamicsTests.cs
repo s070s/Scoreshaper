@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Sheets;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -173,6 +174,35 @@ public class Stage3DynamicsTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("F,PP,PP,PP", Voice2Row(screen.Score));
         Assert.Contains("dynamic", TechniqueMenu.Groups.Single(group => group.Title == "Loudness").ToolIds);
+    }
+
+    [Fact]
+    public void HiddenDynamics_TakeTheHairpinOffThePageAndTheSheet()
+    {
+        static Score Hairpin(bool hasHairpin, bool isHidden)
+        {
+            var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 6.6 7.6 8.6 |");
+            score.Stylesheet.HideDynamics = isHidden;
+            foreach (var beat in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats)
+            {
+                beat.Crescendo = hasHairpin ? CrescendoType.Crescendo : CrescendoType.None;
+            }
+
+            return score;
+        }
+
+        static List<string> Page(Score score)
+        {
+            using var page = new EditorPage(score, [0], EditorLayout.Page, 1200);
+            return page.DrawWindow(0).Select(line => SheetPictures.Pixels(line.Picture)).ToList();
+        }
+
+        static List<string> Sheet(Score score) => SheetPictures.Of(SheetPictures.Draw(score));
+
+        Assert.Equal(Page(Hairpin(false, true)), Page(Hairpin(true, true)));
+        Assert.NotEqual(Page(Hairpin(false, false)), Page(Hairpin(true, false)));
+        Assert.Equal(Sheet(Hairpin(false, true)), Sheet(Hairpin(true, true)));
+        Assert.NotEqual(Sheet(Hairpin(false, false)), Sheet(Hairpin(true, false)));
     }
 
     [Fact]

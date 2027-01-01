@@ -102,6 +102,22 @@ public class ToolRunnerTests
     }
 
     [Fact]
+    public void OpenedWindow_IsTrueAfterARunThatAsked_AndFalseAfterARunWithoutAWindow()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+
+        Assert.True(runner.Run(Sample, screen).Success);
+        Assert.True(runner.OpenedWindow);
+        Assert.True(runner.RunSaved(Sample, screen).Success);
+        Assert.False(runner.OpenedWindow);
+        runner.Run(Sample, screen);
+        runner.Run(Sample with { Fields = [] }, screen);
+        Assert.False(runner.OpenedWindow);
+    }
+
+    [Fact]
     public void AChangeShownInTheDialog_IsKeptOnOk_AsTheOneUndoStep_WithoutRunningTheToolAgain()
     {
         using var folder = new TempFolder("tools");

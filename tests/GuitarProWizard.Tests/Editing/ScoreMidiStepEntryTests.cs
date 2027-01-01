@@ -51,6 +51,26 @@ public class ScoreMidiStepEntryTests
         return results;
     }
 
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public void TheRestButton_AfterTheHeldChord_GivesChordThenRest_InSteps(bool isHeld, int steps)
+    {
+        var screen = Open();
+        var entry = TurnedOn();
+        if (isHeld)
+        {
+            Play(screen, entry, On(C3, 0), On(E3, 5), On(G3, 10));
+            Assert.True(MidiKeyEntry.EnterChord(screen, entry.Flush()!).Success);
+        }
+
+        Assert.True(new EditorToolbar(screen).Rest().Success);
+
+        Assert.Equal(steps, screen.History.UndoSteps);
+        Assert.Equal(isHeld ? 3 : 0, BeatAt(screen, 0, 0).Notes.Count);
+        Assert.Empty(BeatAt(screen, 0, isHeld ? 1 : 0).Notes);
+    }
+
     // ----- Chords -----
 
     [Fact]

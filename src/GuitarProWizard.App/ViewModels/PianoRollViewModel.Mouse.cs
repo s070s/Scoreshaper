@@ -30,7 +30,7 @@ public sealed partial class PianoRollViewModel
     private RollButton? gestureButton;
     private (double X, double Y) lastPoint;
     private RollModifiers lastModifiers;
-    private RollTool? heldTool;
+    private readonly RollHeldTool held = new();
     private int? pressedNoteVelocity;
 
     /// <summary>The faint notes and erase marks of the drag now, in the roll's DIPs.</summary>
@@ -50,7 +50,7 @@ public sealed partial class PianoRollViewModel
     // ----- Tool bar -----
 
     /// <summary>The tool now: the one held with its key (X for Erase), else the chosen one.</summary>
-    public RollTool Tool => heldTool ?? RollDrumMenu.ToolOn(editorSettings().RollTool, IsDrumTrack, IsFolded);
+    public RollTool Tool => held.Tool ?? RollDrumMenu.ToolOn(editorSettings().RollTool, IsDrumTrack, IsFolded);
 
     public bool IsPencilTool
     {
@@ -189,7 +189,7 @@ public sealed partial class PianoRollViewModel
         if (isOn)
         {
             stampWheel.Reset();
-            heldTool = null;
+            held.Release();
             editorSettings().RollTool = tool;
             saveSettings();
             // Point is no use with the points hidden.
@@ -813,7 +813,7 @@ public sealed partial class PianoRollViewModel
 
         if (line.Editor is not null)
         {
-            host.RunMenu(line.Editor);
+            host.RunRollMenu(line.Editor);
         }
     }
 }

@@ -107,6 +107,17 @@ public sealed class MusicXmlMarksTests
         Assert.False(Assert.Single(Notes(score)).IsDead);
     }
 
+    [Fact]
+    public void ANormalHead_IsNotKept_SoAGhostNoteFollowsANewLength()
+    {
+        string bar = Note("C", 2, "quarter", "<notehead parentheses=\"yes\">normal</notehead>") + Note("D", 6, "half", "<dot/>");
+
+        var note = Notes(ScoreReader.Load(Song(Bars("", bar))))[0];
+
+        Assert.True(note.IsGhost);
+        Assert.Null(note.Style?.NoteHead);
+    }
+
     // ----- Jumps -----
 
     private static string Sign(string words, string sound, string symbol = "") =>

@@ -443,7 +443,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private KeptSwing? keptSwing;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
-    private List<MasterBar> markedBars = [];
+    private List<(MasterBar Bar, Section? Before)> markedBars = [];
     private readonly List<(MasterBar Bar, Automation Mark)> addedTempos = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
@@ -811,8 +811,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             var masterBar = score.MasterBars[cursor.Bar + offset];
             if (SectionMarker.Of(masterBar).IsEmpty)
             {
+                var before = masterBar.Section;
                 marker.WriteTo(masterBar);
-                markedBars.Add(masterBar);
+                // Signs alone leave a section mark without a name where it is.
+                masterBar.Section ??= before;
+                markedBars.Add((masterBar, before));
             }
         }
     }
@@ -821,7 +824,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     {
         pedals.Undo(score);
         var fermataBars = fermatas.Undo(score);
-        markedBars.ForEach(SectionMarker.None.WriteTo);
+        // The very section each bar had, also one without a name.
+        markedBars.ForEach(marked => SectionMarker.None.PutBack(marked.Bar, marked.Before));
         markedBars = [];
         addedTempos.ForEach(added => added.Bar.TempoAutomations.Remove(added.Mark));
         addedTempos.Clear();

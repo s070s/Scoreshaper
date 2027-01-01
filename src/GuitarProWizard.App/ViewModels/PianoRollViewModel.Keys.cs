@@ -13,7 +13,7 @@ public sealed partial class PianoRollViewModel
     private RollMoveRun? moveRun;
 
     /// <summary>The key of a row of the roll's scope was pressed. False when the key is not used now (Esc with nothing selected), so the Editor may use it.</summary>
-    public bool RunRollKey(EditorKey row)
+    public bool RunRollKey(EditorKey row, string keyName)
     {
         var rollModel = Model;
         var editor = screen;
@@ -31,7 +31,7 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollStamp => ChooseStampByKey(),
             EditorAction.RollPoint => ChoosePointByKey(),
             EditorAction.RollStampPlace => PlaceStampByKey(),
-            EditorAction.RollErase => HoldErase(),
+            EditorAction.RollErase => HoldErase(keyName),
             EditorAction.RollZoomFit => ZoomToFit(),
             EditorAction.RollScrollBack => ScrollByShownWidth(-1),
             EditorAction.RollScrollOn => ScrollByShownWidth(1),
@@ -156,16 +156,22 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    /// <summary>The key of the held tool went up, or the keyboard left the roll: the tool before it comes back.</summary>
+    /// <summary>A key went up; the held tool ends when it is the key that switched it on.</summary>
+    public void ReleaseHeldTool(string keyName)
+    {
+        if (held.KeyUp(keyName))
+        {
+            NotifyToolChanged();
+        }
+    }
+
+    /// <summary>The keyboard left the roll: the tool before the held one comes back.</summary>
     public void ReleaseHeldTool()
     {
-        if (heldTool is null)
+        if (held.Release())
         {
-            return;
+            NotifyToolChanged();
         }
-
-        heldTool = null;
-        NotifyToolChanged();
     }
 
     /// <summary>The run of arrow presses of the open song: notes moved press after press are worked out from where the first press found them.</summary>
@@ -226,11 +232,10 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>X held: Erase works while the key is down (FR-B14); the chosen tool is not changed, so it is back when the key goes up.</summary>
-    private bool HoldErase()
+    private bool HoldErase(string keyName)
     {
-        if (heldTool != RollTool.Erase)
+        if (held.Hold(RollTool.Erase, keyName))
         {
-            heldTool = RollTool.Erase;
             NotifyToolChanged();
         }
 

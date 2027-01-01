@@ -83,8 +83,7 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
 
     private static void MakeGridBeat(Beat beat, Duration duration, bool isTriplet)
     {
-        beat.Duration = duration;
-        beat.Dots = 0;
+        NoteHeads.SetLength(beat, duration, 0);
         beat.TupletNumerator = isTriplet ? TripletNotes : NoTuplet;
         beat.TupletDenominator = isTriplet ? TripletInTimeOf : NoTuplet;
     }

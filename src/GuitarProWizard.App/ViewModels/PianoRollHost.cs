@@ -71,8 +71,8 @@ public interface IPianoRollHost
     /// <summary>The Editor's lines for a menu of the roll: the lines of a note (Delete, Copy, Cut, Paste, Select all, Tools) or of empty space (Paste, Select all).</summary>
     IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote);
 
-    /// <summary>A line of the Editor's own menu was chosen.</summary>
-    void RunMenu(MenuEntry entry);
+    /// <summary>A line of the Editor's own menu was chosen in a menu of the roll; the song plays on after a change made without a window.</summary>
+    void RunRollMenu(MenuEntry entry);
 
     /// <summary>Shows a sentence in the Editor's message line (a key of the roll that could not do its job).</summary>
     void ShowMessage(string message);

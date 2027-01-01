@@ -204,8 +204,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         movedBars = snapshot.Bars.ToList();
         foreach (var (beat, length) in written)
         {
-            beat.Duration = length.Duration;
-            beat.Dots = length.Dots;
+            NoteHeads.SetLength(beat, length.Duration, length.Dots);
             BeamTool.AfterNewLength(beat);
         }
 

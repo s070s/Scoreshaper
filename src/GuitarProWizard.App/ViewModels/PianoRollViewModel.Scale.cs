@@ -298,9 +298,11 @@ public sealed partial class PianoRollViewModel
             ChangeToStaffOfHand(pitch, View.TickAt(lastPoint.X));
         }
 
-        if (ReadyGestures().PlaceStampAtPointer() is { } edit)
+        // Asked before the chord is placed: a click plays it while the speaker is on, and so does Enter.
+        var pitches = ReadyGestures().StampPitchesAtPointer();
+        if (ReadyGestures().PlaceStampAtPointer() is { } edit && ApplyToEditor(edit.Command) && editorSettings().RollStampPreview)
         {
-            ApplyToEditor(edit.Command);
+            host.HearChord(ModelTrack, [.. pitches], ReadyGestures().PointerTick);
         }
 
         return true;
