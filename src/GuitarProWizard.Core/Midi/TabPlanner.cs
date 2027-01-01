@@ -14,8 +14,10 @@ public sealed record FretPlace(int String, int Fret);
 /// <summary>
 /// The notes that start at one moment, for <see cref="TabPlanner.PlaceVoice"/>: when it starts, the pitches and where each one ends, the
 /// strings it may use (<paramref name="Tuning"/>) and the strings of that tuning (1 = its first) that earlier notes are known to hold.
+/// <paramref name="NeedsFinger"/> marks the pitches whose note is bent, shaken or slid (same order; null: none).
 /// </summary>
-public sealed record VoiceMoment(int Start, IReadOnlyList<int> Pitches, IReadOnlyList<int> Ends, Tuning Tuning, IReadOnlyList<int> HeldStrings);
+public sealed record VoiceMoment(
+    int Start, IReadOnlyList<int> Pitches, IReadOnlyList<int> Ends, Tuning Tuning, IReadOnlyList<int> HeldStrings, IReadOnlyList<bool>? NeedsFinger = null);
 
 /// <summary>
 /// MIDI files have no tablature, so strings and frets are chosen here: a tuning that fits the track's lowest note, and for
@@ -48,6 +50,14 @@ public static class TabPlanner
 
     // Leaving a note out costs more than any fret choice, so notes are only left out when they cannot be placed.
     private const int LeaveOutCost = 1000;
+
+    // A chord wider than one hand: each fret more costs more than any way of the hand, but never so much that a note is left out for it.
+    private const int StretchPricePerFret = 50;
+    private const int HighestStretchPrice = 800;
+
+    // An open string for a note a finger has to hold: more than any fret, less than leaving the note out, so it is the last choice.
+    private const int OpenStringFingerPrice = 500;
+    private const int VoiceOpenStringFingerPrice = 1500;
 
     public static Tuning ChooseTuning(InstrumentFamily family, int lowestPitch)
     {
@@ -86,13 +96,16 @@ public static class TabPlanner
 
     /// <summary>
     /// Place for each pitch (same order), or null for a pitch that fits on no free string. Higher notes take higher
-    /// strings; the cheapest choice keeps frets close to handPosition (open strings are free).
+    /// strings; the cheapest choice keeps frets close to handPosition (open strings are free) and inside the reach of one hand.
+    /// <paramref name="needsFinger"/> marks the pitches that should not go to an open string (same order).
     /// </summary>
     public static FretPlace?[] PlaceChord(
-        IReadOnlyList<int> pitches, Tuning tuning, int handPosition, int lowestFret = 0, int highestFret = MusicLimits.HighestFret)
+        IReadOnlyList<int> pitches, Tuning tuning, int handPosition, int lowestFret = 0, int highestFret = MusicLimits.HighestFret,
+        IReadOnlyList<bool>? needsFinger = null)
     {
         int FretCost(int stringIndex, int fret) => fret == 0 ? 0 : Math.Abs(fret - handPosition);
-        return CheapestPlaces(pitches, tuning.OpenStrings, lowestFret, highestFret, FretCost, LeaveOutCost).Places;
+        var prices = new ChordPrices(FretCost, LeaveOutCost, needsFinger?.ToArray(), OpenStringFingerPrice, StretchPricePerFret);
+        return CheapestPlaces(pitches, tuning.OpenStrings, lowestFret, highestFret, prices).Places;
     }
 
     /// <summary>
@@ -148,8 +161,11 @@ public static class TabPlanner
             int held = HeldMask(moment, path.BusyUntil);
             if (!chords.TryGetValue(held, out var chord))
             {
-                chord = CheapestPlaces(moment.Pitches, moment.Tuning.OpenStrings, lowestFret, highestFret,
-                    (stringIndex, fret) => HandFretCost(fret, hand) + ((held & (1 << stringIndex)) != 0 ? HeldStringPrice : 0), VoiceLeaveOutCost);
+                // The reach of the hand is priced note by note here, so the stretch of the chord has no price of its own.
+                var prices = new ChordPrices(
+                    (stringIndex, fret) => HandFretCost(fret, hand) + ((held & (1 << stringIndex)) != 0 ? HeldStringPrice : 0),
+                    VoiceLeaveOutCost, moment.NeedsFinger?.ToArray(), VoiceOpenStringFingerPrice, StretchPricePerFret: 0);
+                chord = CheapestPlaces(moment.Pitches, moment.Tuning.OpenStrings, lowestFret, highestFret, prices);
                 chords[held] = chord;
             }
 
@@ -202,10 +218,11 @@ public static class TabPlanner
 
     /// <summary>The cheapest strings for one chord (places in the order of the pitches) and what they cost.</summary>
     private static (FretPlace?[] Places, int Cost) CheapestPlaces(
-        IReadOnlyList<int> pitches, int[] openStrings, int lowestFret, int highestFret, Func<int, int, int> fretCost, int leaveOutCost)
+        IReadOnlyList<int> pitches, int[] openStrings, int lowestFret, int highestFret, ChordPrices prices)
     {
         var order = Enumerable.Range(0, pitches.Count).OrderByDescending(index => pitches[index]).ToArray();
-        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), openStrings, lowestFret, highestFret, fretCost, leaveOutCost);
+        var needsFinger = order.Select(index => prices.NeedsFinger?[index] == true).ToArray();
+        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), openStrings, lowestFret, highestFret, prices with { NeedsFinger = needsFinger });
         int[] strings = search.CheapestStrings();
 
         var places = new FretPlace?[pitches.Count];
@@ -218,7 +235,19 @@ public static class TabPlanner
             }
         }
 
-        return (places, search.CheapestRest(0, 0).Cost);
+        return (places, search.CheapestRest(0, 0, Frets.None).Cost);
+    }
+
+    /// <summary>What the places of one chord cost; <paramref name="NeedsFinger"/> is in the order of the pitches.</summary>
+    private sealed record ChordPrices(
+        Func<int, int, int> FretCost, int LeaveOutCost, bool[]? NeedsFinger, int OpenStringFingerPrice, int StretchPricePerFret);
+
+    /// <summary>The lowest and the highest fretted fret of the notes placed so far; open strings do not count.</summary>
+    private readonly record struct Frets(int Lowest, int Highest)
+    {
+        public static Frets None => new(int.MaxValue, 0);
+
+        public Frets With(int fret) => fret == 0 ? this : new(Math.Min(Lowest, fret), Math.Max(Highest, fret));
     }
 
     /// <summary>One row of hand places so far: its price, where the note on each string ends, and the places of its last moment.</summary>
@@ -235,33 +264,38 @@ public static class TabPlanner
     /// Finds the cheapest way to put the notes (high to low) on strings (high to low). What the rest of a chord costs depends only on the
     /// next note and the first free string, so each such pair is worked out once; trying every way takes minutes for a chord of 50 notes.
     /// </summary>
-    private sealed class ChordSearch(int[] pitches, int[] openStrings, int lowestFret, int highestFret, Func<int, int, int> fretCost, int leaveOutCost)
+    private sealed class ChordSearch(int[] pitches, int[] openStrings, int lowestFret, int highestFret, ChordPrices prices)
     {
-        private readonly Dictionary<(int Note, int FirstFreeString), (int Cost, int StringIndex)> cheapestRests = [];
+        private readonly Dictionary<(int Note, int FirstFreeString, Frets Placed), (int Cost, int StringIndex)> cheapestRests = [];
 
         /// <summary>String index per note (high to low), or -1 when the note is left out.</summary>
         public int[] CheapestStrings()
         {
             var strings = new int[pitches.Length];
             int firstFreeString = 0;
+            var placed = Frets.None;
             for (int note = 0; note < pitches.Length; note++)
             {
-                strings[note] = CheapestRest(note, firstFreeString).StringIndex;
-                firstFreeString = strings[note] < 0 ? firstFreeString : strings[note] + 1;
+                strings[note] = CheapestRest(note, firstFreeString, placed).StringIndex;
+                if (strings[note] >= 0)
+                {
+                    firstFreeString = strings[note] + 1;
+                    placed = Placed(placed, pitches[note] - openStrings[strings[note]]);
+                }
             }
 
             return strings;
         }
 
         /// <summary>The price of this note and all after it, and the string of this note in the cheapest choice.</summary>
-        public (int Cost, int StringIndex) CheapestRest(int note, int firstFreeString)
+        public (int Cost, int StringIndex) CheapestRest(int note, int firstFreeString, Frets placed)
         {
             if (note == pitches.Length)
             {
-                return (0, -1);
+                return (StretchPrice(placed), -1);
             }
 
-            if (cheapestRests.TryGetValue((note, firstFreeString), out var known))
+            if (cheapestRests.TryGetValue((note, firstFreeString, placed), out var known))
             {
                 return known;
             }
@@ -276,21 +310,31 @@ public static class TabPlanner
                     continue;
                 }
 
-                int cost = fretCost(stringIndex, fret) + CheapestRest(note + 1, stringIndex + 1).Cost;
+                int openFingerPrice = fret == 0 && prices.NeedsFinger![note] ? prices.OpenStringFingerPrice : 0;
+                int cost = prices.FretCost(stringIndex, fret) + openFingerPrice + CheapestRest(note + 1, stringIndex + 1, Placed(placed, fret)).Cost;
                 if (cost < cheapest.Cost)
                 {
                     cheapest = (cost, stringIndex);
                 }
             }
 
-            int leftOutCost = leaveOutCost + CheapestRest(note + 1, firstFreeString).Cost;
+            int leftOutCost = prices.LeaveOutCost + CheapestRest(note + 1, firstFreeString, placed).Cost;
             if (leftOutCost < cheapest.Cost)
             {
                 cheapest = (leftOutCost, -1);
             }
 
-            cheapestRests[(note, firstFreeString)] = cheapest;
+            cheapestRests[(note, firstFreeString, placed)] = cheapest;
             return cheapest;
+        }
+
+        // Without a price for the stretch the frets are not told apart, so each pair of note and string is still worked out once only.
+        private Frets Placed(Frets placed, int fret) => prices.StretchPricePerFret == 0 ? placed : placed.With(fret);
+
+        private int StretchPrice(Frets placed)
+        {
+            int tooWide = placed.Highest - placed.Lowest - Pitch.ChordSearch.HandStretch;
+            return tooWide <= 0 ? 0 : Math.Min(HighestStretchPrice, tooWide * prices.StretchPricePerFret);
         }
     }
 }

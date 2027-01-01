@@ -78,7 +78,8 @@ public sealed class PianoControl : FrameworkElement
             drawingContext.PushOpacity(key.IsBlack ? 1 : LineOpacity);
             drawingContext.DrawRectangle(key.IsBlack ? ink : null, outline, rectangle);
             drawingContext.Pop();
-            if (Pitches?.Contains(key.Pitch) == true)
+            bool isPlayed = Pitches?.Contains(key.Pitch) == true;
+            if (isPlayed)
             {
                 drawingContext.PushOpacity(PlayedOpacity);
                 drawingContext.DrawRectangle(played, null, rectangle);
@@ -86,7 +87,13 @@ public sealed class PianoControl : FrameworkElement
             }
 
             var mark = Highlight?.MarkOf(key.Pitch) ?? PaneMark.None;
-            PaneDrawing.DrawMark(drawingContext, mark, new Point(area.X + (area.Width / 2), area.Y + area.Height - MarkInset));
+            var markMiddle = new Point(area.X + (area.Width / 2), area.Y + area.Height - MarkInset);
+            if (key.IsBlack || isPlayed)
+            {
+                PaneDrawing.DrawDisc(drawingContext, mark, markMiddle);
+            }
+
+            PaneDrawing.DrawMark(drawingContext, mark, markMiddle);
         }
     }
 

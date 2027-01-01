@@ -17,6 +17,7 @@ public sealed partial class MidiInputViewModel : ObservableObject
     private readonly Action saveQuickly;
 
     private readonly Func<MidiInputSettings> settingsOf;
+    private readonly MidiPageLine pageLine = new();
 
     /// <param name="saveQuickly">The save for the Timing offset slider, which changes many times in a row.</param>
     public MidiInputViewModel(Func<MidiInputSettings> settingsOf, Action saveSettings, Action saveQuickly)
@@ -25,7 +26,7 @@ public sealed partial class MidiInputViewModel : ObservableObject
         this.settingsOf = settingsOf;
         this.saveSettings = saveSettings;
         MidiInputHub.DevicesChanged += ShowDevices;
-        MidiInputHub.Notice += sentence => Notice = sentence;
+        MidiInputHub.Notice += ShowNotice;
         ShowDevices();
     }
 
@@ -92,9 +93,16 @@ public sealed partial class MidiInputViewModel : ObservableObject
     /// <summary>The MIDI input page came on screen: looks for keyboards again at once, so one plugged in a moment ago is listed.</summary>
     public void LookAgain() => MidiInputHub.Rescan();
 
+    private void ShowNotice(MidiNotice news)
+    {
+        pageLine.Tell(news);
+        Notice = pageLine.For(MidiInputHub.Devices);
+    }
+
     private void ShowDevices()
     {
         var devices = MidiInputHub.Devices;
+        Notice = pageLine.For(devices);
         bool isSameList = devices.Select(device => device.Name).SequenceEqual(Devices.Select(row => row.Name));
         if (isSameList)
         {

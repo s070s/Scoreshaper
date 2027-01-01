@@ -100,12 +100,9 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new NewTripletCommand(Beat(0, 0), Duration.Quarter)),
         OnThreeTracks(() => MoveNoteCommand.ByFrets(Beat(0, 0), 1, 2)),
         OnThreeTracks(() => new RemoveNoteCommand(Beat(0, 0), 1)),
-        OnThreeTracks(() => new AddChordNoteCommand(Beat(0, 0), 2, 3)),
         OnThreeTracks(() => new SetPitchCommand(Beat(0, 0), LowE + 12, 1)),
         OnThreeTracks(() => new EnterPlayedKeysCommand(Beat(0, 0), [new PlayedKey(LowE + 12, 90), new PlayedKey(LowE + 16, 70)])),
         OnThreeTracks(() => new SpellingCommand(Beat(0, 1), 1, NoteAccidentalMode.ForceFlat)),
-        OnThreeTracks(() => new MoveToStringCommand(Beat(1, 0), 1, true)),
-        OnThreeTracks(() => new TransposeSelectionCommand([new SelectedItem(Beat(0, 0), null)], 2)),
         OnThreeTracks(() => new SetNotePitchCommand([new SelectedItem(Beat(0, 0), null)], 0, 3)),
         OnThreeTracks(() => new RemapScaleCommand([new SelectedItem(Beat(0, 0), null)], new ScaleChoice(ScaleTable.Find("Major")!, 0), new ScaleChoice(ScaleTable.Find("Major")!, 2), OutOfScaleRule.Nearest)),
         OnThreeTracks(() => new TransposeDiatonicallyCommand([new SelectedItem(Beat(0, 0), null)], new ScaleChoice(ScaleTable.Find("Major")!, 0), 2, OutsideDirection.Up)),
@@ -909,8 +906,8 @@ public class UndoTests(ITestOutputHelper output)
         return edit switch
         {
             "remove" => new RemoveNoteCommand(Beat(0, 1), GString),
-            "other string" => new MoveToStringCommand(Beat(0, 1), GString, toHigherString: true),
-            "transpose" => new TransposeSelectionCommand([item], 2),
+            "other string" => MoveNoteCommand.ToOtherString(Beat(0, 1), GString, GString + 1, 3),
+            "transpose" => new TransposeNotesCommand([item], 2),
             _ => new RefretCommand(both, 2, 2, 0, 24),
         };
     }

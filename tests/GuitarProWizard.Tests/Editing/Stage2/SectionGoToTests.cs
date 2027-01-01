@@ -43,6 +43,27 @@ public class SectionGoToTests
         Assert.True(screen.Selection.IsEmpty);
     }
 
+    [Theory]
+    [InlineData("chorus", 2)]
+    [InlineData("[Chorus]", 2)]
+    [InlineData("pre", 1)]
+    [InlineData("outro", 4)]
+    [InlineData("bridge", 5)]
+    public void BracketsAndColonsAroundANameDoNotCountForTheWholeName(string text, int bar)
+    {
+        var screen = Open(withMarkers: false);
+        string[] names = ["[Pre-Chorus]", "[Chorus]", "Outro Chorus:", "Outro:", "Bridge:"];
+        for (int index = 0; index < names.Length; index++)
+        {
+            Assert.True(screen.Apply(new SetSectionCommand(index + 1, new SectionMarker("", names[index]))).Success);
+        }
+
+        var result = EditorGoTo.Run(screen, text);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(bar, screen.Cursor.Bar);
+    }
+
     [Fact]
     public void ATextThatIsNoBarAndNoMarker_IsRefusedWithAPlainSentence_AndTheCursorStays()
     {

@@ -1,6 +1,8 @@
+using System.Xml.Linq;
 using AlphaTab;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -15,11 +17,14 @@ public enum DynamicScope
 /// Puts a dynamic mark (ppp to fff) on the beat of each selected note or rest, or takes the mark off (value null). As in Guitar Pro a mark sets the loudness until the
 /// next mark of the same voice: the beats after it that had the old loudness take the new one, so playing follows it (alphaTab turns a beat's dynamic into the
 /// velocity of its notes when a bar is finished). An exact velocity of a note is not touched and wins over the mark. Taking a mark off gives its beats the loudness
-/// of the beat before (f at the start of a voice). One undo step.
+/// of the beat before (f at the start of a voice). A song that hides its dynamics shows them with a new mark. One undo step.
 /// </summary>
 public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicValue? value, DynamicScope scope = DynamicScope.ThisVoice) : IStretchCommand
 {
+    private const string ShownSentence = "The song's dynamics are shown now.";
+
     private readonly List<(BeatPosition Position, DynamicValue Before)> changed = [];
+    private bool hasShownDynamics;
 
     public string Description => value is null ? "Remove dynamic" : "Add dynamic";
 
@@ -77,7 +82,15 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
 
         var bars = planned.Keys.Select(beat => beat.Voice.Bar).Distinct().ToList();
         Refinish(bars);
-        return EditResult.Done([.. bars.Select(bar => (int)bar.Index).Order()]);
+        // A mark nobody sees looks like a tool that did nothing.
+        hasShownDynamics = value is not null && score.Stylesheet.HideDynamics;
+        if (!hasShownDynamics)
+        {
+            return EditResult.Done([.. bars.Select(bar => (int)bar.Index).Order()]);
+        }
+
+        score.Stylesheet.HideDynamics = false;
+        return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = ShownSentence };
     }
 
     public void Undo(Score score)
@@ -91,6 +104,10 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
         }
 
         Refinish(bars.Distinct().ToList());
+        if (hasShownDynamics)
+        {
+            score.Stylesheet.HideDynamics = true;
+        }
     }
 
     /// <summary>The beat's loudness as a mark: null when it is not a mark, else the dynamic's name ("PP").</summary>
@@ -284,6 +301,16 @@ public sealed class ShowDynamicsCommand(bool show) : IEditCommand
     }
 
     public void Undo(Score score) => score.Stylesheet.HideDynamics = show;
+
+    /// <summary>A MusicXML file with a dynamic inside a note shows its marks: alphaTab switches them on for a dynamic between the notes only.</summary>
+    internal static void ShowForNoteMarks(Score score, XDocument musicXml)
+    {
+        var notes = MusicXmlFile.Named(musicXml.Descendants(), "note");
+        if (MusicXmlFile.Named(notes.SelectMany(note => note.Descendants()), "dynamics").Any())
+        {
+            score.Stylesheet.HideDynamics = false;
+        }
+    }
 
     /// <summary>alphaTab's rule for hidden dynamics leaves the hairpins out of it: the drawing switches them off too (playing keeps the swell).</summary>
     public static void ApplyToDrawing(Score score, AlphaTab.Settings settings) =>

@@ -289,7 +289,7 @@ public class SelectionTests
         Assert.DoesNotContain(selection.Items, item => item.Position.Beat == 2);
         Assert.Equal(2, selection.Items.Count(item => item.Position.Beat != 0));
 
-        var result = new TransposeSelectionCommand(selection.Items.ToList(), 1).Apply(score);
+        var result = new TransposeNotesCommand(selection.Items.ToList(), 1).Apply(score);
         Assert.True(result.Success, result.Message);
     }
 

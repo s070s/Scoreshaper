@@ -155,7 +155,7 @@ public class RepeatedBarWriteTests
         var score = Signs();
         var before = EditTestHelper.SavedContent(score);
 
-        Assert.False(new AddChordNoteCommand(At(2), 9, 0).Apply(score).Success);
+        Assert.False(new SetFretCommand(At(2), 9, 0).Apply(score).Success);
         Assert.False(MoveNoteCommand.ByFrets(At(2), LowestString, 1).Apply(score).Success);
         Assert.False(new RemoveNoteCommand(At(2), LowestString).Apply(score).Success);
 
@@ -491,7 +491,7 @@ public class RepeatedBarWriteTests
         history.Undo();
         var before = EditTestHelper.SavedContent(score);
 
-        var result = entry.EnterNote(position => new AddChordNoteCommand(position, 9, 0));
+        var result = entry.EnterNote(position => new SetFretCommand(position, 9, 0));
 
         Assert.False(result.Success);
         Assert.Equal(before, EditTestHelper.SavedContent(score));

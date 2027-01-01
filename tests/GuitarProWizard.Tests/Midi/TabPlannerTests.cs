@@ -54,6 +54,23 @@ public class TabPlannerTests
     }
 
     [Fact]
+    public void PlaceChord_KeepsAChordWithinTheStretchOfAHand()
+    {
+        // F2 and F3 with the hand at fret 6: frets 1 and 3, not a reach of five frets or more.
+        var places = TabPlanner.PlaceChord([41, 53], Guitar, handPosition: 6);
+
+        Assert.Equal([1, 3], places.Select(place => place!.Fret));
+    }
+
+    [Fact]
+    public void PlaceChord_StillPlacesTwoNotesFarApart()
+    {
+        var places = TabPlanner.PlaceChord([41, 86], Guitar, handPosition: 1);
+
+        Assert.All(places, Assert.NotNull);
+    }
+
+    [Fact]
     public void PlaceChord_LeavesOutNotesThatFitNowhere()
     {
         var places = TabPlanner.PlaceChord([100, 64], Guitar, handPosition: 0);

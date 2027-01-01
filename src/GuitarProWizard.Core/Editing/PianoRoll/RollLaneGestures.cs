@@ -32,6 +32,9 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
     private LaneDrag kind;
     private RollModifiers modifiers;
     private double pressX;
+    // The roll may scroll under the pointer: the press keeps its time, not its pixel.
+    private long pressScrollTick;
+    private long stemsScrollTick;
     private double pressY;
     private int pressValue;
     private LaneStem? pressedStem;
@@ -52,6 +55,11 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
 
     public bool IsActive => isPressed;
 
+    /// <summary>True once the press is a drag; the roll scrolls at an edge only then.</summary>
+    public bool IsDragging => isDragging;
+
+    private double PressX => pressX + ((pressScrollTick - View.ScrollTick) * View.PixelsPerTick);
+
     public void Press(double x, double y, RollButton button, RollModifiers pressModifiers)
     {
         Finished = null;
@@ -64,9 +72,11 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
         isDragging = false;
         modifiers = pressModifiers;
         pressX = x;
+        pressScrollTick = View.ScrollTick;
         pressY = y;
         pressValue = RollLane.ValueAt(View, y);
         stems = StemsInView();
+        stemsScrollTick = View.ScrollTick;
         pressedStem = RollLane.StemAt(stems, x);
         preview = [];
         status = "";
@@ -134,11 +144,27 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
         return pressedStem is null ? LaneDrag.Line : LaneDrag.Stem;
     }
 
+    /// <summary>After a scroll: the places of the notes moved with it, and notes that came into view join them. Those that left stay.</summary>
+    private void FollowScroll()
+    {
+        if (View.ScrollTick == stemsScrollTick)
+        {
+            return;
+        }
+
+        double shift = (stemsScrollTick - View.ScrollTick) * View.PixelsPerTick;
+        var kept = stems.Select(stem => stem with { X = stem.X + shift }).ToList();
+        var known = kept.Select(stem => stem.Note.Item).ToHashSet();
+        stems = [.. kept, .. StemsInView().Where(stem => !known.Contains(stem.Note.Item))];
+        stemsScrollTick = View.ScrollTick;
+    }
+
     private void Update(double x, double y)
     {
+        FollowScroll();
         if (!isDragging)
         {
-            bool hasMoved = Math.Abs(x - pressX) >= RollGestures.DragThresholdPixels || Math.Abs(y - pressY) >= RollGestures.DragThresholdPixels;
+            bool hasMoved = Math.Abs(x - PressX) >= RollGestures.DragThresholdPixels || Math.Abs(y - pressY) >= RollGestures.DragThresholdPixels;
             isDragging = hasMoved;
         }
 
@@ -180,12 +206,13 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
     {
         int endValue = RollLane.ValueAt(View, y);
         status = $"Velocity {endValue}";
-        double left = Math.Min(pressX, x);
-        double right = Math.Max(pressX, x);
+        double start = PressX;
+        double left = Math.Min(start, x);
+        double right = Math.Max(start, x);
         var result = new List<(SelectedItem, int)>();
         foreach (var stem in stems.Where(stem => stem.X >= left && stem.X <= right))
         {
-            double share = Math.Abs(x - pressX) < 1 ? 1 : (stem.X - pressX) / (x - pressX);
+            double share = Math.Abs(x - start) < 1 ? 1 : (stem.X - start) / (x - start);
             double value = pressValue + ((endValue - pressValue) * share);
             result.Add((stem.Note.Item, Math.Clamp((int)Math.Round(value, MidpointRounding.AwayFromZero), NotePerformance.MinVelocity, NotePerformance.MaxVelocity)));
         }
@@ -203,8 +230,8 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
     private List<(SelectedItem, int)> CrossedPreview(double x, int value)
     {
         status = $"Velocity {value}";
-        double left = Math.Min(pressX, x) - RollLane.PickDistance;
-        double right = Math.Max(pressX, x) + RollLane.PickDistance;
+        double left = Math.Min(PressX, x) - RollLane.PickDistance;
+        double right = Math.Max(PressX, x) + RollLane.PickDistance;
         var crossed = stems.Where(stem => stem.X >= left && stem.X <= right);
         return [.. crossed.Select(stem => (stem.Note.Item, value))];
     }

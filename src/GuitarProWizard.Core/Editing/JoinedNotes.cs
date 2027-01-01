@@ -1,10 +1,14 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>Notes joined by a hammer-on, pull-off or slide: the join works along one string only, so a move gives them all the same string.</summary>
 internal static class JoinedNotes
 {
+    // More than any way of the hand.
+    private const int OpenStringFingerCost = 1000;
+
     /// <summary>The groups of joined notes that hold one of these notes; a note without a join is in none.</summary>
     public static List<List<Note>> GroupsOf(IEnumerable<Note> notes)
     {
@@ -55,12 +59,14 @@ internal static class JoinedNotes
             int Cost(int number) => moving.Sum(note =>
             {
                 int fret = StaffPitch.FretFor(staff, number, pitches[note]);
+                // A bent, shaken or slid note takes an open string only when no other string holds the group.
+                int openFingerCost = fret == 0 && FingerNeed.Of(note) ? OpenStringFingerCost : 0;
                 if (hand is not { } place)
                 {
-                    return (int)note.String == number ? 0 : 1;
+                    return openFingerCost + ((int)note.String == number ? 0 : 1);
                 }
 
-                return fret == 0 ? 0 : Math.Abs(fret - place);
+                return openFingerCost + (fret == 0 ? 0 : Math.Abs(fret - place));
             });
 
             var free = Enumerable.Range(1, staff.Tuning.Count).Where(IsFree).OrderBy(Cost).ToList();

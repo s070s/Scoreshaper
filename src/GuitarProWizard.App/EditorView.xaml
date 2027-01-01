@@ -546,6 +546,18 @@
                           ToolTip="The first note of the scale (not used for Song key and Selected notes)." />
                 <Button Content="Hear" Command="{Binding HearScaleCommand}" Margin="0,0,6,0" AutomationProperties.Name="Hear scale"
                         ToolTip="Play the scale up one octave with the sound of the track." />
+                <Button Content="Copy picture" local:FretboardPicture.Of="{Binding ElementName=FretboardView}" Margin="0,0,6,0" AutomationProperties.Name="Copy picture of the fretboard"
+                        ToolTip="Copy a picture of the fretboard with its marks, to paste into another program.">
+                  <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasNoBoard}" Value="True">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
                 <Button Content="My scales…" Click="OnMyScalesClick" Margin="0,0,12,0" AutomationProperties.Name="My scales"
                         ToolTip="Make your own scales: they are listed after the built-in scales here and in the tools." />
                 <TextBlock Text="Frets" VerticalAlignment="Center" Margin="0,0,6,0" />

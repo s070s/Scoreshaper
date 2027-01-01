@@ -87,6 +87,19 @@ public class ScoreMidiStepEntryTests
     }
 
     [Fact]
+    public void AChordAfterAHigherOne_ComesWithinTheStretchOfAHand()
+    {
+        const int F2 = 41;
+        const int F3 = 53;
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 (5.5 7.4) r r r |");
+        screen.Cursor.MoveTo(BeatAt(screen, 0, 1), screen.Cursor.Kind, null, null);
+
+        Play(screen, TurnedOn(), On(F2, 0), On(F3, 5), Off(F2, 200), Off(F3, 205));
+
+        Assert.Equal([1, 3], BeatAt(screen, 0, 1).Notes.Select(note => (int)note.Fret).Order().ToArray());
+    }
+
+    [Fact]
     public void KeysHeldTogether_BecomeOneChordInTheCursorsBeat_WhenEveryKeyIsUp_AndTheCursorMovesOn()
     {
         var screen = Open();

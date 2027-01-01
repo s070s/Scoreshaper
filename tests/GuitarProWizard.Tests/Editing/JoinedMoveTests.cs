@@ -57,7 +57,7 @@ public class JoinedMoveTests
         Assert.Same(notes[1], notes[0].HammerPullDestination);
         var items = notes.Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToList();
 
-        var result = new TransposeSelectionCommand(items, 1).Apply(score);
+        var result = new TransposeNotesCommand(items, 1).Apply(score);
 
         Assert.True(result.Success, result.Message);
         Assert.Contains("hammer-on, pull-off or slide was lost", result.Message, StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public class JoinedMoveTests
         var screen = Open("\\title \"T\" . :4 5.3 {h} 23.3 r r |");
         var items = Notes(screen).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToList();
 
-        Assert.True(screen.Apply(new TransposeSelectionCommand(items, semitones)).Success);
+        Assert.True(screen.Apply(new TransposeNotesCommand(items, semitones)).Success);
 
         Assert.Equal(Places(screen)[0].String, Places(screen)[1].String);
     }

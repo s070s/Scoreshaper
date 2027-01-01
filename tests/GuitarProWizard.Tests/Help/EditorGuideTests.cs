@@ -75,6 +75,35 @@ public sealed class EditorGuideTests
         Assert.Contains("%TEMP%\\.net", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Guide_PlacesInTheToolsMenu_ExistAtThatLevel()
+    {
+        string guide = Regex.Replace(File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))), @"\s+", " ");
+        var top = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle).Items;
+        var rollGroups = top.Single(item => item.Label == ToolRegistry.PianoRollMenuTitle).Children!;
+        var places = Regex.Matches(guide, @"\*\*Tools\*\*(?: menu)? ?(?:,|>|→) ?\*\*(?<first>[^*]+)\*\*(?:(?:,| >| →) \*\*(?<second>[^*]+)\*\*)?");
+        Assert.NotEmpty(places);
+
+        foreach (Match place in places)
+        {
+            string first = place.Groups["first"].Value;
+            // A place that ends in a line with a window ("Tempo changes…") names the line, not a group.
+            if (first.EndsWith('…'))
+            {
+                continue;
+            }
+
+            Assert.True(top.Any(item => item.Label == first), $"Tools has no \"{first}\": {place.Value}");
+            if (first == ToolRegistry.PianoRollMenuTitle && place.Groups["second"].Success)
+            {
+                Assert.True(rollGroups.Any(item => item.Label == place.Groups["second"].Value), $"Tools, Piano roll has no such group: {place.Value}");
+            }
+        }
+
+        // A roll tool is never named as if its group stood directly under Tools.
+        Assert.DoesNotContain(places, place => place.Groups["first"].Value is "Piano roll view" or "Piano roll playback");
+    }
+
     private static string FindRepositoryFile(string relativePath)
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

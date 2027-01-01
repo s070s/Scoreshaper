@@ -19,7 +19,7 @@ public class VoiceStringTests
     {
         var score = TestSongs.FromAlphaTex(TwoVoices);
 
-        var result = new TransposeSelectionCommand([InVoice(0), InVoice(1)], -2).Apply(score);
+        var result = new TransposeNotesCommand([InVoice(0), InVoice(1)], -2).Apply(score);
 
         Assert.True(result.Success, result.Message);
         // alphaTab counts the strings from the lowest.

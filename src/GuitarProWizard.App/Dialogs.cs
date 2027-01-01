@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
@@ -578,11 +579,16 @@ public static class Dialogs
     }
 
     /// <summary>Puts the text on the clipboard and shows "Copied" on the button; tells the musician when another program holds the clipboard.</summary>
-    public static void CopyText(string text, Button button)
+    public static void CopyText(string text, Button button) => CopyToClipboard(() => Clipboard.SetText(text), button);
+
+    /// <summary><see cref="CopyText"/> for a picture.</summary>
+    public static void CopyPicture(BitmapSource picture, Button button) => CopyToClipboard(() => Clipboard.SetImage(picture), button);
+
+    private static void CopyToClipboard(Action copy, Button button)
     {
         try
         {
-            Clipboard.SetText(text);
+            copy();
         }
         catch (COMException)
         {

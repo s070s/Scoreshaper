@@ -15,10 +15,6 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const double AutoScrollZoneSize = 16;
-    private const double AutoScrollSmallestStep = 2;
-    private const double AutoScrollLargestStep = 24;
-    private const double AutoScrollGrowth = 4;
     private const int AutoScrollMilliseconds = 30;
     private const int StillScrollFactor = 6;
     private const double NoteRowInset = 1;
@@ -359,15 +355,10 @@ public sealed partial class PianoRollViewModel
 
         lastPoint = (x, y);
         lastModifiers = modifiers;
-        if (IsExtrasActive)
+        if (IsExtrasActive || rulerDrag.IsActive)
         {
-            ExtrasMouseMove(x, y);
-            return;
-        }
-
-        if (rulerDrag.IsActive)
-        {
-            RulerMouseMove(x, y, modifiers);
+            MoveOtherDrag(x, y, modifiers);
+            ScrollWhileAtAnEdge();
             return;
         }
 
@@ -380,6 +371,11 @@ public sealed partial class PianoRollViewModel
 
         if (gestures?.IsActive != true && LaneMouseMove(RollHitTest.At(Model, View, x, y), x, y, modifiers))
         {
+            if (laneGestures?.IsActive == true)
+            {
+                ScrollWhileAtAnEdge();
+            }
+
             return;
         }
 
@@ -588,15 +584,7 @@ public sealed partial class PianoRollViewModel
 
         Hear(feedback.PitchesToHear, pressedNoteVelocity, feedback.HeardTick);
 
-        if (feedback.WantsAutoScroll)
-        {
-            autoScrollTimer.Interval = TimeSpan.FromMilliseconds(AutoScrollMilliseconds * AutoScrollSlowdown());
-            autoScrollTimer.Start();
-        }
-        else
-        {
-            autoScrollTimer.Stop();
-        }
+        RunAutoScroll(feedback.WantsAutoScroll);
     }
 
     private void ShowMarks(RollFeedback feedback)
@@ -648,24 +636,79 @@ public sealed partial class PianoRollViewModel
     /// <summary>While the pointer is at an edge of the grid the roll scrolls that way and the drag follows (BR-GE25).</summary>
     private void OnAutoScrollTick()
     {
-        if (gestures is not { IsActive: true } roll)
+        var roll = gestures is { IsActive: true } active ? active : null;
+        if (roll is null && OtherDragScrollsUpDown() is null)
         {
             autoScrollTimer.Stop();
             return;
         }
 
-        int slowdown = AutoScrollSlowdown();
-        double dx = slowdown * EdgePush(lastPoint.X, RollViewport.KeyColumnWidth + AutoScrollZoneSize, View.Width - AutoScrollZoneSize);
-        double dy = slowdown * EdgePush(lastPoint.Y, RollViewport.RulerHeight + AutoScrollZoneSize, View.LaneTop - AutoScrollZoneSize);
+        var (dx, dy) = RollEdgeScroll.Step(View, lastPoint.X, lastPoint.Y, roll is not null || OtherDragScrollsUpDown() == true);
         if (dx == 0 && dy == 0)
         {
             return;
         }
 
-        View.ScrollBy(dx, dy);
+        int slowdown = AutoScrollSlowdown();
+        View.ScrollBy(slowdown * dx, slowdown * dy);
         Repaint();
+        if (roll is null)
+        {
+            MoveOtherDrag(lastPoint.X, lastPoint.Y, lastModifiers);
+            return;
+        }
+
         roll.Move(lastPoint.X, lastPoint.Y, lastModifiers);
         ShowFeedback(roll.Feedback);
+    }
+
+    /// <summary>Moves a drag that is not one of the notes: an arrow, a handle, the repeat button, the ruler or the lane.</summary>
+    private void MoveOtherDrag(double x, double y, RollModifiers modifiers)
+    {
+        if (IsExtrasActive)
+        {
+            ExtrasMouseMove(x, y);
+        }
+        else if (rulerDrag.IsActive)
+        {
+            RulerMouseMove(x, y, modifiers);
+        }
+        else if (laneGestures is { IsActive: true } lane)
+        {
+            lane.Move(x, y, modifiers);
+            ShowLaneFeedback(lane.Feedback);
+        }
+    }
+
+    /// <summary>Whether the drag under way may scroll up and down; null when no such drag has moved yet.</summary>
+    private bool? OtherDragScrollsUpDown()
+    {
+        if (IsExtrasActive)
+        {
+            return handlePress!.IsDragging ? extrasDrag == ExtrasDrag.BoxHandle : null;
+        }
+
+        bool isAlongTime = (rulerDrag.IsActive && rulerDrag.HasMoved) || laneGestures is { IsActive: true, IsDragging: true };
+        return isAlongTime ? false : null;
+    }
+
+    private void ScrollWhileAtAnEdge()
+    {
+        var scrollsUpDown = OtherDragScrollsUpDown();
+        bool isAtEdge = scrollsUpDown is { } upDown && RollEdgeScroll.Step(View, lastPoint.X, lastPoint.Y, upDown) != (0, 0);
+        RunAutoScroll(isAtEdge);
+    }
+
+    private void RunAutoScroll(bool isWanted)
+    {
+        if (!isWanted)
+        {
+            autoScrollTimer.Stop();
+            return;
+        }
+
+        autoScrollTimer.Interval = TimeSpan.FromMilliseconds(AutoScrollMilliseconds * AutoScrollSlowdown());
+        autoScrollTimer.Start();
     }
 
     /// <summary>
@@ -673,22 +716,6 @@ public sealed partial class PianoRollViewModel
     /// but in fewer, bigger steps, so nothing glides.
     /// </summary>
     private static int AutoScrollSlowdown() => AppLook.AnimationsAreOn ? 1 : StillScrollFactor;
-
-    /// <summary>How far to scroll for a pointer at <paramref name="value"/>: negative before <paramref name="low"/>, positive after <paramref name="high"/>, faster the further out.</summary>
-    private static double EdgePush(double value, double low, double high)
-    {
-        if (value < low)
-        {
-            return -Math.Min(AutoScrollLargestStep, AutoScrollSmallestStep + ((low - value) / AutoScrollGrowth));
-        }
-
-        if (value > high)
-        {
-            return Math.Min(AutoScrollLargestStep, AutoScrollSmallestStep + ((value - high) / AutoScrollGrowth));
-        }
-
-        return 0;
-    }
 
     // ----- Finished -----
 

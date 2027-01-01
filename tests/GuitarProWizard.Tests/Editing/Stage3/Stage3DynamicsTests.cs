@@ -223,6 +223,41 @@ public class Stage3DynamicsTests
         Assert.False(new ShowDynamicsCommand(true).Apply(score).Success);
     }
 
+    [Fact]
+    public void AMarkInASongWithHiddenDynamics_ShowsThemAndSaysSo_AndUndoHidesThemAgain()
+    {
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        score.Stylesheet.HideDynamics = true;
+        var command = new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP, DynamicScope.ThisVoice);
+
+        var result = command.Apply(score);
+
+        Assert.Contains("The song's dynamics are shown now.", result.Message);
+        Assert.False(score.Stylesheet.HideDynamics);
+        command.Undo(score);
+        Assert.True(score.Stylesheet.HideDynamics);
+    }
+
+    [Fact]
+    public void AMarkInASongThatShowsItsDynamics_SaysNothingAboutIt()
+    {
+        var result = new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP, DynamicScope.ThisVoice).Apply(TestSongs.FromAlphaTex(TwoVoices));
+
+        Assert.DoesNotContain("shown now", result.Message);
+    }
+
+    [Fact]
+    public void AMusicXmlFileWithAMarkInsideANote_OpensWithItsDynamicsShown()
+    {
+        const string Song = "<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type>"
+            + "<notations><dynamics><p/></dynamics></notations></note></measure></part></score-partwise>";
+
+        var score = GuitarProWizard.Core.Loading.ScoreReader.Load(System.Text.Encoding.UTF8.GetBytes(Song));
+
+        Assert.False(score.Stylesheet.HideDynamics);
+    }
+
     // Four quarters in voice 1 of two bars, over the second voice the test names.
     private static Score Over(string secondVoice) =>
         TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice " + secondVoice);

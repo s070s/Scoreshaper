@@ -172,6 +172,67 @@ public class ContrastTests
         yield return ("menu key text on flyout", Flat(theme.TextSecondary, flyout), flyout, text);
     }
 
+    /// <summary>
+    /// The marks of the fretboard and the keyboard: the fret number on a filled mark is in the sheet's colour, and on a black or played key the
+    /// mark lies on a disc of that colour. ScoreSheet of App.xaml is white in light and 2B2B2B in dark.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "FFFFFF", "0F7B0F")]
+    [InlineData(true, "2B2B2B", "6CCB5F")]
+    public void PaneMarks_NumberOnTheMarkAndMarkOnTheDisc_AreReadable(bool isDark, string sheet, string success)
+    {
+        Rgb accent = isDark ? LookChoices.BlueOnDark : LookChoices.BlueOnLight;
+
+        foreach (Rgb mark in new[] { accent, FromHex(success) })
+        {
+            double number = ContrastColours.Between(FromHex(sheet), mark);
+            Assert.True(number >= ContrastColours.MinimumTextContrast, $"number on its mark: {number:0.00}");
+            double onDisc = ContrastColours.Between(mark, FromHex(sheet));
+            Assert.True(onDisc >= ContrastColours.MinimumGraphicContrast, $"mark on the disc: {onDisc:0.00}");
+        }
+    }
+
+    [Theory]
+    [InlineData("Aquatic", "202020", "8EE3F0")]
+    [InlineData("Desert", "FFFAEF", "903909")]
+    [InlineData("Dusk", "2D3236", "A1BFDE")]
+    [InlineData("Night sky", "000000", "D6B4FD")]
+    public void ContrastThemes_TheFretNumberOnItsMark_IsReadable(string theme, string window, string highlight)
+    {
+        // The sheet is the window colour and the accent of a mark is the highlight colour.
+        double ratio = ContrastColours.Between(FromHex(window), FromHex(highlight));
+
+        Assert.True(ratio >= ContrastColours.MinimumTextContrast, $"{theme}: {ratio:0.00}");
+    }
+
+    [Fact]
+    public void ThePanes_DrawTheNumberInTheSheetColour_TheRootRingWithAGap_AndADiscOnDarkKeys()
+    {
+        string drawing = Editing.AppSource.File("PaneDrawing.cs");
+        string fretboard = Editing.AppSource.File("FretboardControl.cs");
+        string piano = Editing.AppSource.File("PianoControl.cs");
+
+        Assert.Contains("public const double PlayedDotRadius = 9;", drawing);
+        Assert.Contains("DrawRootRing(drawingContext, text, middle, radius);", drawing);
+        Assert.Contains("filledSpots.Contains(spot) ? sheet : ink", fretboard);
+        Assert.Contains("radius = PaneDrawing.PlayedDotRadius;", fretboard);
+        Assert.Contains("if (key.IsBlack || isPlayed)", piano);
+        Assert.Contains("PaneDrawing.DrawDisc(drawingContext, mark, markMiddle);", piano);
+    }
+
+    [Fact]
+    public void TheFretboardPane_HasACopyPictureButton_OffWithoutAFretboard()
+    {
+        string view = Editing.AppSource.File("EditorView.xaml");
+        string picture = Editing.AppSource.File("FretboardPicture.cs");
+
+        Assert.Contains("Content=\"Copy picture\" local:FretboardPicture.Of=\"{Binding ElementName=FretboardView}\"", view);
+        Assert.Contains("<DataTrigger Binding=\"{Binding HasNoBoard}\" Value=\"True\">", view);
+        Assert.Contains("Dialogs.CopyPicture(Draw(board), button);", picture);
+        Assert.Contains("private const int Scale = 2;", picture);
+        Assert.Contains("Could not copy because another program is using the clipboard. Try again.", Editing.AppSource.File("Dialogs.cs"));
+    }
+
     /// <summary>The four contrast themes of Windows: window, link colour, highlight and highlighted text.</summary>
     [Theory]
     [InlineData("Aquatic", "202020", "75E9FC", "8EE3F0", "263B50")]

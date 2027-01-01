@@ -23,7 +23,7 @@ public class HarmonicStringTests
         var score = TestSongs.FromAlphaTex(song);
         var note = BeatAt(score, 0).Notes[0];
         double sound = note.RealValue;
-        var command = new MoveToStringCommand(At(0), AString, true);
+        var command = PitchCommandTests.StringMove(score, At(0), AString, AString + 1);
 
         var result = command.Apply(score);
 

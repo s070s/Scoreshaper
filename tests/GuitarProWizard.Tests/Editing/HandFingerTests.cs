@@ -27,7 +27,7 @@ public class HandFingerTests
 
     private static int FingerCount(Score score) => ScoreFacts.AllNotes(score).Count(note => note.LeftHandFinger != Fingers.Unknown);
 
-    private static TransposeSelectionCommand TwoUp() => new([new SelectedItem(Beat(0, 0), null)], 2);
+    private static TransposeNotesCommand TwoUp() => new([new SelectedItem(Beat(0, 0), null)], 2);
 
     [Fact]
     public void AShapeWithoutOpenStrings_KeepsItsFingers()

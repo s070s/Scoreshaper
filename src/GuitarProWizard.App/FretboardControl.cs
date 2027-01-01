@@ -93,8 +93,8 @@ public sealed class FretboardControl : FrameworkElement
         double height = GridHeight;
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, height + NumberRowHeight));
         DrawLines(drawingContext, board, line, width, height);
-        DrawMarks(drawingContext, board, width, height);
-        DrawNotes(drawingContext, board, ink, width, height);
+        var filledSpots = DrawMarks(drawingContext, board, width, height);
+        DrawNotes(drawingContext, board, ink, filledSpots, width, height);
         for (int stringNumber = 1; stringNumber <= board.StringCount; stringNumber++)
         {
             var (_, y) = board.CentreOf(new FretSpot(stringNumber, 0), width, height);
@@ -130,28 +130,41 @@ public sealed class FretboardControl : FrameworkElement
         drawingContext.Pop();
     }
 
-    private void DrawMarks(DrawingContext drawingContext, Fretboard board, double width, double height)
+    // Returns the spots under the cursor that got a filled mark: their fret numbers are written in the sheet's colour.
+    private HashSet<FretSpot> DrawMarks(DrawingContext drawingContext, Fretboard board, double width, double height)
     {
+        var filledSpots = new HashSet<FretSpot>();
         if (Highlight is not { } highlight)
         {
-            return;
+            return filledSpots;
         }
 
         foreach (var (spot, mark) in board.MarksIn(highlight, Frets))
         {
             var (x, y) = board.CentreOf(spot, width, height);
-            PaneDrawing.DrawMark(drawingContext, mark, new Point(LabelWidth + x, y));
+            double radius = PaneDrawing.DotRadius;
+            if (PaneDrawing.IsFilled(mark) && Notes?.Contains(spot) == true)
+            {
+                radius = PaneDrawing.PlayedDotRadius;
+                filledSpots.Add(spot);
+            }
+
+            PaneDrawing.DrawMark(drawingContext, mark, new Point(LabelWidth + x, y), radius);
         }
+
+        return filledSpots;
     }
 
-    private void DrawNotes(DrawingContext drawingContext, Fretboard board, Brush ink, double width, double height)
+    private void DrawNotes(DrawingContext drawingContext, Fretboard board, Brush ink, HashSet<FretSpot> filledSpots, double width, double height)
     {
+        Brush sheet = PaneDrawing.Resource("ScoreSheetBrush", Brushes.White);
         foreach (var spot in Notes ?? [])
         {
             var (x, y) = board.CentreOf(spot, width, height);
             var middle = new Point(LabelWidth + x, y);
             drawingContext.DrawEllipse(Brushes.Transparent, new Pen(ink, NoteThickness), middle, NoteRadius, NoteRadius);
-            PaneDrawing.DrawText(drawingContext, this, spot.Fret.ToString(CultureInfo.InvariantCulture), ink, LabelSize, middle);
+            Brush numberBrush = filledSpots.Contains(spot) ? sheet : ink;
+            PaneDrawing.DrawText(drawingContext, this, spot.Fret.ToString(CultureInfo.InvariantCulture), numberBrush, LabelSize, middle);
         }
     }
 

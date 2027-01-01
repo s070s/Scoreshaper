@@ -202,12 +202,12 @@ internal static class StaffPitch
     /// </summary>
     public static int?[] ChooseStrings(
         Staff staff, IReadOnlyList<int> pitches, ISet<int> takenStrings, int handPosition, Func<int, int, bool>? canTake = null,
-        int lowestFret = 0, int highestFret = MusicLimits.HighestFret)
+        int lowestFret = 0, int highestFret = MusicLimits.HighestFret, IReadOnlyList<bool>? needsFinger = null)
     {
         var blocked = new HashSet<int>(takenStrings);
         while (true)
         {
-            var strings = ChooseAmongFree(staff, pitches, blocked, handPosition, lowestFret, highestFret);
+            var strings = ChooseAmongFree(staff, pitches, blocked, handPosition, lowestFret, highestFret, needsFinger);
             var turnedDown = strings.Select((chosen, index) => chosen is { } number && canTake?.Invoke(index, number) == false ? number : 0).Where(number => number > 0).ToList();
             if (turnedDown.Count == 0)
             {
@@ -218,7 +218,8 @@ internal static class StaffPitch
         }
     }
 
-    private static int?[] ChooseAmongFree(Staff staff, IReadOnlyList<int> pitches, HashSet<int> takenStrings, int handPosition, int lowestFret, int highestFret)
+    private static int?[] ChooseAmongFree(
+        Staff staff, IReadOnlyList<int> pitches, HashSet<int> takenStrings, int handPosition, int lowestFret, int highestFret, IReadOnlyList<bool>? needsFinger)
     {
         // PlaceChord wants the strings from the highest sound down; on a ukulele or banjo that is not the order of their numbers.
         var freeStrings = Enumerable.Range(1, staff.Tuning.Count).Where(number => !takenStrings.Contains(number))
@@ -229,7 +230,7 @@ internal static class StaffPitch
         var written = pitches.Select(pitch => pitch + (int)staff.TranspositionPitch).ToList();
 
         // A capo takes frets away, so the search itself stops there and tries the next string.
-        var places = TabPlanner.PlaceChord(written, tuning, handPosition, lowestFret, Math.Min(highestFret, BarRules.HighestFret(staff)));
+        var places = TabPlanner.PlaceChord(written, tuning, handPosition, lowestFret, Math.Min(highestFret, BarRules.HighestFret(staff)), needsFinger);
         return places.Select(place => place is null ? (int?)null : freeStrings[place.String - 1]).ToArray();
     }
 
@@ -446,171 +447,10 @@ internal sealed record StringPlace(int Fret, HarmonicType Harmonic, double Harmo
     }
 }
 
-/// <summary>Moves a note to the string next to its own (higher or lower) and keeps its pitch.</summary>
-public sealed class MoveToStringCommand(BeatPosition position, int stringNumber, bool toHigherString) : NoteCommand(position)
-{
-    private int newString;
-    private StringPlace place = null!;
-
-    public override string Description => $"Move note to the {(toHigherString ? "higher" : "lower")} string";
-
-    protected override bool WritesNewNotes => false;
-
-    protected override string Check(Beat beat)
-    {
-        string problem = CheckStringExists(stringNumber);
-        if (problem.Length == 0)
-        {
-            problem = CheckChangeable(beat, stringNumber);
-        }
-
-        var note = beat.GetNoteOnString(stringNumber);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
-        newString = toHigherString ? stringNumber + 1 : stringNumber - 1;
-        problem = CheckStringExists(newString);
-        if (problem.Length > 0)
-        {
-            return $"There is no string {(toHigherString ? "above" : "below")} string {StringLabel(stringNumber)}.";
-        }
-
-        problem = CheckStringFree(beat, newString);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
-        var staff = beat.Voice.Bar.Staff;
-        if (StringPlace.Of(note!, staff, newString) is not { } found)
-        {
-            return $"String {StringLabel(newString)} cannot play this note.";
-        }
-
-        place = found;
-        return StaffPitch.TrillFits(note!, staff, place.Fret) ? "" : StaffPitch.TrillRefusal(beat);
-    }
-
-    protected override void Change(Beat beat)
-    {
-        var losses = new HandLosses();
-        var note = beat.GetNoteOnString(stringNumber)!;
-        PlaceNotes(beat, [(note, newString, place.Fret)], losses: losses);
-        place.SetHarmonic(note);
-        Notice = string.Join(" ", new[] { losses.Sentence(), place.Notice }.Where(sentence => sentence.Length > 0));
-    }
-}
-
-/// <summary>
-/// Moves selected notes by a number of semitones (1 = a semitone, 12 = an octave; negative = down). Each note keeps its
-/// string when the new fret fits, else goes to a free string. All or nothing: one note that cannot be played refuses
-/// the whole command, and every moved note is checked to sound exactly at its new pitch.
-/// </summary>
-public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items, int semitones) : IEditCommand
-{
-    private BeatSnapshot? snapshot;
-
-    public string Description => MoveWords(semitones);
-
-    /// <summary>The words of an undo step that moves notes by <paramref name="semitones"/>: "Move up a semitone", "Move down 3 semitones", "Move up 2 octaves".</summary>
-    public static string MoveWords(int semitones)
-    {
-        if (semitones == 0)
-        {
-            return "Move by 0 semitones";
-        }
-
-        string direction = semitones > 0 ? "up" : "down";
-        int size = Math.Abs(semitones);
-        bool isWholeOctaves = size % MusicLimits.SemitonesPerOctave == 0;
-        int count = isWholeOctaves ? size / MusicLimits.SemitonesPerOctave : size;
-        string unit = isWholeOctaves ? "octave" : "semitone";
-        return count == 1 ? $"Move {direction} a{(isWholeOctaves ? "n" : "")} {unit}" : $"Move {direction} {count} {unit}s";
-    }
-
-    public EditResult Apply(Score score)
-    {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = CollectNotes(score, notesByBeat);
-        var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
-        if (problem.Length == 0)
-        {
-            problem = PlanMoves(notesByBeat, plan);
-        }
-
-        if (problem.Length > 0)
-        {
-            return EditResult.Refused(problem);
-        }
-
-        int lostJoins = JoinedNotes.LostBy(plan.SelectMany(entry => entry.Moves).ToList());
-        var result = MovePlanner.Write(plan, out var before);
-        snapshot = before;
-        return result.Success && lostJoins > 0 ? result with { Message = $"{JoinedNotes.LostSentence(lostJoins)} {result.Message}".TrimEnd() } : result;
-    }
-
-    public void Undo(Score score)
-    {
-        snapshot!.Restore();
-        BarRules.Finish(snapshot.Bars);
-        NoteCommand.RefreshBars(snapshot.Bars);
-    }
-
-    /// <summary>The selected notes by beat (a whole beat means all its notes). "" or the refusal sentence.</summary>
-    private string CollectNotes(Score score, Dictionary<Beat, List<Note>> notesByBeat)
-    {
-        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
-        problem = problem.Length > 0 ? problem : MovePlanner.LeaveOutDeadNotes(notesByBeat);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
-        return notesByBeat.Values.SelectMany(notes => notes).Select(MovePlanner.CheckMovable).FirstOrDefault(found => found.Length > 0) ?? "";
-    }
-
-    private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
-    {
-        var pitches = notesByBeat.Values.SelectMany(notes => notes).ToDictionary(note => note, note => (int)note.RealValue + semitones);
-        var oneString = JoinedNotes.OneStringFor(pitches);
-        // A shared string that leaves another note of a beat without one is given up: the move comes first, and the message counts the lost joins.
-        if (PlanBeats(notesByBeat, pitches, oneString, plan).Length == 0)
-        {
-            return "";
-        }
-
-        plan.Clear();
-        return PlanBeats(notesByBeat, pitches, [], plan);
-    }
-
-    private static string PlanBeats(
-        Dictionary<Beat, List<Note>> notesByBeat, Dictionary<Note, int> pitches, Dictionary<Note, int> oneString, List<(Beat Beat, List<NoteMove> Moves)> plan)
-    {
-        var placed = new Dictionary<Note, int>();
-        foreach (var (beat, notes) in notesByBeat)
-        {
-            var moves = new List<NoteMove>();
-            var targets = notes.Select(note => (note, pitches[note])).ToList();
-            string problem = MovePlanner.PlanBeat(beat, targets, moves, fixedStrings: oneString, placed: placed);
-            if (problem.Length > 0)
-            {
-                return problem;
-            }
-
-            plan.Add((beat, moves));
-            moves.ForEach(move => placed[move.Note] = move.String);
-        }
-
-        return "";
-    }
-}
-
 /// <summary>
 /// Gives the selected notes a new note name, a new octave, or both (the Pitch and Octave boxes of the side panel): a new name keeps
 /// the octave number (C4 to B gives B4), a new octave keeps the name. Each note goes to a playable string as in
-/// <see cref="TransposeSelectionCommand"/> (on a track without strings the note simply gets the new pitch). A held (tied) note that is
+/// <see cref="TransposeNotesCommand"/> (on a track without strings the note simply gets the new pitch). A held (tied) note that is
 /// selected whole stays held, on one string; where only a part of it is selected, the tie is taken off there and the message says so
 /// (a tie never blocks a direct edit). A note that would leave the instrument's range refuses the whole change with the reason.
 /// </summary>
@@ -995,14 +835,58 @@ internal static class MovePlanner
         string problem = PlaceNoteByNote(beat, targets, moves, leaving, fixedStrings, otherVoices);
         var planned = moves.GetRange(before, moves.Count - before);
         var shape = MovedChordShape.Find(beat, targets, planned, leaving, fixedStrings, otherVoices, problem.Length == 0);
-        if (shape is null)
+        if (shape is not null)
         {
-            return problem;
+            moves.RemoveRange(before, moves.Count - before);
+            moves.AddRange(shape);
+            problem = "";
         }
 
-        moves.RemoveRange(before, moves.Count - before);
-        moves.AddRange(shape);
-        return "";
+        if (problem.Length == 0)
+        {
+            TakeOffOpenStrings(beat, moves, before, leaving, fixedStrings, otherVoices);
+        }
+
+        return problem;
+    }
+
+    /// <summary>
+    /// A bent, shaken or slid note that would land on an open string takes a free lower string with the same pitch, when there is one that
+    /// does not tear the chord apart. A joined note goes only with its whole group, so it is not moved here.
+    /// </summary>
+    private static void TakeOffOpenStrings(
+        Beat beat, List<NoteMove> moves, int first, IReadOnlyCollection<Note> leaving, IReadOnlyDictionary<Note, int>? fixedStrings, List<int> otherVoices)
+    {
+        for (int index = first; index < moves.Count; index++)
+        {
+            var move = moves[index];
+            bool isHeld = fixedStrings?.ContainsKey(move.Note) == true || TieRelease.IsTied(move.Note) || JoinedNotes.GroupsOf([move.Note]).Count > 0;
+            if (move.Fret == 0 && !isHeld && FingerNeed.Of(move.Note) && LowerFrettedPlace(beat, move, moves, leaving, otherVoices) is { } place)
+            {
+                moves[index] = place;
+            }
+        }
+    }
+
+    private static NoteMove? LowerFrettedPlace(Beat beat, NoteMove move, List<NoteMove> moves, IReadOnlyCollection<Note> leaving, List<int> otherVoices)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        var moving = moves.Select(other => other.Note).ToHashSet();
+        var staying = beat.Notes.Where(note => !moving.Contains(note) && !leaving.Contains(note)).ToList();
+        var taken = staying.Select(note => (int)note.String).Concat(moves.Select(other => other.String)).Concat(otherVoices).ToHashSet();
+        var otherFrets = staying.Where(note => !note.IsDead).Select(note => (int)note.Fret)
+            .Concat(moves.Where(other => other != move && !other.Note.IsDead).Select(other => other.Fret)).ToList();
+        int widest = Math.Max(ChordSearch.HandStretch, ChordSearch.StretchOf(otherFrets));
+        bool CanTake(int number)
+        {
+            int fret = StaffPitch.FretFor(staff, number, move.Pitch);
+            return !taken.Contains(number) && fret > 0 && StaffPitch.FretFits(staff, fret) && StaffPitch.TrillFits(move.Note, staff, fret)
+                && ChordSearch.StretchOf(otherFrets.Append(fret)) <= widest;
+        }
+
+        // The nearest lower string first: the one whose open pitch is highest among those that fret the note.
+        int lower = Enumerable.Range(1, staff.Tuning.Count).Where(CanTake).OrderByDescending(number => StaffPitch.OpenPitch(staff, number)).FirstOrDefault();
+        return lower == 0 ? null : move with { String = lower, Fret = StaffPitch.FretFor(staff, lower, move.Pitch) };
     }
 
     /// <summary>Each note keeps its string when the new fret fits; the others take free strings.</summary>
@@ -1049,7 +933,8 @@ internal static class MovePlanner
             return fits;
         }
 
-        var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat), CanTake);
+        var needsFinger = waiting.Select(entry => FingerNeed.Of(entry.Note)).ToList();
+        var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat), CanTake, needsFinger: needsFinger);
         for (int index = 0; index < waiting.Count; index++)
         {
             if (strings[index] is not { } stringNumber)

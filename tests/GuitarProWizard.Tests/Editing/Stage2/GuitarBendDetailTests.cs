@@ -175,7 +175,7 @@ public class GuitarBendDetailTests
         var score = TestSongs.FromAlphaTex(Slides);
         Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default).Apply(score).Success);
 
-        var result = new MoveToStringCommand(new BeatPosition(GuitarTrack, 0, 0, 0, 0), 1, true).Apply(score);
+        var result = PitchCommandTests.StringMove(score, new BeatPosition(GuitarTrack, 0, 0, 0, 0), 1, 2).Apply(score);
 
         Assert.True(result.Success, result.Message);
         Assert.NotEqual(1, (int)BeatAt(score, 0).Notes[0].String);

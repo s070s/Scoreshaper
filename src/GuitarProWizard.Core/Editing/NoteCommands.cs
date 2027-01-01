@@ -547,20 +547,6 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
     }
 }
 
-/// <summary>Adds a note on a free string of the beat (the chord grows); refused when the string has a note.</summary>
-public sealed class AddChordNoteCommand(BeatPosition position, int stringNumber, int fret) : NoteCommand(position)
-{
-    public override string Description => $"Add fret {fret} on string {StringLabel(stringNumber)}";
-
-    protected override string Check(Beat beat)
-    {
-        string problem = CheckStringExists(stringNumber);
-        return problem.Length > 0 ? problem : CheckStringFree(beat, stringNumber);
-    }
-
-    protected override void Change(Beat beat) => TakeSurroundingSound(AddNote(beat, stringNumber, fret, IdSource.For(beat)));
-}
-
 /// <summary>
 /// The next free beat, note and voice ids of one command. The song is scanned for the highest id once, at the first id asked for, then the ids count up
 /// (the same numbers one scan for each new beat or note gives, as long as the command removes no beat or note that holds the highest id).

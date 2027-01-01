@@ -377,6 +377,7 @@ public static class ScoreReader
                 // After every repair that finishes the song again, and after the bars have their lengths.
                 MusicXmlTempoFixer.Fix(score, musicXml);
                 MusicXmlLoudnessFixer.Fix(score, musicXml);
+                ShowDynamicsCommand.ShowForNoteMarks(score, musicXml.Document);
                 // Before the start volume repair, which sees the volume changes it adds.
                 MusicXmlSoundFixer.Fix(score, musicXml);
                 MusicXmlArpeggioFixer.Fix(score, musicXml);

@@ -11,7 +11,7 @@ public sealed class KeyboardAndAudioWiringTests
 
     [Theory]
     [InlineData("public static void SetDeviceOn(", "ReleaseHeldNotes();")]
-    [InlineData("public static void SetDeviceOn(", "ReportLost(MidiInputDeviceList.SwitchedOffSentence(name));")]
+    [InlineData("public static void SetDeviceOn(", "ReportLost(MidiNotice.SwitchedOff(name));")]
     [InlineData("private static void CloseStaleConnections(", "KeysLetGo?.Invoke();")]
     [InlineData("public static void SetVoice(", "if (published == newVoice)")]
     public void TheHub_LetsGoOfTheKeys_AndPublishesOnlyAnotherSound(string method, string expected)

@@ -163,22 +163,16 @@ public class NoteCommandTests
     }
 
     [Fact]
-    public void AddChordNote_AddsANoteOnAFreeString()
+    public void ATypedFretOnAFreeString_AddsANoteToTheChord()
     {
-        AssertProven(TwoBars, () => new AddChordNoteCommand(Beat(0, 1), SecondLowestString, 0), "0.6 (2.6 0.5) 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-    }
-
-    [Fact]
-    public void AddChordNote_OnATakenStringIsRefusedWithAPlainSentence()
-    {
-        AssertRefused(Song("0.3 2.6 3.6 0.6 |"), new AddChordNoteCommand(Beat(0, 0), FourthLowestString, 5), "String 3 already has a note on this beat.");
+        AssertProven(TwoBars, () => new SetFretCommand(Beat(0, 1), SecondLowestString, 0), "0.6 (2.6 0.5) 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
     }
 
     [Fact]
     public void Commands_CanBeAppliedAgainAfterUndo()
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
-        var command = new AddChordNoteCommand(Beat(0, 1), SecondLowestString, 0);
+        var command = new SetFretCommand(Beat(0, 1), SecondLowestString, 0);
         var before = EditTestHelper.SavedContent(score);
 
         Assert.True(command.Apply(score).Success);
@@ -196,7 +190,7 @@ public class NoteCommandTests
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
 
-        new AddChordNoteCommand(Beat(0, 1), SecondLowestString, 0).Apply(score);
+        new SetFretCommand(Beat(0, 1), SecondLowestString, 0).Apply(score);
 
         var ids = ScoreFacts.AllNotes(score).Select(note => note.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct().Count());

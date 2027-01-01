@@ -52,7 +52,6 @@ public sealed class RenamedSignTests
     [InlineData(12, Kept)]
     public void Transpose_DropsTheSignOfARenamedNoteOnly(int semitones, NoteAccidentalMode moved)
     {
-        AssertSigns(SavedSong(), new TransposeSelectionCommand([FirstBeat], semitones), moved, Kept, Kept);
         AssertSigns(SavedSong(), new TransposeNotesCommand([FirstBeat], semitones), moved, Kept, Kept);
     }
 
