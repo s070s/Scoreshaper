@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C02-C03",
+  "task_id": "SS-QB14-C17-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1562059326002,
-    "status": "todo",
+    "execution_order": 1229.1644587618334,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB13-C02-C01"
+      "SS-QB10-C17-C02",
+      "SS-QB5-C15-A01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:40:40Z",
-      "updated_at": "2026-12-23T22:40:40Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:55Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Fix R13-VU01-002: With 'Catalogue only' the page speaks of files and parts that are never made: 'Making files: song 3 of 40', then '0 parts from 40 songs'",
-    "objective": "R13-VU01-002: When Output.Format is CatalogOnly: MakingLine says 'Making the catalogue: song 3 of 40'; the end line is '40 songs in the catalogue' with the same ending for skipped songs and for a stopped run ('15 of 40 songs in the catalogue') as today; the plan line says 'Press Process to make the catalogue.' Put the end line beside PartsFromSongs in ResultWords. Everything else stays. Do it in the same edit as R13-U01-002. Tests: MakingLine for a catalogue run; the end line with all songs, with 3 skipped and for a stopped run; the present sentences for a run that makes files.",
+    "title": "Fix R14-Q02-002: In the results, the bar number of a song or part with repeats is not the number in the Editor and on the sheet",
+    "objective": "R14-Q02-002: In PartPlayback.TryReadSong also give the played bars (start tick, end tick, written bar number). They come from the public MidiWriter.ToBytes(score, out playedBars), src/GuitarProWizard.Core/Export/ScoreWriters.cs:98; MidiWriter.Draft is private and is not needed. When the chosen file is a Guitar Pro file, this is the same one run of the writer as today. When it is a MIDI file and a Guitar Pro file of the same name lies beside it, read that one for the list only; when this fails, go on without a list and without a message. Give the list to NotePreview.From and add one method that names, for a time, the written bar, the round and the start tick of the played bar; BarText uses it and counts the beat from that start, with the beat length of R10-L19-001. In a bar that is played more than once add the round: 'Bar 38, beat 1 (2nd time)'. Without a list the numbers stay as today, because a part saved only as MIDI really holds the bars written out; one sentence in the guide at 'Practise a part' says so. Marked bars, the loop and the practice file keep counting played bars, because they stand for places in time and show no bar number. Build it after R10-L19-001 (SS-QB10-C17-C02) and R5-F10-001 (SS-QB5-C15-A01, which file is chosen). Tests in NotePreviewTests and PartPlaybackTests: bars 2 and 3 played twice give 1 2 3 2 3 4 with the rounds; a first and a second ending; a MIDI file with and without its Guitar Pro file beside it; a damaged Guitar Pro file beside it gives the numbers of today; a song without repeats shows the same numbers as before.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VU01-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q02-002)"
     }
   },
   "context": {
@@ -63,15 +64,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Batch/RunInfoTexts.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "path": "src/GuitarProWizard.Core/Playback/PartPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -81,7 +94,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-VU01-002 (low, language): The catalogue job makes one list and no song files. The Preview says 'Press Process to make the files.' During the run the card says 'Making files: song 3 of 40', and at the end its title is '0 parts from 40 songs', which looks like a run that went wrong. A notice below then says that the catalogue is ready. Fix: When Output.Format is CatalogOnly: MakingLine says 'Making the catalogue: song 3 of 40'; the end line is '40 songs in the catalogue' with the same ending for skipped songs and for a stopped run ('15 of 40 songs in the catalogue') as today; the plan line says 'Press Process to make the catalogue.' Put the end line beside PartsFromSongs in ResultWords. Everything else stays. Do it in the same edit as R13-U01-002. Tests: MakingLine for a catalogue run; the end line with all songs, with 3 skipped and for a stopped run; the present sentences for a run that makes files."
+        "description": "R14-Q02-002 (low, ux): The Now playing bar on the Start page shows the place while music plays, for example 'Bar 48, beat 1'. It counts every bar that is heard, so after the first repeat the number is too high. The Editor and the printed sheet count the bars as they are written and call the same place bar 43. A player who hears a wrong or hard place in the results and wants to find it on the sheet or in the Editor looks in the wrong bar. The guide and the tips do not say that the numbers differ. Fix: In PartPlayback.TryReadSong also give the played bars (start tick, end tick, written bar number). They come from the public MidiWriter.ToBytes(score, out playedBars), src/GuitarProWizard.Core/Export/ScoreWriters.cs:98; MidiWriter.Draft is private and is not needed. When the chosen file is a Guitar Pro file, this is the same one run of the writer as today. When it is a MIDI file and a Guitar Pro file of the same name lies beside it, read that one for the list only; when this fails, go on without a list and without a message. Give the list to NotePreview.From and add one method that names, for a time, the written bar, the round and the start tick of the played bar; BarText uses it and counts the beat from that start, with the beat length of R10-L19-001. In a bar that is played more than once add the round: 'Bar 38, beat 1 (2nd time)'. Without a list the numbers stay as today, because a part saved only as MIDI really holds the bars written out; one sentence in the guide at 'Practise a part' says so. Marked bars, the loop and the practice file keep counting played bars, because they stand for places in time and show no bar number. Build it after R10-L19-001 (SS-QB10-C17-C02) and R5-F10-001 (SS-QB5-C15-A01, which file is chosen). Tests in NotePreviewTests and PartPlaybackTests: bars 2 and 3 played twice give 1 2 3 2 3 4 with the rounds; a first and a second ending; a MIDI file with and without its Guitar Pro file beside it; a damaged Guitar Pro file beside it gives the numbers of today; a song without repeats shows the same numbers as before."
       }
     ],
     "non_functional": [],
@@ -90,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-VU01-002: When Output.Format is CatalogOnly: MakingLine says 'Making the catalogue: song 3 of 40'; the end line is '40 songs in the catalogue' with the same ending for skipped songs and for a stopped run ('15 of 40 songs in the catalogue') as today; the plan line says 'Press Process to make the catalogue.' Put the end line beside PartsFromSongs in ResultWords. Everything else stays. Do it in the same edit as R13-U01-002. Tests: MakingLine for a catalogue run; the end line with all songs, with 3 skipped and for a stopped run; the present sentences for a run that makes files."
+        "R14-Q02-002: In PartPlayback.TryReadSong also give the played bars (start tick, end tick, written bar number). They come from the public MidiWriter.ToBytes(score, out playedBars), src/GuitarProWizard.Core/Export/ScoreWriters.cs:98; MidiWriter.Draft is private and is not needed. When the chosen file is a Guitar Pro file, this is the same one run of the writer as today. When it is a MIDI file and a Guitar Pro file of the same name lies beside it, read that one for the list only; when this fails, go on without a list and without a message. Give the list to NotePreview.From and add one method that names, for a time, the written bar, the round and the start tick of the played bar; BarText uses it and counts the beat from that start, with the beat length of R10-L19-001. In a bar that is played more than once add the round: 'Bar 38, beat 1 (2nd time)'. Without a list the numbers stay as today, because a part saved only as MIDI really holds the bars written out; one sentence in the guide at 'Practise a part' says so. Marked bars, the loop and the practice file keep counting played bars, because they stand for places in time and show no bar number. Build it after R10-L19-001 (SS-QB10-C17-C02) and R5-F10-001 (SS-QB5-C15-A01, which file is chosen). Tests in NotePreviewTests and PartPlaybackTests: bars 2 and 3 played twice give 1 2 3 2 3 4 with the rounds; a first and a second ending; a MIDI file with and without its Guitar Pro file beside it; a damaged Guitar Pro file beside it gives the numbers of today; a song without repeats shows the same numbers as before."
       ],
       "out_of_scope": []
     },
@@ -138,14 +151,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB13-C02-C01: this fix stands on it.",
-      "Root cause R13-VU01-002: The words of the results card were written for runs that make files; only one notice was changed for the catalogue.",
-      "Proof R13-VU01-002: src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:54 (MakingLine) knows only 'Making the plan' and 'Making files'. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:891 (ShowResult) always uses ResultWords.PartsFromSongs, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 gives a song of a catalogue run no parts, so the number is 0. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:349 (PlanNotice) speaks of files for every kind of output. ShowResult already gets isCatalogRun and uses it only for the notice (:940).",
-      "Other findings named here: R13-U01-002 = task SS-QB13-C02-C01 (Demo with 'Catalog of all songs, no new song files': one notice says '10 new songs saved', the next one 'No song files were written').",
+      "Do this after SS-QB10-C17-C02, SS-QB5-C15-A01: this fix stands on it.",
+      "Root cause R14-Q02-002: The results read the bar from the MIDI data, where repeats are written out, and the list of played bars that MidiWriter already has is not passed on.",
+      "Proof R14-Q02-002: src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:288-296 (BarText) shows NotePreview.BarBeatAt. src/GuitarProWizard.Core/Midi/NotePreview.cs:76 (TempoClock.BarBeatAtTick) counts bars from the time signatures of the MIDI data only. That data is made by src/GuitarProWizard.Core/Playback/PartPlayback.cs:110 (MidiBytesOf) with MidiWriter.ToBytes, which writes every round of a repeat one after the other, and nothing hands over which written bar sounds. The Editor turns the time back into the written bar: src/GuitarProWizard.Core/Editing/EditorTransport.cs:308 (CounterAt). Worked through with whole songs: Animals as Leaders - Song Of Solomon (bars 38 to 42 twice): written bar 43 is shown as Bar 48. Meshuggah - Straws Pulled at Random (bars 1 to 4 four times): bar 5 is shown as Bar 17. Strapping Young Lad - Love: the last bar, 73, is shown as Bar 108. Of the 1,162 songs 299 have repeats, endings or jumps; in 157 of them the number is 20 or more off at some place. R10-L19-001 repairs only the beat number of the same text. The tests in tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:340-435 have no repeats.",
+      "Other findings named here: R10-L19-001 = task SS-QB10-C17-C02 (In 6/8, 9/8 and 12/8 the Now playing bar counts six, nine or twelve beats, while the Editor counts two, three or four); R5-F10-001 = task SS-QB5-C15-A01 (After you correct a part in the Editor and save it, the Start page still plays, draws, drags and copies the old music).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R13-VU01-002: (R14-VQ18-001) With Catalogue only StoppingText is Stopping after the current song… and StopRunHint is Stop after the song being read; the catalogue is made of the songs read so far. In SettingsTexts the Result lines of Split, Repeats, Tracks, Pitch and Notation then say one shared sentence of ResultSentences in place of their own: not used while Save as is Catalogue only (Output page); no song files are written. The controls of these pages stay as they are. Tests: the five lines and the two Stop texts with CatalogOnly, and the present sentences with GuitarProAndMidi."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -163,8 +175,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-VU01-002 no longer happens. How to see it: Choose the preset 'Catalog of all songs, no new song files' and a folder with songs. Press Preview and read the line above the results; press Process and read the title of the card during the run and at the end. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R14-Q02-002 no longer happens. How to see it: Run the preset for whole songs on a song with a repeat near the start and save it as Guitar Pro. Play it in the results and stop just after the repeat, and note the bar number. Open the same row in the Editor and go to that bar: it is other music, later in the song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -175,7 +187,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RunInfoTextsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePreviewTests|FullyQualifiedName~PartPlaybackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

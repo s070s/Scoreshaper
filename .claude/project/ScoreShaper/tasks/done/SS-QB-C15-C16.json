@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB6-C15-C",
+  "task_id": "SS-QB-C15-C16",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.983029186,
-    "status": "todo",
+    "execution_order": 1228.709779551111,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB6-C15-C01"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T23:46:10Z",
-      "updated_at": "2026-12-22T23:47:15Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
-    "objective": "Fix the 3 findings of SS-QB6-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix 2 small ui issues: An unexpected error while a sheet is drawn, a song is written, a preset is saved or a file is deleted says 'choose another folder', alth…",
+    "objective": "R3-D09-004: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'. R4-E21-004: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D09-004, R4-E21-004)"
     }
   },
   "context": {
@@ -61,14 +59,59 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Help/ErrorText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/OutputCleaner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/RecycleBinShell.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongFiles.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB6-C15-C is done and its findings no longer happen."
+        "description": "R3-D09-004 (low, ui): For a few failures ScoreShaper gives the advice for a bad save folder. Print can say: 'The sheet could not be made: an unexpected problem. Try again or choose another folder. Nothing was printed.' Printing has no folder at all. Making the pages of a PDF, writing the song's content, saving a preset and opening the guide end in the same way, and there the user cannot choose a folder either, or another folder would not help. He tries folders for nothing instead of reporting the problem. Fix: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E21-004 (low, ui): In Help > Third-party notices six long paragraphs in capital letters ('THIS SOFTWARE IS PROVIDED…') are shown in the large bold type meant for headings, while the same paragraph in other licences is normal text. The page looks broken there, and the real headings are hard to find. Fix: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph."
       }
     ],
     "non_functional": [],
@@ -77,7 +120,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 3 findings of SS-QB6-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R3-D09-004: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'. R4-E21-004: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph."
       ],
       "out_of_scope": []
     },
@@ -124,7 +167,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Root cause R3-D09-004: The advice about folders is the silent default of the shared method, so a caller that forgets to choose gets it.",
+      "Root cause R4-E21-004: The parser looks for a line break to know whether a paragraph had several lines, but joining wrapped lines removes the break.",
+      "Proof R3-D09-004: src/GuitarProWizard.Core/Help/ErrorText.cs:17 (TryAgainOrChooseFolder) is the ending when a caller names none (Describe and Reason), and src/GuitarProWizard.Core/Help/ErrorText.cs:12 has the other one 'for a problem that is not a file or folder problem'. These callers have no folder step but do not name it: src/GuitarProWizard.Core/Editing/EditorPrint.cs:62 (Make), src/GuitarProWizard.Core/Editing/EditorExport.cs:75 (Run, the pages are only drawn there) and :256 (SaveOne), src/GuitarProWizard.Core/Editing/SongSaver.cs:85 (making the bytes, before anything is written), src/GuitarProWizard.App/ViewModels/MainViewModel.cs:286 and :345 (presets), src/GuitarProWizard.App/HelpTexts.cs:60 (OpenGuide) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:576 (put back from the Recycle Bin). Three more delete a file or put one back, where another folder is no choice either: src/GuitarProWizard.Core/Export/OutputCleaner.cs:264 and src/GuitarProWizard.App/RecycleBinShell.cs:91 (their reason is shown in the notice after Delete results and after its Undo, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:530 and :598), and src/GuitarProWizard.Core/Editing/SongFiles.cs:193. The first four catch every kind of error, so an error of the drawing or writing code ends there. Playing does it right (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:83). R1-U10-002 changes this ending only for backups.",
+      "Proof R4-E21-004: src/GuitarProWizard.Core/Help/HelpPage.cs:243-256 (TurnSingleLineIntoHeading) says that a rule under anything longer than one line is only a separator, but it tests only for a line break in the collected text. Wrapped lines are joined with a space (AddToPending, 236-241, called at 217 with keepLineBreak false when the line before was long), so a paragraph of ten lines passes as one line. In release/THIRD-PARTY-NOTICES.txt this happens where a row of = follows the last line directly: the paragraphs that begin at lines 594, 660, 686, 711, 739 and 765. src/GuitarProWizard.App/TextWindow.xaml.cs shows a heading in size 16 and semi-bold. A copy of the parser's rules run over the file gives exactly these six long headings.",
+      "Other findings named here: R1-U10-002 = task SS-QB-C09-B06 (When backup copies cannot be written, nobody is told).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -139,9 +191,19 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R3-D09-004 no longer happens. How to see it: Rare in use: it needs a song whose drawing or writing fails inside. In the code follow EditorPrint.Make with any error that is not a file error. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-E21-004 no longer happens. How to see it: Help > Third-party notices, scroll to the part about Skia and to the CommunityToolkit part after it. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -150,6 +212,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ErrorTextTests|FullyQualifiedName~HelpPageTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

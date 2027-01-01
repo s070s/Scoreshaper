@@ -1,15 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C15-C",
+  "task_id": "SS-QB9-C18-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.034976408,
-    "status": "todo",
+    "execution_order": 1229.1154167260001,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB7-C15-C01",
-      "SS-QB7-C15-C02",
-      "SS-QB7-C15-C03"
+      "SS-QB5-C08-C05"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:56:42Z",
-      "updated_at": "2026-12-23T02:57:22Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:22Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
-    "objective": "Fix the 5 findings of SS-QB7-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R9-U10-001: When Windows restarts or you sign out during a run, the run is cut off without its report and riff list, and the next start says nothing about…",
+    "objective": "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U10-001)"
     }
   },
   "context": {
@@ -63,14 +61,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunLog.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB7-C15-C is done and its findings no longer happen."
+        "description": "R9-U10-001 (low, reliability): A big folder runs for a long time: the guide names 41 minutes for 1,162 songs. When Windows restarts for an update at night, or you sign out, ScoreShaper tells the run to stop but does not wait for it. The program ends while the last parts are being made. No report, no log and no catalogue is written, and the list of saved riffs stays old. In the morning the save folder is half full, and because the biggest songs are done first, the names do not show which songs are missing. The next start does not say that the run was cut off. The guide promises that a stopped run still writes the report and the riff list for the songs already done. A normal close of the window during a run does wait. Fix: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
       }
     ],
     "non_functional": [],
@@ -79,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 5 findings of SS-QB7-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
       ],
       "out_of_scope": []
     },
@@ -126,7 +145,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB5-C08-C05: this fix stands on it.",
+      "R9-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R9-U10-001: The shutdown path copies the first half of the normal close (tell the run to stop) but not the second (wait until it has written its report).",
+      "Proof R9-U10-001: src/GuitarProWizard.App/MainWindow.xaml.cs:986 (OnSessionEnding): lines 999-1002 only execute CancelCommand when a run is going, lines 1004-1006 save the settings and the window place, and the method returns; Windows' framework then shuts the application down. The normal close knows the danger: src/GuitarProWizard.App/MainWindow.xaml.cs:1038 says 'Closing in the middle of a run would cut files off and lose the report, so stop properly first', cancels the close and closes only after the run has ended (closeWhenStopped, line 1123). Cancel only sets a sign (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs, Cancel). The run works on pool threads (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:53, Task.Run), which end with the program. Everything that is kept about a run comes after the last song: the riff list at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153, then Summarize at :159, which calls SaveReport at :408, and only there the report folder is made (:483). The log is only in memory until then (src/GuitarProWizard.Core/Batch/RunLog.cs:7). The biggest files start first (src/GuitarProWizard.Core/Batch/BatchProcessor.cs, ProcessAll). The promise: docs/manual/guide.md:163. If the framework raises the normal close as well, OnClosing asks about the run, but the window closes whatever is answered, because the shutdown cannot be cancelled there. R2-U02-002 is about the riff list only and does not make a report; R5-F15-003 is about the backup copies and the second question; R1-C18-003 is about the audio work.",
+      "Other findings named here: R9-VU10-001 = task SS-QB9-C02-C03 (After the planned repair of Delete results, the files of a run that was cut off (power cut, forced close, Windows restart) count as the user's own: Delete results leaves them all, and the watch folder never renews them); R2-U02-002 = task SS-QB-C02-C03 (Riff library: after a run that was cut off (power, Windows restart, closed by force) the saved riffs never get into the riff list, so later songs save them again); R5-F15-003 = task SS-QB5-C08-C05 (After Windows was shut down with ScoreShaper open, the next start offers to restore changes you had answered 'Don't save' to, or had already undone); R1-C18-003 = task SS-QB-C18-B06 (Closing the app throws away a sound file's notes without a word, while they are being found and before the song is saved).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -143,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R9-U10-001 no longer happens. How to see it: Choose the folder with the 1,162 songs, press Process, and after two minutes sign out of Windows. Sign in again: the save folder has files, but _reports has no new folder, and ScoreShaper starts as if nothing had happened. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -152,6 +180,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

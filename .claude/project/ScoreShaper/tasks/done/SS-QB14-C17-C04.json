@@ -4,7 +4,7 @@
   "tracking": {
     "project_id": "ScoreShaper",
     "execution_order": 1229.1645741323334,
-    "status": "todo",
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-QB-C14-C05",
@@ -27,16 +27,16 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-24T01:39:55Z",
-      "updated_at": "2026-12-24T01:39:55Z",
-      "completed_at": null
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
     "title": "Fix R14-Q09-006: Save as preset, Save as template and three Rename questions close their name window before the check whether the name is taken, so the typed n…",

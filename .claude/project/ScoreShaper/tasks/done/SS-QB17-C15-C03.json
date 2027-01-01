@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C18-C02",
+  "task_id": "SS-QB17-C15-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1154167260001,
-    "status": "todo",
+    "execution_order": 1229.183619396,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C08-C05"
+      "SS-QB15-C09-C06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:41:22Z",
-      "updated_at": "2026-12-23T09:41:22Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:27Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Fix R9-U10-001: When Windows restarts or you sign out during a run, the run is cut off without its report and riff list, and the next start says nothing about…",
-    "objective": "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method.",
+    "title": "Fix R17-W16-005: The guide's chapter 'Questions and problems' has no answer for the most common troubles in the Editor: no sound, late sound, red notes, plus a…",
+    "objective": "R17-W16-005: Add a short group 'In the Editor' to the chapter, each answer in two or three sentences with a link to the place that explains it. 'I press Play and hear no sound': look in the track strip whether M is on, or S on another track, and whether the volume is 0; whether the track is hidden while 'Mute hidden tracks' is on; whether Windows sends the sound to other speakers; then All settings, Sound. When R15-U01-003 is built already, quote its line. 'The line on the page runs ahead of the sound': Play line later under the button with the three dots (and in the Play menu, when R17-W16-002 is built). 'Why is a note red?': it is outside the range of the instrument; Pitch range. 'What do + and - over a bar mean?': the bar is too long or too short; Fix all in the list corrects the bars it can and names the others; F4 only takes the signs away. 'Notes from a MIDI file are on strings I would not use': select them, then Refret selected notes, or String in Details for one note. 'A track is gone from the page': its tick in the track strip; Part, All tracks in the View menu; Hide empty staves when it is missing only on some lines. Test in EditorGuideTests: the chapter holds these six questions and their links lead to headings that exist.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U10-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W16-005)"
     }
   },
   "context": {
@@ -63,22 +63,6 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/RunLog.cs",
-        "purpose": "named in the finding"
-      },
-      {
         "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
@@ -89,7 +73,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R9-U10-001 (low, reliability): A big folder runs for a long time: the guide names 41 minutes for 1,162 songs. When Windows restarts for an update at night, or you sign out, ScoreShaper tells the run to stop but does not wait for it. The program ends while the last parts are being made. No report, no log and no catalogue is written, and the list of saved riffs stays old. In the morning the save folder is half full, and because the biggest songs are done first, the names do not show which songs are missing. The next start does not say that the run was cut off. The guide promises that a stopped run still writes the report and the riff list for the songs already done. A normal close of the window during a run does wait. Fix: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
+        "description": "R17-W16-005 (low, help): Somebody presses Play and hears nothing. The chapter 'Questions and problems' speaks of the start of the program, of runs and of files, but not of the Editor. The guide has no search of its own; it opens in the browser, and 'no sound', 'hear nothing' and 'cannot hear' lead nowhere in it (the only place with 'no Sound' is about drum tracks). The answers exist, but in long paragraphs of other chapters: a muted or not soloed track is silent, the play line can be drawn later for wireless headphones, red means out of the range of the instrument, plus and minus mean a bar that is too long or too short, and F4 takes them away. Who does not know these words does not find them. Fix: Add a short group 'In the Editor' to the chapter, each answer in two or three sentences with a link to the place that explains it. 'I press Play and hear no sound': look in the track strip whether M is on, or S on another track, and whether the volume is 0; whether the track is hidden while 'Mute hidden tracks' is on; whether Windows sends the sound to other speakers; then All settings, Sound. When R15-U01-003 is built already, quote its line. 'The line on the page runs ahead of the sound': Play line later under the button with the three dots (and in the Play menu, when R17-W16-002 is built). 'Why is a note red?': it is outside the range of the instrument; Pitch range. 'What do + and - over a bar mean?': the bar is too long or too short; Fix all in the list corrects the bars it can and names the others; F4 only takes the signs away. 'Notes from a MIDI file are on strings I would not use': select them, then Refret selected notes, or String in Details for one note. 'A track is gone from the page': its tick in the track strip; Part, All tracks in the View menu; Hide empty staves when it is missing only on some lines. Test in EditorGuideTests: the chapter holds these six questions and their links lead to headings that exist."
       }
     ],
     "non_functional": [],
@@ -98,7 +82,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
+        "R17-W16-005: Add a short group 'In the Editor' to the chapter, each answer in two or three sentences with a link to the place that explains it. 'I press Play and hear no sound': look in the track strip whether M is on, or S on another track, and whether the volume is 0; whether the track is hidden while 'Mute hidden tracks' is on; whether Windows sends the sound to other speakers; then All settings, Sound. When R15-U01-003 is built already, quote its line. 'The line on the page runs ahead of the sound': Play line later under the button with the three dots (and in the Play menu, when R17-W16-002 is built). 'Why is a note red?': it is outside the range of the instrument; Pitch range. 'What do + and - over a bar mean?': the bar is too long or too short; Fix all in the list corrects the bars it can and names the others; F4 only takes the signs away. 'Notes from a MIDI file are on strings I would not use': select them, then Refret selected notes, or String in Details for one note. 'A track is gone from the page': its tick in the track strip; Part, All tracks in the View menu; Hide empty staves when it is missing only on some lines. Test in EditorGuideTests: the chapter holds these six questions and their links lead to headings that exist."
       ],
       "out_of_scope": []
     },
@@ -146,14 +130,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB5-C08-C05: this fix stands on it.",
-      "R9-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R9-U10-001: The shutdown path copies the first half of the normal close (tell the run to stop) but not the second (wait until it has written its report).",
-      "Proof R9-U10-001: src/GuitarProWizard.App/MainWindow.xaml.cs:986 (OnSessionEnding): lines 999-1002 only execute CancelCommand when a run is going, lines 1004-1006 save the settings and the window place, and the method returns; Windows' framework then shuts the application down. The normal close knows the danger: src/GuitarProWizard.App/MainWindow.xaml.cs:1038 says 'Closing in the middle of a run would cut files off and lose the report, so stop properly first', cancels the close and closes only after the run has ended (closeWhenStopped, line 1123). Cancel only sets a sign (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs, Cancel). The run works on pool threads (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:53, Task.Run), which end with the program. Everything that is kept about a run comes after the last song: the riff list at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153, then Summarize at :159, which calls SaveReport at :408, and only there the report folder is made (:483). The log is only in memory until then (src/GuitarProWizard.Core/Batch/RunLog.cs:7). The biggest files start first (src/GuitarProWizard.Core/Batch/BatchProcessor.cs, ProcessAll). The promise: docs/manual/guide.md:163. If the framework raises the normal close as well, OnClosing asks about the run, but the window closes whatever is answered, because the shutdown cannot be cancelled there. R2-U02-002 is about the riff list only and does not make a report; R5-F15-003 is about the backup copies and the second question; R1-C18-003 is about the audio work.",
-      "Other findings named here: R9-VU10-001 = task SS-QB9-C02-C03 (After the planned repair of Delete results, the files of a run that was cut off (power cut, forced close, Windows restart) count as the user's own: Delete results leaves them all, and the watch folder never renews them); R2-U02-002 = task SS-QB-C02-C03 (Riff library: after a run that was cut off (power, Windows restart, closed by force) the saved riffs never get into the riff list, so later songs save them again); R5-F15-003 = task SS-QB5-C08-C05 (After Windows was shut down with ScoreShaper open, the next start offers to restore changes you had answered 'Don't save' to, or had already undone); R1-C18-003 = task SS-QB-C18-B06 (Closing the app throws away a sound file's notes without a word, while they are being found and before the song is saved).",
+      "Do this after SS-QB15-C09-C06: this fix stands on it.",
+      "Root cause R17-W16-005: The chapter was written for the batch part of the program and was not continued when the Editor came.",
+      "Proof R17-W16-005: docs/manual/guide.md:2349-2397 is the whole chapter: 15 questions, none about the Editor's sound or signs. The answers: docs/manual/guide.md:328 (mute and solo), docs/manual/guide.md:1229 (Play line later), docs/manual/guide.md:349 and docs/manual/guide.md:1167 (red notes), docs/manual/guide.md:303-304 (plus and minus, F4), docs/manual/guide.md:2249 (which sound plays). The guide's words were searched as the browser shows them: 'no sound' 1 place (docs/manual/guide.md:325, a drum track has no Sound line), 'hear nothing', 'cannot hear' and 'wrong string' none, 'red notes' 1 place (docs/manual/guide.md:306, only a name in a list). In the program R15-U01-003 plans a sentence for a song in which every track is silent; no finding plans the guide's side.",
+      "Other findings named here: R15-U01-003 = task SS-QB15-C09-C06 (Play with every track muted, or with an empty track on solo, runs without any sound and without a word, although Export as audio has a sentence for it); R17-W16-002 = task SS-QB17-C14-C01 ('Play line later', 'Metronome sound' and 'Count-in length' are in no menu of the menu bar, and Find a tool does not know them, although the guide says every action is there).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R17-W16-005: (R18-VX17-003) Two more questions in the same short form, each with a link. My MIDI keyboard does nothing: open Settings, MIDI input, and switch the keyboard on; when its line says In use by another program, close that program; to write notes with it, switch on MIDI keyboard in the Note menu. A song made from a recording is left out of a run, or counts twice as fast: check the notes in the Editor first (F8 goes to the next one) and save the song; on the result page of the Audio area press Half or Double. The test then asks for eight questions."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -171,8 +155,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R9-U10-001 no longer happens. How to see it: Choose the folder with the 1,162 songs, press Process, and after two minutes sign out of Windows. Sign in again: the save folder has files, but _reports has no new folder, and ScoreShaper starts as if nothing had happened. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R17-W16-005 no longer happens. How to see it: Help, Guide, then Ctrl+F in the browser: 'no sound', 'hear nothing', 'red notes'. Then read the headings of 'Questions and problems'. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -183,7 +167,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorGuideTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

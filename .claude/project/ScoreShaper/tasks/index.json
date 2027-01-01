@@ -20300,7 +20300,7 @@
     {
       "task_id": "SS-QB-C15-C07",
       "execution_order": 1228.7042785536112,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 4 small help issues: The guide names a menu list, a button's use, a column and an old preset that do not match the window; The settings part of the guide l…"
@@ -20374,7 +20374,7 @@
     {
       "task_id": "SS-QB-C15-C16",
       "execution_order": 1228.709779551111,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small ui issues: An unexpected error while a sheet is drawn, a song is written, a preset is saved or a file is deleted says 'choose another folder', alth…"
@@ -22409,7 +22409,7 @@
     {
       "task_id": "SS-QB6-C15-C01",
       "execution_order": 1228.9815145930002,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 3 small help issues: The guide says that a note after a bend or slide is always unsure, but for chords and piano nothing looks for bends; The guide says ea…"
@@ -22417,7 +22417,7 @@
     {
       "task_id": "SS-QB6-C15-C",
       "execution_order": 1228.983029186,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C15-C01"
@@ -23146,7 +23146,7 @@
     {
       "task_id": "SS-QB7-C15-C03",
       "execution_order": 1229.034048779,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small help issues: The preset 'Whole songs, repeat signs written out' says the song then plays straight through, but D.C. and D.S. jumps stay and play th…"
@@ -23154,7 +23154,7 @@
     {
       "task_id": "SS-QB7-C15-C",
       "execution_order": 1229.034976408,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C15-C01",
@@ -24506,7 +24506,7 @@
     {
       "task_id": "SS-QB9-C18-C02",
       "execution_order": 1229.1154167260001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C08-C05"
@@ -24524,7 +24524,7 @@
     {
       "task_id": "SS-QB9-C18-C",
       "execution_order": 1229.116195476,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C18-C01",
@@ -26832,7 +26832,7 @@
     {
       "task_id": "SS-QB13-C02-C03",
       "execution_order": 1229.1562059326002,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C02-C01"
@@ -27474,7 +27474,7 @@
     {
       "task_id": "SS-QB13-C17-C02",
       "execution_order": 1229.1606707675,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C04-C01",
@@ -27497,7 +27497,7 @@
     {
       "task_id": "SS-QB13-C17-C",
       "execution_order": 1229.160843823,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C17-C01",
@@ -28415,7 +28415,7 @@
     {
       "task_id": "SS-QB14-C17-C01",
       "execution_order": 1229.1644587618334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C17-C02",
@@ -28450,7 +28450,7 @@
     {
       "task_id": "SS-QB14-C17-C04",
       "execution_order": 1229.1645741323334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C14-C05",
@@ -28462,7 +28462,7 @@
     {
       "task_id": "SS-QB14-C17-C05",
       "execution_order": 1229.1646125891666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C17-C01"
@@ -30000,7 +30000,7 @@
     {
       "task_id": "SS-QB16-C13-C04",
       "execution_order": 1229.174688316857,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C09-C08"
@@ -30030,7 +30030,7 @@
     {
       "task_id": "SS-QB16-C13-C",
       "execution_order": 1229.174960365,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C13-C01",
@@ -30575,7 +30575,7 @@
     {
       "task_id": "SS-QB17-C15-C03",
       "execution_order": 1229.183619396,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB15-C09-C06"

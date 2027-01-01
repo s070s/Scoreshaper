@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C15-C16",
+  "task_id": "SS-QB6-C15-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.709779551111,
-    "status": "todo",
+    "execution_order": 1228.9815145930002,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:12Z",
-      "updated_at": "2026-12-22T19:37:12Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:47:15Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Fix 2 small ui issues: An unexpected error while a sheet is drawn, a song is written, a preset is saved or a file is deleted says 'choose another folder', alth…",
-    "objective": "R3-D09-004: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'. R4-E21-004: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph.",
+    "title": "Fix 3 small help issues: The guide says that a note after a bend or slide is always unsure, but for chords and piano nothing looks for bends; The guide says ea…",
+    "objective": "R6-G11-003: Text only: a reliable bend finder for chords does not exist here, and using the model's bend output was decided against (AU-0039). Guide: 'With one instrument, a note that follows a bend or a slide is always unsure. With chords ScoreShaper does not notice bends and slides, so check the notes around them yourself.' Say the same in one clause under 'What it cannot do'. Correct the comment above ToFoundNotes so that it names the limit. R6-G13-010: Correct the sentence: 'The key of each is in its tooltip: rest the mouse on the button.' Change the line in .claude/project/ScoreShaper/docs/PIANO-ROLL-SPEC.md in the same way. No new test is needed. R6-VG12-002: Text only: in the guide 'The time follows the speed list; the tempo is the song's own, as written, also when you play slower or faster.' in place of 'Both follow the speed list.'. Add to the test at EditorTransportTests.cs:436 that the tempo at 50 percent is still '60 BPM', so the rule is on purpose.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D09-004, R4-E21-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G11-003, R6-G13-010, R6-VG12-002)"
     }
   },
   "context": {
@@ -61,43 +61,43 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Help/ErrorText.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
+        "path": "src/GuitarProWizard.AudioAddon/NoteCutter.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "path": "src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "path": "src/GuitarProWizard.AudioAddon/CrossCheck.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioReviewText.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Export/OutputCleaner.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/RecycleBinShell.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/SongFiles.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -107,11 +107,15 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R3-D09-004 (low, ui): For a few failures ScoreShaper gives the advice for a bad save folder. Print can say: 'The sheet could not be made: an unexpected problem. Try again or choose another folder. Nothing was printed.' Printing has no folder at all. Making the pages of a PDF, writing the song's content, saving a preset and opening the guide end in the same way, and there the user cannot choose a folder either, or another folder would not help. He tries folders for nothing instead of reporting the problem. Fix: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'."
+        "description": "R6-G11-003 (low, help): The rule that a bent or slid note is never marked as sure was decided for the new note finder as well (AU-0192). It works only for one instrument with single notes. In a recording made as Chords, for example guitar chords with a bent note now and then, the add-on never notices a bend, so the wrong extra note a bend makes can be counted as sure. A user who trusts the guide does not look at it again. Fix: Text only: a reliable bend finder for chords does not exist here, and using the model's bend output was decided against (AU-0039). Guide: 'With one instrument, a note that follows a bend or a slide is always unsure. With chords ScoreShaper does not notice bends and slides, so check the notes around them yourself.' Say the same in one clause under 'What it cannot do'. Correct the comment above ToFoundNotes so that it names the limit."
       },
       {
         "id": "FR-002",
-        "description": "R4-E21-004 (low, ui): In Help > Third-party notices six long paragraphs in capital letters ('THIS SOFTWARE IS PROVIDED…') are shown in the large bold type meant for headings, while the same paragraph in other licences is normal text. The page looks broken there, and the real headings are hard to find. Fix: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph."
+        "description": "R6-G13-010 (low, help): The guide begins the part about drawing notes with 'The tool bar has seven tools. The key of each is shown on its button.' The buttons have only a picture; the key is in the small text that comes up when the mouse rests on a button. It was also decided that the letter stands in the corner of the button. Fix: Correct the sentence: 'The key of each is in its tooltip: rest the mouse on the button.' Change the line in .claude/project/ScoreShaper/docs/PIANO-ROLL-SPEC.md in the same way. No new test is needed."
+      },
+      {
+        "id": "FR-003",
+        "description": "R6-VG12-002 (low, help): In the Editor a small text shows the bar, the beat and the time, and next to it the tempo, for example 120 BPM. The guide says 'Both follow the speed list.' At 50 percent the time does, but the tempo still says 120 BPM although the song plays at 60. A player who reads the tempo to know how fast he practises is told the wrong number. Fix: Text only: in the guide 'The time follows the speed list; the tempo is the song's own, as written, also when you play slower or faster.' in place of 'Both follow the speed list.'. Add to the test at EditorTransportTests.cs:436 that the tempo at 50 percent is still '60 BPM', so the rule is on purpose."
       }
     ],
     "non_functional": [],
@@ -120,7 +124,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R3-D09-004: Make the next step a required argument of ErrorText.Describe and Reason, with two named choices (folder, or try again and support), and give the eleven callers above the second one; the callers that write into a chosen folder keep the first. ErrorTextTests names the choice too. Test: Print and Export with a drawing that throws give the support ending, and no sentence with 'folder'. R4-E21-004: Count the lines of the pending block (set to 1 in StartPending, plus 1 in AddToPending) and make a heading only when the count is 1. Test in tests/GuitarProWizard.Tests/Help/HelpPageTests.cs: a paragraph of three long lines followed by a row of = stays a paragraph."
+        "R6-G11-003: Text only: a reliable bend finder for chords does not exist here, and using the model's bend output was decided against (AU-0039). Guide: 'With one instrument, a note that follows a bend or a slide is always unsure. With chords ScoreShaper does not notice bends and slides, so check the notes around them yourself.' Say the same in one clause under 'What it cannot do'. Correct the comment above ToFoundNotes so that it names the limit. R6-G13-010: Correct the sentence: 'The key of each is in its tooltip: rest the mouse on the button.' Change the line in .claude/project/ScoreShaper/docs/PIANO-ROLL-SPEC.md in the same way. No new test is needed. R6-VG12-002: Text only: in the guide 'The time follows the speed list; the tempo is the song's own, as written, also when you play slower or faster.' in place of 'Both follow the speed list.'. Add to the test at EditorTransportTests.cs:436 that the tempo at 50 percent is still '60 BPM', so the rule is on purpose."
       ],
       "out_of_scope": []
     },
@@ -168,11 +172,14 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R3-D09-004: The advice about folders is the silent default of the shared method, so a caller that forgets to choose gets it.",
-      "Root cause R4-E21-004: The parser looks for a line break to know whether a paragraph had several lines, but joining wrapped lines removes the break.",
-      "Proof R3-D09-004: src/GuitarProWizard.Core/Help/ErrorText.cs:17 (TryAgainOrChooseFolder) is the ending when a caller names none (Describe and Reason), and src/GuitarProWizard.Core/Help/ErrorText.cs:12 has the other one 'for a problem that is not a file or folder problem'. These callers have no folder step but do not name it: src/GuitarProWizard.Core/Editing/EditorPrint.cs:62 (Make), src/GuitarProWizard.Core/Editing/EditorExport.cs:75 (Run, the pages are only drawn there) and :256 (SaveOne), src/GuitarProWizard.Core/Editing/SongSaver.cs:85 (making the bytes, before anything is written), src/GuitarProWizard.App/ViewModels/MainViewModel.cs:286 and :345 (presets), src/GuitarProWizard.App/HelpTexts.cs:60 (OpenGuide) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:576 (put back from the Recycle Bin). Three more delete a file or put one back, where another folder is no choice either: src/GuitarProWizard.Core/Export/OutputCleaner.cs:264 and src/GuitarProWizard.App/RecycleBinShell.cs:91 (their reason is shown in the notice after Delete results and after its Undo, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:530 and :598), and src/GuitarProWizard.Core/Editing/SongFiles.cs:193. The first four catch every kind of error, so an error of the drawing or writing code ends there. Playing does it right (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:83). R1-U10-002 changes this ending only for backups.",
-      "Proof R4-E21-004: src/GuitarProWizard.Core/Help/HelpPage.cs:243-256 (TurnSingleLineIntoHeading) says that a rule under anything longer than one line is only a separator, but it tests only for a line break in the collected text. Wrapped lines are joined with a space (AddToPending, 236-241, called at 217 with keepLineBreak false when the line before was long), so a paragraph of ten lines passes as one line. In release/THIRD-PARTY-NOTICES.txt this happens where a row of = follows the last line directly: the paragraphs that begin at lines 594, 660, 686, 711, 739 and 765. src/GuitarProWizard.App/TextWindow.xaml.cs shows a heading in size 16 and semi-bold. A copy of the parser's rules run over the file gives exactly these six long headings.",
-      "Other findings named here: R1-U10-002 = task SS-QB-C09-B06 (When backup copies cannot be written, nobody is told).",
+      "Root cause R6-G11-003: The mark was kept in the record when chords were added, but the chord finder has no way to set it, and the guide's sentence was not limited to single notes.",
+      "Root cause R6-G13-010: The letters were moved to the tooltips, and the guide and the plan kept the old words.",
+      "Root cause R6-VG12-002: The sentence in the guide was taken from the plan's line about the counter and stretched to the tempo text.",
+      "Proof R6-G11-003: docs/manual/guide.md:2137 says 'A note that follows a bend or a slide is always unsure.' without a limit. The mark comes only from the finder for single notes (src/GuitarProWizard.AudioAddon/NoteCutter.cs:62). For Chords and Piano the notes come from src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:57-58 (ToFoundNotes), which always writes AfterBend: false, so the test at src/GuitarProWizard.AudioAddon/CrossCheck.cs:41 (Mark) can never hold a note back, and a note both ways hear is sure. The sentence for such a note (src/GuitarProWizard.Core/Audio/AudioReviewText.cs:47) can never appear for chords.",
+      "Proof R6-G13-010: docs/manual/guide.md:1643. BR-GE21 (.claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md line 245: 'Yes, as a small letter in the corner') and .claude/project/ScoreShaper/docs/PIANO-ROLL-SPEC.md line 142-143 ('tool buttons above the roll show their key letter'). src/GuitarProWizard.App/PianoRollView.xaml:22-42: the content of all seven buttons is one sign of the picture font, and the comment in line 20 says 'the key that picks each one is in its tooltip'. The tooltips add the key with EditorKeys.WithKey (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:101-107).",
+      "Proof R6-VG12-002: docs/manual/guide.md:1219: 'In the score the tempo of that bar (120 BPM) shows next to it. Both follow the speed list.' src/GuitarProWizard.Core/Editing/EditorTransport.cs:328-336 (CounterOf) divides the time by the speed, but takes the tempo from RollPlayLine.TempoText(score, bar), which knows no speed. src/GuitarProWizard.App/EditorView.xaml:329 calls it 'The tempo of this bar'. The decisions ask only for the clock to follow: E4-0113 'It shows real time at the chosen speed'; E4-0115 asks for the current tempo as text and says nothing of the speed. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:436 checks the tempo at 100 percent only.",
+      "Settled (R6-G13-010): Put the letters on the buttons, or correct the sentence? -> Correct the guide: the key is in the tooltip (All other buttons of the app show their key in the tooltip, and a letter in the corner of a small button is hard to read and needs its own look for every size and theme.)",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -192,19 +199,31 @@
       "id": "AC-001",
       "requirement_ids": [
         "FR-001",
-        "FR-002"
+        "FR-002",
+        "FR-003"
       ],
-      "description": "R3-D09-004 no longer happens. How to see it: Rare in use: it needs a song whose drawing or writing fails inside. In the code follow EditorPrint.Make with any error that is not a file error. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R6-G11-003 no longer happens. How to see it: Read the code path of a Chords job, or record guitar chords with a slow bend, find the notes as Chords and step through them with F8: no note says 'after a bend or slide'. (text checked against the code)",
+      "verification_method": "source_inspection"
     },
     {
       "id": "AC-002",
       "requirement_ids": [
         "FR-001",
-        "FR-002"
+        "FR-002",
+        "FR-003"
       ],
-      "description": "R4-E21-004 no longer happens. How to see it: Help > Third-party notices, scroll to the part about Skia and to the CommunityToolkit part after it. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R6-G13-010 no longer happens. How to see it: Show the piano roll and look at the seven buttons at its top left: no letters. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R6-VG12-002 no longer happens. How to see it: Open a song at 120 BPM in the Editor, choose 50 percent and press Play: the time runs half as fast, the text beside it says 120 BPM. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -215,7 +234,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ErrorTextTests|FullyQualifiedName~HelpPageTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCutterTests|FullyQualifiedName~EditorTransportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

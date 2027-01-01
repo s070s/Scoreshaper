@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C17-C05",
+  "task_id": "SS-QB-C15-C07",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1646125891666,
-    "status": "todo",
+    "execution_order": 1228.7042785536112,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB12-C17-C01"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:55Z",
-      "updated_at": "2026-12-24T01:39:55Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2027-01-01T01:49:41Z",
+      "completed_at": "2027-01-01T01:49:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Fix R14-U09-002: In the results table a screen reader user is never told the key and the level of a song, and the arrow keys cannot reach these two columns",
-    "objective": "R14-U09-002: In ResultRow.RowName, for a song row, add the key and the level after the status and before the word open or closed, each only when it is not empty: 'Hazel The Apparition.gpx, 12 parts, key C/Am, level 7, closed'. Write a changed key as 'key E/C#m, now C/Am' and an unclear key as 'key unclear'. ToString, PlayName and the part rows stay as they are. Tests: a song row with key and level; a failed song without both; a changed key; an unclear key; a song row without parts; a part row that is unchanged.",
+    "title": "Fix 4 small help issues: The guide names a menu list, a button's use, a column and an old preset that do not match the window; The settings part of the guide l…",
+    "objective": "R1-C15-010: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table. R1-C15-011: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference. R1-C15-012: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide. R1-C15-016: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-U09-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C15-010, R1-C15-011, R1-C15-012, R1-C15-016)"
     }
   },
   "context": {
@@ -63,7 +61,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
@@ -71,7 +77,27 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -81,7 +107,19 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-U09-002 (low, accessibility): Key and level are what a leader wants to know first about a pile of new songs. They stand only in the last two columns of a song's row. The spoken name of the row says the song, the number of parts and the status, not the key and the level. In other tables one would press Right to go through the cells, but here Right opens the parts of the song and puts the keyboard back on the name. The strip below the table has neither of the two. So the information can be heard only by chance: End jumps to the level, and the key is reached only by a detour over a part's row. This is so for every song of every run. Fix: In ResultRow.RowName, for a song row, add the key and the level after the status and before the word open or closed, each only when it is not empty: 'Hazel The Apparition.gpx, 12 parts, key C/Am, level 7, closed'. Write a changed key as 'key E/C#m, now C/Am' and an unclear key as 'key unclear'. ToString, PlayName and the part rows stay as they are. Tests: a song row with key and level; a failed song without both; a changed key; an unclear key; a song row without parts; a part row that is unchanged."
+        "description": "R1-C15-010 (low, help): Some steps of the guide use names that the user cannot find in the window. The list of the Editor's menus leaves out Voice and says that More has three switches, while it has four. The Tracks button is said to choose the shown and the active track, and a few lines later the guide says correctly that it does not. The riff tutorial sends the reader to a 'Same as' column; the results table has no such column, 'Same as' is a line in the details of the selected row. A section text names the old preset 'Each section once'. Fix: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C15-011 (low, help): The guide says that it shows every group of settings. The page Editor keys is missing there, and so are the rows Transcriber, Copyright and Velocity step on Songs and files. It says that every page starts with a Result sentence, but MIDI input, Editor keys and Sound have none. The list of settings that do not turn a preset into Custom is also not complete: the save folder, Reopen last song, the texts for new songs, Velocity step and the Look page belong to it. Fix: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C15-012 (low, help): Under 'Where are my settings and logs?' the guide says that settings and presets are in the ScoreShaper folder and then lists the small files of the Editor, so a user can back them up or delete one. Own scales, drum kits, song parts, track colours, backing audio, window places and the song templates are not named, and neither is the file name of the saved presets. Somebody who copies only the named files to a new PC loses the others. Fix: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-C15-016 (low, help): When the chosen .sf2 file cannot be opened because another music program uses it or Windows refuses access, the page says that the file is not a sound bank and asks for a file that ends in .sf2. The file is fine; the user should close the other program. Fix: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program."
       }
     ],
     "non_functional": [],
@@ -90,7 +128,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-U09-002: In ResultRow.RowName, for a song row, add the key and the level after the status and before the word open or closed, each only when it is not empty: 'Hazel The Apparition.gpx, 12 parts, key C/Am, level 7, closed'. Write a changed key as 'key E/C#m, now C/Am' and an unclear key as 'key unclear'. ToString, PlayName and the part rows stay as they are. Tests: a song row with key and level; a failed song without both; a changed key; an unclear key; a song row without parts; a part row that is unchanged."
+        "R1-C15-010: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table. R1-C15-011: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference. R1-C15-012: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide. R1-C15-016: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program."
       ],
       "out_of_scope": []
     },
@@ -138,16 +176,21 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB12-C17-C01: this fix stands on it.",
-      "R14-U09-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R14-U09-002: Right and Left were given to opening and closing a song, and the spoken name of the row was not extended by the columns that can no longer be reached.",
-      "Proof R14-U09-002: src/GuitarProWizard.App/ViewModels/ResultRow.cs:195-209 (RowName and ToString): a song row gives SongName, the number of parts and Status. Key and Level are filled only for song rows (ResultRow.cs:239-240) and are empty for parts (:272-273). src/GuitarProWizard.App/MainWindow.xaml:761 binds the row's name to RowName; the columns Key and Level are plain text columns after Status (:888-889). src/GuitarProWizard.App/MainWindow.xaml.cs:721-725 (OnPartsKeyDown): Right on a song row is always handled, also when the song is open already, and KeepFocusOn (:740-758) puts the focus on column 1, the name. Left does the same at :726-735. The handler is the table's PreviewKeyDown, so the grid's own cell movement never runs on a song row. ResultRow.Details (:181-192) for the strip lists Notes, New files, Cut at, Repeats, Left-out repeats, Same as and Tracks. R12-U09-005 is about the notes of a row and says 'Leave the row's name as it is'; R1-U09-019 is about Enter. Neither names key or level.",
-      "Other findings named here: R12-U09-005 = task SS-QB12-C17-C01 (A row that says 'Done, check' does not say by ear what to check, and the details below the table give only their title); R1-U09-019 = task SS-QB-C18-C09 (After Tab into the results table, Enter does nothing on the row that has the focus).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Root cause R1-C15-010: Names in running text are not checked by a test; tests/GuitarProWizard.Tests/Help/EditorGuideTests.cs checks key tables and tool names only.",
+      "Root cause R1-C15-011: Pages and rows were added later without a line in the reference, and no test compares them.",
+      "Root cause R1-C15-012: The list is written by hand and was not extended with new files.",
+      "Root cause R1-C15-016: The read error and the wrong file type share one sentence.",
+      "Proof R1-C15-010: Menus: docs/manual/guide.md:298 against src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:408 (Voice menu); docs/manual/guide.md:301 against docs/manual/guide.md:1212 and the four lines at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:511. Tracks button: docs/manual/guide.md:319 against docs/manual/guide.md:347 and src/GuitarProWizard.App/EditorView.xaml:348. Column: docs/manual/guide.md:146, while the results table has only Song / part, Bars, Section, Status, Key and Level (src/GuitarProWizard.App/MainWindow.xaml:831 to src/GuitarProWizard.App/MainWindow.xaml:889) and 'Same as' is a line of the details strip (src/GuitarProWizard.App/ViewModels/ResultRow.cs:190, src/GuitarProWizard.App/MainWindow.xaml:1042). Old preset name: docs/manual/guide.md:614 against src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:38. Small one: docs/manual/guide.md:862 writes 'Pitch Only' for Reverse pitch only.",
+      "Proof R1-C15-011: docs/manual/guide.md:2177 to docs/manual/guide.md:2249 has no Editor keys entry; the page is at src/GuitarProWizard.App/SettingsPage.xaml:83. The missing rows are at src/GuitarProWizard.App/SettingsPage.xaml:168, src/GuitarProWizard.App/SettingsPage.xaml:171 and src/GuitarProWizard.App/SettingsPage.xaml:181. docs/manual/guide.md:2182 promises the Result sentence on every page; the last one in the window is on the Look page (src/GuitarProWizard.App/SettingsPage.xaml:899). The Custom list at docs/manual/guide.md:2180 differs from src/GuitarProWizard.App/ViewModels/MainViewModel.cs:496 (IsKeptAcrossPresets) and src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:415 (IsPersonalProperty).",
+      "Proof R1-C15-012: docs/manual/guide.md:2393 names settings.json and seven files of the Editor. Not named: src/GuitarProWizard.Core/Settings/SettingsStore.cs:15 (presets.json), src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:19 (custom-scales.json), src/GuitarProWizard.Core/Editing/KitStore.cs:16 (kits.json), src/GuitarProWizard.Core/Editing/PartStore.cs:18 (song-parts.json), src/GuitarProWizard.Core/Editing/TrackColourStore.cs:18 (track-colours.json), src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:23 (backing-audio.json), src/GuitarProWizard.Core/Settings/WindowPlacementStore.cs:13 (window.json), src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:22 (chord-box-window.json), src/GuitarProWizard.App/KitMapWindow.xaml.cs:13 (kit-map-window.json) and the templates folder (src/GuitarProWizard.Core/Editing/TemplateStore.cs:9).",
+      "Proof R1-C15-016: src/GuitarProWizard.Core/Settings/SoundBankFile.cs:42 (Problem) turns every IOException and UnauthorizedAccessException into NotABankSentence (src/GuitarProWizard.Core/Settings/SoundBankFile.cs:14).",
       "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R14-U09-002: (R17-U09-001) The part rows change too: when a part has a section, ToString says it after the number of the part: Song.gp, part 6, Breakdown, bars 37-44, Done. A part without a section stays as it is. PlayName and the names of the play buttons stay. This replaces the sentence that the part rows stay as they are, and its test. Make the spoken sentence in a small function in Core beside ResultWords, so that it can be tested. Tests: a part with a section, a part without one, a part of an instrument (Guitar, 3), a part left out as a repeat, a failed part."
+      "R1-C15-012: Write the sentence about the new PC like this (R7-U10-001): Close ScoreShaper on both computers first. Then copy the whole folder %AppData%\\ScoreShaper to the same place on the new PC and start ScoreShaper there. If ScoreShaper is open while you copy, it writes its own settings over yours when it closes. After a crash, start the old ScoreShaper once and save the restored song before you copy, because backup copies are in another folder (%LocalAppData%\\ScoreShaper).",
+      "R1-C15-016: SampledSound.Load says why the chosen bank is not used instead of \"could not be read\" in every case (R7-U10-004): \"The sound bank Rock.sf2 is not there any more, so Windows' sound plays. Choose another bank or the built-in one in Settings, Sound.\", and the sentence about the other program when the file is locked. That Windows' sound plays then stays as decided.",
+      "R1-C15-016: (R14-Q14-004) The sentence of R7-U10-004 ends with Choose another bank or the built-in one in All settings, Sound."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -163,10 +206,46 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
       ],
-      "description": "R14-U09-002 no longer happens. How to see it: Process a few songs with Narrator on, press Tab into the results table, go Down over the songs and press Right two or three times on one of them: the key and the level are not spoken. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R1-C15-010 no longer happens. How to see it: Follow the tutorial 'A library of 1-bar riffs' up to step 5 and look for the Same as column. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-011 no longer happens. How to see it: Open All settings beside the guide's Settings reference and compare the list of pages. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-012 no longer happens. How to see it: Press Show settings folder and compare the files with the guide. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-016 no longer happens. How to see it: Open an .sf2 file in a program that locks it, then choose it under All settings > Sound. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -177,7 +256,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests|FullyQualifiedName~SettingsFromVersion250Tests|FullyQualifiedName~SampledEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

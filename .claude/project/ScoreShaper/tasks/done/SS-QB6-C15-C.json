@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C15-C03",
+  "task_id": "SS-QB6-C15-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.034048779,
-    "status": "todo",
+    "execution_order": 1228.983029186,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB6-C15-C01"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "e451b004",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:22Z",
-      "updated_at": "2026-12-23T02:57:22Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:46:10Z",
+      "updated_at": "2027-01-01T01:49:44Z",
+      "completed_at": "2027-01-01T01:49:44Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "e451b004"
   },
   "task": {
-    "title": "Fix 2 small help issues: The preset 'Whole songs, repeat signs written out' says the song then plays straight through, but D.C. and D.S. jumps stay and play th…",
-    "objective": "R7-H02-006: Change the description to 'Writes repeat signs and endings out as plain bars. D.C., D.S. and Coda jumps stay as signs; after such a jump the written-out repeats are played again.' and let the warning of RepeatWriter say the second sentence too when a written-out repeat lies between the place the jump goes to and the jump. Writing the jumps out as well is a wish and not needed for this. Tests: the text of the preset; a song with Segno, a repeat and a D.S. gives the longer warning, a song with the repeat behind the D.S. gives the short one. R7-H06-006: In the guide write: 'worked out from the speed of the busiest track and the number of playing techniques (bends, slides, harmonics and so on) in the whole song; drums do not count'. The formula does not change.",
+    "title": "Audit 2 fixes: Settings, presets, help texts, guide against the code, wording (Low)",
+    "objective": "Fix the 3 findings of SS-QB6-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H02-006, R7-H06-006)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -59,43 +61,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Building/RepeatWriter.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Library/SongLevel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-H02-006 (low, help): The description says 'Writes repeat signs out as plain bars, so the song plays straight through.' Signs such as D.S. al Coda stay in the new song, so it still jumps back; 18 songs of the folder have such a jump. After the jump the new song is also longer than the original: the original plays a repeat only once after going back, but in the new song the repeat is now plain bars that all come again. 'Angra - Temple Of Hate' gets 4 bars more this way (bars 89 to 92). The report has a line that the jumps are not written out, but the preset's own description says the opposite, and nothing tells of the extra bars. Fix: Change the description to 'Writes repeat signs and endings out as plain bars. D.C., D.S. and Coda jumps stay as signs; after such a jump the written-out repeats are played again.' and let the warning of RepeatWriter say the second sentence too when a written-out repeat lies between the place the jump goes to and the jump. Writing the jumps out as well is a wish and not needed for this. Tests: the text of the preset; a song with Segno, a repeat and a D.S. gives the longer warning, a song with the repeat behind the D.S. gives the short one."
-      },
-      {
-        "id": "FR-002",
-        "description": "R7-H06-006 (low, help): The guide explains the level from 1 to 10 with 'the speed and variety of the busiest track'. The speed does come from the busiest track, but bends, slides, harmonics and the other techniques are collected from every track, the singer's too. In 538 of the 1,162 songs the level is higher than the guide's rule would give, in 191 by two or more. A bass player who reads the guide thinks that level 6 of Accept's Neon Nights describes one part, but it adds up the marks of all players. Fix: In the guide write: 'worked out from the speed of the busiest track and the number of playing techniques (bends, slides, harmonics and so on) in the whole song; drums do not count'. The formula does not change."
+        "description": "Every subtask of SS-QB6-C15-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -104,7 +77,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-H02-006: Change the description to 'Writes repeat signs and endings out as plain bars. D.C., D.S. and Coda jumps stay as signs; after such a jump the written-out repeats are played again.' and let the warning of RepeatWriter say the second sentence too when a written-out repeat lies between the place the jump goes to and the jump. Writing the jumps out as well is a wish and not needed for this. Tests: the text of the preset; a song with Segno, a repeat and a D.S. gives the longer warning, a song with the repeat behind the D.S. gives the short one. R7-H06-006: In the guide write: 'worked out from the speed of the busiest track and the number of playing techniques (bends, slides, harmonics and so on) in the whole song; drums do not count'. The formula does not change."
+        "Fix the 3 findings of SS-QB6-C15-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -151,17 +124,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Root cause R7-H02-006: The description leaves out the jumps, and the written-out bars are not matched with the way the player treats repeats after a jump.",
-      "Root cause R7-H06-006: The sentence in the guide shortens the formula wrongly.",
-      "Proof R7-H02-006: src/GuitarProWizard.Core/Settings/PresetGuide.cs:60 (description). src/GuitarProWizard.Core/Building/RepeatWriter.cs:27-39 (WriteOut) builds the bars in the order of ExpandOrder, which follows repeats and endings only, and adds the warning 'D.C./D.S./Coda jumps are not written out.' when the song has jumps (line 35); the signs stay on the bars. The setting's own row says it rightly (src/GuitarProWizard.App/SettingsPage.xaml:319). alphaTab's MidiPlaybackController (lines 150 to 154) takes no repeats after a jump. Temple Of Hate: Segno on 73, repeat of 89-92 x2, To Coda on 94, D.S. al Coda on 173. Worked through with a copy of both methods, the original plays 89-92 twice, and once more after the D.S.; the written-out song plays them twice both times, 239 bars instead of 235. R5-U04-001 names this effect only as a reason against another way to repair Play; R2-B12-004 is about parts that hold a jump and keeps the jumps of a whole song.",
-      "Proof R7-H06-006: docs/manual/guide.md:2241-2242 ('worked out from the speed and variety of the busiest track') against src/GuitarProWizard.Core/Library/SongLevel.cs:134-148 (Techniques: every track that is not drums) and src/GuitarProWizard.Core/Library/SongFacts.cs:75. README.md:126 describes the formula without this limit, so the program is right and the guide is not. Counted with a copy of the formula over all songs, once with the marks of all tracks and once with those of the busiest track: Accept-Neon Nights-11-20-2016.gp has 6 against 3 (6 techniques, none of them in the busiest track, the bass).",
-      "Other findings named here: R5-U04-001 = task SS-QB5-C04-B04 (A repeat that ends on the bar with the D.C. or D.S. is never repeated when you play the song or save it as MIDI); R2-B12-004 = task SS-QB-C01-B15 (A part that holds a D.C. or D.S. sign plays its bars twice, and nothing says so).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R7-H06-006: (R17-W17-002) Say fastest track and not busiest track, in the guide and in README.md, and add: a short solo on a track of its own counts too."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -176,20 +139,10 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "R7-H02-006 no longer happens. How to see it: Run the preset on 'Angra - Temple Of Hate.gp' and play the new file: after bar 173 of the original it goes back to the Segno, and the repeated part comes twice again. (text checked against the code)",
-      "verification_method": "source_inspection"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002"
-      ],
-      "description": "R7-H06-006 no longer happens. How to see it: Read the guide's part about the Library filters, then look at the Techniques column of the catalogue for a song with a plain bass line and a lead guitar with bends. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -197,11 +150,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetSearchTests|FullyQualifiedName~LibraryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],
