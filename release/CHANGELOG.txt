@@ -1231,6 +1231,8 @@ Files
 - Print and Export say when hidden tracks are included.
 - All exports suggest the open file's name; a file with only some bars names them.
 - Find a song opens the groups that hold a hit, and an empty box puts them back.
+- Chord names you deleted no longer stay in the saved song.
+- Stems turned over in Guitar Pro survive a save.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1436,6 +1438,13 @@ Sound
 - An M4A recording can play along with a song.
 - ScoreShaper's own sound plays on speakers set to very high or very low rates.
 - The Tuner uses far less processor time with fast microphones.
+- A recording with a long name keeps its whole name, with the date or take at its end.
+- Full arrangements no longer cut off bass notes and chords.
+- A steady tempo is no longer called unsure because of how finely the finder counts.
+- The note after a quick slide is marked unsure, and a plain jump is not.
+- A recording above full level is turned down as a whole and no longer cut flat.
+- An add-on file that another program holds is no longer called damaged.
+- A wrong length in a sound file no longer decides how much of it is read.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1587,6 +1596,8 @@ Results
 - A screen reader hears bars and beats on the notes strip instead of a number every second.
 - The Audio page's time left and "Took" do not count the time the PC slept.
 - The key line of the Audio page says when you chose the key yourself.
+- Counts of one read right, such as "1 more song".
+- "Move chosen songs" counts all songs in its sentences.
 
 Windows
 - Windows contrast themes keep their colours in the app.
