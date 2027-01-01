@@ -1,21 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C09-C",
+  "task_id": "SS-QB18-C09-C07",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.18697884,
-    "status": "todo",
+    "execution_order": 1229.1868885604,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB18-C09-C01",
-      "SS-QB18-C09-C02",
-      "SS-QB18-C09-C03",
-      "SS-QB18-C09-C04",
-      "SS-QB18-C09-C05",
-      "SS-QB18-C09-C06",
-      "SS-QB18-C09-C07",
-      "SS-QB18-C09-C08",
-      "SS-QB18-C09-C09"
+      "SS-QB6-C04-B01",
+      "SS-QB-C04-C09"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -33,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:31Z",
-      "updated_at": "2026-12-24T12:43:09Z",
-      "completed_at": null
+      "created_at": "2026-12-24T12:43:09Z",
+      "updated_at": "2027-01-01T02:09:03Z",
+      "completed_at": "2027-01-01T02:09:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 9 findings of SS-QB18-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R18-X09-002: Parts exported as separate MIDI files hold a fermata for different times, so they run apart from each other and from the whole song after it",
+    "objective": "R18-X09-002: Work out the length of each fermata while all tracks are still there and keep it with the bar. FermataHold gets a small table that hangs on the bar object of the song (a ConditionalWeakTable, as NotePerformances is kept) with the length for each place in the bar, and one method KeepLengths(score) that fills it with the rule of R6-G02-001. It is called at three places on the copy that still holds every track: in EditorExport.PartScore before the tracks are deleted, in NewPart.Build before the tracks and bars are taken out, and in a run in ScoreBuilder before the bars of the whole-song copy are moved into the part. Because the table hangs on the bar object, bars that are cut away or renumbered do not matter. FermataHold.DurationAt uses the kept length when there is one and works it out itself otherwise, so the whole song, Play and the speed-up file stay as they are. SongSaver.WithoutHiddenTracks needs nothing: R7-H04-005 removes it. Build it after R6-G02-001 and R4-E17-007, which change the same method. Tests in Stage3FermataTests: guitar with a whole note and bass with quarters under a Medium fermata, exported as two parts: the MIDI files of both parts and of the whole song have the same tempo events; a part that rests or has no note at the fermata waits as well; the same for a New part that begins two bars before the fermata, and for two parts of one run.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X09-002)"
     }
   },
   "context": {
@@ -69,14 +62,39 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FermataHold.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB18-C09-C is done and its findings no longer happen."
+        "description": "R18-X09-002 (low, sound): A fermata counts for the whole band: all wait together. When you export the parts of a song as MIDI files, each file works out the length of the wait from its own notes alone. The guitar with a long note waits long, the bass with short notes waits only a little, and a part without a note at that moment may not wait at all. From there on the files no longer fit to each other, to the MIDI file of the whole song or to the sound file. The song folder has only a few fermatas, but the Editor lets you put one on any note. Fix: Work out the length of each fermata while all tracks are still there and keep it with the bar. FermataHold gets a small table that hangs on the bar object of the song (a ConditionalWeakTable, as NotePerformances is kept) with the length for each place in the bar, and one method KeepLengths(score) that fills it with the rule of R6-G02-001. It is called at three places on the copy that still holds every track: in EditorExport.PartScore before the tracks are deleted, in NewPart.Build before the tracks and bars are taken out, and in a run in ScoreBuilder before the bars of the whole-song copy are moved into the part. Because the table hangs on the bar object, bars that are cut away or renumbered do not matter. FermataHold.DurationAt uses the kept length when there is one and works it out itself otherwise, so the whole song, Play and the speed-up file stay as they are. SongSaver.WithoutHiddenTracks needs nothing: R7-H04-005 removes it. Build it after R6-G02-001 and R4-E17-007, which change the same method. Tests in Stage3FermataTests: guitar with a whole note and bass with quarters under a Medium fermata, exported as two parts: the MIDI files of both parts and of the whole song have the same tempo events; a part that rests or has no note at the fermata waits as well; the same for a New part that begins two bars before the fermata, and for two parts of one run."
       }
     ],
     "non_functional": [],
@@ -85,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 9 findings of SS-QB18-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R18-X09-002: Work out the length of each fermata while all tracks are still there and keep it with the bar. FermataHold gets a small table that hangs on the bar object of the song (a ConditionalWeakTable, as NotePerformances is kept) with the length for each place in the bar, and one method KeepLengths(score) that fills it with the rule of R6-G02-001. It is called at three places on the copy that still holds every track: in EditorExport.PartScore before the tracks are deleted, in NewPart.Build before the tracks and bars are taken out, and in a run in ScoreBuilder before the bars of the whole-song copy are moved into the part. Because the table hangs on the bar object, bars that are cut away or renumbered do not matter. FermataHold.DurationAt uses the kept length when there is one and works it out itself otherwise, so the whole song, Play and the speed-up file stay as they are. SongSaver.WithoutHiddenTracks needs nothing: R7-H04-005 removes it. Build it after R6-G02-001 and R4-E17-007, which change the same method. Tests in Stage3FermataTests: guitar with a whole note and bass with quarters under a Medium fermata, exported as two parts: the MIDI files of both parts and of the whole song have the same tempo events; a part that rests or has no note at the fermata waits as well; the same for a New part that begins two bars before the fermata, and for two parts of one run."
       ],
       "out_of_scope": []
     },
@@ -132,7 +150,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB6-C04-B01, SS-QB-C04-C09: this fix stands on it.",
+      "Root cause R18-X09-002: The length of a fermata is worked out from the tracks that happen to be in the file, although it belongs to the whole song.",
+      "Proof R18-X09-002: 1. src/GuitarProWizard.Core/Editing/EditorExport.cs:226-236 (WriteSongFiles) makes one file per part; :251 (SaveOne) gives the MIDI writer the copy made by :261-272 (PartScore), which has only the tracks of the part. 2. src/GuitarProWizard.Core/Editing/SongSaver.cs:240 (BytesFor) calls MidiWriter.ToBytes, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:146 (Draft) calls FermataHold.Apply with this copy. 3. src/GuitarProWizard.Core/Export/FermataHold.cs:68-75 (DurationAt) takes the longest beat that starts at the fermata among the tracks of the score it gets; :56 leaves the hold out when none starts there. So the length depends on which tracks are in the file. 4. Worked through with 'Akróasis' (place 786 of the folder, bar 236, tempo 200, Medium fermata of half a beat at the start of the bar): the beat of the first guitar and of the bass there is 2880 ticks long, so their files get 2880 / 960 x 0.3 s x 0.5 = 0.45 s more; the second guitar and the drums have an eighth (480 ticks, or 960 with the empty beats of unused voices that alphaTab adds), so 0.15 s at most. These files are at least 0.3 s apart for the 16 bars that follow. Counted: 4 of the 6 fermatas of the 1,162 songs are held for another time by some track alone, in 3 of the 5 songs that have one. 5. A run has the same fault in its MIDI files per family: src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes a score that holds only the group's tracks (:57). 6. docs/manual/guide.md:475 says that the fermata 'shows on every track at that moment, and playing holds the time'. 7. R6-G02-001 is about the wrong length in one song. Its planned repair (up to the next struck note of any track, no longer than the longest note) also looks only at the tracks in the file: in the example the whole song and the second guitar would hold 480 ticks, and the first guitar's own file 2880.",
+      "Other findings named here: R6-G02-001 = task SS-QB6-C04-B01 (A fermata on the first beat holds far too long when another track rests or has a long note there); R7-H04-005 = task SS-QB7-C09-C06 (Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can switch it on); R4-E17-007 = task SS-QB-C04-C09 (A fermata stops holding early when the tempo changes inside its note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -149,7 +175,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R18-X09-002 no longer happens. How to see it: New song with a guitar and a bass in 4/4 at 120: a whole note in bar 1 of the guitar, quarters in the bass, Medium fermata on the first beat, then a few bars of quarters in both. Make a part for each track and export both as MIDI. Play the two files at the same time: bar 2 of the guitar comes 1.5 seconds later than bar 2 of the bass. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -158,6 +184,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3FermataTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

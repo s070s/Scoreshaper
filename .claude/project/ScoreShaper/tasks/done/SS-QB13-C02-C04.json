@@ -1,13 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C09-C02",
+  "task_id": "SS-QB13-C02-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1867380944,
-    "status": "todo",
+    "execution_order": 1229.1562751548001,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB11-C01-C02"
+      "SS-QB13-C04-C01",
+      "SS-QB-C02-C03",
+      "SS-QB5-C02-C02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:43:09Z",
-      "updated_at": "2026-12-24T12:43:09Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:40:40Z",
+      "updated_at": "2027-01-01T02:09:03Z",
+      "completed_at": "2027-01-01T02:09:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Fix R18-VX09-001: The part of an instrument that rests in the pickup opens with a first bar of no length, so it starts one bar too early against the other parts",
-    "objective": "R18-VX09-001: In ScoreReader.Import, after the other repairs: when the first bar is marked as a pickup and its music is as long as a full bar of its time signature, or has no length at all while a voice holds a whole-bar rest, it is no pickup. Take the mark off and work out the lengths again. This one place is enough: the song then has a normal first bar, every part made from it is right, and part files made earlier open right too. A real pickup (shorter than its bar) stays as it is. Tests: a two-track song with a pickup mark, four quarters in track 1 and a whole-bar rest in track 2 opens with a full first bar without the mark; the exported part and a New part of track 2, opened again, have a first bar of 3840 ticks; a file with only a whole-bar rest under the mark opens with a full bar; a pickup of one quarter keeps its mark and 960 ticks.",
+    "title": "Fix R13-VU10-001: When the save folder on a server or stick is away for a moment at the start of a run, saved riffs are dropped from the list of riffs for good…",
+    "objective": "R13-VU10-001: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-VX09-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VU10-001)"
     }
   },
   "context": {
@@ -63,19 +65,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -85,7 +83,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R18-VX09-001 (low, functional): Some Guitar Pro songs mark their first bar as a pickup although it is a full bar, and the instruments that wait have one whole-bar rest there. When you export such an instrument as a Guitar Pro file, or make a New part from it, the new file has nothing else in that bar. A pickup is as long as its music, and a whole-bar rest is as long as its bar, so nobody says how long it is, and the bar gets no length at all. Opened again, the part begins with bar 2: Play has no wait at the start, and next to the guitar part it runs one bar ahead. In the input folder 19 songs have a pickup and one is hit: 'Whole Lotta Love', with four of its six tracks (second guitar, bass, drums, percussion). Any song of this kind has the same fault. Fix: In ScoreReader.Import, after the other repairs: when the first bar is marked as a pickup and its music is as long as a full bar of its time signature, or has no length at all while a voice holds a whole-bar rest, it is no pickup. Take the mark off and work out the lengths again. This one place is enough: the song then has a normal first bar, every part made from it is right, and part files made earlier open right too. A real pickup (shorter than its bar) stays as it is. Tests: a two-track song with a pickup mark, four quarters in track 1 and a whole-bar rest in track 2 opens with a full first bar without the mark; the exported part and a New part of track 2, opened again, have a first bar of 3840 ticks; a file with only a whole-bar rest under the mark opens with a full bar; a pickup of one quarter keeps its mark and 960 ticks."
+        "description": "R13-VU10-001 (low, reliability): You keep a riff library on a server and use 'Also across songs'. At the start of a run ScoreShaper reads the list of saved riffs and looks for the file of each one; in a big library that takes a while. If the connection breaks for a few seconds in that time, all riffs looked for just then are taken for deleted. No message says so. When the connection is back, the run goes on, saves the same riffs from new songs a second time, and at its end writes the list again without the lost lines. So the next runs do not know these riffs either, although their files are still in the library. Fix: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today."
       }
     ],
     "non_functional": [],
@@ -94,7 +92,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R18-VX09-001: In ScoreReader.Import, after the other repairs: when the first bar is marked as a pickup and its music is as long as a full bar of its time signature, or has no length at all while a voice holds a whole-bar rest, it is no pickup. Take the mark off and work out the lengths again. This one place is enough: the song then has a normal first bar, every part made from it is right, and part files made earlier open right too. A real pickup (shorter than its bar) stays as it is. Tests: a two-track song with a pickup mark, four quarters in track 1 and a whole-bar rest in track 2 opens with a full first bar without the mark; the exported part and a New part of track 2, opened again, have a first bar of 3840 ticks; a file with only a whole-bar rest under the mark opens with a full bar; a pickup of one quarter keeps its mark and 960 ticks."
+        "R13-VU10-001: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today."
       ],
       "out_of_scope": []
     },
@@ -142,13 +140,16 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB11-C01-C02: this fix stands on it.",
-      "Root cause R18-VX09-001: A full first bar that is marked as a pickup keeps the mark, and a pickup takes its length from the notes of whatever tracks are in the file.",
-      "Proof R18-VX09-001: 1. src/GuitarProWizard.Core/Editing/EditorExport.cs:261-272 (PartScore) and src/GuitarProWizard.Core/Editing/NewPart.cs:49-51 (Build) take the other tracks out and leave the pickup mark on the first bar; in a run src/GuitarProWizard.Core/Building/PartFixer.cs:36-40 keeps the mark for the first part on purpose. 2. alphaTab's GpifWriter writes the mark (Anacrusis) and the whole rest, and its reader sets it again. 3. After loading, MasterBar.CalculateDuration takes for a pickup the longest bar of all tracks, and Beat.IsFullBarRest lets a whole rest that stands alone last as long as MasterBar.CalculateDuration says: with only such tracks in the file both are 0. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) repairs drums, bends and keys after loading, but not this. 4. Read from the real file 'Led Zeppelin-Whole Lotta Love-06-03-2026.gp': pickup mark set, 4/4, first bar 3840 ticks long (a full bar) from two tracks, one whole rest in the four others. A MIDI file exported from the Editor is right, because there the lengths were worked out while all tracks were present. 5. Not the known ones: R1-C06-021 and R5-F06-002 reach an empty first bar by deleting or clearing it, and their repairs are in those two commands only.",
-      "Other findings named here: R1-C06-021 = task SS-QB-C06-C04 (Deleting every bar of a song with a pickup can leave a bar with nothing in it); R5-F06-002 = task SS-QB5-C05-B02 (Clear bar on the pickup bar of a one-track song leaves a bar with nothing in it, where no note can be typed any more).",
+      "Do this after SS-QB13-C04-C01, SS-QB-C02-C03, SS-QB5-C02-C02: this fix stands on it.",
+      "Root cause R13-VU10-001: 'The file is not there' is taken for 'the file was deleted', without asking whether the save folder can be reached (the same as R13-U10-001).",
+      "Proof R13-VU10-001: src/GuitarProWizard.Core/Batch/PartRegister.cs:56 (Load) keeps a line only when File.Exists finds its file; File.Exists also says no when the whole drive cannot be reached, and nothing asks for the save folder. src/GuitarProWizard.Core/Batch/PartRegister.cs:91 (Save) starts from the lines kept by Load and src/GuitarProWizard.Core/Batch/PartRegister.cs:105 replaces the whole file. The calls are at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:140 and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153. The list can have up to 215,530 lines (docs/manual/guide.md:162), one look for each. Not covered by plans: R5-U02-005 (SS-QB5-C02-C02) reads the list again at the end, but again drops the lines 'whose file is gone' with the same question; R2-U02-002 adds lines during a run and says that Load drops lines whose file is gone; R1-C02-008 is about a list that cannot be written; R9-U02-001 has another cause. It does not depend on what is in the songs.",
+      "Other findings named here: R13-U10-001 = task SS-QB13-C04-C01 (When the USB stick is pulled out or the server goes away during Delete results, all files not yet reached count as deleted); R5-U02-005 = task SS-QB5-C02-C02 (When two computers run into the same save folder at the same time, the riffs saved by one of them are missing from the list of saved riffs); R2-U02-002 = task SS-QB-C02-C03 (Riff library: after a run that was cut off (power, Windows restart, closed by force) the saved riffs never get into the riff list, so later songs save them again); R1-C02-008 = task SS-QB-C02-B04 (A disk that gets full during a run is called an \"unexpected problem\", leaves broken leftovers, and can lose the whole report); R9-U02-001 = task SS-QB9-C09-B01 (Riff library: after a song was corrected in the Editor, its riffs with the wrong tuning or track names stay, and the corrected ones are never written); R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-VU10-001: (R15-S19-001) Load decides in three cases. The file is there, or it is not found and the save folder cannot be reached: the line counts, as above. The save folder is there and the file is not: the line does not count, so the riff is saved again as today, but the line is not forgotten; it goes into a second list and Save writes it back unchanged, because the folder of this riff may only be missing on this PC (OneDrive folder not kept here, files still on their way). Save leaves such a line out when this run saved a part with the same instrument and music or wrote a file with the same relative name (upper and lower case alike). Lines that lead out of the save folder (R9-K10-015) and lines taken out on purpose (R1-C02-002, R9-U02-001) are never kept this way. The second reading of SS-QB5-C02-C02 follows the same three cases in place of dropping the lines whose file is gone. In place of the test one file deleted drops exactly this line: the line is not used but still stands in the list after Save, until its riff is saved again; then the list has one line for it. Further tests: the files of song A moved away, a run with song C, the files moved back: a song D with a riff of A is left out; another riff written under the old file name: the old line is gone.",
+      "R13-VU10-001: (R15-U02-003) Do not search for a missing riff in other folders: names are not unique, so a deleted riff could be taken for a riff of another song. Say it in the guide instead, behind the sentence that later runs remember the saved riffs (docs/manual/guide.md:148): Leave the riff files in their folders and keep their names. A riff whose file was moved, renamed or deleted is saved again when it comes up. To sort riffs you have learned, copy them to another folder.",
+      "R13-VU10-001: (R15-U10-003) When OneDrive finds two versions of the list it keeps the second beside the first with an addition to the name, for example part-index-LAPTOP.tsv. Load, and the second reading at the end, also read the files part-index-*.tsv in the _reports folder, with the same three cases and the same rules for lines that are taken out. After Save has written the one list with all lines, delete exactly those extra files that were read, so lines taken out on purpose do not come back; when Save fails they stay. Delete results, which clears the list, removes them too. Tests: a list and a part-index-LAPTOP.tsv with different lines: riffs of both are left out, after Save one list holds all lines and the second file is gone; a failed Save leaves both files."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -166,7 +167,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R18-VX09-001 no longer happens. How to see it: Open 'Led Zeppelin-Whole Lotta Love-06-03-2026.gp', make a part with only the bass (File > Parts...), export this part as Guitar Pro and open the new file: Play starts at once with bar 2. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R13-VU10-001 no longer happens. How to see it: As a test: a list with four lines, a handed-in question for a file that says no from the third line on, and a handed-in question for the save folder that says no at the same time. Load knows only two riffs, and after Save the list has only two lines. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -178,7 +179,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AcrossSongsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

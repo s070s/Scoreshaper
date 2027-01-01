@@ -1,12 +1,22 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C16-C01",
+  "task_id": "SS-QB18-C09-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1123017250002,
-    "status": "todo",
+    "execution_order": 1229.18697884,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB18-C09-C01",
+      "SS-QB18-C09-C02",
+      "SS-QB18-C09-C03",
+      "SS-QB18-C09-C04",
+      "SS-QB18-C09-C05",
+      "SS-QB18-C09-C06",
+      "SS-QB18-C09-C07",
+      "SS-QB18-C09-C08",
+      "SS-QB18-C09-C09"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +33,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:41:20Z",
-      "updated_at": "2026-12-23T09:41:20Z",
-      "completed_at": null
+      "created_at": "2026-12-24T12:42:31Z",
+      "updated_at": "2027-01-01T02:09:06Z",
+      "completed_at": "2027-01-01T02:09:06Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Fix R9-VK12-001: The script that makes the beat model says 'nothing was kept' when a check fails, but it has already replaced the model of the Audio Add-on",
-    "objective": "R9-VK12-001: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time.",
+    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
+    "objective": "Fix the 9 findings of SS-QB18-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-VK12-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -59,27 +69,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "release/convert-beat-this.py",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.AudioAddon/models/beat_this_small0.onnx",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Audio/ModelFilesTests.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R9-VK12-001 (low, maintainability): The script that converts the beat model writes the new file straight into the source folder, over the model that is shipped, and only then checks it. When the new file differs from the original model, it stops with the words 'nothing was kept'. In truth the bad file lies in the place of the good one. A later test does notice that the file has changed, but whoever trusts the words looks for the cause elsewhere. Fix: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time."
+        "description": "Every subtask of SS-QB18-C09-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -88,7 +85,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R9-VK12-001: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time."
+        "Fix the 9 findings of SS-QB18-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -135,13 +132,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Root cause R9-VK12-001: The file is written to its final place before it is checked.",
-      "Proof R9-VK12-001: release/convert-beat-this.py:132 writes the first copy to arguments.output, which is src/GuitarProWizard.AudioAddon/models/beat_this_small0.onnx when nothing else is given (release/convert-beat-this.py:35). The comparison of the two copies and the check against PyTorch come after it, and both stop the script without putting the old file back; the second one with '...; nothing was kept.' (release/convert-beat-this.py:108). The pinned sum in tests/GuitarProWizard.Tests/Audio/ModelFilesTests.cs would report the changed file.",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -158,7 +149,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R9-VK12-001 no longer happens. How to see it: Read main() in the script: export to arguments.output comes before the two checks, and no line moves or deletes that file when a check fails. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -167,11 +158,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ModelFilesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

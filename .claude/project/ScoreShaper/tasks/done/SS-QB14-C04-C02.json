@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C15-C01",
+  "task_id": "SS-QB14-C04-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.183358974,
-    "status": "todo",
+    "execution_order": 1229.1619744524,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C15-B04"
+      "SS-QB10-C04-B08"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:13:27Z",
-      "updated_at": "2026-12-24T10:13:27Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:33Z",
+      "updated_at": "2027-01-01T02:09:03Z",
+      "completed_at": "2027-01-01T02:09:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Fix R17-W15-002: When a folder with results is chosen as songs folder, every part is counted and made twice, once from its Guitar Pro file and once from its MI…",
-    "objective": "R17-W15-002: Build it with or after R1-U01-001, which reads the 'New files' column of the reports. When the chosen songs folder is a results folder or lies in one (its own _reports folder or that of a folder above it), SourceScanner.Scan leaves out everything in the folder 'MIDI for dragging', and a .mid file when a report names it in 'New files' together with the .gp file of the same name beside it, as long as .gp is ticked. A .mid that no report names is read as today, because it can be a song of the user. SkippedFiles counts the files, and the line under step 1 says 'Left out: 30 MIDI files of parts that are read as Guitar Pro files.' With .gp unticked the MIDI files are read. FolderWatcher and EditorFiles are not changed: the Editor's list shows both files on purpose. Because the twin is then not read, SongNameOf must not add '(gp)' for it. Tests in the SourceScanner tests: a results folder with a report, 3 parts as .gp and .mid and one dragged file gives 3 songs and the count; the same with .gp unticked gives the 3 MIDI files; an own Song.gp and Song.mid put into that results folder are both read; a normal folder with Song.gp and Song.mid still gives both. Test in BatchProcessorTests: the new files of a results folder have no '(gp)' in their names.",
+    "title": "Fix R14-U03-001: On a sheet of a large band a line that is taller than the page is only made smaller as a picture: the right side of the page stays empty and t…",
+    "objective": "R14-U03-001: Do it in SheetWriter.Draw, after the step for two bars in a line. Give Draw one optional value: the room for music on page 1 below the heading, which SheetPdfWriter gives out through a small public method (it knows the paper, the margins, the heading and the page number). The tests and previews that call Draw without it stay as they are. When a line would need less than three quarters of its size to fit (the limit PagePlanner already uses for extra shrinking, SmallestExtraShrink; use one constant), draw the whole part again with TryDrawSmaller at the first of the SmallerMusicSizes, below the size used now, at which the tallest line fits, else at the smallest one. All pages then have one note size and the music fills the width. Keep the heading at its normal size (WithNormalHeader). A line that needs three quarters or more is shrunk on the page as today. PagePlanner keeps its shrinking as the last way out. Keep every staff in the first line: do not switch HideEmptyStavesInFirstSystem on. For large notes use the sizes of the method from R10-U01-001. Say in docs/manual/guide.md:177-179 that the sheet of a very large band can get smaller than two thirds so that a line fits the page, and that a sheet for each instrument is the better choice then. Tests: 20 tracks that all play in the first line give lines of one size and the drawn line reaches the right margin; a line that needs 0.9 gives the same pages as today; a song of 5 tracks gives the same pages as today; the first line still shows every track.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W15-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-U03-001)"
     }
   },
   "context": {
@@ -63,31 +63,35 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "path": "src/GuitarProWizard.Core/Sheets/PagePlanner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "path": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs",
+        "path": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Export/DragMidi.cs",
+        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Sheets/SheetTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -97,7 +101,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R17-W15-002 (low, functional): A run writes each part as a Guitar Pro and as a MIDI file unless something else is chosen. Someone wants to go on with these parts, for example retune them or print them, and chooses the folder with the results as songs folder. For 30 parts the page says '60 songs found', and the run makes everything twice: 'Song - 01 - Intro (gp)' and 'Song - 01 - Intro (mid)'. The second set is the worse one, because a MIDI file has no strings, frets, bends or marks. Files in the folder 'MIDI for dragging' are read as songs too. If the new results are used again, the number doubles once more. In the Demo the 10 songs of a run are used up by 5 parts. Nothing on the page says that these are pairs; the only way out is to know that MIDI can be unticked under File types. Fix: Build it with or after R1-U01-001, which reads the 'New files' column of the reports. When the chosen songs folder is a results folder or lies in one (its own _reports folder or that of a folder above it), SourceScanner.Scan leaves out everything in the folder 'MIDI for dragging', and a .mid file when a report names it in 'New files' together with the .gp file of the same name beside it, as long as .gp is ticked. A .mid that no report names is read as today, because it can be a song of the user. SkippedFiles counts the files, and the line under step 1 says 'Left out: 30 MIDI files of parts that are read as Guitar Pro files.' With .gp unticked the MIDI files are read. FolderWatcher and EditorFiles are not changed: the Editor's list shows both files on purpose. Because the twin is then not read, SongNameOf must not add '(gp)' for it. Tests in the SourceScanner tests: a results folder with a report, 3 parts as .gp and .mid and one dragged file gives 3 songs and the count; the same with .gp unticked gives the 3 MIDI files; an own Song.gp and Song.mid put into that results folder are both read; a normal folder with Song.gp and Song.mid still gives both. Test in BatchProcessorTests: the new files of a results folder have no '(gp)' in their names."
+        "description": "R14-U03-001 (low, ui): A sheet with the whole band puts all tracks under each other. When such a line is taller than the page, the program shrinks the finished line until it fits. That makes it narrower too, so the music ends well before the right margin, and the next pages have another note size. It hits the first line most, because that line always shows every track, also those that do not play yet. In 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi)' with 20 tracks the first line gets about 62 percent of the chosen size or less. The guide says the notes never get smaller than about two thirds. In the folder of 1,162 songs at least 15 songs have a first line that is too tall on A4 with normal notes, and at least 41 on Letter with large notes. The four songs of this walk fit. Fix: Do it in SheetWriter.Draw, after the step for two bars in a line. Give Draw one optional value: the room for music on page 1 below the heading, which SheetPdfWriter gives out through a small public method (it knows the paper, the margins, the heading and the page number). The tests and previews that call Draw without it stay as they are. When a line would need less than three quarters of its size to fit (the limit PagePlanner already uses for extra shrinking, SmallestExtraShrink; use one constant), draw the whole part again with TryDrawSmaller at the first of the SmallerMusicSizes, below the size used now, at which the tallest line fits, else at the smallest one. All pages then have one note size and the music fills the width. Keep the heading at its normal size (WithNormalHeader). A line that needs three quarters or more is shrunk on the page as today. PagePlanner keeps its shrinking as the last way out. Keep every staff in the first line: do not switch HideEmptyStavesInFirstSystem on. For large notes use the sizes of the method from R10-U01-001. Say in docs/manual/guide.md:177-179 that the sheet of a very large band can get smaller than two thirds so that a line fits the page, and that a sheet for each instrument is the better choice then. Tests: 20 tracks that all play in the first line give lines of one size and the drawn line reaches the right margin; a line that needs 0.9 gives the same pages as today; a song of 5 tracks gives the same pages as today; the first line still shows every track."
       }
     ],
     "non_functional": [],
@@ -106,7 +110,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R17-W15-002: Build it with or after R1-U01-001, which reads the 'New files' column of the reports. When the chosen songs folder is a results folder or lies in one (its own _reports folder or that of a folder above it), SourceScanner.Scan leaves out everything in the folder 'MIDI for dragging', and a .mid file when a report names it in 'New files' together with the .gp file of the same name beside it, as long as .gp is ticked. A .mid that no report names is read as today, because it can be a song of the user. SkippedFiles counts the files, and the line under step 1 says 'Left out: 30 MIDI files of parts that are read as Guitar Pro files.' With .gp unticked the MIDI files are read. FolderWatcher and EditorFiles are not changed: the Editor's list shows both files on purpose. Because the twin is then not read, SongNameOf must not add '(gp)' for it. Tests in the SourceScanner tests: a results folder with a report, 3 parts as .gp and .mid and one dragged file gives 3 songs and the count; the same with .gp unticked gives the 3 MIDI files; an own Song.gp and Song.mid put into that results folder are both read; a normal folder with Song.gp and Song.mid still gives both. Test in BatchProcessorTests: the new files of a results folder have no '(gp)' in their names."
+        "R14-U03-001: Do it in SheetWriter.Draw, after the step for two bars in a line. Give Draw one optional value: the room for music on page 1 below the heading, which SheetPdfWriter gives out through a small public method (it knows the paper, the margins, the heading and the page number). The tests and previews that call Draw without it stay as they are. When a line would need less than three quarters of its size to fit (the limit PagePlanner already uses for extra shrinking, SmallestExtraShrink; use one constant), draw the whole part again with TryDrawSmaller at the first of the SmallerMusicSizes, below the size used now, at which the tallest line fits, else at the smallest one. All pages then have one note size and the music fills the width. Keep the heading at its normal size (WithNormalHeader). A line that needs three quarters or more is shrunk on the page as today. PagePlanner keeps its shrinking as the last way out. Keep every staff in the first line: do not switch HideEmptyStavesInFirstSystem on. For large notes use the sizes of the method from R10-U01-001. Say in docs/manual/guide.md:177-179 that the sheet of a very large band can get smaller than two thirds so that a line fits the page, and that a sheet for each instrument is the better choice then. Tests: 20 tracks that all play in the first line give lines of one size and the drawn line reaches the right margin; a line that needs 0.9 gives the same pages as today; a song of 5 tracks gives the same pages as today; the first line still shows every track."
       ],
       "out_of_scope": []
     },
@@ -154,10 +158,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C15-B04: this fix stands on it.",
-      "Root cause R17-W15-002: The scan treats the two forms in which the program saves one part as two songs.",
-      "Proof R17-W15-002: src/GuitarProWizard.Core/Settings/WizardSettings.cs:293 (Format) starts with GuitarProAndMidi, and src/GuitarProWizard.Core/Settings/WizardSettings.cs:117 (Defaults) reads .gp and .mid. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan) leaves out only the save folder of the present run; for a chosen results folder that is another one, since src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:39 (AfterSongsFolderChange) moves the save folder on to '... - ScoreShaper - ScoreShaper'. src/GuitarProWizard.Core/Loading/SourceScanner.cs:93 (AddMatchingFiles) then adds every .gp and every .mid, also those in the subfolder of src/GuitarProWizard.Core/Export/DragMidi.cs:37 (FolderName). src/GuitarProWizard.Core/Batch/SongProcessor.cs:911-913 (SongNameOf) sees the twin and names the two '(gp)' and '(mid)', so both are made. Skip same music, which could leave one out, is off at first (src/GuitarProWizard.Core/Settings/WizardSettings.cs:272). The Demo counts the files by name (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:178). The count on the page is the number of files (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:534). R1-U01-001 leaves a results folder out when a folder around it is chosen, and says that a results folder that is chosen itself is still read; its repair does not touch these pairs.",
-      "Other findings named here: R1-U01-001 = task SS-QB-C15-B04 (Results of an earlier run are taken as new songs when you next choose the folder around them).",
+      "Do this after SS-QB10-C04-B08: this fix stands on it.",
+      "Root cause R14-U03-001: The size of the music is chosen by the bars in a line only; the height of the page comes in later, when the lines are finished pictures that can only be scaled as a whole.",
+      "Proof R14-U03-001: src/GuitarProWizard.Core/Sheets/PagePlanner.cs:38 (Plan) gives a line that does not fit the factor (space - used) / height, without a lower limit. src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:331-336 (DrawPieces) scales the whole picture with it from the left margin, so the width shrinks by the same factor, although the music was laid out to exactly the music width (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:57-58, MusicWidth). When the program draws smaller on purpose it does it right: src/GuitarProWizard.Core/Sheets/SheetWriter.cs:165-168 (TryDrawSmaller) lays the music out wider, so it fills the paper. But that size is chosen only by the number of bars in a line (src/GuitarProWizard.Core/Sheets/SheetWriter.cs:129, FindFewestOneBarLines), never by the height. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:196 (PrepareForPrint) sets HideEmptyStavesInFirstSystem to false, so the first line draws every staff. Callers: src/GuitarProWizard.Core/Editing/SongParts.cs:231 (PrintedSheet) for Print, PDF and PNG of All tracks, and a run with the preset for the whole band on one sheet (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:124). Worked through for Peruvian Skies: 20 tracks need at least 2,087 drawing units (36 for each staff with notes, 78 for a tab of six strings, 5 between tracks); one unit is 7 mm / 36 = 0.551 points, so the line is at least 1,150 points high. Page 1 of A4 has about 708 points for music (841.9 less 68 for the margins, 17 for the page number and 49 for the heading). That gives 0.62, and less when the tuning list stands above. If the program had already chosen 0.65 for more bars in a line, the final size is still 0.62 of the chosen one. The guide's promise is docs/manual/guide.md:178-179. Counted with the same lower limit over the 1,162 songs: first line too tall in 15 songs (A4, normal notes), 17 (Letter, normal), 30 (A4, large), 41 (Letter, large); below 0.65 in 2, 2, 3 and 4 of them. Without the resting tracks only 3 songs have a later line that is too tall on A4 with normal notes. tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:157 (PagePlanner_LineTallerThanAPage_IsShrunkToFit) checks the factor only; no test looks at the width.",
+      "Other findings named here: R10-U01-001 = task SS-QB10-C04-B08 (Note size Large often prints no larger than Normal, and sometimes smaller, because of 'Fit at least 2 bars per line').",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -178,7 +182,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R17-W15-002 no longer happens. How to see it: Run one song with the start settings, then choose the made folder as songs folder: the count is twice the number of parts, and Preview lists each part as '(gp)' and '(mid)'. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-U03-001 no longer happens. How to see it: Open 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi).gp' in the Editor, choose Export, PDF, All tracks, and look at page 1: the first line ends far before the right margin, or its notes are clearly smaller than those of the following pages. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -190,7 +194,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

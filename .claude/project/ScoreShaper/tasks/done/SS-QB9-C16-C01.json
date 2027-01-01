@@ -1,16 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C02-C04",
+  "task_id": "SS-QB9-C16-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1562751548001,
-    "status": "todo",
+    "execution_order": 1229.1123017250002,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB13-C04-C01",
-      "SS-QB-C02-C03",
-      "SS-QB5-C02-C02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -27,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:40:40Z",
-      "updated_at": "2026-12-23T22:40:40Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:20Z",
+      "updated_at": "2027-01-01T02:09:03Z",
+      "completed_at": "2027-01-01T02:09:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Fix R13-VU10-001: When the save folder on a server or stick is away for a moment at the start of a run, saved riffs are dropped from the list of riffs for good…",
-    "objective": "R13-VU10-001: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today.",
+    "title": "Fix R9-VK12-001: The script that makes the beat model says 'nothing was kept' when a check fails, but it has already replaced the model of the Audio Add-on",
+    "objective": "R9-VK12-001: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VU10-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-VK12-001)"
     }
   },
   "context": {
@@ -65,15 +61,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+        "path": "release/convert-beat-this.py",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "path": "src/GuitarProWizard.AudioAddon/models/beat_this_small0.onnx",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "tests/GuitarProWizard.Tests/Audio/ModelFilesTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -83,7 +79,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-VU10-001 (low, reliability): You keep a riff library on a server and use 'Also across songs'. At the start of a run ScoreShaper reads the list of saved riffs and looks for the file of each one; in a big library that takes a while. If the connection breaks for a few seconds in that time, all riffs looked for just then are taken for deleted. No message says so. When the connection is back, the run goes on, saves the same riffs from new songs a second time, and at its end writes the list again without the lost lines. So the next runs do not know these riffs either, although their files are still in the library. Fix: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today."
+        "description": "R9-VK12-001 (low, maintainability): The script that converts the beat model writes the new file straight into the source folder, over the model that is shipped, and only then checks it. When the new file differs from the original model, it stops with the words 'nothing was kept'. In truth the bad file lies in the place of the good one. A later test does notice that the file has changed, but whoever trusts the words looks for the cause elsewhere. Fix: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time."
       }
     ],
     "non_functional": [],
@@ -92,7 +88,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-VU10-001: In PartRegister.Load drop a line only when its file is not found and the save folder can be reached (Directory.Exists for the save folder, asked only for a file that was not found). When the folder cannot be reached, keep the line. Use one small Core helper for this question together with R13-U10-001. The second reading at the end of the run, which SS-QB5-C02-C02 adds, uses the same rule. Build it with SS-QB5-C02-C02 and SS-QB-C02-C03, which change the same two methods. Tests in AcrossSongsTests with handed-in questions for file and folder: folder away for two of four lines keeps all four, also after Save; folder there and one file deleted drops exactly this line, as today."
+        "R9-VK12-001: Write both copies into the work folder, check them there, and copy the first one to arguments.output as the last step with shutil.copyfile. The words 'nothing was kept' are then true. The name of the file inside the ONNX file does not change, so the pinned sum stays the same; check that once when the script is run the next time."
       ],
       "out_of_scope": []
     },
@@ -140,16 +136,11 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB13-C04-C01, SS-QB-C02-C03, SS-QB5-C02-C02: this fix stands on it.",
-      "Root cause R13-VU10-001: 'The file is not there' is taken for 'the file was deleted', without asking whether the save folder can be reached (the same as R13-U10-001).",
-      "Proof R13-VU10-001: src/GuitarProWizard.Core/Batch/PartRegister.cs:56 (Load) keeps a line only when File.Exists finds its file; File.Exists also says no when the whole drive cannot be reached, and nothing asks for the save folder. src/GuitarProWizard.Core/Batch/PartRegister.cs:91 (Save) starts from the lines kept by Load and src/GuitarProWizard.Core/Batch/PartRegister.cs:105 replaces the whole file. The calls are at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:140 and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153. The list can have up to 215,530 lines (docs/manual/guide.md:162), one look for each. Not covered by plans: R5-U02-005 (SS-QB5-C02-C02) reads the list again at the end, but again drops the lines 'whose file is gone' with the same question; R2-U02-002 adds lines during a run and says that Load drops lines whose file is gone; R1-C02-008 is about a list that cannot be written; R9-U02-001 has another cause. It does not depend on what is in the songs.",
-      "Other findings named here: R13-U10-001 = task SS-QB13-C04-C01 (When the USB stick is pulled out or the server goes away during Delete results, all files not yet reached count as deleted); R5-U02-005 = task SS-QB5-C02-C02 (When two computers run into the same save folder at the same time, the riffs saved by one of them are missing from the list of saved riffs); R2-U02-002 = task SS-QB-C02-C03 (Riff library: after a run that was cut off (power, Windows restart, closed by force) the saved riffs never get into the riff list, so later songs save them again); R1-C02-008 = task SS-QB-C02-B04 (A disk that gets full during a run is called an \"unexpected problem\", leaves broken leftovers, and can lose the whole report); R9-U02-001 = task SS-QB9-C09-B01 (Riff library: after a song was corrected in the Editor, its riffs with the wrong tuning or track names stay, and the corrected ones are never written); R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved).",
+      "Root cause R9-VK12-001: The file is written to its final place before it is checked.",
+      "Proof R9-VK12-001: release/convert-beat-this.py:132 writes the first copy to arguments.output, which is src/GuitarProWizard.AudioAddon/models/beat_this_small0.onnx when nothing else is given (release/convert-beat-this.py:35). The comparison of the two copies and the check against PyTorch come after it, and both stop the script without putting the old file back; the second one with '...; nothing was kept.' (release/convert-beat-this.py:108). The pinned sum in tests/GuitarProWizard.Tests/Audio/ModelFilesTests.cs would report the changed file.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R13-VU10-001: (R15-S19-001) Load decides in three cases. The file is there, or it is not found and the save folder cannot be reached: the line counts, as above. The save folder is there and the file is not: the line does not count, so the riff is saved again as today, but the line is not forgotten; it goes into a second list and Save writes it back unchanged, because the folder of this riff may only be missing on this PC (OneDrive folder not kept here, files still on their way). Save leaves such a line out when this run saved a part with the same instrument and music or wrote a file with the same relative name (upper and lower case alike). Lines that lead out of the save folder (R9-K10-015) and lines taken out on purpose (R1-C02-002, R9-U02-001) are never kept this way. The second reading of SS-QB5-C02-C02 follows the same three cases in place of dropping the lines whose file is gone. In place of the test one file deleted drops exactly this line: the line is not used but still stands in the list after Save, until its riff is saved again; then the list has one line for it. Further tests: the files of song A moved away, a run with song C, the files moved back: a song D with a riff of A is left out; another riff written under the old file name: the old line is gone.",
-      "R13-VU10-001: (R15-U02-003) Do not search for a missing riff in other folders: names are not unique, so a deleted riff could be taken for a riff of another song. Say it in the guide instead, behind the sentence that later runs remember the saved riffs (docs/manual/guide.md:148): Leave the riff files in their folders and keep their names. A riff whose file was moved, renamed or deleted is saved again when it comes up. To sort riffs you have learned, copy them to another folder.",
-      "R13-VU10-001: (R15-U10-003) When OneDrive finds two versions of the list it keeps the second beside the first with an addition to the name, for example part-index-LAPTOP.tsv. Load, and the second reading at the end, also read the files part-index-*.tsv in the _reports folder, with the same three cases and the same rules for lines that are taken out. After Save has written the one list with all lines, delete exactly those extra files that were read, so lines taken out on purpose do not come back; when Save fails they stay. Delete results, which clears the list, removes them too. Tests: a list and a part-index-LAPTOP.tsv with different lines: riffs of both are left out, after Save one list holds all lines and the second file is gone; a failed Save leaves both files."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -167,7 +158,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-VU10-001 no longer happens. How to see it: As a test: a list with four lines, a handed-in question for a file that says no from the third line on, and a handed-in question for the save folder that says no at the same time. Load knows only two riffs, and after Save the list has only two lines. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R9-VK12-001 no longer happens. How to see it: Read main() in the script: export to arguments.output comes before the two checks, and no line moves or deletes that file when a check fails. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -179,7 +170,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AcrossSongsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ModelFilesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

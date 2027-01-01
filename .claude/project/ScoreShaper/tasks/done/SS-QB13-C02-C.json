@@ -1,13 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C16-C",
+  "task_id": "SS-QB13-C02-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.113080475,
-    "status": "todo",
+    "execution_order": 1229.156344377,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C16-C01"
+      "SS-QB13-C02-C01",
+      "SS-QB13-C02-C02",
+      "SS-QB13-C02-C03",
+      "SS-QB13-C02-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,20 +28,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "0653a837",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:40:40Z",
-      "updated_at": "2026-12-23T09:41:20Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:39:51Z",
+      "updated_at": "2027-01-01T02:09:06Z",
+      "completed_at": "2027-01-01T02:09:06Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "0653a837"
   },
   "task": {
-    "title": "Audit 2 fixes: Release scripts and texts, Demo and Full, dependencies, licences, security, test health, repo docs (Low)",
-    "objective": "Fix the 1 findings of SS-QB9-C16-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Low)",
+    "objective": "Fix the 4 findings of SS-QB13-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -68,7 +71,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB9-C16-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB13-C02-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -77,7 +80,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 1 findings of SS-QB9-C16-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 4 findings of SS-QB13-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
