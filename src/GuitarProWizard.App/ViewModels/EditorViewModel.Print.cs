@@ -17,7 +17,7 @@ public sealed partial class EditorViewModel
         var items = current.Selection.Items.ToList();
         var settings = toolRunner.Settings;
         var onScreen = PartTicks.PartOnScreen(current.Score, current.ShownTracks);
-        var request = Dialogs.AskPrint(current.Score, items.Count > 0, settings.Load(EditorPrint.SettingsId), onScreen,
+        var request = Dialogs.AskPrint(current.Score, items.Count > 0, settings.Load(EditorPrint.SettingsId), onScreen, PartTicks.HiddenTracksLine(current.Score, current.ShownTracks),
             choice => EditorPrint.Check(current.Score, items, choice, out _));
         if (request is null)
         {

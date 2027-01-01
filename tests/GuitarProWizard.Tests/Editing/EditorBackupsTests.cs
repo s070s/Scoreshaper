@@ -264,8 +264,34 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.Equal(TimeSpan.FromMinutes(expected), EditorBackups.IntervalFor(minutes));
 
     [Fact]
-    public void RestoreQuestion_NamesTheFile() =>
-        Assert.StartsWith("Restore the unsaved changes of Test Track 03.gp?", EditorBackups.RestoreQuestion("Test Track 03.gp"));
+    public void RestoreQuestion_SaysWhenTheCopyWasMade_AndWhetherTheSongFileHoldsOtherContent()
+    {
+        using var folder = new TempFolder("backup");
+        string song = Path.Combine(folder.Path, "Test Track 03.gp");
+        File.WriteAllText(song, "as opened");
+        var stamp = FileStamp.Of(song)!;
+        string copy = Path.Combine(folder.Path, "copy.gp");
+        File.WriteAllText(copy, "copy");
+        File.SetLastWriteTime(copy, new DateTime(2026, 12, 21, 18, 40, 0));
+        var backup = new Backup(new BackupInfo(song, "", "Test Track 03.gp", stamp), copy);
+        const string Changed = "changed by another program";
+
+        string question = EditorBackups.RestoreQuestion(backup);
+        Assert.StartsWith("Restore the unsaved changes of Test Track 03.gp?", question);
+        Assert.Contains("Copy of 21 December, 18:40.", question);
+        Assert.DoesNotContain(Changed, question);
+
+        File.SetLastWriteTimeUtc(song, stamp.LastWriteUtc.AddHours(1));
+        Assert.DoesNotContain(Changed, EditorBackups.RestoreQuestion(backup));
+
+        File.WriteAllText(song, "saved elsewhere");
+        File.SetLastWriteTimeUtc(song, stamp.LastWriteUtc.AddHours(-1));
+        Assert.Contains(Changed, EditorBackups.RestoreQuestion(backup));
+        Assert.DoesNotContain(Changed, EditorBackups.RestoreQuestion(backup with { Info = backup.Info with { Stamp = null } }));
+
+        File.Delete(song);
+        Assert.DoesNotContain(Changed, EditorBackups.RestoreQuestion(backup));
+    }
 
     [Fact]
     public void MarkUnsaved_ShowsTheSongAsChangedUntilItIsSaved()

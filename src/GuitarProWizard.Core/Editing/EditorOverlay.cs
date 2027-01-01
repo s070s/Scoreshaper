@@ -60,6 +60,9 @@ public static class EditorOverlay
     /// <summary>What the faint note under the pointer means: a click places no note (tooltip of the ghost and the status line).</summary>
     public const string EmptyStringHint = "Click puts the cursor here, then type a fret.";
 
+    private const string EmptyPitchHint = "Click puts the cursor here, then type a letter A to G.";
+    private const string EmptyDrumHint = "Click puts the cursor on this drum, then press a number or click a drum in the Percussion pane (Ctrl+0).";
+
     private const double PlayLinePixels = 3;
     private const double EndColumnUnits = 12;
     private const double LoopBandHeightUnits = 4;
@@ -182,11 +185,22 @@ public static class EditorOverlay
             double middle = beatSpot.Box.X + (beatSpot.Box.Width / 2);
             if (HitTest.CursorBox(staff, middle, hit.StringNumber ?? 0, hit.Pitch ?? 0, hit.Beat.Ottava) is { } box)
             {
-                return Shape(OverlayKind.HoverNote, placed, box, scale, EmptyStringHint);
+                return Shape(OverlayKind.HoverNote, placed, box, scale, HintFor(hit.Beat.Voice.Bar.Staff));
             }
         }
 
         return null;
+    }
+
+    /// <summary>How a note is entered on this staff: frets need strings, and drums are chosen by their key or button.</summary>
+    private static string HintFor(Staff staff)
+    {
+        if (staff.IsPercussion)
+        {
+            return EmptyDrumHint;
+        }
+
+        return staff.IsStringed ? EmptyStringHint : EmptyPitchHint;
     }
 
     /// <summary>The notes outside the pitch range of their track (<see cref="TrackRanges"/>), on the staff and in the tab; the tooltip says by how much.</summary>

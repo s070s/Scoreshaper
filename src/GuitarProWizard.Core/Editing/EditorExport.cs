@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Export;
@@ -133,6 +134,19 @@ public static class EditorExport
     public static string DoneLine(IReadOnlyList<string> files) =>
         files.Count == 1 ? $"Exported {Path.GetFileName(files[0])}." : $"Exported {files.Count} files.";
 
+    /// <summary>" - bars 5-8" for the name of a file that holds only some bars; "" for all bars.</summary>
+    public static string BarsPart((int First, int Last)? bars)
+    {
+        if (bars is not { } chosen)
+        {
+            return "";
+        }
+
+        return chosen.First == chosen.Last
+            ? string.Create(CultureInfo.InvariantCulture, $"{NameSeparator}bar {chosen.First}")
+            : string.Create(CultureInfo.InvariantCulture, $"{NameSeparator}bars {chosen.First}-{chosen.Last}");
+    }
+
     /// <summary>The name of a song's file without ending: "Song - Part" (any letter a file name cannot hold becomes _).</summary>
     public static string BaseName(string songName, string partName) =>
         Clean(string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim()) + NameSeparator + Clean(partName);
@@ -253,7 +267,7 @@ public static class EditorExport
                 book.AddSheet(PracticeSpeeds.FullSpeed, heading, printed.Drawing!);
             }
 
-            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension, 0);
+            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding + BarsPart(bars), SheetWriter.Extension, 0);
             var made = book.Make(sheet, SongParts.TitleOr(score, request.SongName));
             notices.Add(made.LetterNotice);
             files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), made.Bytes));
@@ -262,7 +276,8 @@ public static class EditorExport
 
         foreach (var part in request.Parts)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0, files.Select(file => file.Path));
+            string baseName = BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName) + BarsPart(bars);
+            string name = FreeName(request.Folder, baseName, SheetWriter.Extension, 0, files.Select(file => file.Path));
             var printed = Printed(part);
             notices.Add(printed.LetterNotice);
             files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), printed.Bytes));
@@ -289,7 +304,8 @@ public static class EditorExport
         int total = sheets.Sum(entry => entry.Printed.PageCount);
         foreach (var (heading, printed) in sheets)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount, files.Select(file => file.Path));
+            string baseName = BaseName(request.SongName, heading.PartLine) + BarsPart(bars);
+            string name = FreeName(request.Folder, baseName, PngEnding, printed.PageCount, files.Select(file => file.Path));
             for (int page = 1; page <= printed.PageCount; page++)
             {
                 show?.Invoke(ProgressLine("page", files.Count + 1, total));

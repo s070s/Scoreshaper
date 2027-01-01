@@ -278,6 +278,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The piano roll's view commands (loops, Stop all sound, Hide empty drum rows) as the roll runs them; the window sets it, null where there is no roll (the tools then say so).</summary>
     public IRollViewHost? RollView { get; set; }
 
+    /// <summary>The tempo mark (bar from 0, place in the bar) that the Tempo changes window opens with, when a click asked for one; else null.</summary>
+    public (int Bar, double RatioPosition)? TempoMarkToShow { get; set; }
+
     /// <summary>The velocities that Copy lane values last copied, in time order (FR-K19); empty before the first copy.</summary>
     public IReadOnlyList<int> LaneClipboard { get; set; } = [];
 

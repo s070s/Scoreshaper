@@ -36,7 +36,14 @@ public static class EditorAudioExport
     /// <summary>"" when the song can be exported, else the sentence of why not (asked before the window opens).</summary>
     public static string Check(bool isDemo) => isDemo ? DemoLine : "";
 
-    /// <summary>The name the save window starts with: the song's title and the ending, "Song.wav".</summary>
+    /// <summary>
+    /// The name, without ending, that the four exports of the File menu start with: the open file's, else the song's title; with the bars when
+    /// only some are exported.
+    /// </summary>
+    public static string ExportName(string openPath, string songTitle, (int First, int Last)? bars = null) =>
+        (openPath.Length > 0 ? Path.GetFileNameWithoutExtension(openPath) : songTitle) + EditorExport.BarsPart(bars);
+
+    /// <summary>The name the audio save window starts with: <see cref="ExportName"/> and the ending, "Song.wav".</summary>
     public static string SuggestedName(string songName) => NameOf(songName) + Extension;
 
     /// <summary>The tracks that sound now (not muted, or soloed away): the track number and its name; a track with no name is called "Track 3".</summary>

@@ -715,6 +715,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // The Tempo box shows only the tempo at the start of a bar; a mark inside one is changed in the Tempo changes window.
+        if (mark is { Kind: FieldKind.Tempo, RatioPosition: > 0 })
+        {
+            OpenTempoChanges(mark);
+            return;
+        }
+
         if (mark is not null && sidePanel is not null)
         {
             // Held before the cursor goes to the mark's bar; a tuning window holds it on its own.
@@ -739,6 +746,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         mouse?.Press(x, y, add, box, extend, isRepeat);
         UpdateOverlay();
         PlayFromNewPlace();
+    }
+
+    /// <summary>A click on a tempo mark inside a bar: the Tempo changes window opens on that mark's row.</summary>
+    private void OpenTempoChanges(FieldHit mark)
+    {
+        screen!.TempoMarkToShow = (mark.Bar, mark.RatioPosition);
+        RunMenu(new MenuEntry("Tempo changes", Run: () => toolRunner.Run(EditorTools.Registry.ForId(TempoChangesWindowState.ToolId)!, screen!)));
     }
 
     /// <summary>A click on a line of the title frame: the Song information window opens with that line's box active.</summary>
@@ -2172,7 +2186,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var loopBars = transport?.LoopBars();
         isLoopBandFocused &= loopBars is not null;
         OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes, loopBars, isLoopBandFocused);
-        HoverHint = OverlayShapes.Any(shape => shape.Kind == OverlayKind.HoverNote) ? EditorOverlay.EmptyStringHint : "";
+        HoverHint = OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.HoverNote)?.Tip ?? "";
         if (transport?.IsPlaying != true)
         {
             ShowCounter(transport?.CounterAtCursor(PlaySpeedPercent));

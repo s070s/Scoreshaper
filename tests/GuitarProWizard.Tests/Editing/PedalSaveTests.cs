@@ -173,7 +173,7 @@ public class PedalSaveTests
         var screen = Piano();
         byte[] withoutPedal = AlphaTabBytes.ExportGuitarPro(screen.Score);
         SetPedal(screen, 0, 5760);
-        var saver = new SongSaver(_ => "", _ => true, (_, _) => withoutPedal, isDemo: false);
+        var saver = new SongSaver(_ => "", _ => true, _ => withoutPedal, isDemo: false);
 
         string problem = saver.Save(screen.Score, Path.Combine(folder.Path, "lost.gp"), null, out _);
 

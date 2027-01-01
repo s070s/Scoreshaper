@@ -279,7 +279,7 @@ public sealed partial class EditorViewModel
     }
 
     private static ThreeWayChoice AskRestore(Backup backup) =>
-        Dialogs.AskThreeWay(EditorBackups.RestoreQuestion(backup.Info.Name), "Restore", "Discard");
+        Dialogs.AskThreeWay(EditorBackups.RestoreQuestion(backup), "Restore", "Discard");
 
     /// <summary>Opens the copy as the song with unsaved changes (the blue dot is on; Save goes to the song's own file). Its copies stay until the song is saved or closed.</summary>
     private bool Restore(Backup backup)

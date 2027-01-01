@@ -34,7 +34,7 @@ public class Stage2SaveCompareTests
         string target = Path.Combine(folder.Path, "song.gp");
 
         // A writer that drops the bend: the bytes of the same song without it.
-        var saver = new SongSaver(null, null, (_, _) => TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(3, 5, 7)), false);
+        var saver = new SongSaver(null, null, _ => TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(3, 5, 7)), false);
         string problem = saver.Save(score, target);
 
         Assert.Equal("The Guitar Pro file would lose the title, so nothing was saved.", problem);
@@ -49,7 +49,7 @@ public class Stage2SaveCompareTests
         using var folder = new TempFolder("compare-bend");
         string target = Path.Combine(folder.Path, "song.gp");
 
-        var saver = new SongSaver(null, null, (_, _) => TestSongs.ToGuitarProBytes(withoutBend), false);
+        var saver = new SongSaver(null, null, _ => TestSongs.ToGuitarProBytes(withoutBend), false);
 
         Assert.Equal("The Guitar Pro file would lose the bend in bar 2, so nothing was saved.", saver.Save(score, target));
         Assert.Empty(Directory.GetFiles(folder.Path));

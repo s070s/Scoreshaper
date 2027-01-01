@@ -14,13 +14,12 @@ namespace GuitarProWizard.Tests.Editing;
 public class SongSaverTests
 {
     private const string OneTrack = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
-    private const string TwoTracks = OneTrack + "\\track \"B\" :4 7.6 7.6 7.6 7.6 | 9.6 9.6 9.6 9.6 | ";
     private const string OldText = "old song";
 
     private static Score Song(string alphaTex = OneTrack) => TestSongs.FromAlphaTex(alphaTex);
 
     // The Recycle Bin is faked: the old file is deleted and remembered.
-    private static SongSaver Saver(List<string> moved, bool hasRecycleBin = true, bool isDemo = false, Func<Score, bool, byte[]>? makeBytes = null) =>
+    private static SongSaver Saver(List<string> moved, bool hasRecycleBin = true, bool isDemo = false, Func<Score, byte[]>? makeBytes = null) =>
         new(path => { moved.Add(path); File.Delete(path); return ""; }, _ => hasRecycleBin, makeBytes, isDemo);
 
     private static string OldFile(TempFolder folder, string name)
@@ -203,7 +202,7 @@ public class SongSaverTests
         string target = OldFile(folder, "song.gp");
         var moved = new List<string>();
         var fewer = Song("\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 r | ");
-        var saver = Saver(moved, makeBytes: (_, _) => TestSongs.ToGuitarProBytes(fewer));
+        var saver = Saver(moved, makeBytes: _ => TestSongs.ToGuitarProBytes(fewer));
 
         string message = saver.Save(Song(), target);
 
@@ -219,7 +218,7 @@ public class SongSaverTests
         using var folder = new TempFolder("save");
         string target = OldFile(folder, "song.gp");
         var moved = new List<string>();
-        var saver = Saver(moved, makeBytes: (_, _) => [1, 2, 3, 4]);
+        var saver = Saver(moved, makeBytes: _ => [1, 2, 3, 4]);
 
         string message = saver.Save(Song(), target);
 
@@ -254,22 +253,6 @@ public class SongSaverTests
         Assert.Contains("Demo", Saver([], isDemo: true).Save(Song(), Path.Combine(folder.Path, "song.gp")));
         Assert.Contains(".gp or .mid", Saver([]).Save(Song(), Path.Combine(folder.Path, "song.txt")));
         Assert.Empty(Directory.GetFiles(folder.Path));
-    }
-
-    [Fact]
-    public void Save_MidiCanLeaveOutHiddenTracksWithoutChangingTheSong()
-    {
-        using var folder = new TempFolder("save");
-        var score = Song(TwoTracks);
-        score.Tracks[1].IsVisibleOnMultiTrack = false;
-        string all = Path.Combine(folder.Path, "all.mid");
-        string shown = Path.Combine(folder.Path, "shown.mid");
-
-        Assert.Equal("", Saver([]).Save(score, all));
-        Assert.Equal("", Saver([]).Save(score, shown, new SaveOptions(LeaveOutHiddenTracks: true)));
-
-        Assert.Equal(1, MidiFile.Read(all).GetTrackChunks().Count() - MidiFile.Read(shown).GetTrackChunks().Count());
-        Assert.Equal(2, score.Tracks.Count);
     }
 
     private const int QuietVelocity = 40;
@@ -360,49 +343,6 @@ public class SongSaverTests
 
         Assert.Equal("", problem);
         Assert.Equal("", warning);
-    }
-
-    [Fact]
-    public void Save_MidiThatLeavesOutHiddenTracksKeepsTheExactValues()
-    {
-        using var folder = new TempFolder("save");
-        var score = ValuedSong(TwoTracks);
-        score.Tracks[1].IsVisibleOnMultiTrack = false;
-        string target = Path.Combine(folder.Path, "shown.mid");
-
-        Assert.Equal("", Saver([]).Save(score, target, new SaveOptions(LeaveOutHiddenTracks: true)));
-
-        Assert.Contains(QuietVelocity, MidiVelocities(target));
-    }
-
-    /// <summary>The events of one track of a MIDI file, each with its time since the one before; the channel is left out.</summary>
-    private static List<string> EventsOfTrack(string path, int chunk)
-    {
-        var events = MidiFile.Read(path).GetTrackChunks().ElementAt(chunk).Events.ToList();
-        events.OfType<ChannelEvent>().ToList().ForEach(channelEvent => channelEvent.Channel = default);
-        return [.. events.Select(midiEvent => $"{midiEvent.DeltaTime} {midiEvent}")];
-    }
-
-    [Fact]
-    public void Save_MidiThatLeavesOutHiddenTracksKeepsTheShownTracksSoundChangesAndTrillSpeed()
-    {
-        using var folder = new TempFolder("save");
-        var score = Song(TwoTracks);
-        var beats = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
-        beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 4, RatioPosition = 0 });
-        beats[1].Automations.Add(new Automation { Type = AutomationType.Balance, Value = 14, RatioPosition = 0 });
-        var trill = beats[2].Notes[0];
-        trill.TrillValue = trill.RealValue + 2;
-        trill.TrillSpeed = Duration.SixtyFourth;
-        score.Tracks[1].IsVisibleOnMultiTrack = false;
-        string all = Path.Combine(folder.Path, "all.mid");
-        string shown = Path.Combine(folder.Path, "shown.mid");
-
-        Assert.Equal("", Saver([]).Save(score, all));
-        Assert.Equal("", Saver([]).Save(score, shown, new SaveOptions(LeaveOutHiddenTracks: true)));
-
-        // Chunk 0 holds the tempo and the time signature; chunk 1 is the shown track.
-        Assert.Equal(EventsOfTrack(all, 1), EventsOfTrack(shown, 1));
     }
 
     [Theory]
@@ -536,5 +476,8 @@ public class SongSaverTests
         Assert.Equal([copies[1]], Directory.GetFiles(backupFolder, "*.gp"));
         Assert.Equal("", CutSaves.Finish(editor, Saver([]), backups));
     }
+
+    [Fact]
+    public void ASave_HasNoSwitchThatLeavesTracksOut() => Assert.Null(typeof(SaveOptions).GetProperty("LeaveOutHiddenTracks"));
 
 }

@@ -61,10 +61,8 @@ public class EmptySpaceSavingTests
         AssertRests(ScoreReader.LoadFile(path), openLayout);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace(bool leaveOutHiddenTracks)
+    [Fact]
+    public void SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace()
     {
         using var folder = new TempFolder("gap-save");
         var score = SongWithGaps();
@@ -72,7 +70,7 @@ public class EmptySpaceSavingTests
         var noteStarts = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Where(beat => beat.Notes.Count > 0).Select(beat => beat.AbsolutePlaybackStart).ToList();
         string path = Path.Combine(folder.Path, "song.mid");
 
-        Assert.Equal("", new SongSaver(isDemo: false).Save(score, path, new SaveOptions(LeaveOutHiddenTracks: leaveOutHiddenTracks)));
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, path));
 
         Assert.Equal(openLayout, Layout(score));
         var file = MidiFile.Read(path);

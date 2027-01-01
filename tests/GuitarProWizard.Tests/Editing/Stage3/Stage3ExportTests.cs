@@ -342,4 +342,35 @@ public sealed class Stage3ExportTests : IDisposable
         Assert.Equal(["Band - Lead_1 (2).pdf", "Band - Lead_1.pdf"], OutputNames());
     }
 
+    [Fact]
+    public void Sheets_OfSomeBars_SayTheBarsInTheirNames()
+    {
+        var score = Song();
+        var request = Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 2, LastBar = 3 };
+
+        Assert.Equal("Band - All tracks - bars 2-3.pdf", Path.GetFileName(Assert.Single(Run(score, request).Files)));
+        Assert.Equal("Band - All tracks - bars 2-3 (2).pdf", Path.GetFileName(Assert.Single(Run(score, request).Files)));
+        Assert.Equal("Band - sheets - bars 2-3.pdf", Path.GetFileName(Assert.Single(Run(score, request with { OnePdfWithAllParts = true }).Files)));
+        var picture = Run(score, request with { Format = ExportFormat.Png });
+        Assert.StartsWith("Band - All tracks - bars 2-3", Path.GetFileName(picture.Files[0]));
+    }
+
+    [Fact]
+    public void HiddenTracksWithoutAPart_GiveTheLineOfTheWindows_AndAPartOnTheScreenIsTheOnlyTick()
+    {
+        var score = Song();
+        Assert.Equal("", PartTicks.HiddenTracksLine(score, [0, 1]));
+        Assert.StartsWith("Hidden tracks are included.", PartTicks.HiddenTracksLine(score, [0]));
+
+        var part = BassPart(score);
+        var onScreen = PartTicks.PartOnScreen(score, [1]);
+        var ticks = new PartTicks([SongParts.AllTracksName], onScreen);
+
+        Assert.Equal("", PartTicks.HiddenTracksLine(score, [1]));
+        Assert.True(ticks.IsTicked(part.Name));
+        Assert.False(ticks.IsTicked(SongParts.AllTracksName));
+        Assert.Null(PartTicks.PartOnScreen(score, [0, 1]));
+        Assert.True(new PartTicks([SongParts.AllTracksName], null).IsTicked(SongParts.AllTracksName));
+    }
+
 }

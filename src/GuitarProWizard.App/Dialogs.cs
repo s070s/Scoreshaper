@@ -145,7 +145,7 @@ public static class Dialogs
         return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
-    /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3 or FLAC), or null when the musician cancels.</summary>
+    /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
     public static string? PickBackingAudioFile(string currentFolder)
     {
         string endings = string.Join(";", BackingAudioFile.Endings.Select(ending => "*" + ending));
@@ -218,10 +218,10 @@ public static class Dialogs
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 
     /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
-    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
+    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen, string hiddenTracksLine,
         Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
     {
-        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, run, songsFolderLine) { Owner = CurrentOwner() };
+        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, hiddenTracksLine, run, songsFolderLine) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
     }
 
@@ -274,9 +274,9 @@ public static class Dialogs
     }
 
     /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>
-    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, Func<PrintRequest, string> check)
+    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, string hiddenTracksLine, Func<PrintRequest, string> check)
     {
-        var window = new PrintWindow(score, hasSelection, remembered, onScreen, check) { Owner = CurrentOwner() };
+        var window = new PrintWindow(score, hasSelection, remembered, onScreen, hiddenTracksLine, check) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Request : null;
     }
 

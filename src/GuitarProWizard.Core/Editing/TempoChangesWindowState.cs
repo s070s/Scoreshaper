@@ -42,10 +42,13 @@ public sealed class TempoChangesWindowState
     public const int MostRows = 400;
 
     private readonly EditorScreen screen;
+    private readonly (int Bar, double RatioPosition)? wantedMark;
 
     public TempoChangesWindowState(EditorScreen screen)
     {
         this.screen = screen;
+        wantedMark = screen.TempoMarkToShow;
+        screen.TempoMarkToShow = null;
         Refresh();
     }
 
@@ -59,7 +62,11 @@ public sealed class TempoChangesWindowState
     /// The row the window opens on: the last listed one whose bar is not after the cursor's bar, the tempo in force there. A typed
     /// tempo then changes the place the user is at, not the start of the song.
     /// </summary>
-    public TempoChangeRow? StartRow => Rows.LastOrDefault(row => row.Bar <= TempoTool.BarOf(screen) + 1);
+    public TempoChangeRow? StartRow => WantedRow() ?? Rows.LastOrDefault(row => row.Bar <= TempoTool.BarOf(screen) + 1);
+
+    /// <summary>The row of the mark that was clicked in the music, when the window was opened that way.</summary>
+    private TempoChangeRow? WantedRow() =>
+        wantedMark is { } mark ? Rows.FirstOrDefault(row => row.Bar == mark.Bar + 1 && row.RatioPosition == mark.RatioPosition) : null;
 
     /// <summary>The sentence above the list: how many marks there are, and that only the first ones are shown when there are more than the window lists.</summary>
     public string Heading => Total > MostRows

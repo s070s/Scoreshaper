@@ -151,4 +151,19 @@ public sealed class ExportAudioStartTests
         Assert.Equal("The song from the first bar to the last, straight through: Play repeats is off.", EditorAudioExport.WholeSongTip(false));
         Assert.Equal("Play repeats is off, so the repeats are left out.", EditorAudioExport.RepeatsNote(false));
     }
+    [Fact]
+    public void TheSuggestedName_IsTheOpenFilesName_ElseTheTitle_WithTheChosenBars()
+    {
+        static string Suggested(string path, (int First, int Last)? bars = null) =>
+            EditorAudioExport.SuggestedName(EditorAudioExport.ExportName(path, "Song", bars));
+
+        Assert.Equal("Song - 04 - Chorus 1 (70%).wav", Suggested("C:\\songs\\Song - 04 - Chorus 1 (70%).gp"));
+        Assert.Equal("Song.wav", Suggested(""));
+        Assert.Equal("Song - bars 45-52.wav", Suggested("", (45, 52)));
+
+        string app = AppSource.File("ViewModels", "EditorViewModel.Export.cs");
+        Assert.Equal(4, app.Split("EditorAudioExport.ExportName(").Length - 1);
+        Assert.Contains("songName + EditorExport.BarsPart(bars)", app);
+    }
+
 }

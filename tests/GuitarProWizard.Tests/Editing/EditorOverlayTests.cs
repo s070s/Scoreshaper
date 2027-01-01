@@ -437,4 +437,31 @@ public class EditorOverlayTests
         });
         Assert.All(marked, shape => Assert.EndsWith("is below the range of this track (G#2 to E6)", shape.Tip));
     }
+    [Theory]
+    [InlineData("\\title \"H\" . \\track \"G\" :4 3.6 3.6 3.6 3.6 |", "then type a fret.")]
+    [InlineData("\\title \"H\" . \\track \"P\" \\instrument piano C4.4 E4.4 G4.4 C5.4 |", "then type a letter A to G.")]
+    [InlineData("\\title \"H\" . \\track \"D\" \\instrument percussion :4 36 38 42 38 |", "Percussion pane (Ctrl+0).")]
+    public void TheHintUnderThePointer_SaysHowThisTrackTakesANote(string alphaTex, string ending)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(AreaWidth, AreaHeight, 1);
+        screen.Draw().Dispose();
+        var placed = screen.Placed[0];
+        var beat = placed.Line.Beats.First(spot => spot.Beat.Index == 1);
+        double x = placed.X + ((beat.Box.X + (beat.Box.Width / 2)) * screen.DrawScale);
+
+        var hints = Enumerable.Range(0, AreaHeight)
+            .SelectMany(y => EditorOverlay.Build(screen, pointer: (x, y)))
+            .Where(shape => shape.Kind == OverlayKind.HoverNote)
+            .Select(shape => shape.Tip)
+            .Distinct()
+            .ToList();
+
+        Assert.EndsWith(ending, Assert.Single(hints));
+    }
+
+    [Fact]
+    public void TheStatusLine_ShowsTheHintOfTheFaintNote() =>
+        Assert.Contains("Kind == OverlayKind.HoverNote)?.Tip", AppSource.File("ViewModels", "EditorViewModel.cs"));
+
 }

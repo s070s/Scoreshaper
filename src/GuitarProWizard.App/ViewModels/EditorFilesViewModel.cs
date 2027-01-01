@@ -146,6 +146,8 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         Rebuild();
     }
 
+    private readonly SearchGroups openGroups = new();
+
     partial void OnSearchTextChanged(string value) => _ = FilterAfterPauseAsync();
 
     /// <summary>Filters the tree when the typing has paused, so a word typed quickly is filtered once.</summary>
@@ -165,6 +167,9 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     /// </summary>
     private void Rebuild()
     {
+        var shownGroups = GroupsIn(Groups).ToList();
+        shownGroups.ForEach(group => openGroups.Note(group.Name, group.IsExpanded));
+
         var editor = editorSettings();
         var recent = new FileGroup("Recent");
         foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(path => known.Know(path).Exists), SearchText))
@@ -182,6 +187,12 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         var wanted = new[] { recent, yourSongs, Group("Made by ScoreShaper", lists.MadeByScoreShaper) }.Where(group => group.Items.Count > 0).Cast<FileNode>().ToList();
         var selected = SongsIn(Groups).FirstOrDefault(song => song.IsSelected);
         MergeNodes(Groups, wanted);
+        foreach (var group in GroupsIn(Groups))
+        {
+            group.IsExpanded = openGroups.IsOpen(SearchText, group.Name, group.IsExpanded);
+        }
+
+        openGroups.Built(SearchText);
         SelectAgain(selected);
 
         HasGroups = Groups.Count > 0;
@@ -224,6 +235,9 @@ public sealed partial class EditorFilesViewModel : ObservableObject
             target.IsSelected = true;
         }
     }
+
+    private static IEnumerable<FileGroup> GroupsIn(IEnumerable<FileNode> nodes) =>
+        nodes.OfType<FileGroup>().SelectMany(group => GroupsIn(group.Items).Prepend(group));
 
     private static IEnumerable<SongEntry> SongsIn(IEnumerable<FileNode> nodes) =>
         nodes.SelectMany(node => node is FileGroup group ? SongsIn(group.Items) : node is SongEntry song ? [song] : []);

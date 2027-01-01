@@ -12,9 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What a save may do besides writing the song.</summary>
 /// <param name="ConfirmedForGood">The musician agreed that the old file is replaced for good; needed only on a drive without a Recycle Bin.</param>
-/// <param name="LeaveOutHiddenTracks">MIDI only: tracks that are hidden in the editor are not written.</param>
 /// <param name="AudioCheck">The unsure notes of a song made from audio (what <c>AudioReview.Check</c> says now). A Guitar Pro file gets them as its check entry, so it keeps its place in the run rule; a MIDI save can only say how many there are.</param>
-public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHiddenTracks = false, AudioCheck? AudioCheck = null);
+public sealed record SaveOptions(bool ConfirmedForGood = false, AudioCheck? AudioCheck = null);
 
 /// <summary>
 /// Saves the edited song as Guitar Pro (.gp) or MIDI (.mid): the bytes are written next to the target, reopened and checked, and only then
@@ -26,7 +25,7 @@ public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHid
 /// <param name="makeBytes">The file bytes of a song in a format; tests pass broken ones.</param>
 /// <param name="isDemo">The Demo edition never saves.</param>
 public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Func<string, bool>? hasRecycleBin = null,
-    Func<Score, bool, byte[]>? makeBytes = null, bool? isDemo = null)
+    Func<Score, byte[]>? makeBytes = null, bool? isDemo = null)
 {
     internal const string CheckingEnding = ".checking";
     private const string KeptCopyEnding = " (saved copy)";
@@ -130,7 +129,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         try
         {
             marksWritten = isMidi ? null : Stage2Marks.Read(score); // as rounded for the file, before Restore
-            bytes = (makeBytes ?? ((song, leaveOut) => BytesFor(song, isMidi, leaveOut))).Invoke(score, options.LeaveOutHiddenTracks);
+            bytes = (makeBytes ?? (song => BytesFor(song, isMidi))).Invoke(score);
             if (!isMidi && options.AudioCheck is not null)
             {
                 bytes = AudioCheckFile.AddTo(bytes, options.AudioCheck);
@@ -352,23 +351,6 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
     }
 
-    private static byte[] BytesFor(Score score, bool isMidi, bool leaveOutHiddenTracks)
-    {
-        if (!isMidi)
-        {
-            return EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score));
-        }
-
-        if (!leaveOutHiddenTracks)
-        {
-            return MidiWriter.ToBytes(score);
-        }
-
-        if (!score.Tracks.Any(track => track.IsVisibleOnMultiTrack))
-        {
-            throw new InvalidOperationException("every track is hidden.");
-        }
-
-        return MidiWriter.ToBytesOfShownTracks(score);
-    }
+    private static byte[] BytesFor(Score score, bool isMidi) =>
+        isMidi ? MidiWriter.ToBytes(score) : EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score));
 }

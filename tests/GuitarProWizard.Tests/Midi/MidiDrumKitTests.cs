@@ -87,7 +87,7 @@ public sealed class MidiDrumKitTests
     }
 
     [Fact]
-    public void AnExportedDrumPart_AndASaveWithoutAHiddenTrack_HaveTheKit()
+    public void AnExportedDrumPart_AndASaveOfTheSong_HaveTheKit()
     {
         var score = Open(Brush);
         using var folder = new TempFolder("drumkit");
@@ -96,9 +96,8 @@ public sealed class MidiDrumKitTests
         Assert.Equal("", SongParts.SetTrack(part!, pitched, false));
 
         var exported = EditorExport.Run(score, [], new ExportRequest(ExportFormat.Midi, folder.Path, "Band", [part]), new SheetSettings(), new SongSaver(isDemo: false));
-        pitched.IsVisibleOnMultiTrack = false;
-        string saved = Path.Combine(folder.Path, "shown.mid");
-        Assert.Equal("", new SongSaver(isDemo: false).Save(score, saved, new SaveOptions(LeaveOutHiddenTracks: true)));
+        string saved = Path.Combine(folder.Path, "whole.mid");
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, saved));
 
         Assert.Equal("", exported.Problem);
         Assert.Equal([Brush], ProgramsOnChannelTen(File.ReadAllBytes(Assert.Single(exported.Files))).Distinct());

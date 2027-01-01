@@ -18,12 +18,14 @@ public partial class PrintWindow : Window
 
     private readonly Func<PrintRequest, string> check;
 
-    public PrintWindow(Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, Func<PrintRequest, string> check)
+    public PrintWindow(Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, string hiddenTracksLine, Func<PrintRequest, string> check)
     {
         this.check = check;
         InitializeComponent();
         var (partNames, usesBarRange) = EditorPrint.Recall(remembered, score);
         PartBoxes.Fill(PartList, score, new PartTicks(partNames, onScreen));
+        HiddenTracksText.Text = hiddenTracksLine;
+        HiddenTracksText.Visibility = hiddenTracksLine.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         LastBarBox.Text = score.MasterBars.Count.ToString(CultureInfo.InvariantCulture);
         SelectionButton.IsEnabled = hasSelection;
         BarRangeButton.IsChecked = usesBarRange;

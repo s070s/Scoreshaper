@@ -802,4 +802,17 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.EndsWith(" To play the recording along with it, use Add audio file with start 0.35.", screen.SaveLine, StringComparison.Ordinal);
     }
+    [Fact]
+    public void TheLineUnderTheKey_SaysWhetherTheUserChoseIt()
+    {
+        var clear = Screen();
+        Assert.StartsWith("From the notes found.", clear.KeyHint);
+        Assert.True(clear.ChooseKey("D/Bm"));
+        Assert.StartsWith("Chosen by you.", clear.KeyHint);
+
+        var tied = TiedKeyScreen();
+        Assert.True(tied.ChooseKey("G/Em"));
+        Assert.StartsWith("Chosen by you.", tied.KeyHint);
+    }
+
 }

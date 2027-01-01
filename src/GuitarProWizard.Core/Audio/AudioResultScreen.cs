@@ -280,7 +280,9 @@ public sealed class AudioResultScreen
         ? $"Key: {KeyPhrase(key)} (suggested)"
         : Suggestion.HasNotes ? "Key: not clear" : "Key: not found";
 
-    public string KeyHint => Key is not null
+    public string KeyHint => KeyIsChosen
+        ? "Chosen by you. You can change it here or in the Editor."
+        : Key is not null
         ? "From the notes found. You can change it here or in the Editor."
         : Suggestion.HasNotes ? $"The song {TiedKeysText()}. Choose one, or leave it to the Editor." : "Choose a key, or leave it to the Editor.";
 

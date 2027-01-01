@@ -263,7 +263,7 @@ public static class EditorMenuBar
     public const string RecordLine = "Record";
     public const string WriteTakeLine = "Write last take";
 
-    /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3 or FLAC); the audio's strip and its Audio row in the track strip show while one is added.</summary>
+    /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3, FLAC or M4A); the audio's strip and its Audio row in the track strip show while one is added.</summary>
     public const string AddAudioLine = "Add audio file…";
 
     public const string RenumberMarkersLine = "Renumber markers";

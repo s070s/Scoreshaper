@@ -175,4 +175,19 @@ public class EditorClickTests
 
         Assert.False(mouse.IsPressed);
     }
+    [Fact]
+    public void CtrlClickWithASmallMove_KeepsTheAddedNote()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var note = TabNote(screen, 0, ChordString);
+
+        // Beside the middle of the head, so a box this small would not hold the note.
+        mouse.Press(note.X + 3, note.Y, add: true, box: false);
+        mouse.Drag(note.X + 5, note.Y + 2);
+        mouse.Release();
+
+        Assert.Equal([(0, (int?)ChordString)], Selected(screen));
+    }
+
 }

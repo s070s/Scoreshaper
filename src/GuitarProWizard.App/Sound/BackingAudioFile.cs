@@ -42,7 +42,7 @@ public sealed class BackingAudioData
     public double Seconds => (double)Frames / SampleRate;
 }
 
-/// <summary>Reads WAV, MP3 and FLAC files through Windows Media Foundation (NAudio), as the Audio Add-on does.</summary>
+/// <summary>Reads WAV, MP3, FLAC and M4A files through Windows Media Foundation (NAudio), as the Audio Add-on does.</summary>
 public static class BackingAudioFile
 {
     /// <summary>The rate used when Windows cannot say what the speakers play at.</summary>
@@ -51,8 +51,8 @@ public static class BackingAudioFile
     private const int FramesPerRead = 4096;
     private const float FullScale = 32767f;
 
-    /// <summary>The words of the file open dialog's filter: the three kinds the Editor plays along with.</summary>
-    public static readonly string[] Endings = [".wav", ".mp3", ".flac"];
+    /// <summary>The words of the file open dialog's filter: the kinds the Editor plays along with.</summary>
+    public static IReadOnlyList<string> Endings => AudioChoice.SoundEndings;
 
     /// <summary>True for a file whose ending is one the Editor plays along with (a dropped file is looked at by this).</summary>
     public static bool IsAudioFile(string path) => Endings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);

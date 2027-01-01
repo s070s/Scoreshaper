@@ -77,7 +77,7 @@ public class DrumArticulationTests
         Assert.True(new RimShotCommand(Beats(DrumTrack, 1), isOn: true).Apply(score).Success);
         using var folder = new TempFolder("rimshot-lost");
         string target = Path.Combine(folder.Path, "song.gp");
-        var saver = new SongSaver(null, null, (_, _) => TestSongs.ToGuitarProBytes(Song()), false);
+        var saver = new SongSaver(null, null, _ => TestSongs.ToGuitarProBytes(Song()), false);
 
         Assert.Equal("The Guitar Pro file would lose the rim shot in bar 1, so nothing was saved.", saver.Save(score, target));
     }

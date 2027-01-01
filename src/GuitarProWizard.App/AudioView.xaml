@@ -235,8 +235,12 @@
       <DockPanel Visibility="{Binding Audio.ShowWorking, Converter={StaticResource ShowWhenTrue}}">
         <Button x:Name="StopJobButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Audio.WorkingTitle}" ToolTip="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <Grid DockPanel.Dock="Top" Margin="0,14,0,10">
           <Grid.ColumnDefinitions>
@@ -259,8 +263,12 @@
           </StackPanel>
         </DockPanel>
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.ResultTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Audio.ResultTitle}" ToolTip="{Binding Audio.ResultTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <StackPanel>
           <Grid Margin="0,16,0,0">

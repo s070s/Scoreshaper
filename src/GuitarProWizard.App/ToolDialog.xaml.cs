@@ -142,7 +142,15 @@ public partial class ToolDialog : Window
     {
         var button = new Button { Content = "New random", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(button, "New random");
-        button.Click += (sender, eventArgs) => seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(CultureInfo.InvariantCulture);
+        button.Click += (sender, eventArgs) =>
+        {
+            seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(CultureInfo.InvariantCulture);
+            // After a click Enter is OK again; a button pressed with a key keeps the keyboard, so it can be pressed again.
+            if (System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.MouseDevice)
+            {
+                seedBox.Focus();
+            }
+        };
         var panel = new DockPanel();
         DockPanel.SetDock(button, Dock.Right);
         panel.Children.Add(button);
@@ -180,7 +188,7 @@ public partial class ToolDialog : Window
         // The order is "− value +": the minus sign (a true minus, not a hyphen) at the left, the plus at the right.
         foreach (var (label, step, dock) in new[] { ("\u2212", -1, Dock.Left), ("+", 1, Dock.Right) })
         {
-            var button = new Button { Content = label, MinWidth = 36, Margin = dock == Dock.Left ? new Thickness(0, 0, 4, 0) : new Thickness(4, 0, 0, 0), IsTabStop = false };
+            var button = new Button { Content = label, MinWidth = 36, Margin = dock == Dock.Left ? new Thickness(0, 0, 4, 0) : new Thickness(4, 0, 0, 0), IsTabStop = false, Focusable = false };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label} {(step > 0 ? "up" : "down")}");
             button.Click += (sender, eventArgs) => box.Text = Step(box.Text, step, field).ToString(CultureInfo.InvariantCulture);
             DockPanel.SetDock(button, dock);

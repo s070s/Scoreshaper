@@ -104,7 +104,7 @@ public class Stage2EmptyBeatMarksTests
         using var folder = new TempFolder("empty-beat-refused");
         var withoutText = TestSongs.FromBarFrets(3, 5, 7);
 
-        var saver = new SongSaver(null, null, (_, _) => TestSongs.ToGuitarProBytes(withoutText), false);
+        var saver = new SongSaver(null, null, _ => TestSongs.ToGuitarProBytes(withoutText), false);
 
         Assert.Equal("The Guitar Pro file would lose the free text in bar 2, so nothing was saved.", saver.Save(score, Path.Combine(folder.Path, "song.gp")));
     }

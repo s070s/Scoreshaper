@@ -15,6 +15,7 @@
       <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
         <StackPanel x:Name="PartList" Margin="6" />
       </ScrollViewer>
+      <TextBlock x:Name="HiddenTracksText" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
 
       <TextBlock Text="Bars" Margin="0,16,0,6" />
       <RadioButton x:Name="AllBarsButton" GroupName="PrintRange" Content="All bars" IsChecked="True" AutomationProperties.Name="All bars" />

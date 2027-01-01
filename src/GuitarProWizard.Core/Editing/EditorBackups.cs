@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -88,6 +89,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     public const int MostMinutes = 30;
     public const int KeepPerSong = 3;
 
+    private const string SongFileChangedSentence =
+        "The song file was changed by another program or another computer since you opened it. Restore shows your own state; use Save as to keep both.";
+
     private const string CopyEnding = ".gp";
     private const string InfoEnding = ".song";
     private const string SetAsideEnding = ".unreadable";
@@ -135,8 +139,16 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     }
 
     /// <summary>"Restore the unsaved changes of Test Track 03.gp?" with what the two answers do.</summary>
-    public static string RestoreQuestion(string name) =>
-        $"Restore the unsaved changes of {name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy.";
+    public static string RestoreQuestion(Backup backup)
+    {
+        string madeAt = File.GetLastWriteTime(backup.FilePath).ToString("d MMMM, HH:mm", CultureInfo.InvariantCulture);
+        string question = $"Restore the unsaved changes of {backup.Info.Name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy."
+            + $"\n\nCopy of {madeAt}.";
+        return IsSongFileChanged(backup.Info) ? $"{question} {SongFileChangedSentence}" : question;
+    }
+
+    // The stamp says what the song's file looked like for this copy. Times of the two files are not compared: a sync program touches them.
+    private static bool IsSongFileChanged(BackupInfo info) => info.Stamp is { } stamp && File.Exists(info.SongPath) && stamp.IsChanged(info.SongPath);
 
     /// <summary>Writes a new backup copy of the song and removes the older ones beyond the last three. "" when done, otherwise why not (the older copies stay).</summary>
     public string Write(BackupInfo info, Score score, AudioCheck? audioCheck = null)

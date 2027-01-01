@@ -30,7 +30,8 @@ public static class AudioChoice
     /// <summary>The Choose dialog's file filter.</summary>
     public const string FileFilter = "Sound files (*.wav;*.mp3;*.flac;*.m4a)|*.wav;*.mp3;*.flac;*.m4a|All files (*.*)|*.*";
 
-    private static readonly string[] SoundEndings = [".wav", ".mp3", ".flac", ".m4a"];
+    /// <summary>The sound files that are read: by the Audio page, and by the Editor to play along with.</summary>
+    public static IReadOnlyList<string> SoundEndings { get; } = [".wav", ".mp3", ".flac", ".m4a"];
 
     public static IReadOnlyList<string> InstrumentNames { get; } = ["Guitar", "Bass", "Voice"];
 
