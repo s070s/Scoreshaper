@@ -122,7 +122,7 @@ public sealed class AcrossSongsTests : IDisposable
         settings.Input.InputFolder = input;
         settings.Output.OutputFolder = output;
         settings.Output.Format = OutputFormat.GuitarPro;
-        var register = PartRegister.Load(output, input);
+        var register = PartRegister.Load(output, input, match: settings.Match);
         var processor = new SongProcessor(settings, previewOnly, new HashSet<string>(StringComparer.OrdinalIgnoreCase), register);
         processor.Process(Path.Combine(input, name), name, _ => { }, CancellationToken.None);
     }
@@ -558,7 +558,7 @@ public sealed class AcrossSongsTests : IDisposable
         File.WriteAllText(outside, "x");
         string[] files = ["a - 01.gp", outside, @"\\localhost\nothing\riff.gp", @"..\outside.gp"];
         Directory.CreateDirectory(Path.GetDirectoryName(PartRegister.IndexPath(output))!);
-        File.WriteAllLines(PartRegister.IndexPath(output), files.Select((file, number) => $"2|bass\tm{number}\told.gp \u00b7 Part 1\t{file}"));
+        File.WriteAllLines(PartRegister.IndexPath(output), files.Select((file, number) => $"2|notes and rhythm,same pitch|bass\tm{number}\told.gp \u00b7 Part 1\t{file}"));
 
         var register = PartRegister.Load(output);
 
@@ -567,6 +567,66 @@ public sealed class AcrossSongsTests : IDisposable
     }
 
     private static string[] IndexLines(string output) => File.ReadAllLines(PartRegister.IndexPath(output));
+
+    private static Task<BatchResult> RunComparing(string input, string output, CompareMode compare, bool transposed = false, bool octaves = false) =>
+        RunAgain(input, output, settings =>
+        {
+            settings.Match.Compare = compare;
+            settings.Match.TransposedCopiesMatch = transposed;
+            settings.Match.OctaveCopiesMatch = octaves;
+        });
+
+    [Fact]
+    public async Task ListOfRiffs_AfterAChangeOfMatchBy_SaysSoAndFindsTheOldRiffsAgainWhenChangedBack()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunComparing(input, output, CompareMode.Exact);
+        string[] before = IndexLines(output);
+        Replace(input, "a.gp", "b.gp", $"{Riff} |");
+
+        var changed = await RunComparing(input, output, CompareMode.NotesAndRhythm);
+
+        Assert.Equal(FileStatus.Success, changed.Files.Single().Status);
+        Assert.Contains(PartRegister.OtherSettingsNotice, changed.Notices);
+        Assert.All(before, line => Assert.Contains(line, IndexLines(output)));
+        Replace(input, "b.gp", "c.gp", $"{Riff} |");
+        var back = await RunComparing(input, output, CompareMode.Exact);
+        Assert.StartsWith("a.gp", back.Files.Single().Parts.Single().SameAs);
+    }
+
+    [Fact]
+    public async Task ListOfRiffs_OctavesChangedWhileTransposedIsOn_StillCounts()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunComparing(input, output, CompareMode.Exact, transposed: true);
+        Replace(input, "a.gp", "b.gp", $"{Riff} |");
+
+        var same = await RunComparing(input, output, CompareMode.Exact, transposed: true);
+        var octaves = await RunComparing(input, output, CompareMode.Exact, transposed: true, octaves: true);
+
+        Assert.DoesNotContain(PartRegister.OtherSettingsNotice, same.Notices);
+        Assert.DoesNotContain(PartRegister.OtherSettingsNotice, octaves.Notices);
+        Assert.True(octaves.Files.Single().Parts.Single().SkippedAcrossSongs);
+    }
+
+    [Fact]
+    public async Task ListOfRiffs_ALineWithoutTheMarkOfTheSettings_IsOfAnOlderVersion()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        string[] unmarked = [.. IndexLines(output).Select(line => "2|" + line[(line.LastIndexOf('|', line.IndexOf('\t')) + 1)..])];
+        File.WriteAllLines(PartRegister.IndexPath(output), unmarked);
+        Replace(input, "a.gp", "b.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+        Assert.DoesNotContain(PartRegister.OtherSettingsNotice, result.Notices);
+        Assert.Contains(unmarked[0], IndexLines(output));
+    }
 
     private static string[] RiffFiles(string output) => Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories);
 

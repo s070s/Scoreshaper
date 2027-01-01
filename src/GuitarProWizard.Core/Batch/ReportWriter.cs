@@ -26,11 +26,33 @@ public static class ReportWriter
         "Same as", "Tracks", "Key", "Level", "Pitch changes", "Warnings", "Reason", "Time taken (s)", "Details",
     ];
 
+    /// <summary>A folder of this run alone: a second run that starts in the same second gets " (2)" behind the name.</summary>
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
     {
-        string folder = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString(ReportFolderNameForm, CultureInfo.InvariantCulture));
-        Directory.CreateDirectory(folder);
+        string name = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString(ReportFolderNameForm, CultureInfo.InvariantCulture));
+        string folder = name;
+        for (int run = 2; !TryClaim(folder); run++)
+        {
+            folder = $"{name} ({run})";
+        }
+
         return folder;
+    }
+
+    /// <summary>Only one run can make the new log.txt of a folder; the run's log takes its place later.</summary>
+    private static bool TryClaim(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        string log = Path.Combine(folder, LogFileName);
+        try
+        {
+            new FileStream(log, FileMode.CreateNew).Dispose();
+            return true;
+        }
+        catch (IOException) when (File.Exists(log))
+        {
+            return false;
+        }
     }
 
     /// <summary>The newest report folder of a save folder (a date and time as its name, with report.csv in it); "" when there is none or it cannot be read.</summary>
@@ -45,9 +67,16 @@ public static class ReportWriter
         return SavedResults.ReportFoldersIn(reports).LastOrDefault(IsReport) ?? "";
     }
 
-    private static bool IsReport(string folder) =>
-        DateTime.TryParseExact(Path.GetFileName(folder), ReportFolderNameForm, CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
-        && File.Exists(Path.Combine(folder, ReportFileName));
+    private static bool IsReport(string folder) => IsReportFolderName(Path.GetFileName(folder)) && File.Exists(Path.Combine(folder, ReportFileName));
+
+    /// <summary>A date and time, for a second run of the same second with its number behind it.</summary>
+    private static bool IsReportFolderName(string name)
+    {
+        string[] pieces = name.Split(" (");
+        bool isNumbered = pieces.Length == 1
+            || (pieces.Length == 2 && pieces[1].EndsWith(')') && int.TryParse(pieces[1][..^1], NumberStyles.None, CultureInfo.InvariantCulture, out _));
+        return isNumbered && DateTime.TryParseExact(pieces[0], ReportFolderNameForm, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+    }
 
     /// <summary>The save folder a report folder (&lt;save folder&gt;/_reports/&lt;timestamp&gt;) was made in.</summary>
     private static string SaveFolderOf(string reportFolder) =>

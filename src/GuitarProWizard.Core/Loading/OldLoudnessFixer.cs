@@ -20,6 +20,19 @@ internal static class OldLoudnessFixer
     /// <summary>True when the note's exact values are just the loudness its file gave it.</summary>
     public static bool GaveLoudness(Note note) => NotePerformances.Get(note) is { } values && FromFile.TryGetValue(values, out _);
 
+    /// <summary>Gives the note the sounding length its file names; a loudness that came from the file stays marked as such.</summary>
+    public static void AddLength(Note note, int lengthTicks)
+    {
+        bool hasFileLoudness = GaveLoudness(note);
+        var values = (NotePerformances.Get(note) ?? new NotePerformance()) with { LengthTicks = lengthTicks };
+        if (hasFileLoudness)
+        {
+            FromFile.Add(values, values);
+        }
+
+        NotePerformances.Set(note, values);
+    }
+
     public static void Fix(OldFileSong song)
     {
         foreach (var fileBeat in song.Beats)

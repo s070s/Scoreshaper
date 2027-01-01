@@ -22,6 +22,14 @@ internal sealed record TestNote(int Line, byte Fret)
 {
     public byte? Loudness { get; init; }
     public bool HasAccent { get; init; }
+
+    /// <summary>Versions 3 and 4: the note's own sounding length, as the note value and tuplet bytes.</summary>
+    public (sbyte Length, sbyte Tuplet)? OwnLength { get; init; }
+
+    /// <summary>Version 5: the note's own sounding length as a share of the written one.</summary>
+    public double? Share { get; init; }
+
+    public bool IsPalmMuted { get; init; }
     public bool IsGhost { get; init; }
 
     /// <summary>The fingers of the two hands, as versions 4 and 5 store them: -1 for a hand without one.</summary>
@@ -57,6 +65,8 @@ internal sealed record TestBeat
 
     /// <summary>How many notes share the time (3 for a triplet); 0 for none.</summary>
     public int Tuplet { get; init; }
+
+    public bool IsDotted { get; init; }
 
     public TestMix? Mix { get; init; }
     public TestNote[] Notes { get; init; } = [];
@@ -103,6 +113,9 @@ internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
 
     /// <summary>The MIDI sound of the track's channel; 25 is a steel guitar.</summary>
     public int Instrument { get; init; } = 25;
+
+    /// <summary>The seven tunings, the highest string first; null is standard tuning.</summary>
+    public int[]? Tuning { get; init; }
 }
 
 /// <summary>The signs of one bar. <see cref="Ending"/> is the highest number of an ending of versions 3 and 4; 0 for none.</summary>
@@ -311,7 +324,7 @@ internal sealed class OldSongBuilder
         writer.Write(track.Flags);
         WriteName(writer, track.Name, 40);
         writer.Write(track.Strings);
-        foreach (int pitch in Tuning)
+        foreach (int pitch in track.Tuning ?? Tuning)
         {
             writer.Write(pitch);
         }
@@ -367,7 +380,7 @@ internal sealed class OldSongBuilder
         bool isRest = beat.Notes.Length == 0;
         bool hasEffects = beat.VibratoBits != 0 || beat.Dive is not null || beat.TapKind != 0;
         int flags = (beat.Tuplet != 0 ? 0x20 : 0) | (isRest ? 0x40 : 0) | (beat.ChordShown is not null ? 0x02 : 0) | (beat.Text is not null ? 0x04 : 0)
-            | (hasEffects ? 0x08 : 0) | (beat.Mix is not null ? 0x10 : 0);
+            | (hasEffects ? 0x08 : 0) | (beat.Mix is not null ? 0x10 : 0) | (beat.IsDotted ? 0x01 : 0);
         writer.Write((byte)flags);
         if (isRest)
         {
@@ -533,14 +546,22 @@ internal sealed class OldSongBuilder
 
     private void WriteNote(BinaryWriter writer, TestNote note)
     {
-        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato || note.IsHammerOn;
+        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato || note.IsHammerOn
+            || note.IsPalmMuted;
+        bool hasOwnLength = Version < 500 ? note.OwnLength is not null : note.Share is not null;
         bool hasKindAndFret = !note.HasNoKindAndFret;
         int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.IsGhost ? 0x04 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0)
-            | (note.Fingers is not null ? 0x80 : 0);
+            | (note.Fingers is not null ? 0x80 : 0) | (hasOwnLength ? 0x01 : 0);
         writer.Write((byte)flags);
         if (hasKindAndFret)
         {
             writer.Write(note.Kind);
+        }
+
+        if (Version < 500 && note.OwnLength is { } own)
+        {
+            writer.Write(own.Length);
+            writer.Write(own.Tuplet);
         }
 
         if (note.Loudness is { } loudness)
@@ -561,6 +582,7 @@ internal sealed class OldSongBuilder
 
         if (Version >= 500)
         {
+            writer.Write(note.Share is { } share ? BitConverter.GetBytes(share) : []);
             writer.Write((byte)0);
         }
 
@@ -575,7 +597,7 @@ internal sealed class OldSongBuilder
         writer.Write((byte)((note.Bend.Length > 0 ? 0x01 : 0) | (note.Grace is not null ? 0x10 : 0) | (note.IsHammerOn ? 0x02 : 0)));
         if (Version >= 400)
         {
-            writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0) | (note.HasVibrato ? 0x40 : 0)));
+            writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0) | (note.HasVibrato ? 0x40 : 0) | (note.IsPalmMuted ? 0x02 : 0)));
         }
 
         if (note.Bend.Length > 0)

@@ -29,7 +29,7 @@ public static class SheetCleaner
                 continue;
             }
 
-            foreach (var voice in bar.Voices.Where(voice => !voice.IsEmpty))
+            foreach (var voice in bar.Voices.Where(HasMusic))
             {
                 if (sheet.CloseGaps != SheetGapLimit.Off)
                 {
@@ -66,6 +66,9 @@ public static class SheetCleaner
         }
     }
 
+    // Asked of the beats: alphaTab's Voice.IsEmpty stays false for a voice that was emptied just now.
+    private static bool HasMusic(Voice voice) => voice.Beats.Any(beat => !beat.IsEmpty);
+
     /// <summary>Only full bars in a normal time signature are rewritten (not pickups, free time or odd lengths).</summary>
     private static bool CanRewrite(Bar bar)
     {
@@ -76,7 +79,7 @@ public static class SheetCleaner
         }
 
         // A grace note before the beat borrows time from the beat before it, so played and written lengths differ there.
-        var voices = bar.Voices.Where(voice => !voice.IsEmpty).ToList();
+        var voices = bar.Voices.Where(HasMusic).ToList();
         bool hasGraceNotes = voices.SelectMany(voice => voice.Beats).Any(beat => beat.GraceType != GraceType.None);
         int barTicks = MeterGrid.BarTicks(master);
         return !hasGraceNotes && voices.All(voice => VoiceTicks(voice) == barTicks);

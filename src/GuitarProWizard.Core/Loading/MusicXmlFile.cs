@@ -37,6 +37,23 @@ public static class MusicXmlFile
         }
     }
 
+    /// <summary>
+    /// True for a plain MusicXML file without the closing tag of its main element: alphaTab reads a file that stops between two tags without a word.
+    /// A cut compressed file fails to open.
+    /// </summary>
+    public static bool EndsEarly(byte[] fileBytes)
+    {
+        if (FileSignatures.IsZip(fileBytes) || !FileSignatures.IsMusicXml(fileBytes))
+        {
+            return false;
+        }
+
+        // The text as the import reads it: a byte mark names UTF-16.
+        using var reader = new StreamReader(new MemoryStream(MusicXmlTextFixer.Fix(fileBytes)), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        string text = reader.ReadToEnd();
+        return !text.Contains("</score-partwise", StringComparison.Ordinal) && !text.Contains("</score-timewise", StringComparison.Ordinal);
+    }
+
     /// <summary>The XML as the bytes of a plain MusicXML file, for a repair that changes the file before alphaTab reads it.</summary>
     public static byte[] ToBytes(XDocument document)
     {

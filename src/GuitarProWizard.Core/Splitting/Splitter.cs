@@ -181,6 +181,20 @@ public static class Splitter
             return;
         }
 
+        if (settings.Method == SplitMethod.ByRepeats)
+        {
+            // "Between repeat signs" on a song that is one repeated block: one part is what was asked for.
+            if (IsOneRepeatedBlock(context))
+            {
+                return;
+            }
+
+            if (HasStartSignWithoutBlock(context))
+            {
+                nothingFound = "The repeat start has no repeat end";
+            }
+        }
+
         if (settings.Method == SplitMethod.ByEmptyBars && ByEmptyBarsSplit.HasLongEmptyRun(context))
         {
             nothingFound = EmptyBarsOnlyAtEdges;
@@ -190,6 +204,12 @@ public static class Splitter
             ? $"{nothingFound}: cut by the {Math.Max(1, settings.MaximumBarsPerPart)}-bar limit."
             : $"{nothingFound}: the song stays in one part.");
     }
+
+    private static bool IsOneRepeatedBlock(SplitContext context) =>
+        context.KeptBars.Count > 0 && context.Boundaries.SharedRepeatBlock(context.KeptBars[0], context.KeptBars[^1]) != null;
+
+    private static bool HasStartSignWithoutBlock(SplitContext context) =>
+        context.Analysis.RepeatBlocks.Count == 0 && context.KeptBars.Any(bar => context.Analysis.Bars[bar].IsRepeatStart);
 
     private static void AddTooShortNote(SplitContext context, int finalPartCount, List<string> warnings)
     {

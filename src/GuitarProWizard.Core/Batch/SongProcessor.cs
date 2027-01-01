@@ -702,6 +702,11 @@ public sealed partial class SongProcessor
 
         NestingGuard.Check(bytes);
         var score = ScoreReader.Load(bytes, warnings);
+        if (MusicXmlFile.EndsEarly(bytes))
+        {
+            warnings.Add(ReadFailures.MusicXmlEndsEarly);
+        }
+
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));

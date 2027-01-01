@@ -17,7 +17,7 @@ public readonly record struct PartOrder(int Song, int Position)
 /// that claimed it, so a later part with the same music is not written at all (the check after the run settles the
 /// rest), and the parts kept by earlier runs into the same save folder (the part index in _reports), so a riff saved
 /// once is never saved again by a later run or by the watch folder. A line of earlier runs holds a part back only when
-/// all of this is true: it was written with this version of the music keys, its riff file is there and was not written
+/// all of this is true: it was written with this version of the music keys and with the compare settings of this run, its riff file is there and was not written
 /// over with other music, and it does not belong to the song of the part (see <see cref="EarlierRunOwner"/>).
 /// </summary>
 public sealed class PartRegister
@@ -33,6 +33,10 @@ public sealed class PartRegister
     /// <summary>Lines from before the key version was written.</summary>
     private const string FirstKeyVersion = "1";
 
+    /// <summary>The notice when the list has riffs that were compared with other settings than this run's.</summary>
+    public const string OtherSettingsNotice =
+        "The riffs saved before were compared with other settings (Match by, Match transposed, Match octaves), so they can be saved again.";
+
     private const string SongEnd = " · ";
     private const string PartStart = " Part ";
 
@@ -47,16 +51,18 @@ public sealed class PartRegister
     private readonly ConcurrentDictionary<(string Instrument, string Music), bool> outOfDate = new();
     private readonly string outputFolder;
     private readonly string inputFolder;
+    private readonly string compareMark;
     private readonly List<string[]> otherVersionLines;
     private readonly Func<string, bool> fileExists;
     private readonly Func<string, bool> folderExists;
     private readonly object addLock = new();
 
     private PartRegister(
-        string outputFolder, string inputFolder, ListContents list, Func<string, bool> fileExists, Func<string, bool> folderExists)
+        string outputFolder, string inputFolder, string compareMark, ListContents list, Func<string, bool> fileExists, Func<string, bool> folderExists)
     {
         this.outputFolder = outputFolder;
         this.inputFolder = inputFolder;
+        this.compareMark = compareMark;
         this.fileExists = fileExists;
         this.folderExists = folderExists;
         otherVersionLines = list.OtherVersionLines;
@@ -113,21 +119,42 @@ public sealed class PartRegister
     }
 
     /// <summary>True when the list has lines of another version only: a new list is started and riffs can be saved once more.</summary>
-    public bool StartsNewList => earlierRuns.Count == 0 && otherVersionLines.Any(columns => File.Exists(FullPath(columns[3])));
+    public bool StartsNewList => earlierRuns.Count == 0 && otherVersionLines.Any(columns => !IsOfOtherSettings(columns) && File.Exists(FullPath(columns[3])));
+
+    /// <summary>True when the list has lines of this version that were compared with other settings.</summary>
+    public bool HasLinesOfOtherSettings => otherVersionLines.Any(columns => IsOfOtherSettings(columns) && fileExists(FullPath(columns[3])));
+
+    private static bool IsOfOtherSettings(string[] columns)
+    {
+        var (version, mark, _) = ReadFirstColumn(columns[0]);
+        return version == KeyVersion && mark.Length > 0;
+    }
+
+    /// <summary>What the signs of the riffs depend on: how notes are compared, and the pitch rule that really applies.</summary>
+    private static string CompareMarkOf(MatchSettings match)
+    {
+        string notes = match.Compare == CompareMode.Exact ? "exact" : "notes and rhythm";
+        string octaveRule = match.OctaveCopiesMatch ? "any octave" : "same pitch";
+        string pitch = match.TransposedCopiesMatch ? "any key" : octaveRule;
+        return $"{notes},{pitch}";
+    }
 
     /// <summary>A list with no lines, for a run that could not read the real one.</summary>
-    public static PartRegister Empty(string outputFolder, string inputFolder) =>
-        new(outputFolder, inputFolder, new ListContents([], [], [], []), File.Exists, Directory.Exists);
+    public static PartRegister Empty(string outputFolder, string inputFolder, MatchSettings? match = null) =>
+        new(outputFolder, inputFolder, CompareMarkOf(match ?? new MatchSettings()), new ListContents([], [], [], []), File.Exists, Directory.Exists);
 
     /// <summary>Reads the parts kept by earlier runs; entries whose file was deleted since do not count.</summary>
     /// <param name="inputFolder">The songs folder, to see which songs are gone ("" when only the list is rewritten).</param>
     /// <param name="fileExists">Asks for a riff file; tests hand in their own answer.</param>
     /// <param name="folderExists">Asks for the save folder, only for a file that was not found.</param>
-    public static PartRegister Load(string outputFolder, string inputFolder = "", Func<string, bool>? fileExists = null, Func<string, bool>? folderExists = null)
+    /// <param name="match">The compare settings of the run: only lines made with them count. Null = the settings of a new install.</param>
+    public static PartRegister Load(
+        string outputFolder, string inputFolder = "", Func<string, bool>? fileExists = null, Func<string, bool>? folderExists = null, MatchSettings? match = null)
     {
         var askFile = fileExists ?? File.Exists;
         var askFolder = folderExists ?? Directory.Exists;
-        return new PartRegister(outputFolder, inputFolder, ReadList(outputFolder, askFile, askFolder), askFile, askFolder);
+        string mark = CompareMarkOf(match ?? new MatchSettings());
+        return new PartRegister(outputFolder, inputFolder, mark, ReadList(outputFolder, mark, askFile, askFolder), askFile, askFolder);
     }
 
     /// <summary>A file that is not found still counts while the save folder cannot be reached: nobody knows then that it was deleted.</summary>
@@ -140,7 +167,7 @@ public sealed class PartRegister
         return Directory.Exists(reports) ? Directory.GetFiles(reports, ExtraListPattern) : [];
     }
 
-    private static ListContents ReadList(string outputFolder, Func<string, bool> fileExists, Func<string, bool> folderExists)
+    private static ListContents ReadList(string outputFolder, string compareMark, Func<string, bool> fileExists, Func<string, bool> folderExists)
     {
         var entries = new Dictionary<(string Instrument, string Music), IndexEntry>();
         var otherVersionLines = new List<string[]>();
@@ -154,8 +181,8 @@ public sealed class PartRegister
             .Where(columns => columns.Length == ColumnsPerLine && IsInside(outputFolder, columns[3]));
         foreach (string[] columns in listed)
         {
-            var (version, instrument) = ReadFirstColumn(columns[0]);
-            if (version != KeyVersion)
+            var (version, mark, instrument) = ReadFirstColumn(columns[0]);
+            if (version != KeyVersion || mark != compareMark)
             {
                 otherVersionLines.Add(columns);
             }
@@ -205,12 +232,19 @@ public sealed class PartRegister
         return open();
     }
 
-    private static string FirstColumn(string instrument) => $"{KeyVersion}{VersionSeparator}{instrument}";
+    // Version 2.10.0 takes the first and the last piece, so it reads past the mark.
+    private string FirstColumn(string instrument) => $"{KeyVersion}{VersionSeparator}{compareMark}{VersionSeparator}{instrument}";
 
-    private static (string Version, string Instrument) ReadFirstColumn(string column)
+    /// <summary>The mark is "" for a line without one, which counts as a line of an older version.</summary>
+    private static (string Version, string Mark, string Instrument) ReadFirstColumn(string column)
     {
         string[] pieces = column.Split(VersionSeparator);
-        return pieces.Length == 1 ? (FirstKeyVersion, column) : (pieces[0], pieces[^1]);
+        if (pieces.Length == 1)
+        {
+            return (FirstKeyVersion, "", column);
+        }
+
+        return (pieces[0], pieces.Length > 2 ? pieces[1] : "", pieces[^1]);
     }
 
     /// <summary>
@@ -359,7 +393,7 @@ public sealed class PartRegister
         string path = IndexPath(outputFolder);
         bool isListThere = File.Exists(path) || ExtraListFiles(outputFolder).Length > 0;
         // A list that was cleared meanwhile does not get its missing lines back.
-        var list = isListThere ? ReadList(outputFolder, fileExists, folderExists) : new ListContents(earlierRuns, otherVersionLines, [], []);
+        var list = isListThere ? ReadList(outputFolder, compareMark, fileExists, folderExists) : new ListContents(earlierRuns, otherVersionLines, [], []);
         var entries = list.Entries.Values
             .Where(entry => musicByFile[FullPath(entry.RelativeFile)].All(music => music == (entry.Instrument, entry.Music)))
             .Where(entry => StillCounts(outputFolder, entry.RelativeFile, fileExists, folderExists))

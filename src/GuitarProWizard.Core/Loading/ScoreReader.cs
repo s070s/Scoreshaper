@@ -167,7 +167,7 @@ public static class ScoreReader
     // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlNoteOrder, MusicXmlSoundName,
     //    MusicXmlTremolo (every later step sees its short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
-    //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
+    //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldOwnLength (ties linked), OldTempo,
     //    OldKey, OldBeamGroup, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
     //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
     //    OldChordBox (no whole-song finish), OldGraceBend (the grace notes have their last frets), then for every file but MusicXML
@@ -187,7 +187,7 @@ public static class ScoreReader
     // H  bends: LetRingAndPalmMute, BendSimplifier.
     // I  ChannelFixer (needs the drum tracks and the tracks that bend).
     // J  marks: HeardSound (after every step that adds marks), StartVolume (sees all volume changes).
-    // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MusicXML written octave (StaffLines), MixedDrumTrackSplitter (the steps before match tracks to the file),
+    // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, OldClef (strings, notes and written octaves done), MusicXML written octave (StaffLines), MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
     //    FullPickup (all notes and rests are there), RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
@@ -242,6 +242,8 @@ public static class ScoreReader
                 OldBeatMarkFixer.Fix(oldSong);
                 // Before any note is taken out: the mark of a beat is the loudness most of its struck notes have in the file.
                 OldLoudnessFixer.Fix(oldSong);
+                // After the loudness, and after the ties are linked: a held note's length in the file is of its first part only.
+                OldOwnLengthFixer.Fix(oldSong);
                 OldTempoFixer.Fix(score, oldSong, pcCodePage);
                 OldKeyFixer.Fix(score, oldSong);
                 OldBeamGroupFixer.Fix(score, oldSong);
@@ -416,6 +418,8 @@ public static class ScoreReader
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
             NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
+            // After every repair that changes strings, notes or the written octave.
+            OldClefFixer.Fix(score, bytes);
             LeaveBarNumbersToTheSong(score);
             if (musicXml is not null)
             {

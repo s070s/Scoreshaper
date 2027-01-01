@@ -249,7 +249,7 @@ public static class OptionalContentFilter
     {
         if (OldLoudnessFixer.GaveLoudness(note))
         {
-            NotePerformances.Set(note, null);
+            NotePerformances.Set(note, NotePerformances.Get(note)! with { Velocity = null });
         }
     }
 

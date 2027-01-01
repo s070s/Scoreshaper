@@ -68,6 +68,20 @@ public class SheetTests
         Assert.Equal(Duration.Eighth, beats[0].Duration);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SheetCleaner_ASecondVoiceOfRests_DoesNotStopTheTidying(bool hideEmptyVoices)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" \\voice :16 0.6 r r r :4 0.6 0.6 0.6 | \\voice :4 r r r r |");
+
+        SheetCleaner.Clean(score, new SheetSettings { HideEmptyVoices = hideEmptyVoices, CloseGaps = SheetGapLimit.Off });
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal([Duration.Sixteenth, Duration.Sixteenth, Duration.Eighth, Duration.Quarter, Duration.Quarter, Duration.Quarter],
+            beats.Select(beat => beat.Duration).ToList());
+    }
+
     [Fact]
     public void SheetCleaner_BarOfRests_BecomesOneWholeBarRest()
     {

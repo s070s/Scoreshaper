@@ -144,17 +144,25 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
         int flags = cursor.Byte();
         bool hasKindAndFret = (flags & 0x20) != 0;
         int kind = hasKindAndFret ? cursor.Byte() : 0;
-        cursor.Skip((flags & 0x01) != 0 && version < 500 ? 2 : 0); // own length
+        (int Value, int Tuplet)? ownLength = (flags & 0x01) != 0 && version < 500 ? (cursor.SignedByte(), cursor.SignedByte()) : null;
         int? loudness = (flags & 0x10) != 0 ? cursor.SignedByte() : null;
         cursor.Skip(hasKindAndFret ? 1 : 0);
         cursor.Skip((flags & 0x80) != 0 ? 2 : 0); // fingers
+        double? ownShare = null;
         if (version >= 500)
         {
-            cursor.Skip((flags & 0x01) != 0 ? 8 : 0); // own length
+            ownShare = (flags & 0x01) != 0 ? cursor.Double() : null;
             cursor.Skip(1);
         }
 
-        var read = new OldFileNote(note, stringLine) { Kind = kind, Loudness = loudness, HasAccentBit = (flags & 0x40) != 0 };
+        var read = new OldFileNote(note, stringLine)
+        {
+            Kind = kind,
+            Loudness = loudness,
+            HasAccentBit = (flags & 0x40) != 0,
+            OwnLength = ownLength,
+            OwnShare = ownShare,
+        };
         return (flags & 0x08) != 0 ? ReadNoteEffects(read, graceBeats) : read;
     }
 

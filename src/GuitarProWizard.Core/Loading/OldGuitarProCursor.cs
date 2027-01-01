@@ -44,6 +44,12 @@ internal sealed class OldGuitarProCursor(byte[] bytes)
         return BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(position - 4));
     }
 
+    public double Double()
+    {
+        Skip(8);
+        return BinaryPrimitives.ReadDoubleLittleEndian(bytes.AsSpan(position - 8));
+    }
+
     /// <summary>A count of things that follow, at most <paramref name="most"/>.</summary>
     public int Count(int most)
     {

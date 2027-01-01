@@ -38,6 +38,21 @@ public sealed class WatchReportTests : IDisposable
     private string[] Log() => File.ReadAllLines(Path.Combine(folder, ReportWriter.LogFileName));
 
     [Fact]
+    public void TwoSessionsThatStartInTheSameSecond_KeepAReportEach()
+    {
+        var other = new WatchSession(clock);
+
+        string otherFolder = other.EnsureReportFolder(temp.Path, new DateTime(2026, 1, 1, 12, 0, 0));
+        RunBatch("a.gp", "one");
+        other.Add([new FileReport { RelativePath = "b.gp", SourcePath = "b.gp", Status = FileStatus.Success }], ["two"]);
+        other.SaveReport(writeCatalog: false);
+
+        Assert.NotEqual(folder, otherFolder);
+        Assert.Equal(["one"], Log());
+        Assert.Equal(["two"], File.ReadAllLines(Path.Combine(otherFolder, ReportWriter.LogFileName)));
+    }
+
+    [Fact]
     public void ThreeBatchesAndTheEnd_HoldTheSameAsAFullRebuild()
     {
         RunBatch("b.gp", "one");
