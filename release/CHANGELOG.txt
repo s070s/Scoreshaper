@@ -633,6 +633,8 @@ Editing
 - A chord entered from a keyboard stays within reach of the hand.
 - Setting a loudness mark shows the song's dynamics.
 - Copy picture puts the fretboard on the clipboard.
+- A name that is taken keeps the name window open, so you can change it.
+- The guide answers eight common questions about the Editor.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1240,6 +1242,8 @@ Files
 - Find a song opens the groups that hold a hit, and an empty box puts them back.
 - Chord names you deleted no longer stay in the saved song.
 - Stems turned over in Guitar Pro survive a save.
+- An unexpected error no longer tells you to choose another folder when no folder is involved.
+- Backup copies that cannot be read are reported in a window of their own.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1453,6 +1457,8 @@ Sound
 - An add-on file that another program holds is no longer called damaged.
 - A wrong length in a sound file no longer decides how much of it is read.
 - A crescendo or diminuendo ends at the loudness mark there.
+- A sound bank that is gone or held by another program is named as such.
+- The preview names the bar as written and which time through it is.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1606,6 +1612,9 @@ Results
 - The key line of the Audio page says when you chose the key yourself.
 - Counts of one read right, such as "1 more song".
 - "Move chosen songs" counts all songs in its sentences.
+- Writing out repeats says when a jump plays them again.
+- A catalogue run speaks of the catalogue, not of files and parts.
+- The results table stays when you delete the results of another folder.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1759,6 +1768,8 @@ Windows
 - After a click on + or - or New random in a tool window, Enter runs the tool.
 - A long title on the Audio page no longer runs into the time.
 - Fret numbers and marks on the fretboard and keyboard are easier to see.
+- Screen readers say the key, the level and the section in the results.
+- A restart of Windows during a run waits a few seconds for the report.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
