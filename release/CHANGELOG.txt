@@ -635,6 +635,7 @@ Editing
 - Copy picture puts the fretboard on the clipboard.
 - A name that is taken keeps the name window open, so you can change it.
 - The guide answers eight common questions about the Editor.
+- A bend point is let go when another window takes the mouse.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1244,6 +1245,10 @@ Files
 - Stems turned over in Guitar Pro survive a save.
 - An unexpected error no longer tells you to choose another folder when no folder is involved.
 - Backup copies that cannot be read are reported in a window of their own.
+- A song restored after a crash keeps its own track colours, pitch ranges and parts.
+- The files panel lists songs sooner, keeps a song chosen after a rename or a delete, and shows the folder of songs with the same name.
+- The questions before a rename, a delete and a save over a file name its folder.
+- Export refuses paths that are too long for other programs and writes nothing.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1459,6 +1464,7 @@ Sound
 - A crescendo or diminuendo ends at the loudness mark there.
 - A sound bank that is gone or held by another program is named as such.
 - The preview names the bar as written and which time through it is.
+- Switching Loop off no longer interrupts the music.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1770,6 +1776,8 @@ Windows
 - Fret numbers and marks on the fretboard and keyboard are easier to see.
 - Screen readers say the key, the level and the section in the results.
 - A restart of Windows during a run waits a few seconds for the report.
+- Compare says what it is reading, and says so when it fails.
+- The Lyrics window shows the bar of each line.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
