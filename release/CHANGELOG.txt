@@ -641,6 +641,9 @@ Editing
 - With Concert pitch, guitars and basses stay in their usual octave.
 - A high open string over fretted notes is found.
 - A Texts switch on the Notation page; the preset for plain notes only takes out the texts above the notes too.
+- Track colours show clearly in the overview strip, and the files list stays open when a song is closed.
+- Searching scales and patterns finds the words in any order.
+- Sentences about one cent, one point, one beat or one bar read correctly.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1481,6 +1484,8 @@ Sound
 - A refused sound file is named, with the one that stays.
 - Recordings with more than two channels keep every instrument.
 - The add-on texts no longer ask you to click Run anyway.
+- Export as audio with a file for each track asks only about the files it will make, and names tracks without notes and older files left in the folder.
+- Play line later, Metronome volume, Metronome sound and Count-in length are also in the Play menu and in Find a tool.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1801,6 +1806,8 @@ Windows
 - The Lyrics window shows the bar of each line.
 - Reset all settings also resets the values of the tool windows and switches the MIDI keyboards on again.
 - New song and Kit map keep your choice when a template or a kit is changed.
+- A long song title no longer hides the not-saved dot and the folder name.
+- Screen readers say which menu lines are on, voice control ticks update tool previews, and Space plays a sound in Add track.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
