@@ -1,13 +1,20 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C12-C09",
+  "task_id": "SS-QB5-C08-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1636703977501,
-    "status": "todo",
+    "execution_order": 1228.817447418,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C13-C02"
+      "SS-QB5-C08-C01",
+      "SS-QB5-C08-C02",
+      "SS-QB5-C08-C03",
+      "SS-QB5-C08-C04",
+      "SS-QB5-C08-C05",
+      "SS-QB5-C08-C06",
+      "SS-QB5-C08-C07",
+      "SS-QB5-C08-C08"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -17,31 +24,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:55:02Z",
+      "last_attempt_at": null,
       "last_error": null,
       "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5dde1512",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:47Z",
-      "updated_at": "2026-12-27T18:09:37Z",
-      "completed_at": null
+      "created_at": "2026-12-22T21:27:30Z",
+      "updated_at": "2027-01-01T01:10:44Z",
+      "completed_at": "2027-01-01T01:10:44Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5dde1512"
   },
   "task": {
-    "title": "Fix R14-Q14-004: Messages and the quick starts send you to 'Settings, MIDI input', 'Settings, Sound' and the 'front page', but the screen calls these places Al…",
-    "objective": "R14-Q14-004: Write 'All settings, MIDI input' and 'All settings, Sound' in the six messages (src/GuitarProWizard.App/Sound/MidiInputHub.cs:149, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:19 and :21, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:20, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:20, src/GuitarProWizard.App/Sound/SampledSound.cs:17) and at docs/manual/guide.md:511, :530, :1816 and :1842, and 'Choose a preset on Start, under What to do.' in ResetToPresetHint (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:256). Write 'Start page' for 'front page' in docs/manual/guide.md:30, release/QUICK-START.txt:28, release/QUICK-START-Demo.txt:51, release/itch-install.txt:6 and release/STORE-LISTING.md:366 and :531. Write 'Windows Settings > System > Optional features' in src/GuitarProWizard.Core/Audio/AudioContract.cs:90, as the microphone message already does. Do the MIDI sentences in SS-QB-C13-C02 (R2-U07-003), which makes one function of them. Test: no shown text contains 'in Settings, ' or 'front page'.",
+    "title": "Audit 2 fixes: Editor tools, keys, menus, tool dialog values and stores (Low)",
+    "objective": "Fix the 10 findings of SS-QB5-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q14-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,55 +68,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/Sound/SampledSound.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q14-004 (low, language): The gear button and its page are called 'All settings', and the first item at the left is called 'Start'. Several messages use other names. In the Editor you read 'Plug one in and switch it on in Settings, MIDI input' and 'Choose another bank in Settings, Sound'. The Editor has nothing called Settings, and another message of the same program means the settings of Windows with that word ('Settings > System > Optional features'), so a user can look in Windows for MIDI input. On the settings page the tip of 'Reset to the preset' says 'Choose a preset on the front page', and nothing on the screen is called front page. Fix: Write 'All settings, MIDI input' and 'All settings, Sound' in the six messages (src/GuitarProWizard.App/Sound/MidiInputHub.cs:149, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:19 and :21, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:20, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:20, src/GuitarProWizard.App/Sound/SampledSound.cs:17) and at docs/manual/guide.md:511, :530, :1816 and :1842, and 'Choose a preset on Start, under What to do.' in ResetToPresetHint (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:256). Write 'Start page' for 'front page' in docs/manual/guide.md:30, release/QUICK-START.txt:28, release/QUICK-START-Demo.txt:51, release/itch-install.txt:6 and release/STORE-LISTING.md:366 and :531. Write 'Windows Settings > System > Optional features' in src/GuitarProWizard.Core/Audio/AudioContract.cs:90, as the microphone message already does. Do the MIDI sentences in SS-QB-C13-C02 (R2-U07-003), which makes one function of them. Test: no shown text contains 'in Settings, ' or 'front page'."
+        "description": "Every subtask of SS-QB5-C08-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -118,7 +84,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q14-004: Write 'All settings, MIDI input' and 'All settings, Sound' in the six messages (src/GuitarProWizard.App/Sound/MidiInputHub.cs:149, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:19 and :21, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:20, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:20, src/GuitarProWizard.App/Sound/SampledSound.cs:17) and at docs/manual/guide.md:511, :530, :1816 and :1842, and 'Choose a preset on Start, under What to do.' in ResetToPresetHint (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:256). Write 'Start page' for 'front page' in docs/manual/guide.md:30, release/QUICK-START.txt:28, release/QUICK-START-Demo.txt:51, release/itch-install.txt:6 and release/STORE-LISTING.md:366 and :531. Write 'Windows Settings > System > Optional features' in src/GuitarProWizard.Core/Audio/AudioContract.cs:90, as the microphone message already does. Do the MIDI sentences in SS-QB-C13-C02 (R2-U07-003), which makes one function of them. Test: no shown text contains 'in Settings, ' or 'front page'."
+        "Fix the 10 findings of SS-QB5-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -165,15 +131,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C13-C02: this fix stands on it.",
-      "Root cause R14-Q14-004: The names of the two pages are typed by hand in each message.",
-      "Proof R14-Q14-004: 'Settings, MIDI input': src/GuitarProWizard.App/Sound/MidiInputHub.cs:149, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:19 and :21 (shown at :48 and :191), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:20 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:20. 'Settings, Sound': src/GuitarProWizard.App/Sound/SampledSound.cs:17 (shown at :99). Windows' own settings under the same word: src/GuitarProWizard.Core/Audio/AudioContract.cs:90. 'front page': src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:256 (ResetToPresetHint). The names on the screen: src/GuitarProWizard.App/MainWindow.xaml:76-77 and src/GuitarProWizard.App/SettingsPage.xaml:36 (All settings), src/GuitarProWizard.App/MainWindow.xaml:84 (Start). The guide writes the wrong page name at docs/manual/guide.md:511, :530, :1816 and :1842. R4-E23-003 corrects only the words 'Settings page' for three rows of Songs and files; R2-U07-003 writes the MIDI sentences anew without changing where they send the user.",
-      "Other findings named here: R4-E23-003 = task SS-QB-C15-C10 (Three places of the guide and the key texts of Increase and Decrease velocity send you to a 'Settings' page that does not exist: the rows are on 'Songs and files'); R2-U07-003 = task SS-QB-C13-C02 (When the music program holds the MIDI keyboard, Record says that no keyboard is on and tells you to plug it in).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -190,8 +148,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q14-004 no longer happens. How to see it: Without a MIDI keyboard open the Editor and choose Play, Record: the message names 'Settings, MIDI input'. Then look for a button with the name Settings. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -199,11 +157,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C14-C04",
+  "task_id": "SS-QB11-C12-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.166816554909,
-    "status": "todo",
+    "execution_order": 1229.14346904,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C14-A01"
+      "SS-QB-C13-C02",
+      "SS-QB5-C12-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5dde1512",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:38Z",
-      "updated_at": "2026-12-27T18:09:37Z",
-      "completed_at": null
+      "created_at": "2026-12-23T16:48:39Z",
+      "updated_at": "2027-01-01T01:10:35Z",
+      "completed_at": "2027-01-01T01:10:35Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5dde1512"
   },
   "task": {
-    "title": "Fix R15-S05-003: While a song is being opened in the Editor, Alt+F4, F1, F6 and Ctrl+1 to Ctrl+3 do nothing, so without the mouse you are stuck until it has be…",
-    "objective": "R15-S05-003: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not.",
+    "title": "Fix R11-U07-001: With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and name the wrong keyboard",
+    "objective": "R11-U07-001: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S05-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U07-001)"
     }
   },
   "context": {
@@ -63,23 +64,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "path": "src/GuitarProWizard.App/Sound/WindowsMidiInput.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+        "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "path": "tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +90,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S05-003 (low, reliability): While 'Opening…' lies over the Editor, every key is thrown away unless the keyboard is in the files panel. That is right for keys that would change the old song. But Alt+F4 does not close the window, Ctrl+1 and Ctrl+3 do not go to Start or Audio, Ctrl+comma and F1 do nothing, although the key list has them under 'Everywhere'. F6 does not reach the files panel either, the one part that is meant to stay usable. With the mouse all of this works. For most songs it is a moment; for a song that OneDrive has to fetch first, or on a slow network drive, it lasts as long as the reading. Fix: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not."
+        "description": "R11-U07-001 (low, functional): Two keyboards of the same model stand in the MIDI input page as for example 'Keys' and 'Keys (2)'. The number is given again by the order in which Windows lists them. When the first one is pulled out, the second one becomes 'Keys' and takes over the switch of the one that is gone. If 'Keys' was switched off and 'Keys (2)' was the one you play, the keyboard you still have is now off and gives no sound. A recording you play on it ends, and the sentence says that 'Keys (2)' was unplugged, although it is still connected. When both were on, which is how they start, the sentence names the wrong one too, the working connection is closed, and the page shows 'Keys' as on although the connection kept under this name belongs to the keyboard that is gone. The keyboard you still have can then be silent until Windows reports the old connection as closed or you switch it off and on. The settings take the switch of the wrong one too when ScoreShaper is started with only one of the two connected; that part stays, because the settings know a keyboard by its name only. Fix: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any."
       }
     ],
     "non_functional": [],
@@ -98,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S05-003: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not."
+        "R11-U07-001: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any."
       ],
       "out_of_scope": []
     },
@@ -146,10 +147,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB5-C14-A01: this fix stands on it.",
-      "Root cause R15-S05-003: The guard for the old song takes all keys instead of the keys of the Editor.",
-      "Proof R15-S05-003: src/GuitarProWizard.App/EditorView.xaml.cs:1277-1281 (OnEditorKeyDown) marks every key as handled while IsOpening is set and the keyboard is not in the files panel. It hangs on PreviewKeyDown (src/GuitarProWizard.App/EditorView.xaml.cs:50), so nothing behind it gets the key: not the window's own keys, which are key bindings that need the normal key message (src/GuitarProWizard.App/MainWindow.xaml.cs:476), not Alt+F4, which Windows only turns into 'close' when the program has not taken the key, and not the F6 part of the same method (src/GuitarProWizard.App/EditorView.xaml.cs:1291). After Ctrl+O or a double-click elsewhere than in the files panel the keyboard is in the music, so this is the usual case. The comment at src/GuitarProWizard.App/EditorView.xaml.cs:1276 wants only the old song to be safe and the files panel to stay usable. The heading 'Everywhere': src/GuitarProWizard.Core/Help/AppKeys.cs (AppKeys.All, rows with EverywhereGroup) and docs/manual/guide.md:1271-1276. The cover (src/GuitarProWizard.App/EditorView.xaml:744) covers the Editor only, so the rail and the close button answer the mouse. How long reading can last is worked out in R10-U10-002; that finding is about the old song that plays on, and its repair (pause before reading) leaves these keys dead.",
-      "Other findings named here: R10-U10-002 = task SS-QB10-C14-C05 (While the next song is being read, the old song plays on, and neither the mouse nor the Pause key can stop it).",
+      "Do this after SS-QB-C13-C02, SS-QB5-C12-C01: this fix stands on it.",
+      "R11-U07-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R11-U07-001: A keyboard is known only by its name and its place in Windows' list, and the place changes when another one of the same name goes.",
+      "Proof R11-U07-001: src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:60-72 (ListDevices) reads the plain names in Windows' order and src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:41-52 (UniqueNames) numbers them again at every look, so the number belongs to the place in the list and not to a keyboard. Example 1: 'Keys' is off, 'Keys (2)' is on and is being recorded; the first is unplugged. Windows now lists one 'Keys'. src/GuitarProWizard.App/Sound/MidiInputHub.cs:139-142 (Rescan) finds that the name 'Keys (2)' is gone and calls Lose, which closes the keyboard that is still there (:204) and, because it was on, calls ReportLost (:212-217). DeviceLost ends the take in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:130-134. The entry 'Keys' stays in the list with IsOn = false (Refresh, src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:71-101), so Reconcile (src/GuitarProWizard.App/Sound/MidiInputHub.cs:176-191) never opens it. Example 2: both are on, 'Keys' was opened with number 0 and 'Keys (2)' with number 1. The first is unplugged: 'Keys (2)' is closed in the same way, and for 'Keys' MustReopen (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:61-65) compares number 0 with number 0 and says no, so CloseStaleConnections (src/GuitarProWizard.App/Sound/MidiInputHub.cs:161-173) keeps the old connection, and Open returns at once because the name is open already (src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:95). Only the close message of Windows (src/GuitarProWizard.App/Sound/MidiInputHub.cs:280-288, OnDeviceClosed) would open it anew; whether and when it comes for a pulled plug cannot be read from the code. The test MustReopen_IsTrue_WhenTheNameNowStandsAtAnotherNumber (tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs) covers only a name that stands at another number. Not seen on real keyboards: the order in which Windows lists them is its own.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -170,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S05-003 no longer happens. How to see it: Put a song that is only in the cloud in the songs folder, press Ctrl+O in the Editor and open it. While 'Opening…' stands there, press Ctrl+1, F1 and Alt+F4: nothing happens. Click Start on the rail: it opens. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R11-U07-001 no longer happens. How to see it: Connect two keyboards of the same model. In All settings, MIDI input switch the first off and leave the second on. Start Record with the second, play, and pull out the first. The recording ends, the line names the second, and the page shows one keyboard that is off. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -182,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiInputTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

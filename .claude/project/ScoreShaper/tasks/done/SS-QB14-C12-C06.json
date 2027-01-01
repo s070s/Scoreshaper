@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB11-C12-C01",
+  "task_id": "SS-QB14-C12-C06",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.14346904,
-    "status": "todo",
+    "execution_order": 1229.1636127125,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C13-C02",
-      "SS-QB5-C12-C01"
+      "SS-QB-C12-B17"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5dde1512",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T16:48:39Z",
-      "updated_at": "2026-12-27T18:09:37Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:47Z",
+      "updated_at": "2027-01-01T01:10:35Z",
+      "completed_at": "2027-01-01T01:10:35Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5dde1512"
   },
   "task": {
-    "title": "Fix R11-U07-001: With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and name the wrong keyboard",
-    "objective": "R11-U07-001: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any.",
+    "title": "Fix R14-Q08-005: The waveform strip of a quiet recording is a flat line or empty, so it does not help to line the recording up",
+    "objective": "R14-Q08-005: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U07-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q08-005)"
     }
   },
   "context": {
@@ -64,23 +63,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/Sound/WindowsMidiInput.cs",
+        "path": "src/GuitarProWizard.Core/Playback/BackingWaveform.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs",
+        "path": "src/GuitarProWizard.App/EditorWaveform.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -90,7 +81,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R11-U07-001 (low, functional): Two keyboards of the same model stand in the MIDI input page as for example 'Keys' and 'Keys (2)'. The number is given again by the order in which Windows lists them. When the first one is pulled out, the second one becomes 'Keys' and takes over the switch of the one that is gone. If 'Keys' was switched off and 'Keys (2)' was the one you play, the keyboard you still have is now off and gives no sound. A recording you play on it ends, and the sentence says that 'Keys (2)' was unplugged, although it is still connected. When both were on, which is how they start, the sentence names the wrong one too, the working connection is closed, and the page shows 'Keys' as on although the connection kept under this name belongs to the keyboard that is gone. The keyboard you still have can then be silent until Windows reports the old connection as closed or you switch it off and on. The settings take the switch of the wrong one too when ScoreShaper is started with only one of the two connected; that part stays, because the settings know a keyboard by its name only. Fix: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any."
+        "description": "R14-Q08-005 (low, ux): You add a recording that was made at a low level, which is usual when somebody is careful not to overload the input. The strip under the overview should show where the music starts and where the breaks are. With such a file it shows a line one pixel high from beginning to end, or nothing at all, and looks as if the file had not been read. Fix: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged."
       }
     ],
     "non_functional": [],
@@ -99,7 +90,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R11-U07-001: Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. The connection remembers the interface name it was opened with: it is closed and opened again only when the shown name now stands for another interface name, not when only the number in Windows' list changed. When Windows gives no interface name, number and compare as today. Do not write the interface name into the settings: it changes with the USB socket, and the settings stay by name as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on and its connection is not closed, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; both on and the first goes: 'Keys' is closed and gone, 'Keys (2)' stays open; without interface names the result is as today. One short live look with two equal keyboards if there are any."
+        "R14-Q08-005: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged."
       ],
       "out_of_scope": []
     },
@@ -147,10 +138,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C13-C02, SS-QB5-C12-C01: this fix stands on it.",
-      "R11-U07-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R11-U07-001: A keyboard is known only by its name and its place in Windows' list, and the place changes when another one of the same name goes.",
-      "Proof R11-U07-001: src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:60-72 (ListDevices) reads the plain names in Windows' order and src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:41-52 (UniqueNames) numbers them again at every look, so the number belongs to the place in the list and not to a keyboard. Example 1: 'Keys' is off, 'Keys (2)' is on and is being recorded; the first is unplugged. Windows now lists one 'Keys'. src/GuitarProWizard.App/Sound/MidiInputHub.cs:139-142 (Rescan) finds that the name 'Keys (2)' is gone and calls Lose, which closes the keyboard that is still there (:204) and, because it was on, calls ReportLost (:212-217). DeviceLost ends the take in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:130-134. The entry 'Keys' stays in the list with IsOn = false (Refresh, src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:71-101), so Reconcile (src/GuitarProWizard.App/Sound/MidiInputHub.cs:176-191) never opens it. Example 2: both are on, 'Keys' was opened with number 0 and 'Keys (2)' with number 1. The first is unplugged: 'Keys (2)' is closed in the same way, and for 'Keys' MustReopen (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:61-65) compares number 0 with number 0 and says no, so CloseStaleConnections (src/GuitarProWizard.App/Sound/MidiInputHub.cs:161-173) keeps the old connection, and Open returns at once because the name is open already (src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:95). Only the close message of Windows (src/GuitarProWizard.App/Sound/MidiInputHub.cs:280-288, OnDeviceClosed) would open it anew; whether and when it comes for a pulled plug cannot be read from the code. The test MustReopen_IsTrue_WhenTheNameNowStandsAtAnotherNumber (tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs) covers only a name that stands at another number. Not seen on real keyboards: the order in which Windows lists them is its own.",
+      "Do this after SS-QB-C12-B17: this fix stands on it.",
+      "Root cause R14-Q08-005: The strip shows the level against full scale, not the shape of this recording.",
+      "Proof R14-Q08-005: src/GuitarProWizard.Core/Playback/BackingWaveform.cs:30 (Peaks) measures every bin against full scale, and src/GuitarProWizard.App/EditorWaveform.cs:84-86 (OnRender) draws nothing for a bin below 0.01 (QuietLevel, :31) and else the level times 28 pixels (StripHeight, :27), at least 1. A recording whose loudest place is 0.03 of full scale (-30 dB) is therefore 1 pixel high everywhere, its softer places are missing, and one that stays below 0.01 (-40 dB) gives an empty strip, while the image still calls itself 'Waveform of the audio file' (:57). Nothing measures the loudest place of the file; a search for Peaks and WaveformPeaks finds only src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:231, which hands them on unchanged. The decision E4-0223 wants the strip because 'it helps align it'. R2-B10-003 (empty until the first Play) and R13-U07-001 (last bar before a repeat) have other causes.",
+      "Other findings named here: R2-B10-003 = task SS-QB-C12-B17 (The waveform strip of an added audio file stays empty until the song has been played); R13-U07-001 = task SS-QB13-C09-C06 (Waveform strip: the last bar before a repeat or a jump shows the recording of the whole next round, squeezed into one bar).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -171,7 +162,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R11-U07-001 no longer happens. How to see it: Connect two keyboards of the same model. In All settings, MIDI input switch the first off and leave the second on. Start Record with the second, play, and pull out the first. The recording ends, the line names the second, and the page shows one keyboard that is off. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-Q08-005 no longer happens. How to see it: Add a WAV whose loudest sample is at -30 dB with Play, Add audio file, and press Play once: the strip shows only a thin line. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -183,7 +174,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiInputTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingWaveformTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

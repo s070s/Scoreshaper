@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C12-C06",
+  "task_id": "SS-QB15-C14-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1636127125,
-    "status": "todo",
+    "execution_order": 1229.166816554909,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C12-B17"
+      "SS-QB5-C14-A01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5dde1512",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:47Z",
-      "updated_at": "2026-12-27T18:09:37Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2027-01-01T01:10:35Z",
+      "completed_at": "2027-01-01T01:10:35Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5dde1512"
   },
   "task": {
-    "title": "Fix R14-Q08-005: The waveform strip of a quiet recording is a flat line or empty, so it does not help to line the recording up",
-    "objective": "R14-Q08-005: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged.",
+    "title": "Fix R15-S05-003: While a song is being opened in the Editor, Alt+F4, F1, F6 and Ctrl+1 to Ctrl+3 do nothing, so without the mouse you are stuck until it has be…",
+    "objective": "R15-S05-003: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q08-005)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S05-003)"
     }
   },
   "context": {
@@ -63,15 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Playback/BackingWaveform.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorWaveform.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       }
     ],
@@ -81,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q08-005 (low, ux): You add a recording that was made at a low level, which is usual when somebody is careful not to overload the input. The strip under the overview should show where the music starts and where the breaks are. With such a file it shows a line one pixel high from beginning to end, or nothing at all, and looks as if the file had not been read. Fix: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged."
+        "description": "R15-S05-003 (low, reliability): While 'Opening…' lies over the Editor, every key is thrown away unless the keyboard is in the files panel. That is right for keys that would change the old song. But Alt+F4 does not close the window, Ctrl+1 and Ctrl+3 do not go to Start or Audio, Ctrl+comma and F1 do nothing, although the key list has them under 'Everywhere'. F6 does not reach the files panel either, the one part that is meant to stay usable. With the mouse all of this works. For most songs it is a moment; for a song that OneDrive has to fetch first, or on a slow network drive, it lasts as long as the reading. Fix: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not."
       }
     ],
     "non_functional": [],
@@ -90,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q08-005: In BackingWaveform add a small method that returns the heights to draw: sort the bins that are not silent (0.0001 or more), take the level that 99 of 100 of them stay at or below, divide every bin by it and limit the result to 1; when no bin reaches 0.0001, all heights are 0. Do not divide by the single loudest bin: one click at full level in a quiet recording would make the strip flat again. A file whose measure is already 0.5 or more stays as it is, so usual songs look as today. EditorWaveform works the heights out once when Peaks is set and draws them; QuietLevel then means a hundredth of the file's own loud places. The volume of the file is not touched. Build it with R2-B10-003 (SS-QB-C12-B17), which also works on this strip. Tests, each with 200 bins: peaks of 0.03 and 0.015 in equal parts give full and half height; the same file with one bin of 1 gives the same heights and 1 for that bin; silence gives none; a file with a peak of 1 and many bins above 0.5 is unchanged."
+        "R15-S05-003: While IsOpening is set, let only these keys through unhandled: Alt+F4 and Alt+Space, and every key of AppKeys with the group 'Everywhere' together with its second key Ctrl+/ (AppKeys.ShortcutsSecondKey). Let F6 and Shift+F6 put the keyboard into the song search box when the files panel is shown. Every other key stays taken: Alt alone, F10 and the menu letters, because they would put the keyboard into the menu bar under the cover, and also Ctrl+O and Ctrl+S (R5-F10-002). Put the choice in a small Core function next to AppKeys and test it: Alt+F4, Alt+Space, F1, Ctrl+/ and Ctrl+1 to Ctrl+3 pass; Alt alone, F10, Alt+F, Delete, Ctrl+S, Ctrl+Z and Space do not."
       ],
       "out_of_scope": []
     },
@@ -138,10 +146,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C12-B17: this fix stands on it.",
-      "Root cause R14-Q08-005: The strip shows the level against full scale, not the shape of this recording.",
-      "Proof R14-Q08-005: src/GuitarProWizard.Core/Playback/BackingWaveform.cs:30 (Peaks) measures every bin against full scale, and src/GuitarProWizard.App/EditorWaveform.cs:84-86 (OnRender) draws nothing for a bin below 0.01 (QuietLevel, :31) and else the level times 28 pixels (StripHeight, :27), at least 1. A recording whose loudest place is 0.03 of full scale (-30 dB) is therefore 1 pixel high everywhere, its softer places are missing, and one that stays below 0.01 (-40 dB) gives an empty strip, while the image still calls itself 'Waveform of the audio file' (:57). Nothing measures the loudest place of the file; a search for Peaks and WaveformPeaks finds only src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:231, which hands them on unchanged. The decision E4-0223 wants the strip because 'it helps align it'. R2-B10-003 (empty until the first Play) and R13-U07-001 (last bar before a repeat) have other causes.",
-      "Other findings named here: R2-B10-003 = task SS-QB-C12-B17 (The waveform strip of an added audio file stays empty until the song has been played); R13-U07-001 = task SS-QB13-C09-C06 (Waveform strip: the last bar before a repeat or a jump shows the recording of the whole next round, squeezed into one bar).",
+      "Do this after SS-QB5-C14-A01: this fix stands on it.",
+      "Root cause R15-S05-003: The guard for the old song takes all keys instead of the keys of the Editor.",
+      "Proof R15-S05-003: src/GuitarProWizard.App/EditorView.xaml.cs:1277-1281 (OnEditorKeyDown) marks every key as handled while IsOpening is set and the keyboard is not in the files panel. It hangs on PreviewKeyDown (src/GuitarProWizard.App/EditorView.xaml.cs:50), so nothing behind it gets the key: not the window's own keys, which are key bindings that need the normal key message (src/GuitarProWizard.App/MainWindow.xaml.cs:476), not Alt+F4, which Windows only turns into 'close' when the program has not taken the key, and not the F6 part of the same method (src/GuitarProWizard.App/EditorView.xaml.cs:1291). After Ctrl+O or a double-click elsewhere than in the files panel the keyboard is in the music, so this is the usual case. The comment at src/GuitarProWizard.App/EditorView.xaml.cs:1276 wants only the old song to be safe and the files panel to stay usable. The heading 'Everywhere': src/GuitarProWizard.Core/Help/AppKeys.cs (AppKeys.All, rows with EverywhereGroup) and docs/manual/guide.md:1271-1276. The cover (src/GuitarProWizard.App/EditorView.xaml:744) covers the Editor only, so the rail and the close button answer the mouse. How long reading can last is worked out in R10-U10-002; that finding is about the old song that plays on, and its repair (pause before reading) leaves these keys dead.",
+      "Other findings named here: R10-U10-002 = task SS-QB10-C14-C05 (While the next song is being read, the old song plays on, and neither the mouse nor the Pause key can stop it).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -162,7 +170,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q08-005 no longer happens. How to see it: Add a WAV whose loudest sample is at -30 dB with Play, Add audio file, and press Play once: the strip shows only a thin line. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S05-003 no longer happens. How to see it: Put a song that is only in the cloud in the songs folder, press Ctrl+O in the Editor and open it. While 'Opening…' stands there, press Ctrl+1, F1 and Alt+F4: nothing happens. Click Start on the rail: it opens. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -174,7 +182,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingWaveformTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

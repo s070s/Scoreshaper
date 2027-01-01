@@ -4,7 +4,7 @@
   "tracking": {
     "project_id": "ScoreShaper",
     "execution_order": 1229.1596571557143,
-    "status": "todo",
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-QB13-C13-C02",
@@ -27,16 +27,16 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "5dde1512",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-23T22:41:20Z",
-      "updated_at": "2026-12-27T18:08:49Z",
-      "completed_at": null
+      "updated_at": "2027-01-01T01:10:35Z",
+      "completed_at": "2027-01-01T01:10:35Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "5dde1512"
   },
   "task": {
     "title": "Fix R13-P20-002: A song that is put into the songs folder while the Editor is open does not appear in the files panel, and nothing there reads the folder again",

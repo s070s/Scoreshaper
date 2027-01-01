@@ -21201,7 +21201,7 @@
     {
       "task_id": "SS-QB5-C08-C05",
       "execution_order": 1228.813504994889,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-B07",
@@ -21239,7 +21239,7 @@
     {
       "task_id": "SS-QB5-C08-C",
       "execution_order": 1228.817447418,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C08-C01",
@@ -25876,7 +25876,7 @@
     {
       "task_id": "SS-QB11-C12-C01",
       "execution_order": 1229.14346904,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-C02",
@@ -27306,7 +27306,7 @@
     {
       "task_id": "SS-QB13-C13-C04",
       "execution_order": 1229.1596571557143,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C13-C02",
@@ -28201,7 +28201,7 @@
     {
       "task_id": "SS-QB14-C12-C06",
       "execution_order": 1229.1636127125,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-B17"
@@ -28232,7 +28232,7 @@
     {
       "task_id": "SS-QB14-C12-C09",
       "execution_order": 1229.1636703977501,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-C02"
@@ -29221,7 +29221,7 @@
     {
       "task_id": "SS-QB15-C14-C04",
       "execution_order": 1229.166816554909,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C14-A01"
@@ -30085,7 +30085,7 @@
     {
       "task_id": "SS-QB16-C14-C05",
       "execution_order": 1229.1754893475,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R16-VT13-004: In several windows a red line stays after its cause is gone, such as 'Pick a drum in the list first.' after a drum was picked"
