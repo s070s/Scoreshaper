@@ -1,18 +1,19 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C12-C",
+  "task_id": "SS-QB15-C18-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.159459378,
-    "status": "todo",
+    "execution_order": 1229.167343022,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB13-C12-C01",
-      "SS-QB13-C12-C02",
-      "SS-QB13-C12-C03",
-      "SS-QB13-C12-C04",
-      "SS-QB13-C12-C05",
-      "SS-QB13-C12-C06"
+      "SS-QB15-C18-C01",
+      "SS-QB15-C18-C02",
+      "SS-QB15-C18-C03",
+      "SS-QB15-C18-C04",
+      "SS-QB15-C18-C05",
+      "SS-QB15-C18-C06",
+      "SS-QB15-C18-C07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -30,20 +31,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ff807aba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:39:51Z",
-      "updated_at": "2026-12-23T22:41:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:33:55Z",
+      "updated_at": "2027-01-01T02:34:54Z",
+      "completed_at": "2027-01-01T02:34:54Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ff807aba"
   },
   "task": {
-    "title": "Audit 2 fixes: Playback, sound engine, MIDI devices, tuner, audio input, Audio Add-on (Low)",
-    "objective": "Fix the 6 findings of SS-QB13-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Main window, settings page, other windows, styles, look, app start and shutdown (Low)",
+    "objective": "Fix the 11 findings of SS-QB15-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -73,7 +74,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB13-C12-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB15-C18-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -82,7 +83,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 6 findings of SS-QB13-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 11 findings of SS-QB15-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

@@ -1,13 +1,18 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C17-C01",
+  "task_id": "SS-QB13-C12-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.0394290262,
-    "status": "todo",
+    "execution_order": 1229.159459378,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C15-C07"
+      "SS-QB13-C12-C01",
+      "SS-QB13-C12-C02",
+      "SS-QB13-C12-C03",
+      "SS-QB13-C12-C04",
+      "SS-QB13-C12-C05",
+      "SS-QB13-C12-C06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +30,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ff807aba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:25Z",
-      "updated_at": "2026-12-23T02:57:25Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:39:51Z",
+      "updated_at": "2027-01-01T02:34:54Z",
+      "completed_at": "2027-01-01T02:34:54Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ff807aba"
   },
   "task": {
-    "title": "Fix R7-U10-001: Nothing says that ScoreShaper must be closed before you copy settings into its folder, and settings copied while it is open are overwritten whe…",
-    "objective": "R7-U10-001: Only words. Under Show settings folder: 'Opens the folder where ScoreShaper keeps its settings and saved presets. Close ScoreShaper before you copy or change files there.' The same sentence at Show settings folder in the guide (Songs and files), and the full steps for a new PC in 'Where are my settings and logs?' (see the addition to R1-C15-012). Do not compare file times in SaveLast: a backup or cloud program that touches the file would then stop the app from saving. Test: the guide's answer contains 'Close ScoreShaper' and both folder names.",
+    "title": "Audit 2 fixes: Playback, sound engine, MIDI devices, tuner, audio input, Audio Add-on (Low)",
+    "objective": "Fix the 6 findings of SS-QB13-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U10-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,47 +66,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/TuningStore.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-U10-001 (low, data-loss): On the new PC the musician starts ScoreShaper, opens All settings and presses 'Show settings folder', because no text says where else to put his old files. He copies everything from the USB stick into the folder that opens and closes ScoreShaper. At that moment ScoreShaper writes its own, still empty settings over the settings.json he just copied. At the next start the look, his own Editor keys, the picked keys, the recent and pinned songs and the sound choice are those of a new install, while his presets, kits and templates are there. Nothing tells him why half of it is missing. His stick still has the file, so nothing is lost for good, but he must guess that ScoreShaper has to be closed first. Fix: Only words. Under Show settings folder: 'Opens the folder where ScoreShaper keeps its settings and saved presets. Close ScoreShaper before you copy or change files there.' The same sentence at Show settings folder in the guide (Songs and files), and the full steps for a new PC in 'Where are my settings and logs?' (see the addition to R1-C15-012). Do not compare file times in SaveLast: a backup or cloud program that touches the file would then stop the app from saving. Test: the guide's answer contains 'Close ScoreShaper' and both folder names."
+        "description": "Every subtask of SS-QB13-C12-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -110,7 +82,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-U10-001: Only words. Under Show settings folder: 'Opens the folder where ScoreShaper keeps its settings and saved presets. Close ScoreShaper before you copy or change files there.' The same sentence at Show settings folder in the guide (Songs and files), and the full steps for a new PC in 'Where are my settings and logs?' (see the addition to R1-C15-012). Do not compare file times in SaveLast: a backup or cloud program that touches the file would then stop the app from saving. Test: the guide's answer contains 'Close ScoreShaper' and both folder names."
+        "Fix the 6 findings of SS-QB13-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -157,16 +129,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C15-C07: this fix stands on it.",
-      "Root cause R7-U10-001: The button and the guide lead people to the files, but no text says that the running app keeps its own copy and writes it back at the end.",
-      "Proof R7-U10-001: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:49 (ShowSettingsFolder) opens the folder of the running app and says nothing about closing; the line at the button (src/GuitarProWizard.App/SettingsPage.xaml:190) says only 'Opens the folder where ScoreShaper keeps its settings and saved presets.' settings.json is read only once, at the start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:101 and :666, LoadStartSettings). src/GuitarProWizard.App/MainWindow.xaml.cs:1032 (OnClosing) saves the settings at every close, and also opening a song or changing the look saves them; src/GuitarProWizard.App/ViewModels/MainViewModel.cs:155 (SaveLastSettings) and src/GuitarProWizard.Core/Settings/SettingsStore.cs:65 (SaveLast) write what is in memory over the file. presets.json is read again before a write (src/GuitarProWizard.Core/Settings/SettingsStore.cs:117, SaveUserPreset), so it survives; the small lists such as src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:26 (saved = Read()) and src/GuitarProWizard.Core/Editing/TuningStore.cs:29 are kept in memory from their first use and written back whole (R1-C08-004). docs/manual/guide.md:2393 names the folder but not that ScoreShaper must be closed.",
-      "Other findings named here: R1-C15-012 = task SS-QB-C15-C07 (The guide's list of settings files leaves out half of the files); R1-C08-004 = task SS-QB-C08-A03 (Your saved tunings, patterns, bend presets, kits, keyswitch maps, remap tables and tool settings can be overwritten by a second window or after one failed read).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R7-U10-001: (R13-P25-001; goes before the plan where the two differ) The steps for a new PC in the guide are there already from SS-QB-C15-C07. Left for this task: the sentence under Show settings folder in the app and in the guide, and the test. (R13-P25-006; goes before the plan where the two differ) Run EditorGuideTests; the new test stands there."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -183,7 +146,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R7-U10-001 no longer happens. How to see it: On a PC with a fresh ScoreShaper: open All settings, Songs and files, Show settings folder. With the app still open, copy a settings.json with another look and other keys into the folder. Close ScoreShaper and start it again: the look and keys are the fresh ones, and settings.json has the time of the closing. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -192,11 +155,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsFromVersion250Tests|FullyQualifiedName~EditorGuideTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

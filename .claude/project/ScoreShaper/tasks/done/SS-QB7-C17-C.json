@@ -1,14 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C18-C02",
+  "task_id": "SS-QB7-C17-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1672344385001,
-    "status": "todo",
+    "execution_order": 1229.042397439,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C15-C02",
-      "SS-QB14-C18-C01"
+      "SS-QB7-C17-C01",
+      "SS-QB7-C17-C02",
+      "SS-QB7-C17-C03",
+      "SS-QB7-C17-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ff807aba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:43Z",
-      "updated_at": "2026-12-24T04:34:43Z",
-      "completed_at": null
+      "created_at": "2026-12-23T02:56:42Z",
+      "updated_at": "2027-01-01T02:34:55Z",
+      "completed_at": "2027-01-01T02:34:55Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ff807aba"
   },
   "task": {
-    "title": "Fix R15-S02-004: The Export window refuses a folder pasted with 'Copy as path', although the songs folder and save folder boxes accept it",
-    "objective": "R15-S02-004: In ExportWindow let Folder return FolderPaths.Clean(FolderBox.Text). It is used for the export and for the start folder of Browse, so both follow. The repair of FolderPaths.Clean planned for R9-K12-002 then also counts here. Test in Core: move the reading of the typed folder into EditorExport.Run (Clean on request.Folder) if a test without a window is wanted, and check that a quoted existing folder exports.",
+    "title": "Audit 2 fixes: View models of Start, results, settings, library and the rest (Low)",
+    "objective": "Fix the 4 findings of SS-QB7-C17-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S02-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -62,35 +64,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ExportWindow.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/FolderPaths.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S02-004 (low, ux): Windows' 'Copy as path' puts quotation marks around a path. The songs folder and the save folder take such a path. The Folder box of the Export window answers 'The folder is not there. Choose a folder that exists.', although the folder exists. The sentence does not mention the quotation marks. A path with %USERPROFILE% is refused in the same way. Fix: In ExportWindow let Folder return FolderPaths.Clean(FolderBox.Text). It is used for the export and for the start folder of Browse, so both follow. The repair of FolderPaths.Clean planned for R9-K12-002 then also counts here. Test in Core: move the reading of the typed folder into EditorExport.Run (Clean on request.Folder) if a test without a window is wanted, and check that a quoted existing folder exports."
+        "description": "Every subtask of SS-QB7-C17-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -99,7 +80,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S02-004: In ExportWindow let Folder return FolderPaths.Clean(FolderBox.Text). It is used for the export and for the start folder of Browse, so both follow. The repair of FolderPaths.Clean planned for R9-K12-002 then also counts here. Test in Core: move the reading of the typed folder into EditorExport.Run (Clean on request.Folder) if a test without a window is wanted, and check that a quoted existing folder exports."
+        "Fix the 4 findings of SS-QB7-C17-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -146,15 +127,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB9-C15-C02, SS-QB14-C18-C01: this fix stands on it.",
-      "Root cause R15-S02-004: The Export window reads its folder box by itself instead of with the shared method for typed folders.",
-      "Proof R15-S02-004: src/GuitarProWizard.App/ExportWindow.xaml.cs:24 (Folder) gives FolderBox.Text.Trim() and nothing more. OnExportClick hands it to EditorExport, where src/GuitarProWizard.Core/Editing/EditorExport.cs:135 (CheckRequest) asks Directory.Exists(request.Folder); with the quotation marks in the text that is false, and the sentence above comes back. The other two boxes go through FolderPaths.Clean (src/GuitarProWizard.Core/Settings/FolderPaths.cs:9), which takes off one pair of quotation marks and fills in %VARIABLES%: SettingsValidator.CheckFolders (src/GuitarProWizard.Core/Settings/SettingsValidator.cs:66-67) and the run's settings (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:54). A search for FolderPaths.Clean in ExportWindow.xaml.cs and EditorExport.cs finds nothing.",
-      "Other findings named here: R9-K12-002 = task SS-QB9-C15-C02 (With a folder path typed with forward slashes (C:/Music/Songs), Undo of Delete results finds none of the files and says the Recycle Bin may have been emptied).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -171,7 +144,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S02-004 no longer happens. How to see it: In Explorer right-click a folder, Copy as path. Editor, File, Export: paste it into Folder and press Export. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -180,11 +153,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

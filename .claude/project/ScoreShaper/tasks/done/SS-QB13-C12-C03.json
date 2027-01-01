@@ -1,19 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C18-C",
+  "task_id": "SS-QB13-C12-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.167343022,
-    "status": "todo",
+    "execution_order": 1229.1592616002858,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB15-C18-C01",
-      "SS-QB15-C18-C02",
-      "SS-QB15-C18-C03",
-      "SS-QB15-C18-C04",
-      "SS-QB15-C18-C05",
-      "SS-QB15-C18-C06",
-      "SS-QB15-C18-C07"
+      "SS-QB13-C12-C02",
+      "SS-QB12-C12-C03",
+      "SS-QB6-C12-B01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,27 +23,27 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Done: the Editor and the Audio page keep every channel; the reading line and the guide say so. Left: the result page says nothing, it needs the channel count in the add-on's job result (AudioJobResult), then AudioChoice.WithChannelsNote."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ff807aba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:33:55Z",
-      "updated_at": "2026-12-24T04:34:43Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2027-01-01T02:34:47Z",
+      "completed_at": "2027-01-01T02:34:47Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ff807aba"
   },
   "task": {
-    "title": "Audit 2 fixes: Main window, settings page, other windows, styles, look, app start and shutdown (Low)",
-    "objective": "Fix the 11 findings of SS-QB15-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R13-U08-002: A WAV with more than two channels is mixed whole on the Audio page, but the Editor plays only its first two, so the recorded guitar can be sil…",
+    "objective": "R13-U08-002: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U08-002)"
     }
   },
   "context": {
@@ -67,14 +63,43 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB15-C18-C is done and its findings no longer happen."
+        "description": "R13-U08-002 (low, functional): Small multi-track recorders and music programs write one WAV with four, six or eight channels, for example the room on 1 and 2, the guitar on 5 and the singer on 6. The Audio page mixes all channels into one, so the notes of the singer land in the guitar tab; the page does not say that the file has eight channels. When the same file is then added in the Editor to check the notes by ear, only channels 1 and 2 are played: the guitar is hardly there or not at all, and the waveform strip is flat. The same happens with film sound in 5.1, where the voice is on channel 3. The guide names neither rule. Fix: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2."
       }
     ],
     "non_functional": [],
@@ -83,7 +108,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 11 findings of SS-QB15-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R13-U08-002: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2."
       ],
       "out_of_scope": []
     },
@@ -130,7 +155,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB13-C12-C02, SS-QB12-C12-C03, SS-QB6-C12-B01: this fix stands on it.",
+      "Root cause R13-U08-002: Two readers of the same file, each with its own rule for more than two channels.",
+      "Proof R13-U08-002: src/GuitarProWizard.AudioAddon/AudioFile.cs:97-106 (DecodeToMono) adds up all channels of a frame and divides by their number. src/GuitarProWizard.App/Sound/BackingAudioFile.cs:140-146 (Decode) takes buffer[frame] and buffer[frame + 1] only; the comment at src/GuitarProWizard.App/Sound/BackingAudioFile.cs:12-13 states it, but no sentence of the app and no line of docs/manual/guide.md (chapters Play and Audio input) does. The waveform is made of the same two channels (src/GuitarProWizard.App/Sound/BackingAudioFile.cs:25), so it is flat as well, and the message is the normal 'plays along with the song' (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:30). The step line on the Audio page says only the length and a low sample rate (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:197-202). tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs tries one and two channels, tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs one and two; none has more.",
+      "Other findings named here: R13-U08-003 = task SS-QB13-C12-C02 (A 32-bit float recording that is louder than full scale is cut flat while it is read, although such files are made to keep loud moments whole); R6-VG12-003 = task SS-QB6-C12-B01 (The note that high notes may be missing is shown only while the notes are looked for and is gone from the result page); R12-VN16-001 = task SS-QB12-C12-C03 (A long recording added to a song is read whole into memory, up to three and a half times its size while reading, and the sentence 'too long' comes only after about six hours).",
+      "Settled (R13-U08-002): What should the Editor play of a sound file with more than two channels? -> Channels 1 and 2 on their sides, all others added on both sides (No instrument is silent, and a file whose first two channels hold a stereo recording sounds as it does today.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -147,7 +181,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R13-U08-002 no longer happens. How to see it: Make a WAV with eight channels and sound only on channel 5. The Audio page finds its notes. Drop it on the Editor with a song open and press Play: the audio is silent and the strip empty. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -156,6 +190,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioFileTests|FullyQualifiedName~AudioFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

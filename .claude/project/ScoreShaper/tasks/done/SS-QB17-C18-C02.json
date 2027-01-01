@@ -1,12 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C16-C05",
+  "task_id": "SS-QB17-C18-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.7201161409523,
-    "status": "todo",
+    "execution_order": 1229.1840968363333,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB5-C08-C05",
+      "SS-QB9-C18-C02"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "ff807aba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:13Z",
-      "updated_at": "2026-12-22T19:37:13Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:29Z",
+      "updated_at": "2027-01-01T02:34:47Z",
+      "completed_at": "2027-01-01T02:34:47Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "ff807aba"
   },
   "task": {
-    "title": "Fix 4 small test-health issues: The accuracy gate of the add-on can run on old test sounds; No script or test checks that the packed Demo is really the Demo; T…",
-    "objective": "R1-C16-011: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs. R1-C16-012: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md. R1-C16-013: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored). R1-C16-014: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path.",
+    "title": "Fix R17-VU10-002: When Windows restarts and nobody answers the Save question of ScoreShaper, the changes since the last backup copy and the settings changed si…",
+    "objective": "R17-VU10-002: Build it after SS-QB5-C08-C05 (R5-F15-002 and R5-F15-003) and SS-QB9-C18-C02 (R9-U10-001), which change the same method. (1) OnSessionEnding calls SaveLastSettings as its very first step; the save after the answers stays, and the window place is saved only there, because that step also ends full screen. (2) ConfirmLeave gets a value that says that Windows is ending. When it is set, a running take has been ended, a shown change has been taken back and there are unsaved changes, it starts a backup copy just before the question, by the same way as OnBackupTick and only when EditorBackups.IsDue says so. The copy is made beside the window and written while the question is open, because the question keeps the messages of the window going. Do not make it on the thread of the window: a song of 1,000 bars takes about 5 seconds. Save and Don't save remove the copies as planned, and RemoveBackups already keeps a copy that is still on its way from being written. After Cancel the copy stays, which is right. The normal closing of the window stays as it is. Put the order of the steps into the small Core rule that SS-QB5-C08-C05 makes for leaving, and test it: Windows is ending, unsaved changes and no fresh copy give copy, then question; a fresh copy or no unsaved change gives no copy. Look once at a real sign-out with an unanswered question (SS-QB-LIVE).",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C16-011, R1-C16-012, R1-C16-013, R1-C16-014)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-VU10-002)"
     }
   },
   "context": {
@@ -61,39 +64,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "release/make-addon.ps1",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/audio-set/make-test-set.mjs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/audio-set/render-test-set.mjs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/ProductInfo.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/make-release.ps1",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Sheets/SheetPreviewTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -103,19 +94,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R1-C16-011 (low, test-health): Before the add-on is packed, its note finder is measured on generated sounds. The script makes these sounds only when a file is missing from the temp folder. After a change to the test songs or to the way they are rendered it goes on measuring the old files, so the gate says nothing about the new ones. Fix: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs."
-      },
-      {
-        "id": "FR-002",
-        "description": "R1-C16-012 (low, test-health): The free Demo is the full program with one switch set while building. The release script never checks the result. If the switch stopped working, for example after a rename, the full version would be packed as the Demo and only a try by hand would show it. Fix: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md."
-      },
-      {
-        "id": "FR-003",
-        "description": "R1-C16-013 (low, test-health): One group of tests copies the add-on with its sound library into the temp folder. A copy that was loaded cannot be deleted while the tests run, so it stays. On this PC 18 such folders hold 331 MB. Fix: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored)."
-      },
-      {
-        "id": "FR-004",
-        "description": "R1-C16-014 (low, test-health): Four tests are listed as passed although they judge nothing about the program's result: one ends at once unless a special setting is made, two only measure times, and one writes a report of what a save loses but checks only the number of lines. Another writes its result to a folder that exists only for the user GS. They make the number of passed tests look better than it is. Fix: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path."
+        "description": "R17-VU10-002 (low, data-loss): You shut Windows down, or it restarts for an update, while a song with unsaved changes is open. ScoreShaper asks whether to save. After a few seconds Windows covers the screen with its own page about programs that hold up the restart, so the question lies behind it. If you press Restart anyway there, or nobody is at the PC, Windows ends ScoreShaper. The next start then offers a backup copy, but it can be 5 minutes old, or up to 30 minutes with another setting, although ScoreShaper had time to make a fresh one. Choices made on the Start page and in All settings since the last run, for example the preset, are gone as well, because they are saved only after the question has been answered. The planned repairs of this place deal only with a question that was answered. Fix: Build it after SS-QB5-C08-C05 (R5-F15-002 and R5-F15-003) and SS-QB9-C18-C02 (R9-U10-001), which change the same method. (1) OnSessionEnding calls SaveLastSettings as its very first step; the save after the answers stays, and the window place is saved only there, because that step also ends full screen. (2) ConfirmLeave gets a value that says that Windows is ending. When it is set, a running take has been ended, a shown change has been taken back and there are unsaved changes, it starts a backup copy just before the question, by the same way as OnBackupTick and only when EditorBackups.IsDue says so. The copy is made beside the window and written while the question is open, because the question keeps the messages of the window going. Do not make it on the thread of the window: a song of 1,000 bars takes about 5 seconds. Save and Don't save remove the copies as planned, and RemoveBackups already keeps a copy that is still on its way from being written. After Cancel the copy stays, which is right. The normal closing of the window stays as it is. Put the order of the steps into the small Core rule that SS-QB5-C08-C05 makes for leaving, and test it: Windows is ending, unsaved changes and no fresh copy give copy, then question; a fresh copy or no unsaved change gives no copy. Look once at a real sign-out with an unanswered question (SS-QB-LIVE)."
       }
     ],
     "non_functional": [],
@@ -124,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R1-C16-011: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs. R1-C16-012: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md. R1-C16-013: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored). R1-C16-014: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path."
+        "R17-VU10-002: Build it after SS-QB5-C08-C05 (R5-F15-002 and R5-F15-003) and SS-QB9-C18-C02 (R9-U10-001), which change the same method. (1) OnSessionEnding calls SaveLastSettings as its very first step; the save after the answers stays, and the window place is saved only there, because that step also ends full screen. (2) ConfirmLeave gets a value that says that Windows is ending. When it is set, a running take has been ended, a shown change has been taken back and there are unsaved changes, it starts a backup copy just before the question, by the same way as OnBackupTick and only when EditorBackups.IsDue says so. The copy is made beside the window and written while the question is open, because the question keeps the messages of the window going. Do not make it on the thread of the window: a song of 1,000 bars takes about 5 seconds. Save and Don't save remove the copies as planned, and RemoveBackups already keeps a copy that is still on its way from being written. After Cancel the copy stays, which is right. The normal closing of the window stays as it is. Put the order of the steps into the small Core rule that SS-QB5-C08-C05 makes for leaving, and test it: Windows is ending, unsaved changes and no fresh copy give copy, then question; a fresh copy or no unsaved change gives no copy. Look once at a real sign-out with an unanswered question (SS-QB-LIVE)."
       ],
       "out_of_scope": []
     },
@@ -172,16 +151,11 @@
   },
   "implementation": {
     "guidance": [
-      "Which plan counts: Do the requirement, and from the older plan: Stage2WriterProbeTests.cs:601-630 compares each row with the result it expects, and the time limits of EditTestHelperTests.cs:37-53 and HitTestTests.cs:338-361 move to the budget group with their targets; they are not deleted.",
-      "Root cause R1-C16-011: The cache has no mark that says from which generator it was made.",
-      "Root cause R1-C16-012: The edition is a build switch and the build result is not looked at.",
-      "Root cause R1-C16-013: The comment relies on a clean-up that does not exist.",
-      "Root cause R1-C16-014: Tools for measuring and looking were written as normal tests.",
-      "Proof R1-C16-011: release/make-addon.ps1:22-23 only tests that <case>\\mix.wav exists in %TEMP%\\claude\\ss-audio-set for the 11 case names; the generator (tests/audio-set/make-test-set.mjs) and the renderer run only inside that block (:46-49). A new case name does trigger a new render, a changed case does not. tests/audio-set/render-test-set.mjs:28 writes mix.wav directly under its final name, so a render cut off in its last case, or while old files were being replaced, also leaves a broken file that counts as ready.",
-      "Proof R1-C16-012: Directory.Build.props:18-19 sets DEMO when Edition is Demo; src/GuitarProWizard.Core/Settings/ProductInfo.cs:29-34 (IsDemo) depends on it. release/make-release.ps1:41-44 runs the tests once without Edition, and :59-62 publishes with -p:Edition=$edition and looks only at the exit code. The tests assert the full build (tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:336, Assert.False(ProductInfo.IsDemo)); the Demo rules are tested with an isDemo parameter, not with the Demo build. The 2.10.0 zips were tried by hand (task note SS-AU2-RELEASE: Full 22, Demo 10), but the steps under \"Make a release\" in MAINTAINING.md do not name that try.",
-      "Proof R1-C16-013: tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:22 makes a folder with a new random name for each test; Dispose (:27-37) swallows the UnauthorizedAccessException for the loaded onnxruntime.dll and says the folder is \"left for the next clean-up\", but the tests contain no such clean-up. Found in %TEMP%\\claude: 18 folders addon-locator-tests-*, 331 MB.",
-      "Proof R1-C16-014: tests/GuitarProWizard.Tests/Sheets/SheetPreviewTests.cs:21-27 (Preview_SongsInFolder_WritesPagePictures returns when SCORESHAPER_SHEET_PREVIEW is not set, so it counts as passed, not skipped); Editing/EditorPageTests.cs:164-198 (Probe_ChangedLineRedrawAndPixelTimes) and Editing/EditorScreenTests.cs:411 (Probe_EditToChangedPixelsOnFourCores) have no assertion; Editing/Stage3/Stage3WriterProbeTests.cs:1040-1057 writes a report of what a save keeps or loses but asserts only the numbers of probes and rows; Editing/Stage2/Stage2LibrarySaveCompareTests.cs:32 has the fixed path C:\\Users\\GS\\AppData\\Local\\Temp\\claude\\ss-ed2-library-compare.md.",
-      "The same fault, seen at another place (R3-D16-004); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Three more tests measure or list something but judge nothing. tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WriterProbeTests.cs:619-629 (writes the report to the temp folder, then checks only the number of rows, that each verdict is one of the allowed words and that every group is present); tests/GuitarProWizard.Tests/Editing/EditTestHelperTests.cs:35-52 ('speed target under 1 ms median', printed at :52, never compared); tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:338-360 (:349 says 'target 0.01 ms each; no assert, the number is printed'). Its older plan: Do it together with R1-C16-014: keep the expected verdict of each row beside the probe and compare it, as proposed there for the Stage 3 probe. Move the two timing tests to the budget group with their target, or delete them. Checker: True, but it has the same root cause (tools for measuring written as normal tests) and the same repair as R1-C16-014. The kept finding must also cover: tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WriterProbeTests.cs:601-630 (checks that every mark is there before saving, but any verdict after it passes: compare each row with its expected verdict, as for the Stage 3 probe), tests/GuitarProWizard.Tests/Editing/EditTestHelperTests.cs:37-53 (prints the median, target 1 ms) and tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:338-361 (prints the time, target 0.01 ms). Move the last two to the budget group with their target or delete them.",
+      "Do this after SS-QB5-C08-C05, SS-QB9-C18-C02: this fix stands on it.",
+      "R17-VU10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R17-VU10-002: Everything that protects the work at the end of a Windows session waits for an answer that may never come.",
+      "Proof R17-VU10-002: src/GuitarProWizard.App/MainWindow.xaml.cs:986-1007 (OnSessionEnding): line 988 asks first (Editor.ConfirmLeave), and only after an answer follow the stop of a run (:999-1002), SaveLastSettings (:1004) and the window place (:1006). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1953-1978 (ConfirmLeave) opens the question at :1969 with Dialogs.AskThreeWay and makes no backup copy before it. A copy is made only by the timer (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:42 and :46-64, OnBackupTick), every 1 to 30 minutes (src/GuitarProWizard.Core/Editing/EditorBackups.cs:51-53). The settings are saved at once only for the look (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:403-408), by the Editor and some pages, and at the start of a run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:683); a change of preset, tuning or other run option waits for the next of these or for the end of the program. Not covered by plans: R5-F15-002 takes back a change that is only shown, R5-F15-003 and R1-C18-003 deal with the answers, and R9-U10-001 (SS-QB9-C18-C02) saves the settings first and waits for the run last, but all of it stands behind the question. How long Windows waits (about 5 seconds before its page) and that the question then lies behind that page is Windows behaviour and must be seen at a real sign-out.",
+      "Other findings named here: R5-F15-002 = task SS-QB5-C08-C05 (When Windows restarts or a backup copy is made while a tool window or the Kit map is open, the change it only shows is saved as if you had accepted it); R5-F15-003 = task SS-QB5-C08-C05 (After Windows was shut down with ScoreShaper open, the next start offers to restore changes you had answered 'Don't save' to, or had already undone); R1-C18-003 = task SS-QB-C18-B06 (Closing the app throws away a sound file's notes without a word, while they are being found and before the song is saved); R9-U10-001 = task SS-QB9-C18-C02 (When Windows restarts or you sign out during a run, the run is cut off without its report and riff list, and the next start says nothing about it).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -200,45 +174,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
+        "FR-001"
       ],
-      "description": "R1-C16-011 no longer happens. How to see it: Change a note in tests/audio-set/make-test-set.mjs and run the script on a PC that has the set: the gate still uses the old sounds. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C16-012 no longer happens. How to see it: Rename the condition in Directory.Build.props:18: nothing in the tests or the script looks at it, and the Demo zip has no limits. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-003",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C16-013 no longer happens. How to see it: Look in %TEMP%\\claude for folders named addon-locator-tests-*. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-004",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C16-014 no longer happens. How to see it: Run the suite without any setting: the preview test shows as passed. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R17-VU10-002 no longer happens. How to see it: Change a song in the Editor, change the preset on the Start page, and within five minutes restart Windows. Do not answer ScoreShaper, press Restart anyway. After the restart no backup copy with the change is offered and the old preset is back. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -250,7 +188,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~AddonLocatorTests|FullyQualifiedName~SheetPreviewTests|FullyQualifiedName~EditorPageTests|FullyQualifiedName~EditorScreenTests|FullyQualifiedName~Stage3WriterProbeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorBackupsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
