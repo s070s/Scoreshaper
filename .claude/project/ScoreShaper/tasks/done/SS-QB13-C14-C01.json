@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C12-C04",
+  "task_id": "SS-QB13-C14-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1741986303998,
-    "status": "todo",
+    "execution_order": 1229.1600252668334,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C12-B03"
+      "SS-QB5-C08-C04",
+      "SS-QB-C14-C10"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:31:06Z",
-      "updated_at": "2026-12-24T07:31:06Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:24Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Fix R16-VU10-001: The Audio page, the guide and the shop text tell you to click 'Run anyway' for the Audio Add-on, but Windows never shows that box for it",
-    "objective": "R16-VU10-001: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it.",
+    "title": "Fix R13-P09-001: New song: deleting or renaming one saved template also changes which template is chosen",
+    "objective": "R13-P09-001: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VU10-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P09-001)"
     }
   },
   "context": {
@@ -63,31 +64,19 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+        "path": "src/GuitarProWizard.App/NewSongWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "path": "src/GuitarProWizard.Core/Editing/SongTemplates.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/itch-install.txt",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/make-addon.ps1",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -97,7 +86,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-VU10-001 (low, help): Under the button for the download the Audio page says: 'Windows may say it protected your PC the first time. Click More info, then Run anyway.' The guide and the installation text on itch.io say the same about the add-on. Windows shows that box when a downloaded program is started. The Audio Add-on is no program: it is a folder of parts that ScoreShaper loads itself, so there is nothing to start and no such box. A careful user looks for it, or thinks that a step is missing. What can really happen, Windows or a security program holding back one of the files, has another way out, and only the message inside the program names it. Fix: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it."
+        "description": "R13-P09-001 (low, functional): In the New song window your template 'My band' is chosen under Start from. You open the list, right-click an old template you no longer need and press Delete. The old one goes to the Recycle Bin, but the window now stands on 'Guitar and bass'. If you do not notice it and press Create, the new song has the wrong tracks. The same happens when the delete fails. When you rename another template, that one is chosen instead of 'My band'. No message says that the choice has changed. Fix: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused."
       }
     ],
     "non_functional": [],
@@ -106,7 +95,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-VU10-001: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it."
+        "R13-P09-001: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused."
       ],
       "out_of_scope": []
     },
@@ -154,11 +143,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB5-C12-B03: this fix stands on it.",
-      "R16-VU10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R16-VU10-001: The warning that belongs to ScoreShaper.exe was copied to the add-on, which has no file that is started.",
-      "Proof R16-VU10-001: src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:32 (WindowsWarning), shown at src/GuitarProWizard.App/AudioView.xaml:144; docs/manual/guide.md:2080; release/itch-install.txt:16. The zip is packed by release/make-addon.ps1: the list of kept files holds six .dll files (onnxruntime.dll among them) and one .json, then come the models and text files, and no .exe. src/GuitarProWizard.Core/Audio/AddonLocator.cs:228 (AddonLoadContext) loads the .dll inside the running ScoreShaper. The real case has its own sentence: src/GuitarProWizard.Core/Audio/AudioContract.cs:107 (NativeBlocked): 'Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.' The text came from the plan of the add-on (tasks/done/SS-AU-PACK.json) without a look at what the zip holds. How Windows decides (only for a file that is started) was not tried here.",
-      "Other findings named here: R5-F20-002 = task SS-QB5-C12-B03 (No text says that the Audio Add-on may need Microsoft's Visual C++ Redistributable).",
+      "Do this after SS-QB5-C08-C04, SS-QB-C14-C10: this fix stands on it.",
+      "Root cause R13-P09-001: The list is filled again after each action without asking what was chosen before.",
+      "Proof R13-P09-001: src/GuitarProWizard.App/NewSongWindow.xaml.cs:107 (OnDeleteTemplateClick) always calls ShowTemplates(\"\"), whichever template was deleted and also when Delete gave a problem at line 106. src/GuitarProWizard.App/NewSongWindow.xaml.cs:49 (ShowTemplates) then takes SongTemplates.Choose(all, \"\"), and src/GuitarProWizard.Core/Editing/SongTemplates.cs:81 (Choose) finds no template with an empty name and gives all[0], 'Guitar and bass'. src/GuitarProWizard.App/NewSongWindow.xaml.cs:95 (OnRenameTemplateClick) chooses the renamed template, or after a problem the template that could not be renamed, instead of the one that was chosen. Worked through: chosen 'My band', delete 'Old': SelectedItem becomes 'Guitar and bass'; OnCreateClick (line 121) makes the song from it, and src/GuitarProWizard.App/Dialogs.cs:184 (AskNewSong) then also remembers it as the template used last. A right click does not choose a line, so the chosen template and the one with the menu can be two. R4-U04-004 is about the remembered name after Cancel; its fix does not touch the choice in the open window. No test covers this window.",
+      "Other findings named here: R4-U04-004 = task SS-QB-C14-C10 (Renaming the template used last and then pressing Cancel makes New song start on Guitar and bass); R5-F14-005 = task SS-QB5-C08-C04 (Typing '.gp' at the end of a template's new name gets round the check for ready names, and New song then always starts on the ready template).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -179,8 +167,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-VU10-001 no longer happens. How to see it: Open Audio without the add-on and read the last line. Download the add-on, extract it beside ScoreShaper.exe, press Check again: the steps appear and Windows asks nothing. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R13-P09-001 no longer happens. How to see it: Save two templates, 'My band' and 'Old'. New song, choose 'My band', open the list again, right-click 'Old', Delete. The box shows 'Guitar and bass'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -191,7 +179,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewSongChoicesTemplateTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

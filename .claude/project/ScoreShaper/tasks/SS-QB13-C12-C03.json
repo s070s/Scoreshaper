@@ -23,7 +23,7 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Done: the Editor and the Audio page keep every channel; the reading line and the guide say so. Left: the result page says nothing, it needs the channel count in the add-on's job result (AudioJobResult), then AudioChoice.WithChannelsNote."
     },
     "git": {
       "base_commit": null,
@@ -32,7 +32,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-23T22:41:16Z",
-      "updated_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2027-01-01T02:11:37Z",
       "completed_at": null
     },
     "done_date": null,

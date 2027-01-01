@@ -1,13 +1,19 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C17-C05",
+  "task_id": "SS-QB7-C01-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.729016627647,
-    "status": "todo",
+    "execution_order": 1228.986739702,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C17-C01"
+      "SS-QB7-C01-C01",
+      "SS-QB7-C01-C02",
+      "SS-QB7-C01-C03",
+      "SS-QB7-C01-C04",
+      "SS-QB7-C01-C05",
+      "SS-QB7-C01-C06",
+      "SS-QB7-C01-C07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +31,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:14Z",
-      "updated_at": "2026-12-22T19:37:14Z",
-      "completed_at": null
+      "created_at": "2026-12-23T02:56:42Z",
+      "updated_at": "2027-01-01T02:11:40Z",
+      "completed_at": "2027-01-01T02:11:40Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Fix R3-D17-002: 'Reset all settings' leaves the last values of every tool window, and the Side buttons window then shows ticks that are not in force",
-    "objective": "R3-D17-002: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged.",
+    "title": "Audit 2 fixes: Reading songs: loading, MIDI, validation, building (Low)",
+    "objective": "Fix the 7 findings of SS-QB7-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D17-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,55 +67,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/SettingsReset.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Settings/SettingsResetTests.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R3-D17-002 (low, functional): The question before the reset says that every other choice goes back to what a new install has, and lists what stays. The values typed last in the tool windows (Quantize, Strum, Vibrato settings, Computer keyboard velocity, Print and all others) are not in that list, but they stay. A user who resets because a tool behaves oddly still gets the odd result, also from the one-click buttons that use the last values. One window becomes wrong by it: the strip at the right of the piano roll goes back to its five first buttons, while the Side buttons window still shows the old ticks, so OK without a change brings the old buttons back. The tool windows have no button that puts one tool back to its first values. Fix: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged."
+        "description": "Every subtask of SS-QB7-C01-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -118,7 +83,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R3-D17-002: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged."
+        "Fix the 7 findings of SS-QB7-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -165,15 +130,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C17-C01: this fix stands on it.",
-      "Root cause R3-D17-002: The reset knows one file only, but the choices of the tool windows are in a second one.",
-      "Proof R3-D17-002: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:11-15 (ResetQuestion) names what stays: folders, song keys, recent songs, presets, track colours, templates, backup copies; then 'every other choice go back to what a new install has'. docs/manual/guide.md:2185 says the same. ResetAllSettings (:35-45) replaces only the settings object. The tool values are in another file, tool-settings.json, read once when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:53, src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:26) and never cleared; ToolSettingsStore has no method for it. src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 fills every window with them and :208-213 (RunSaved, SavedValues) runs the one-click tools with them; Vibrato and the keyboard's loudness are read there too (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs:10-15). Side buttons: the strip reads the settings (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:42), the window its own saved ticks, because the tool is registered without StartWith (src/GuitarProWizard.Core/Editing/EditorTools.cs:1840-1847). The comment in src/GuitarProWizard.Core/Settings/SettingsReset.cs:3-6 says that only settings.json is concerned and names presets, colours, templates and backups, not the tool values; tests/GuitarProWizard.Tests/Settings/SettingsResetTests.cs pins only colours, a template and the presets. R1-C13-008 and R3-D10-002 are about the open song and the view; their repair does not touch this file.",
-      "Other findings named here: R1-C13-008 = task SS-QB-C17-C01 (After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click); R3-D10-002 = task SS-QB-C17-C01 (After 'Reset all settings' the open score keeps its old zoom, layout and View choices, while the menu ticks and Print already use the new ones).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -190,7 +147,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R3-D17-002 no longer happens. How to see it: Piano roll, Side buttons: switch all off but Legato, OK. All settings, Reset all settings. The strip shows Strum, Join, Arpeggio, Quantize and Velocity again; the Side buttons window still has only Legato ticked. Any other tool window also opens with its old values. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -199,11 +156,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsResetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

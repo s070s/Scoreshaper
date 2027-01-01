@@ -1,19 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C01-C",
+  "task_id": "SS-QB13-C12-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.986739702,
-    "status": "todo",
+    "execution_order": 1229.1593110447143,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB7-C01-C01",
-      "SS-QB7-C01-C02",
-      "SS-QB7-C01-C03",
-      "SS-QB7-C01-C04",
-      "SS-QB7-C01-C05",
-      "SS-QB7-C01-C06",
-      "SS-QB7-C01-C07"
+      "SS-QB-C12-C06",
+      "SS-QB-C12-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,27 +22,27 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": null
+      "resume_note": "The function that puts the file name into the sentence calls NoticeNames.WithName(sentence, fileName) (Core/Editing), so a dot in the name does not end the bold first sentence of the notice."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:56:42Z",
-      "updated_at": "2026-12-23T02:57:05Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Audit 2 fixes: Reading songs: loading, MIDI, validation, building (Low)",
-    "objective": "Fix the 7 findings of SS-QB7-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R13-U08-004: When a sound file is refused, the one chosen before stays and the message names no file: on the Audio page Find the notes then works on the ol…",
+    "objective": "R13-U08-004: Keep the earlier file and name the refused one. One small text function beside AudioChoice gets the name of the refused file, the sentence, and the name of the file that stays (or nothing): 'clip.mp4: ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file. In Waves.mp3 is still chosen.' A sentence that already begins with the name of the file (in use, cannot be opened) gets no second one. SetFileAsync uses it for a wrong ending and for a file that is gone. LoadBackingAudioAsync uses it for every file that could not be read, with the end 'In Waves.mp3 still plays along.' when an earlier recording is there. The sentences after a job on the Audio page stay as they are, because there the file above is the one that failed. Build it after R2-B07-002 (the sentences) and with R1-U08-013 (SS-QB-C12-C04), whose line about several dropped files is set in the same method: when the file taken is refused, the refusal is shown and not that line. Tests of the function: with and without an earlier file, with a sentence that has the name already, and both endings.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U08-004)"
     }
   },
   "context": {
@@ -67,14 +62,39 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB7-C01-C is done and its findings no longer happen."
+        "description": "R13-U08-004 (low, ux): The user has made a song of one recording, or has chosen one, and drops the next: a video from the phone (.mp4), a .wma or an .ogg. In red it says 'ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file.' Above it stands the file chosen before, with its length, and it looks as if the red line speaks about that good MP3. 'Find the notes' stays blue. Pressing it takes the red line away and works for some minutes on the old recording. The sentence names no file. Fix: Keep the earlier file and name the refused one. One small text function beside AudioChoice gets the name of the refused file, the sentence, and the name of the file that stays (or nothing): 'clip.mp4: ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file. In Waves.mp3 is still chosen.' A sentence that already begins with the name of the file (in use, cannot be opened) gets no second one. SetFileAsync uses it for a wrong ending and for a file that is gone. LoadBackingAudioAsync uses it for every file that could not be read, with the end 'In Waves.mp3 still plays along.' when an earlier recording is there. The sentences after a job on the Audio page stay as they are, because there the file above is the one that failed. Build it after R2-B07-002 (the sentences) and with R1-U08-013 (SS-QB-C12-C04), whose line about several dropped files is set in the same method: when the file taken is refused, the refusal is shown and not that line. Tests of the function: with and without an earlier file, with a sentence that has the name already, and both endings."
       }
     ],
     "non_functional": [],
@@ -83,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 7 findings of SS-QB7-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R13-U08-004: Keep the earlier file and name the refused one. One small text function beside AudioChoice gets the name of the refused file, the sentence, and the name of the file that stays (or nothing): 'clip.mp4: ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file. In Waves.mp3 is still chosen.' A sentence that already begins with the name of the file (in use, cannot be opened) gets no second one. SetFileAsync uses it for a wrong ending and for a file that is gone. LoadBackingAudioAsync uses it for every file that could not be read, with the end 'In Waves.mp3 still plays along.' when an earlier recording is there. The sentences after a job on the Audio page stay as they are, because there the file above is the one that failed. Build it after R2-B07-002 (the sentences) and with R1-U08-013 (SS-QB-C12-C04), whose line about several dropped files is set in the same method: when the file taken is refused, the refusal is shown and not that line. Tests of the function: with and without an earlier file, with a sentence that has the name already, and both endings."
       ],
       "out_of_scope": []
     },
@@ -130,7 +150,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C12-C06, SS-QB-C12-C04: this fix stands on it.",
+      "Root cause R13-U08-004: A refused file leaves no trace of its own; the state still belongs to the earlier file.",
+      "Proof R13-U08-004: Audio page: src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:212-222 (SetFileAsync): for a wrong ending and for a file that is gone only ChoiceProblem is set, then return; SoundFilePath and LengthText keep the earlier file. src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:129 (CanFindNotes) asks only whether there is a file, so the button stays on, and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:139 and :146 (FindNotesAsync) take SoundFilePath and clear the red line. The sentences hold no name: src/GuitarProWizard.Core/Audio/AudioContract.cs:94 (UnknownFormat) and src/GuitarProWizard.Core/Audio/AudioChoice.cs:18 (NotFound). src/GuitarProWizard.App/AudioView.xaml:160-162 shows the name and length, line 220 the red text below the cards. Editor, the same: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:212-216 (LoadBackingAudioAsync) writes only the bare sentence when a new file cannot be read ('This sound file is damaged or empty and cannot be read.') and leaves backingData and backingEntry of the earlier recording, whose name goes on standing in the audio row. When a song is opened whose remembered recording cannot be read (src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:166, RestoreBackingAudio) the same bare sentence comes, and no row names the file; only the sentence for a missing file has the name (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:25, NotFound).",
+      "Other findings named here: R2-B07-002 = task SS-QB-C12-C06 (A sound file that another program is still using is called 'damaged or empty' in the Editor, and 'Something went wrong' in Audio input); R1-U08-013 = task SS-QB-C12-C04 (Dropping several recordings on the Audio page takes only the first one without a word).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -147,7 +175,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R13-U08-004 no longer happens. How to see it: Audio area: choose a good MP3, then drop an .mp4 on the page. Read the red line and the file name above it, and press Find the notes. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -156,6 +184,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

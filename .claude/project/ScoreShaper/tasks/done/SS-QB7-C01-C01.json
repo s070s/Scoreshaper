@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C14-C01",
+  "task_id": "SS-QB7-C01-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1600252668334,
-    "status": "todo",
+    "execution_order": 1228.9834930005,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C08-C04",
-      "SS-QB-C14-C10"
+      "SS-QB-C01-C05"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:41:24Z",
-      "updated_at": "2026-12-23T22:41:24Z",
-      "completed_at": null
+      "created_at": "2026-12-23T02:57:05Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Fix R13-P09-001: New song: deleting or renaming one saved template also changes which template is chosen",
-    "objective": "R13-P09-001: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused.",
+    "title": "Fix R7-H02-003: 'Whole songs, plain notes only' leaves every text above the notes in the new files, and no switch can take them out",
+    "objective": "R7-H02-003: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P09-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H02-003)"
     }
   },
   "context": {
@@ -64,19 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/NewSongWindow.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/SongTemplates.cs",
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -86,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-P09-001 (low, functional): In the New song window your template 'My band' is chosen under Start from. You open the list, right-click an old template you no longer need and press Delete. The old one goes to the Recycle Bin, but the window now stands on 'Guitar and bass'. If you do not notice it and press Create, the new song has the wrong tracks. The same happens when the delete fails. When you rename another template, that one is chosen instead of 'My band'. No message says that the choice has changed. Fix: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused."
+        "description": "R7-H02-003 (low, functional): The preset promises 'just the notes', and the Result sentence says 'the new files keep the notes only.' But the texts that stand above the notes (such as 'pick slide', 'P', '- - - -', sung words or longer hints to the player) stay in the Guitar Pro files, and on the sheets when those are switched on. 633 of the 1,162 songs have such texts, 19,759 in all, and in more than 200 songs some of them even name a technique whose mark was just removed. The Notation page has switches for lyrics, chords, section markers, dynamics and playing techniques, but none for texts, so they cannot be left out at all. The notes themselves are right. Fix: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too."
       }
     ],
     "non_functional": [],
@@ -95,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-P09-001: In NewSongWindow take the name of the chosen template before the action. After a delete that worked, choose that name again, or the first ready template only when the chosen one itself was deleted. After a rename that worked, choose the new name only when the renamed template was the chosen one, else the name from before. After a problem the choice stays. Put this in one small Core function beside SongTemplates.Choose (chosen name, changed name, new name or none, worked or not) and test it: another template deleted, the chosen one deleted, another one renamed, the chosen one renamed, a failed delete. Do it together with R4-U04-004 and R5-F14-005. In the Kit map the list of saved kits also goes blank after every Save, even a refused one (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114, OnSaveClick): choose the saved kit there, and keep the choice when the save was refused."
+        "R7-H02-003: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too."
       ],
       "out_of_scope": []
     },
@@ -143,13 +146,15 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB5-C08-C04, SS-QB-C14-C10: this fix stands on it.",
-      "Root cause R13-P09-001: The list is filled again after each action without asking what was chosen before.",
-      "Proof R13-P09-001: src/GuitarProWizard.App/NewSongWindow.xaml.cs:107 (OnDeleteTemplateClick) always calls ShowTemplates(\"\"), whichever template was deleted and also when Delete gave a problem at line 106. src/GuitarProWizard.App/NewSongWindow.xaml.cs:49 (ShowTemplates) then takes SongTemplates.Choose(all, \"\"), and src/GuitarProWizard.Core/Editing/SongTemplates.cs:81 (Choose) finds no template with an empty name and gives all[0], 'Guitar and bass'. src/GuitarProWizard.App/NewSongWindow.xaml.cs:95 (OnRenameTemplateClick) chooses the renamed template, or after a problem the template that could not be renamed, instead of the one that was chosen. Worked through: chosen 'My band', delete 'Old': SelectedItem becomes 'Guitar and bass'; OnCreateClick (line 121) makes the song from it, and src/GuitarProWizard.App/Dialogs.cs:184 (AskNewSong) then also remembers it as the template used last. A right click does not choose a line, so the chosen template and the one with the menu can be two. R4-U04-004 is about the remembered name after Cancel; its fix does not touch the choice in the open window. No test covers this window.",
-      "Other findings named here: R4-U04-004 = task SS-QB-C14-C10 (Renaming the template used last and then pressing Cancel makes New song start on Guitar and bass); R5-F14-005 = task SS-QB5-C08-C04 (Typing '.gp' at the end of a template's new name gets round the check for ready names, and New song then always starts on the ready template).",
+      "Do this after SS-QB-C01-C05: this fix stands on it.",
+      "Root cause R7-H02-003: The preset switches off every 'Keep' switch there is, but texts never got one.",
+      "Proof R7-H02-003: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:53-88 (FilterBeat) clears Lyrics, ChordId, Dynamics, Crescendo and the techniques; Beat.Text is not touched there, and nothing in the Building and Batch folders of the Core clears it.src/GuitarProWizard.Core/Settings/WizardSettings.cs:233-240 (KeepSettings) has five switches and none for texts. The preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:151-158. Promises: src/GuitarProWizard.Core/Settings/PresetGuide.cs:61 ('just the notes') and src/GuitarProWizard.Core/Settings/ResultSentences.cs:158 ('the new files keep the notes only.'). Counted from the text of each beat in all songs, empty texts not counted. The known R1-C01-014 is about playing techniques that are left (tapping, fades, slurs), not about texts; R7-H09-004 is about harmonics.",
+      "Other findings named here: R1-C01-014 = task SS-QB-C01-C05 (Switching Playing techniques off leaves some of them in the song); R7-H09-004 = task SS-QB7-C01-A01 ('Whole songs, plain notes only' changes the pitch of natural harmonics without a word).",
+      "Settled (R7-H02-003): How should the texts above the notes be left out? -> A switch 'Texts' of its own on the Notation page, off in the preset 'plain notes only' (The preset should do what its name says, and someone who removes section names may still want the hints to the player.)",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H02-003: (R13-P25-001; goes before the plan where the two differ) SS-QB-C01-C05 has built the switch already. Compare the code with this text, repair only a difference, above all in the preset, its description and the Result sentence, and add the tests named here that are missing. They may be green at once; that is right here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -167,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-P09-001 no longer happens. How to see it: Save two templates, 'My band' and 'Old'. New song, choose 'My band', open the list again, right-click 'Old', Delete. The box shows 'Guitar and bass'. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R7-H02-003 no longer happens. How to see it: Run 'Whole songs, plain notes only' on 'Guns N' Roses - Locomotive (ver 5 by alex-1025).gp5' and open the new file: its 373 texts above the notes are still there. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -179,7 +184,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewSongChoicesTemplateTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OptionalContentFilterTests|FullyQualifiedName~ResultSentencesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C17-C06",
+  "task_id": "SS-QB12-C09-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.729486619843,
-    "status": "todo",
+    "execution_order": 1229.1519972202,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C17-C01"
+      "SS-QB5-C12-B01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:14Z",
-      "updated_at": "2026-12-22T19:37:14Z",
-      "completed_at": null
+      "created_at": "2026-12-23T19:43:08Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Fix R3-D17-003: After 'Reset all settings' the MIDI input page still shows the old Timing offset and Tidy takes, and the keyboards keep their old state",
-    "objective": "R3-D17-003: Give MidiInputViewModel a method ShowChoice like the one of SoundViewModel, which announces RecordOffsetMilliseconds and RecordTidyingIndex, and call it where the page comes on screen (MainViewModel.OnSelectedSettingsTabChanged). For the keyboards add a method to MidiInputDeviceList that does what a first start does: every listed keyboard goes on, its problem sentence is cleared and it is remembered as on, also when it was on already. MidiInputHub calls it, then Reconcile and DevicesChanged; ResetAllSettings calls that after Settings.Load and before SaveLastSettings. Do not use MidiInputHub.SetDeviceOn for this: SetOn (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:104-110) returns at once for a keyboard that is on already and would not remember it. Test in Core for the device list: one keyboard on and one off, new settings, after the reset both are on and in OnDevices, and one taken away and found again is still on; a short live look for the page.",
+    "title": "Fix R12-U08-003: When the folder 'From audio' itself is chosen as the songs folder, the files panel no longer shows how many notes are to check, and new record…",
+    "objective": "R12-U08-003: One function in EditorFiles, AudioFolderOf(songsFolder): the songs folder itself when its last part is 'From audio' (upper and lower case alike, a backslash at the end taken off first, because AudioSongSaver gets the folder as it was typed and Path.GetFileName would give an empty name), else the folder 'From audio' inside it. Use it in EditorFiles.Scan and in AudioSongSaver.Save. The songs then show in the files panel under Your songs, From audio with their labels, and new ones join them, so the words 'Your songs \\ From audio' on the page stay as they are. Build it with or after SS-QB5-C12-B01 (R5-F15-001), which changes the same call. Tests: Scan with a songs folder called 'From audio', with and without a backslash at the end, puts its songs into FromAudio, also those of a second 'From audio' inside it; Save with such a folder writes directly into it; any other folder works as now.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D17-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-U08-003)"
     }
   },
   "context": {
@@ -63,35 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorFiles.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs",
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -101,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R3-D17-003 (low, ui): Set Timing offset to 60 ms and Tidy takes to Off, then press Reset all settings. The page MIDI input still shows 60 ms and Off, although recording already works with 0 ms and Light. The user thinks the reset did not work, or trusts a number that is not used. The keyboards are not told either: one that was switched off stays off until the next start, and one that is on is forgotten by the settings, so when it is unplugged and plugged in again in the same session it comes back switched off. After a restart everything is right. Fix: Give MidiInputViewModel a method ShowChoice like the one of SoundViewModel, which announces RecordOffsetMilliseconds and RecordTidyingIndex, and call it where the page comes on screen (MainViewModel.OnSelectedSettingsTabChanged). For the keyboards add a method to MidiInputDeviceList that does what a first start does: every listed keyboard goes on, its problem sentence is cleared and it is remembered as on, also when it was on already. MidiInputHub calls it, then Reconcile and DevicesChanged; ResetAllSettings calls that after Settings.Load and before SaveLastSettings. Do not use MidiInputHub.SetDeviceOn for this: SetOn (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:104-110) returns at once for a keyboard that is on already and would not remember it. Test in Core for the device list: one keyboard on and one off, new settings, after the reset both are on and in OnDevices, and one taken away and found again is still on; a short live look for the page."
+        "description": "R12-U08-003 (low, functional): To run only the ten songs made from recordings, a user chooses their folder 'From audio' under Your songs. From then on the labels such as '12 to check' are gone beside these songs in the Editor's files panel, just when they are needed to find the songs with the most work. The next recording is saved in 'From audio \\ From audio', so the band's songs now lie in two places. Only that new song has a label. Fix: One function in EditorFiles, AudioFolderOf(songsFolder): the songs folder itself when its last part is 'From audio' (upper and lower case alike, a backslash at the end taken off first, because AudioSongSaver gets the folder as it was typed and Path.GetFileName would give an empty name), else the folder 'From audio' inside it. Use it in EditorFiles.Scan and in AudioSongSaver.Save. The songs then show in the files panel under Your songs, From audio with their labels, and new ones join them, so the words 'Your songs \\ From audio' on the page stay as they are. Build it with or after SS-QB5-C12-B01 (R5-F15-001), which changes the same call. Tests: Scan with a songs folder called 'From audio', with and without a backslash at the end, puts its songs into FromAudio, also those of a second 'From audio' inside it; Save with such a folder writes directly into it; any other folder works as now."
       }
     ],
     "non_functional": [],
@@ -110,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R3-D17-003: Give MidiInputViewModel a method ShowChoice like the one of SoundViewModel, which announces RecordOffsetMilliseconds and RecordTidyingIndex, and call it where the page comes on screen (MainViewModel.OnSelectedSettingsTabChanged). For the keyboards add a method to MidiInputDeviceList that does what a first start does: every listed keyboard goes on, its problem sentence is cleared and it is remembered as on, also when it was on already. MidiInputHub calls it, then Reconcile and DevicesChanged; ResetAllSettings calls that after Settings.Load and before SaveLastSettings. Do not use MidiInputHub.SetDeviceOn for this: SetOn (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:104-110) returns at once for a keyboard that is on already and would not remember it. Test in Core for the device list: one keyboard on and one off, new settings, after the reset both are on and in OnDevices, and one taken away and found again is still on; a short live look for the page."
+        "R12-U08-003: One function in EditorFiles, AudioFolderOf(songsFolder): the songs folder itself when its last part is 'From audio' (upper and lower case alike, a backslash at the end taken off first, because AudioSongSaver gets the folder as it was typed and Path.GetFileName would give an empty name), else the folder 'From audio' inside it. Use it in EditorFiles.Scan and in AudioSongSaver.Save. The songs then show in the files panel under Your songs, From audio with their labels, and new ones join them, so the words 'Your songs \\ From audio' on the page stay as they are. Build it with or after SS-QB5-C12-B01 (R5-F15-001), which changes the same call. Tests: Scan with a songs folder called 'From audio', with and without a backslash at the end, puts its songs into FromAudio, also those of a second 'From audio' inside it; Save with such a folder writes directly into it; any other folder works as now."
       ],
       "out_of_scope": []
     },
@@ -158,10 +146,9 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C17-C01: this fix stands on it.",
-      "Root cause R3-D17-003: The reset swaps the settings object, and the view models beside SettingsViewModel are not told about it.",
-      "Proof R3-D17-003: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:35-45 (ResetAllSettings) loads new settings with a new, empty MIDI part. src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:42-48 (Load) announces only its own properties; the MIDI page belongs to MidiInputViewModel, and nothing tells it. Its RecordOffsetMilliseconds and RecordTidyingIndex (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:47-80) read the new values but announce a change only in their own setters. Opening the page runs only LookAgain (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:475-478), which looks for keyboards; the Sound page does it right with ShowChoice (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:480-483). The page is shown and hidden, not made again (src/GuitarProWizard.App/SettingsPage.xaml:925-926), so the slider, the number and the switch (src/GuitarProWizard.App/SettingsPage.xaml:952-962) keep their old values. A take uses the new ones: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:85 and src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:209. Keyboards: the state is kept in the device list, which reads the settings only when a device appears (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:80-85). After the reset OnDevices is empty; a keyboard that is on, unplugged and plugged in again is in neither list and it is not the first scan, so StartsOn (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:134-149) answers off. R1-C13-008 and R3-D10-002 have the same start, but their repair is a method of the Editor and does not reach this page.",
-      "Other findings named here: R1-C13-008 = task SS-QB-C17-C01 (After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click); R3-D10-002 = task SS-QB-C17-C01 (After 'Reset all settings' the open score keeps its old zoom, layout and View choices, while the menu ticks and Print already use the new ones).",
+      "Do this after SS-QB5-C12-B01: this fix stands on it.",
+      "Root cause R12-U08-003: The place for songs from audio is worked out in two classes by adding 'From audio' to the songs folder, and neither looks whether the songs folder already is that folder.",
+      "Proof R12-U08-003: src/GuitarProWizard.Core/Editing/EditorFiles.cs:26-28 (Scan) counts as made from audio only what lies in a folder 'From audio' inside the songs folder. With the songs folder '...\\From audio' that is '...\\From audio\\From audio', so the ten songs land in YourSongs. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:132-133 (Rebuild) asks for the number of notes to check only for the group From audio; for Your songs line 198 (Group) puts 0. src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:47 (Save) adds the folder name to the songs folder in every case. docs/manual/guide.md:2128 promises that the song shows '12 to check' in the files panel. A run is not harmed: it reads the check list of every file (src/GuitarProWizard.Core/Batch/SongProcessor.cs:285).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -182,7 +169,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R3-D17-003 no longer happens. How to see it: All settings, MIDI input: Timing offset 60 ms, Tidy takes Off. Songs and files, Reset all settings, Yes. Back to MIDI input: still 60 ms and Off. Start the app again: 0 ms and Light. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R12-U08-003 no longer happens. How to see it: Make a song from a recording and press Later. On Start choose the folder 'From audio' as Your songs. Open the Editor: the song has no '... to check' unless it is also under Recent. Make another song from a recording: it lies in From audio \\ From audio. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -194,7 +181,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiInputTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorFilesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

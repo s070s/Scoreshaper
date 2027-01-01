@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C01-C01",
+  "task_id": "SS-QB-C17-C05",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.9834930005,
-    "status": "todo",
+    "execution_order": 1228.729016627647,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C01-C05"
+      "SS-QB-C17-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:05Z",
-      "updated_at": "2026-12-23T02:57:05Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Fix R7-H02-003: 'Whole songs, plain notes only' leaves every text above the notes in the new files, and no switch can take them out",
-    "objective": "R7-H02-003: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too.",
+    "title": "Fix R3-D17-002: 'Reset all settings' leaves the last values of every tool window, and the Side buttons window then shows ticks that are not in force",
+    "objective": "R3-D17-002: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H02-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D17-002)"
     }
   },
   "context": {
@@ -63,23 +63,43 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsReset.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/SettingsResetTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +109,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-H02-003 (low, functional): The preset promises 'just the notes', and the Result sentence says 'the new files keep the notes only.' But the texts that stand above the notes (such as 'pick slide', 'P', '- - - -', sung words or longer hints to the player) stay in the Guitar Pro files, and on the sheets when those are switched on. 633 of the 1,162 songs have such texts, 19,759 in all, and in more than 200 songs some of them even name a technique whose mark was just removed. The Notation page has switches for lyrics, chords, section markers, dynamics and playing techniques, but none for texts, so they cannot be left out at all. The notes themselves are right. Fix: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too."
+        "description": "R3-D17-002 (low, functional): The question before the reset says that every other choice goes back to what a new install has, and lists what stays. The values typed last in the tool windows (Quantize, Strum, Vibrato settings, Computer keyboard velocity, Print and all others) are not in that list, but they stay. A user who resets because a tool behaves oddly still gets the odd result, also from the one-click buttons that use the last values. One window becomes wrong by it: the strip at the right of the piano roll goes back to its five first buttons, while the Side buttons window still shows the old ticks, so OK without a change brings the old buttons back. The tool windows have no button that puts one tool back to its first values. Fix: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged."
       }
     ],
     "non_functional": [],
@@ -98,7 +118,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-H02-003: Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too."
+        "R3-D17-002: Add ToolSettingsStore.Clear (empties the map and writes the file) and call it for the Editor's store from ResetAllSettings, best inside the method SettingsReplaced planned in R1-C13-008; this also clears the last values of the Print window, which are in the same file. Set isKeyboardVelocityLoaded of the piano roll back to false (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:65-70), so the computer keyboard takes its first loudness again. Saved patterns, tunings, bends, tables, kits and maps are the person's own work and stay; say so in the question (ResetQuestion) and in the guide (docs/manual/guide.md:2185). Correct the comment of SettingsReset, which says that only settings.json is concerned. Test: after Clear every tool loads its defaults, also in a new store on the same folder, and the files with saved items in that folder are unchanged."
       ],
       "out_of_scope": []
     },
@@ -146,15 +166,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C01-C05: this fix stands on it.",
-      "Root cause R7-H02-003: The preset switches off every 'Keep' switch there is, but texts never got one.",
-      "Proof R7-H02-003: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:53-88 (FilterBeat) clears Lyrics, ChordId, Dynamics, Crescendo and the techniques; Beat.Text is not touched there, and nothing in the Building and Batch folders of the Core clears it.src/GuitarProWizard.Core/Settings/WizardSettings.cs:233-240 (KeepSettings) has five switches and none for texts. The preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:151-158. Promises: src/GuitarProWizard.Core/Settings/PresetGuide.cs:61 ('just the notes') and src/GuitarProWizard.Core/Settings/ResultSentences.cs:158 ('the new files keep the notes only.'). Counted from the text of each beat in all songs, empty texts not counted. The known R1-C01-014 is about playing techniques that are left (tapping, fades, slurs), not about texts; R7-H09-004 is about harmonics.",
-      "Other findings named here: R1-C01-014 = task SS-QB-C01-C05 (Switching Playing techniques off leaves some of them in the song); R7-H09-004 = task SS-QB7-C01-A01 ('Whole songs, plain notes only' changes the pitch of natural harmonics without a word).",
-      "Settled (R7-H02-003): How should the texts above the notes be left out? -> A switch 'Texts' of its own on the Notation page, off in the preset 'plain notes only' (The preset should do what its name says, and someone who removes section names may still want the hints to the player.)",
+      "Do this after SS-QB-C17-C01: this fix stands on it.",
+      "Root cause R3-D17-002: The reset knows one file only, but the choices of the tool windows are in a second one.",
+      "Proof R3-D17-002: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:11-15 (ResetQuestion) names what stays: folders, song keys, recent songs, presets, track colours, templates, backup copies; then 'every other choice go back to what a new install has'. docs/manual/guide.md:2185 says the same. ResetAllSettings (:35-45) replaces only the settings object. The tool values are in another file, tool-settings.json, read once when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:53, src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:26) and never cleared; ToolSettingsStore has no method for it. src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 fills every window with them and :208-213 (RunSaved, SavedValues) runs the one-click tools with them; Vibrato and the keyboard's loudness are read there too (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs:10-15). Side buttons: the strip reads the settings (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:42), the window its own saved ticks, because the tool is registered without StartWith (src/GuitarProWizard.Core/Editing/EditorTools.cs:1840-1847). The comment in src/GuitarProWizard.Core/Settings/SettingsReset.cs:3-6 says that only settings.json is concerned and names presets, colours, templates and backups, not the tool values; tests/GuitarProWizard.Tests/Settings/SettingsResetTests.cs pins only colours, a template and the presets. R1-C13-008 and R3-D10-002 are about the open song and the view; their repair does not touch this file.",
+      "Other findings named here: R1-C13-008 = task SS-QB-C17-C01 (After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click); R3-D10-002 = task SS-QB-C17-C01 (After 'Reset all settings' the open score keeps its old zoom, layout and View choices, while the menu ticks and Print already use the new ones).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R7-H02-003: (R13-P25-001; goes before the plan where the two differ) SS-QB-C01-C05 has built the switch already. Compare the code with this text, repair only a difference, above all in the preset, its description and the Result sentence, and add the tests named here that are missing. They may be green at once; that is right here."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -172,7 +190,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R7-H02-003 no longer happens. How to see it: Run 'Whole songs, plain notes only' on 'Guns N' Roses - Locomotive (ver 5 by alex-1025).gp5' and open the new file: its 373 texts above the notes are still there. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R3-D17-002 no longer happens. How to see it: Piano roll, Side buttons: switch all off but Legato, OK. All settings, Reset all settings. The strip shows Strum, Join, Arpeggio, Quantize and Velocity again; the Side buttons window still has only Legato ticked. Any other tool window also opens with its old values. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -184,7 +202,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OptionalContentFilterTests|FullyQualifiedName~ResultSentencesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsResetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

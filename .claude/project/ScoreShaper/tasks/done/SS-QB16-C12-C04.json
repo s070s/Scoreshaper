@@ -1,16 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C09-C",
+  "task_id": "SS-QB16-C12-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.152329487,
-    "status": "todo",
+    "execution_order": 1229.1741986303998,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C09-C01",
-      "SS-QB12-C09-C02",
-      "SS-QB12-C09-C03",
-      "SS-QB12-C09-C04"
+      "SS-QB5-C12-B03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "4a1cca00",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:42:38Z",
-      "updated_at": "2026-12-23T19:43:08Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:31:06Z",
+      "updated_at": "2027-01-01T02:11:32Z",
+      "completed_at": "2027-01-01T02:11:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "4a1cca00"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 4 findings of SS-QB12-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R16-VU10-001: The Audio page, the guide and the shop text tell you to click 'Run anyway' for the Audio Add-on, but Windows never shows that box for it",
+    "objective": "R16-VU10-001: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VU10-001)"
     }
   },
   "context": {
@@ -64,14 +61,43 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-install.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/make-addon.ps1",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB12-C09-C is done and its findings no longer happen."
+        "description": "R16-VU10-001 (low, help): Under the button for the download the Audio page says: 'Windows may say it protected your PC the first time. Click More info, then Run anyway.' The guide and the installation text on itch.io say the same about the add-on. Windows shows that box when a downloaded program is started. The Audio Add-on is no program: it is a folder of parts that ScoreShaper loads itself, so there is nothing to start and no such box. A careful user looks for it, or thinks that a step is missing. What can really happen, Windows or a security program holding back one of the files, has another way out, and only the message inside the program names it. Fix: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it."
       }
     ],
     "non_functional": [],
@@ -80,7 +106,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 4 findings of SS-QB12-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R16-VU10-001: Take WindowsWarning and its line in AudioView.xaml away. In the guide replace the paragraph at line 2080 with: 'If Windows or your security program holds back a file of the add-on, ScoreShaper says so: allow the file in its Properties or in that program, then press Check again.' In release/itch-install.txt keep only 'The add-on works offline and sends nothing anywhere.' as step 4. Do it with R5-F20-002, which adds a sentence at the same places. Test: the texts about the add-on do not hold 'Run anyway'; the texts about ScoreShaper.exe still do. Before that, one live try with a freshly downloaded add-on on a PC that never had it."
       ],
       "out_of_scope": []
     },
@@ -127,7 +153,16 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB5-C12-B03: this fix stands on it.",
+      "R16-VU10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R16-VU10-001: The warning that belongs to ScoreShaper.exe was copied to the add-on, which has no file that is started.",
+      "Proof R16-VU10-001: src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:32 (WindowsWarning), shown at src/GuitarProWizard.App/AudioView.xaml:144; docs/manual/guide.md:2080; release/itch-install.txt:16. The zip is packed by release/make-addon.ps1: the list of kept files holds six .dll files (onnxruntime.dll among them) and one .json, then come the models and text files, and no .exe. src/GuitarProWizard.Core/Audio/AddonLocator.cs:228 (AddonLoadContext) loads the .dll inside the running ScoreShaper. The real case has its own sentence: src/GuitarProWizard.Core/Audio/AudioContract.cs:107 (NativeBlocked): 'Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.' The text came from the plan of the add-on (tasks/done/SS-AU-PACK.json) without a look at what the zip holds. How Windows decides (only for a file that is started) was not tried here.",
+      "Other findings named here: R5-F20-002 = task SS-QB5-C12-B03 (No text says that the Audio Add-on may need Microsoft's Visual C++ Redistributable).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -144,8 +179,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
-      "verification_method": "automated_test"
+      "description": "R16-VU10-001 no longer happens. How to see it: Open Audio without the add-on and read the last line. Download the add-on, extract it beside ScoreShaper.exe, press Check again: the steps appear and Windows asks nothing. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -153,6 +188,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],
