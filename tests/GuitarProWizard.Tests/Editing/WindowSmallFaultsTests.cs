@@ -27,7 +27,7 @@ public partial class WindowSmallFaultsTests
     [Fact]
     public void TheEditorsFileList_ShowsOnlyTheNewestReading()
     {
-        string method = AppSource.Method(AppSource.File("ViewModels", "EditorFilesViewModel.cs"), "public async Task RefreshAsync()");
+        string method = AppSource.Method(AppSource.File("ViewModels", "EditorFilesViewModel.cs"), "public async Task RefreshAsync(");
 
         int ticket = method.IndexOf("latestRefresh.Begin()", StringComparison.Ordinal);
         int check = method.IndexOf("if (!latestRefresh.IsLatest(ticket))", StringComparison.Ordinal);

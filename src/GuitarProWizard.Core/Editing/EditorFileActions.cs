@@ -37,7 +37,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
     /// <summary>"Rename Test Track 04.gp?" with the new name field.</summary>
     public static string RenameQuestion(string path) =>
-        $"Rename {Path.GetFileName(path)}?\n\nType the new name. The ending {Path.GetExtension(path)} stays.";
+        $"Rename {Path.GetFileName(path)}?\n\nType the new name. The ending {Path.GetExtension(path)} stays.{EditorFiles.FolderSentence(path)}";
 
     /// <summary>"Replace Test Track 05.gp?": a song has the new name already; its fate depends on the drive.</summary>
     public static string ReplaceQuestion(string newPath, bool hasBin, bool hasWaitingCopy = false, bool losesChanges = false)
@@ -54,7 +54,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         string question = hasBin
             ? $"Move {Path.GetFileName(path)} to the Recycle Bin?\n\nYou can get it back from there."
             : $"Delete {Path.GetFileName(path)} for good?\n\nThis drive has no Recycle Bin, so the song cannot be got back.";
-        return question + LostChangesWarning(losesChanges) + WaitingCopyWarning(hasWaitingCopy);
+        return question + LostChangesWarning(losesChanges) + WaitingCopyWarning(hasWaitingCopy) + EditorFiles.FolderSentence(path);
     }
 
     private static string LostChangesWarning(bool losesChanges) => losesChanges ? " Your unsaved changes to it are lost." : "";

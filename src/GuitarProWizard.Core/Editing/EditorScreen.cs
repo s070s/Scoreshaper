@@ -63,9 +63,7 @@ public sealed class EditorScreen : IDisposable
     public EditorScreen(EditorSong song)
     {
         score = song.Score;
-        TrackRanges.Store.Load(song.FilePath, score);
-        SongParts.Store.Load(song.FilePath, score);
-        TrackColours.Store.Load(song.FilePath, score);
+        LoadMarksBeside(song);
         History = new EditHistory(score);
         marksBesideFile = new MarksBesideFile(score, History, () => SongPath());
         // The first listener: the ones after it draw the window, which reads the cursor and the selection.
@@ -80,6 +78,20 @@ public sealed class EditorScreen : IDisposable
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
         knownTracks = [.. score.Tracks];
         Mixer = new TrackMixer(score);
+    }
+
+    // A restored copy brings its own ranges, parts and colours: those beside the file go by the track numbers of the last save.
+    private void LoadMarksBeside(EditorSong song)
+    {
+        if (song.HasOwnMarks)
+        {
+            SongParts.Store.Load(song.FilePath, score, loadsParts: false);
+            return;
+        }
+
+        TrackRanges.Store.Load(song.FilePath, score);
+        SongParts.Store.Load(song.FilePath, score);
+        TrackColours.Store.Load(song.FilePath, score);
     }
 
     public EditHistory History { get; }

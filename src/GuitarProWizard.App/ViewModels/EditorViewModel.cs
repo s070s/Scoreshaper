@@ -2283,9 +2283,49 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         // Not through PlayLoops, which would put the roll's time selection in place of the chosen loop. Going on, the loop that is set
-        // next starts the sound again; going off, this does.
-        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = isOn, restarts: !isOn);
+        // next starts the sound again; going off, the music goes on.
+        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = isOn);
+        if (!isOn)
+        {
+            LeaveLoop();
+        }
+
         return true;
+    }
+
+    /// <summary>
+    /// Loop was switched off while the music plays: the round that runs goes on without a break. An added audio file cannot follow that, so there the play
+    /// starts again.
+    /// </summary>
+    private void LeaveLoop()
+    {
+        if (transport?.IsPlaying != true)
+        {
+            return;
+        }
+
+        if (HasBackingAudio)
+        {
+            RestartIfPlaying();
+            return;
+        }
+
+        var (wasLooped, until) = transport.EndLoop();
+        if (!wasLooped)
+        {
+            return;
+        }
+
+        if (trainer is not null)
+        {
+            // The trainer ends with its loop, and so does what the status line says of its speed.
+            trainer = null;
+            Message = "";
+        }
+
+        shownTrainerSpeed = 0;
+        player.EndLoop(MillisecondsOrNull(until));
+        player.ChangeTimeline(transport.SoundNow());
     }
 
     /// <summary>A click on the loop band above the music focuses it (Esc then clears the loop); true when the click was on the band, so it does nothing else.</summary>
@@ -2687,7 +2727,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 PianoRoll.PrepareLoop();
             }
 
-            ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: true);
+            ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: value);
+            if (!value)
+            {
+                LeaveLoop();
+            }
         }
     }
 

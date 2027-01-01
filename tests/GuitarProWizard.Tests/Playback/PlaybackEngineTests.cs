@@ -254,6 +254,48 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void ALoopLeftInTheSecondRound_GoesOnWithoutABreak_AtTheSpeedThePlayHasNow()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 1000);
+        engine.SetSpeedTrainer(new SpeedTrainer(100, 150));
+        engine.Play(NotesOnly(60, 62, 64, 65), 0);
+        PumpAt(engine, clock, 1010 + 600);
+        // The second round starts at clock 2010 and plays 5% faster.
+        PumpAt(engine, clock, 2010 + (100 / 1.05));
+        output.Sent.Clear();
+
+        engine.EndLoop(null);
+
+        Assert.Empty(output.Sent);
+        PumpAt(engine, clock, 2010 + (420 / 1.05));
+        PumpAt(engine, clock, 2010 + (510 / 1.05));
+        PumpAt(engine, clock, 2010 + (950 / 1.05));
+        Assert.Equal(["off 60", "on 62", "off 62"], output.Take());
+        PumpAt(engine, clock, 2010 + (1010 / 1.05));
+        Assert.Equal(["on 64"], output.Take());
+        Assert.Equal(105, engine.SpeedPercent);
+    }
+
+    [Fact]
+    public void ALoopedSelectionWhoseLoopIsLeft_StopsAtItsEnd()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 1000);
+        engine.Play(NotesOnly(60, 62, 64), 0);
+        PumpAt(engine, clock, 1010 + 600);
+        output.Sent.Clear();
+
+        engine.EndLoop(1000);
+        PumpAt(engine, clock, 1010 + 1100);
+
+        Assert.Equal(["off 62"], output.Take());
+        PumpAt(engine, clock, 1010 + 3000);
+        Assert.False(engine.IsPlaying);
+        Assert.Empty(output.Take());
+    }
+
+    [Fact]
     public void ALoopWithASettingInIt_ResetsAndChasesAtEveryRound()
     {
         var (engine, clock, output) = NewEngine();

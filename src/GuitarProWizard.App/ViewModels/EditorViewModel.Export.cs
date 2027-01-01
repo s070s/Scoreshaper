@@ -207,6 +207,12 @@ public sealed partial class EditorViewModel
         string folder = Path.GetDirectoryName(path) ?? "";
         string baseName = Path.GetFileNameWithoutExtension(path);
         var plan = EditorAudioExport.Plan(folder, baseName, choices.EachTrack, tracks);
+        string tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
+        if (tooLong.Length > 0)
+        {
+            return (null, tooLong);
+        }
+
         var taken = EditorAudioExport.Taken(plan);
         if (taken.Count > 0)
         {
@@ -219,6 +225,12 @@ public sealed partial class EditorViewModel
             if (answer == ThreeWayChoice.Second)
             {
                 plan = EditorAudioExport.KeepBoth(folder, baseName, choices.EachTrack, tracks);
+                // The new names are longer.
+                tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
+                if (tooLong.Length > 0)
+                {
+                    return (null, tooLong);
+                }
             }
         }
 

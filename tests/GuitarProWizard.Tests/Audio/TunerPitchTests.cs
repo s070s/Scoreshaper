@@ -186,12 +186,15 @@ public sealed class TunerPitchTests
         Assert.Null(TunerPitch.Find(Tone(220, Voices[0], 48000).AsSpan(0, 500), 48000));
     }
 
-    [Fact]
-    public void ANoteAboveTheHighestPitchLookedFor_HasNoPitchOrNotThatNote()
+    // Never the same note an octave or two lower: E6 at the 24th fret used to be shown as E5, in tune.
+    [Theory]
+    [InlineData(1319)]
+    [InlineData(1480)]
+    [InlineData(1760)]
+    [InlineData(2500)]
+    public void ANoteAboveTheHighestPitchLookedFor_HasNoPitch(double hertz)
     {
-        double? found = TunerPitch.Find(Tone(2500, Voices[0], 48000), 48000);
-
-        Assert.True(found is null || Math.Abs(CentsBetween(found.Value, 2500)) > MostCents);
+        Assert.Null(TunerPitch.Find(Tone(hertz, Voices[0], 48000), 48000));
     }
 
     [Fact]

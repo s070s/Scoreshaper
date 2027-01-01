@@ -19,6 +19,8 @@ public sealed class SongPlayer : IDisposable
     private bool isLogged = true;
     private double lineDelay;
     private TimeSpan? loopStart;
+    private TimeSpan? loopEnd;
+    private TimeSpan? playsUntil;
     private int playRequest;
     private string engineName = "";
 
@@ -98,9 +100,10 @@ public sealed class SongPlayer : IDisposable
         Stop();
         state.Wait(new WaitingStart(timeline, start, [.. silentChunks], speedPercent, trainer));
         this.loopStart = loopStart;
+        this.loopEnd = loopEnd;
+        playsUntil = until;
         loopsItself = loopStart is not null && loopEnd is not null;
-        TimeSpan? end = loopEnd;
-        void Begin() => StartSound(end, until, countIn, onStarted, endOfMusic);
+        void Begin() => StartSound(countIn, onStarted, endOfMusic);
 
         if (SoundDevice.Prepare() is { } loading)
         {
@@ -122,7 +125,7 @@ public sealed class SongPlayer : IDisposable
         }
     }
 
-    private void StartSound(TimeSpan? loopEnd, TimeSpan? until, CountIn? countIn, Action? onStarted, double endOfMusic)
+    private void StartSound(CountIn? countIn, Action? onStarted, double endOfMusic)
     {
         if (!SoundDevice.IsAvailable)
         {
@@ -141,7 +144,7 @@ public sealed class SongPlayer : IDisposable
         engine.SetSilentChunks(waiting.SilentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
         engine.SetSpeedTrainer(loopsItself ? waiting.Trainer : null);
-        engine.Play(waiting.Timeline, waiting.Start.TotalMilliseconds, until?.TotalMilliseconds, countIn, endOfMusic);
+        engine.Play(waiting.Timeline, waiting.Start.TotalMilliseconds, playsUntil?.TotalMilliseconds, countIn, endOfMusic);
         // After Play, which forgets the controllers moved in the play before.
         foreach (var ((channel, controller, chunk), value) in waiting.Controllers)
         {
@@ -211,6 +214,19 @@ public sealed class SongPlayer : IDisposable
         if (state.HasStarted)
         {
             SoundDevice.Engine.Seek(position.TotalMilliseconds);
+        }
+    }
+
+    /// <summary>The loop is left without a break (<see cref="PlaybackEngine.EndLoop"/>); a song that still waits for the sounds starts without it.</summary>
+    public void EndLoop(TimeSpan? until)
+    {
+        loopStart = null;
+        loopEnd = null;
+        loopsItself = false;
+        playsUntil = until;
+        if (state.HasStarted)
+        {
+            SoundDevice.Engine.EndLoop(until?.TotalMilliseconds);
         }
     }
 

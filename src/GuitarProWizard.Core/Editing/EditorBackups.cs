@@ -505,10 +505,11 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         }
 
         NotePerformanceEntry.ApplyTo(backup.FilePath, opened.Song.Score);
+        bool hasOwnMarks = NotePerformanceEntry.ApplyMarksTo(backup.FilePath, opened.Song.Score);
         string path = backup.Info.SongPath;
         var place = path.Length == 0 ? SongPlace.New : EditorSongs.PlaceOf(path, songsFolder, saveFolder);
         // The copy's own stamp says nothing about the song's file; the one kept with the copy does.
-        return new EditorSongResult(opened.Song with { FilePath = path, Place = place, Stamp = backup.Info.Stamp }, "");
+        return new EditorSongResult(opened.Song with { FilePath = path, Place = place, Stamp = backup.Info.Stamp, HasOwnMarks = hasOwnMarks }, "");
     }
 
     /// <summary>The start of every file name of the song: its name and a short code of its path, so two songs with one name in two folders never meet.</summary>

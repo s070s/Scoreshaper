@@ -128,6 +128,7 @@ public partial class EditorView : UserControl
             model.SidePanel.FocusRequested -= OnFieldFocusRequested;
             model.SidePanel.FocusRequested += OnFieldFocusRequested;
             model.CommitPendingInput = CommitPanelInput;
+            model.Files.TreeHasKeyboard = () => SongTree.IsKeyboardFocusWithin;
             model.PropertyChanged -= OnEditorPropertyChanged;
             model.PropertyChanged += OnEditorPropertyChanged;
             model.PianoRoll.MyScalesRequested -= OpenMyScales;
@@ -882,6 +883,17 @@ public partial class EditorView : UserControl
         if (sender is TreeViewItem item && ReferenceEquals(eventArgs.OriginalSource, item))
         {
             item.BringIntoView();
+            TakeKeyboardToChosenRow(item);
+        }
+    }
+
+    // After a rename or a delete the keyboard goes to the row that was chosen for it.
+    private void TakeKeyboardToChosenRow(TreeViewItem item)
+    {
+        if (Model is { } model && ReferenceEquals(model.Files.RowForKeyboard, item.DataContext))
+        {
+            model.Files.RowForKeyboard = null;
+            item.Focus();
         }
     }
 

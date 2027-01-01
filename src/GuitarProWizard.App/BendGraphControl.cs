@@ -209,8 +209,15 @@ public sealed class BendGraphControl : FrameworkElement
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        editor.Release();
+        // Raises LostMouseCapture, which ends the drag.
         ReleaseMouseCapture();
+    }
+
+    // Also when another program, the lock screen or a menu takes the mouse: no point stays marked as held.
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        editor.Release();
         InvalidateVisual();
     }
 

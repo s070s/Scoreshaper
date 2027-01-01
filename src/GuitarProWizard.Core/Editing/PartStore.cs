@@ -123,7 +123,10 @@ public sealed class PartStore
     });
 
     /// <summary>Gives the score the parts and the chosen view saved under the file's path (a part whose tracks are all gone is left out).</summary>
-    public void Load(string path, Score score)
+    public void Load(string path, Score score) => Load(path, score, loadsParts: true);
+
+    /// <summary>Without <paramref name="loadsParts"/> only the chosen view: the song has its parts already.</summary>
+    public void Load(string path, Score score, bool loadsParts)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -137,7 +140,7 @@ public sealed class PartStore
             LoadView(view, score);
         }
 
-        if (kept.Songs.TryGetValue(key, out var entries))
+        if (loadsParts && kept.Songs.TryGetValue(key, out var entries))
         {
             LoadParts(entries, score);
         }

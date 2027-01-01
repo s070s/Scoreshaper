@@ -228,7 +228,9 @@ public sealed class EditorTransport : IDisposable
     private double playFrom;
     // Where the play that started last ends (null: the end of the last played bar), and whether it goes round.
     private double? playsUntil;
-    private bool isLooped;
+    private (double Start, double End)? playedLoop;
+    // A selection or a stretch of the ruler plays: without Loop it stops at its own end.
+    private bool endsWithStretch;
     private SoundStretch? playingStretch;
     private (SoundTimeline Plain, SoundStretch? Stretch, SoundTimeline Fitted)? lastFit;
     private IReadOnlyList<PlayedBar> playedBars = [];
@@ -372,8 +374,10 @@ public sealed class EditorTransport : IDisposable
         playedBeats = selectionOnly ? WrittenRangeOfSelection() : null;
         playingStretch = StretchOf(from, loop, range?.End);
         int countedTrack = selectionOnly ? screen.Selection.Items[0].Position.Track : track;
-        var countIn = HasCountIn ? CountInAt(from, countedTrack, MetronomeVolumePercent) : null;
+        // The same play going on (a setting or an edit) gets no count-in.
+        var countIn = HasCountIn && !continues ? CountInAt(from, countedTrack, MetronomeVolumePercent) : null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : range?.End, loop, countIn, SongEndMilliseconds(sound!));
+        endsWithStretch = selectionOnly;
         RememberStart(start, countedTrack);
         return (start, "");
     }
@@ -545,8 +549,10 @@ public sealed class EditorTransport : IDisposable
         // A range played once stops at its end; a loop that was left out leaves the song to play to its own end.
         double? until = loops ? null : span.Until;
         playingStretch = StretchOf(from, loop, until);
-        var countIn = HasCountIn ? CountInAt(from, cursor.Track, MetronomeVolumePercent) : null;
+        var countIn = HasCountIn && !continues ? CountInAt(from, cursor.Track, MetronomeVolumePercent) : null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), until, loop, countIn, SongEndMilliseconds(sound!));
+        // The speed trainer goes round the set loop as a stretch; that one goes on without Loop.
+        endsWithStretch = isTimeSelection && ticks != LoopToPlay();
         RememberStart(start, cursor.Track);
         return (start, "");
     }
@@ -580,7 +586,7 @@ public sealed class EditorTransport : IDisposable
     private double ShownTime(double heardMilliseconds) =>
         EndOfPlay() is { } end && heardMilliseconds >= end ? end - 1 : heardMilliseconds;
 
-    private double? EndOfPlay() => isLooped ? null : playsUntil ?? playback.LastPlayedBarEnd;
+    private double? EndOfPlay() => playedLoop is not null ? null : playsUntil ?? playback.LastPlayedBarEnd;
 
     /// <summary>The same counter while nothing plays: the bar and beat of the cursor, and its time when the song's sound is made (a fresh edit leaves it out: 0:00).</summary>
     public PlayCounter CounterAtCursor(int speedPercent)
@@ -691,9 +697,34 @@ public sealed class EditorTransport : IDisposable
     {
         playFrom = start.Milliseconds;
         playsUntil = start.Until;
-        isLooped = start.Loop is not null;
+        playedLoop = start.Loop;
         playedBars = playback.PlayedBars();
         countInAtFullVolume = start.CountIn is null ? null : CountInAt(playFrom, countedTrack, ClickTrack.LoudestVolumePercent);
+    }
+
+    /// <summary>
+    /// Loop was switched off while the music plays: the round that runs is the last one, and it goes on without a break. WasLooped is false when
+    /// nothing goes round (then nothing changes); Until is where the play ends now (null: the end of the song). Ask <see cref="SoundNow"/> again after it.
+    /// </summary>
+    public (bool WasLooped, double? Until) EndLoop()
+    {
+        Loops = false;
+        if (!IsPlaying || playedLoop is not { } loop)
+        {
+            return (false, null);
+        }
+
+        double? until = endsWithStretch ? loop.End : null;
+        // After the count-in the beat dot counts from where the rounds began, which may lie before where the play began.
+        if (countInAtFullVolume is null)
+        {
+            playFrom = Math.Min(playFrom, loop.Start);
+        }
+
+        playsUntil = until;
+        playedLoop = null;
+        playingStretch = StretchOf(playFrom, null, until);
+        return (true, until);
     }
 
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on, and the edges of what is played put right (call after Begin).</summary>

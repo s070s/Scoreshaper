@@ -122,10 +122,20 @@ public static class EditorExport
             return Failed($"{ErrorText.Describe(error, "The sheet could not be made", ErrorText.TryAgainOrSupport)} {NothingExported}");
         }
 
+        string tooLong = PathProblem(files.Select(file => file.Path));
+        if (tooLong.Length > 0)
+        {
+            return Failed(tooLong);
+        }
+
         string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
         var result = WriteAll(files, request.Folder, what, cancel);
         return result.Problem.Length > 0 || result.WasStopped ? result : result with { Warning = string.Join(" ", notices.Where(notice => notice.Length > 0)) };
     }
+
+    /// <summary>"" when other programs can open every one of the paths, else why nothing is exported: asked before the first file is written.</summary>
+    public static string PathProblem(IEnumerable<string> paths) =>
+        paths.Any(DragMidi.IsTooLong) ? $"{SongSaver.PathTooLongMessage} {NothingExported}" : "";
 
     /// <summary>The line of the progress window: "Making page 12 of 60".</summary>
     public static string ProgressLine(string what, int number, int total) => $"Making {what} {number} of {total}";

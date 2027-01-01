@@ -266,6 +266,8 @@ public class EditorOverlayTests
         Assert.NotNull(mouse.DragBox);
         Assert.Contains(OverlayKind.DragBox, EditorOverlay.Build(screen, mouse.DragBox).Select(shape => shape.Kind));
         mouse.Release();
+        // The release of the button and the loss of the mouse both end the drag.
+        mouse.Release();
 
         Assert.Null(mouse.DragBox);
         Assert.All(screen.Selection.Items, item => Assert.False(item.IsWholeBeat));

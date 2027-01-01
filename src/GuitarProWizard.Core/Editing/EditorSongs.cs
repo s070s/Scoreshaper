@@ -20,7 +20,7 @@ public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere, TemporaryCopy }
 /// <paramref name="Stamp"/> is what the file looked like when it was read or last written (null for a new song).
 /// </summary>
 public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
-    AudioCheck? AudioCheck = null, string Notice = "", string Information = "", FileStamp? Stamp = null);
+    AudioCheck? AudioCheck = null, string Notice = "", string Information = "", FileStamp? Stamp = null, bool HasOwnMarks = false);
 
 /// <summary>The opened or new song, or the plain sentence of why there is none.</summary>
 public sealed record EditorSongResult(EditorSong? Song, string Message);

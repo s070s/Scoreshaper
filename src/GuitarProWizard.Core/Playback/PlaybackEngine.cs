@@ -470,6 +470,24 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
     }
 
+    /// <summary>
+    /// Leaves the loop while it plays, without a break: the round that runs goes on to <paramref name="until"/> (song milliseconds; null = the end of the song).
+    /// The speed trainer ends at the speed that plays now. No note is ended or struck again.
+    /// </summary>
+    public void EndLoop(double? until)
+    {
+        lock (gate)
+        {
+            loop = null;
+            trainer = null;
+            rangeEnd = until;
+            if (timeline is not null)
+            {
+                endAt = EndOf(timeline);
+            }
+        }
+    }
+
     /// <summary>Sends what is due by the clock. Call it often (every millisecond or two) while playing.</summary>
     public void Pump()
     {

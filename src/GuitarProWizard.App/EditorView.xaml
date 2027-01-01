@@ -169,17 +169,21 @@
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
               </HierarchicalDataTemplate>
               <DataTemplate DataType="{x:Type vm:SongEntry}">
-                <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
-                  <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
-                                Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                             Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
+                <StackPanel Background="Transparent" ToolTip="{Binding Path}">
+                  <StackPanel Orientation="Horizontal">
+                    <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
+                                  Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
+                    <TextBlock Text="{Binding Name}" />
+                    <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                               Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
+                  </StackPanel>
+                  <!-- The folder, only while another song of the group has the same name. -->
+                  <TextBlock Text="{Binding FolderHint}" Style="{StaticResource Caption}" Visibility="{Binding HasFolderHint, Converter={StaticResource ShowWhenTrue}}" />
                 </StackPanel>
               </DataTemplate>
             </TreeView.Resources>
           </TreeView>
-          <TextBlock Grid.Row="1" Text="No songs found." Style="{StaticResource Hint}"
+          <TextBlock Grid.Row="1" Text="{Binding EmptyText, Mode=OneWay}" Style="{StaticResource Hint}"
                      Visibility="{Binding HasNoGroups, Converter={StaticResource ShowWhenTrue}}" />
           <Button Grid.Row="2" Content="Clear recent" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearRecentCommand}"
                   Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
