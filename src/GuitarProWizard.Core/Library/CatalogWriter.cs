@@ -49,8 +49,7 @@ public static class CatalogWriter
         }
 
         string held = (files.Count - leftOut).ToString("N0", CultureInfo.InvariantCulture);
-        string all = files.Count.ToString("N0", CultureInfo.InvariantCulture);
-        return $"The catalogue holds {held} of {all} songs, because you stopped the run.";
+        return $"The catalogue holds {held} of {SongCount(files.Count)}, because you stopped the run.";
     }
 
     private static string[] Cells(FileReport file)

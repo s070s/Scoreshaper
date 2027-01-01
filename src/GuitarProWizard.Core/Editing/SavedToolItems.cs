@@ -23,6 +23,9 @@ public interface ISavedToolItems
 
     string Rename(string name, string newName);
 
+    /// <summary>Why <see cref="Rename"/> would refuse the new name, asked while the name window is open; nothing is changed.</summary>
+    string RenameProblem(string name, string newName) => "";
+
     string Delete(string name);
 
     /// <summary>Why the item of this name can never be replaced, renamed or deleted, so nothing is asked about it; "" when it can.</summary>
@@ -42,7 +45,8 @@ public sealed class SavedToolItems(
     Func<string, string, string> rename,
     Func<string, string> delete,
     Func<string, string>? problemOfChange = null,
-    Func<string, string>? loadedSentence = null) : ISavedToolItems
+    Func<string, string>? loadedSentence = null,
+    Func<string, string, string>? renameProblem = null) : ISavedToolItems
 {
     public string Word => word;
 
@@ -55,6 +59,8 @@ public sealed class SavedToolItems(
     public string Save(string name, ToolValues values) => save(name, values);
 
     public string Rename(string name, string newName) => rename(name, newName);
+
+    public string RenameProblem(string name, string newName) => renameProblem?.Invoke(name, newName) ?? "";
 
     public string Delete(string name) => delete(name);
 

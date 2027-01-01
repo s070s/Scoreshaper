@@ -71,14 +71,17 @@ public interface IPianoRollHost
     /// <summary>The Editor's lines for a menu of the roll: the lines of a note (Delete, Copy, Cut, Paste, Select all, Tools) or of empty space (Paste, Select all).</summary>
     IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote);
 
-    /// <summary>A line of the Editor's own menu was chosen.</summary>
-    void RunMenu(MenuEntry entry);
+    /// <summary>A line of the Editor's own menu was chosen in a menu of the roll; the song plays on after a change made without a window.</summary>
+    void RunRollMenu(MenuEntry entry);
 
     /// <summary>Shows a sentence in the Editor's message line (a key of the roll that could not do its job).</summary>
     void ShowMessage(string message);
 
     /// <summary>Shows a sentence in the same line that says something worked or is good to know, so it does not look like a failure.</summary>
     void ShowNotice(string message);
+
+    /// <summary>What the message line shows now; "" when it is empty.</summary>
+    string ShownMessage { get; }
 
     /// <summary>The Editor's own copied music (what Ctrl+V pastes in the score). A copy in the roll fills it too, so the score can paste it (FR-E12); null when nothing was copied.</summary>
     ClipboardContent? EditorClipboard { get; set; }

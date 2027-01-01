@@ -100,7 +100,7 @@ public static class AudioExportJob
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             RemoveAll(temporary);
-            return new AudioExportResult(moved, $"{ErrorText.Describe(error, "The audio file could not be written")} {MadeSentence(moved.Count, temporary.Count)}", false);
+            return new AudioExportResult(moved, $"{ErrorText.Describe(error, "The audio file could not be written", ErrorText.TryAgainOrChooseFolder)} {MadeSentence(moved.Count, temporary.Count)}", false);
         }
         catch (OutOfMemoryException)
         {

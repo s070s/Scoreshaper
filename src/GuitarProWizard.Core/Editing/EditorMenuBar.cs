@@ -263,7 +263,7 @@ public static class EditorMenuBar
     public const string RecordLine = "Record";
     public const string WriteTakeLine = "Write last take";
 
-    /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3 or FLAC); the audio's strip and its Audio row in the track strip show while one is added.</summary>
+    /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3, FLAC or M4A); the audio's strip and its Audio row in the track strip show while one is added.</summary>
     public const string AddAudioLine = "Add audio file…";
 
     public const string RenumberMarkersLine = "Renumber markers";
@@ -682,7 +682,7 @@ public static class EditorMenuBar
 
     public const string NothingToUndoReason = "Nothing to undo.";
     public const string NothingToRedoReason = "Nothing to redo.";
-    public const string DemoDoesNotSaveReason = "The Demo does not save.";
+    public const string DemoDoesNotSaveReason = "The Demo does not save, export or print.";
     public const string PageLayoutOnlyReason = "Fit width works in the page layout only.";
     public const string NoFileReason = "This song has no saved file to change.";
     public const string NoReviewReason = "This song has no notes to check.";

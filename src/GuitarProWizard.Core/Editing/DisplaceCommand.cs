@@ -1205,8 +1205,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         bool isCopy = !used.Add(piece.Source);
         var beat = isCopy ? BeatSnapshot.Copy(piece.Source) : piece.Source;
-        beat.Duration = piece.Duration;
-        beat.Dots = piece.Dots;
+        NoteHeads.SetLength(beat, piece.Duration, piece.Dots);
         if (isCopy)
         {
             copies.Add(beat);

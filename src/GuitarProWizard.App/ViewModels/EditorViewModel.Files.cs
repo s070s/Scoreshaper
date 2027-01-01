@@ -89,6 +89,8 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        // Asked before the change: the song's row and its neighbours are still there.
+        var choiceAfter = Files.PlaceOf(path);
         var outcome = change(new EditorFileActions(new WindowQuestions(OpenSongHasChanges), backups: backups));
         if (outcome.Kind == FileOutcomeKind.Unchanged)
         {
@@ -118,7 +120,7 @@ public sealed partial class EditorViewModel
         }
 
         Files.ShowRecent();
-        _ = Files.RefreshAsync();
+        _ = Files.RefreshAsync(choiceAfter(outcome.NewPath));
         ShowSaveNotice(outcome.Message, NoticeKind.Success);
     }
 

@@ -58,6 +58,33 @@ public sealed class Stage3ExportTests : IDisposable
     private static ExportResult RunUnsure(Score score, ExportRequest request, AudioCheck check) =>
         EditorExport.Run(score, [], request, new SheetSettings(), Saver(), check);
 
+    [Theory]
+    [InlineData(259, true)]
+    [InlineData(260, false)]
+    public void APdfWhosePathIsLongerThan259Letters_IsNotExported(int letters, bool isWritten)
+    {
+        string name = new('a', letters - output.Length - 1 - " - All tracks.pdf".Length);
+
+        var result = Run(Song(), new ExportRequest(ExportFormat.Pdf, output, name, [null]));
+
+        Assert.Equal(isWritten, result.Problem.Length == 0);
+        Assert.Equal(isWritten ? 1 : 0, Directory.GetFiles(output).Length);
+        Assert.Equal(!isWritten, result.Problem.Contains("longer than 259 characters", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OneLongNameAmongThePlannedFiles_RefusesThemAll()
+    {
+        string name = new('a', 259 - output.Length - 1 - " - All tracks - 9.png".Length);
+        string ninth = Path.Combine(output, name + " - All tracks - 9.png");
+        string tenth = Path.Combine(output, name + " - All tracks - 10.png");
+
+        Assert.Equal("", EditorExport.PathProblem([ninth]));
+        Assert.EndsWith("Nothing was exported.", EditorExport.PathProblem([ninth, tenth]));
+        var tracks = EditorAudioExport.Plan(output, name, eachTrack: true, [(0, "G"), (1, new string('t', 62))]);
+        Assert.NotEqual("", EditorExport.PathProblem(tracks.Select(file => file.Path)));
+    }
+
     [Fact]
     public void Export_GuitarProKeepsTheUnsureNotesOfTheTracksTheFileHolds()
     {
@@ -340,6 +367,37 @@ public sealed class Stage3ExportTests : IDisposable
 
         Assert.Equal("", result.Problem);
         Assert.Equal(["Band - Lead_1 (2).pdf", "Band - Lead_1.pdf"], OutputNames());
+    }
+
+    [Fact]
+    public void Sheets_OfSomeBars_SayTheBarsInTheirNames()
+    {
+        var score = Song();
+        var request = Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 2, LastBar = 3 };
+
+        Assert.Equal("Band - All tracks - bars 2-3.pdf", Path.GetFileName(Assert.Single(Run(score, request).Files)));
+        Assert.Equal("Band - All tracks - bars 2-3 (2).pdf", Path.GetFileName(Assert.Single(Run(score, request).Files)));
+        Assert.Equal("Band - sheets - bars 2-3.pdf", Path.GetFileName(Assert.Single(Run(score, request with { OnePdfWithAllParts = true }).Files)));
+        var picture = Run(score, request with { Format = ExportFormat.Png });
+        Assert.StartsWith("Band - All tracks - bars 2-3", Path.GetFileName(picture.Files[0]));
+    }
+
+    [Fact]
+    public void HiddenTracksWithoutAPart_GiveTheLineOfTheWindows_AndAPartOnTheScreenIsTheOnlyTick()
+    {
+        var score = Song();
+        Assert.Equal("", PartTicks.HiddenTracksLine(score, [0, 1]));
+        Assert.StartsWith("Hidden tracks are included.", PartTicks.HiddenTracksLine(score, [0]));
+
+        var part = BassPart(score);
+        var onScreen = PartTicks.PartOnScreen(score, [1]);
+        var ticks = new PartTicks([SongParts.AllTracksName], onScreen);
+
+        Assert.Equal("", PartTicks.HiddenTracksLine(score, [1]));
+        Assert.True(ticks.IsTicked(part.Name));
+        Assert.False(ticks.IsTicked(SongParts.AllTracksName));
+        Assert.Null(PartTicks.PartOnScreen(score, [0, 1]));
+        Assert.True(new PartTicks([SongParts.AllTracksName], null).IsTicked(SongParts.AllTracksName));
     }
 
 }

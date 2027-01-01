@@ -267,7 +267,7 @@ public sealed partial class SongProcessor
         }
         catch (Exception error) when (ErrorText.IsFullDiskOrMissingDrive(error))
         {
-            problem = ErrorText.Reason(error);
+            problem = ErrorText.Reason(error, ErrorText.TryAgainOrChooseFolder);
             StopTheRun(error);
         }
 
@@ -377,6 +377,7 @@ public sealed partial class SongProcessor
         {
             Fail(report, ReadFailures.DescribeAndLog(error, report.SourcePath, report.RelativePath));
             AddRawText(report, error, report.Reason);
+            report.CouldNotBeReadNow = ReadFailures.IsCannotReadNow(error);
             return null;
         }
 
@@ -838,7 +839,7 @@ public sealed partial class SongProcessor
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             partReport.Status = FileStatus.Failed;
-            partReport.Reason = ErrorText.Describe(error, "This part could not be saved");
+            partReport.Reason = ErrorText.Describe(error, "This part could not be saved", ErrorText.TryAgainOrChooseFolder);
             AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
             if (ErrorText.IsFullDiskOrMissingDrive(error))
             {

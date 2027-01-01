@@ -11,7 +11,8 @@ namespace GuitarProWizard.Core.Editing;
 /// entry; a saved .gp never gets it (a save rounds the values and warns, BR-GG2). The values are listed by the note's number in song order, with the
 /// note count beside them, so a song that reads back with other notes gets no values rather than wrong ones. The trill speeds (by note number) and the
 /// keyswitch maps (by track number) and the volume and pan changes (by place), which the file cannot hold either, are in the same entry; an entry
-/// without them is one of an earlier version.
+/// without them is one of an earlier version. So are the track colours, pitch ranges and parts, which ScoreShaper keeps beside the song file by track number:
+/// the copy holds them with its own track numbers.
 /// </summary>
 public static class NotePerformanceEntry
 {
@@ -26,10 +27,21 @@ public static class NotePerformanceEntry
 
     private sealed record MapValues(int Track, string Map, int LeadTicks);
 
-    private sealed record SongValues(int NoteCount, List<NoteValues> Notes, List<TrillValues>? Trills = null, List<MapValues>? Maps = null,
-        List<LevelChange>? Levels = null);
+    private sealed record ColourValues(int Track, int Colour);
 
-    /// <summary>The .gp bytes with the values entry added (or replaced); the bytes stay as they are when no note has values.</summary>
+    private sealed record RangeValues(int Track, int Low, int High);
+
+    private sealed record PartValues(string Name, List<int> Tracks);
+
+    private sealed record MarkValues(List<ColourValues> Colours, List<RangeValues> Ranges, List<PartValues> Parts);
+
+    private sealed record SongValues(int NoteCount, List<NoteValues> Notes, List<TrillValues>? Trills = null, List<MapValues>? Maps = null,
+        List<LevelChange>? Levels = null, MarkValues? Marks = null);
+
+    /// <summary>
+    /// The .gp bytes with the values entry added (or replaced). Every copy gets it, empty lists included: a song whose last colour or marked track went
+    /// must not take the lists beside the song file again.
+    /// </summary>
     public static byte[] AddTo(byte[] guitarProBytes, Score score)
     {
         var notes = ScoreFacts.AllNotes(score).ToList();
@@ -46,18 +58,14 @@ public static class NotePerformanceEntry
         var trills = TrillSpeedsOf(notes);
         var maps = KeyswitchMapsOf(score);
         var levels = SongLevelChanges.Of(score);
-        if (valued.Count == 0 && trills.Count == 0 && maps.Count == 0 && levels.Count == 0)
-        {
-            return guitarProBytes;
-        }
-
+        var marks = MarksOf(score);
         using var stream = new MemoryStream();
         stream.Write(guitarProBytes);
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
         {
             zip.GetEntry(EntryName)?.Delete();
             using var entryStream = zip.CreateEntry(EntryName, CompressionLevel.Optimal).Open();
-            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued, trills, maps, levels), JsonOptions);
+            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued, trills, maps, levels, marks), JsonOptions);
         }
 
         return stream.ToArray();
@@ -95,6 +103,64 @@ public static class NotePerformanceEntry
         }
 
         return given;
+    }
+
+    /// <summary>
+    /// Gives the tracks of the song the colours, ranges and parts the file's entry holds. False for a file without them (a copy of an earlier version):
+    /// the caller then takes them from the lists beside the song file.
+    /// </summary>
+    public static bool ApplyMarksTo(string guitarProPath, Score score)
+    {
+        if (Read(guitarProPath)?.Marks is not { } marks)
+        {
+            return false;
+        }
+
+        ApplyColours(marks.Colours, score);
+        ApplyRanges(marks.Ranges, score);
+        ApplyParts(marks.Parts, score);
+        return true;
+    }
+
+    private static MarkValues MarksOf(Score score) => new(
+        TrackColours.WithColour(score).Select(track => new ColourValues((int)track.Index, TrackColours.Of(track)!.Value)).ToList(),
+        TrackRanges.WithCustomRange(score).Select(track => new RangeValues((int)track.Index, TrackRanges.Custom(track)!.Low, TrackRanges.Custom(track)!.High)).ToList(),
+        SongParts.Of(score).Select(part => new PartValues(part.Name, [.. SongParts.IndexesOf(score, part)])).ToList());
+
+    private static void ApplyColours(List<ColourValues> colours, Score score)
+    {
+        foreach (var stored in colours.Where(stored => stored.Colour >= 0 && stored.Colour < TrackColours.Names.Count))
+        {
+            if (score.Tracks.ElementAtOrDefault(stored.Track) is { } track)
+            {
+                TrackColours.Set(track, stored.Colour);
+            }
+        }
+    }
+
+    private static void ApplyRanges(List<RangeValues> ranges, Score score)
+    {
+        foreach (var stored in ranges)
+        {
+            var range = new PitchRange(stored.Low, stored.High);
+            if (range.Problem().Length == 0 && score.Tracks.ElementAtOrDefault(stored.Track) is { } track)
+            {
+                TrackRanges.Set(track, range);
+            }
+        }
+    }
+
+    private static void ApplyParts(List<PartValues> parts, Score score)
+    {
+        foreach (var stored in parts)
+        {
+            var tracks = stored.Tracks.Select(index => score.Tracks.ElementAtOrDefault(index)).OfType<Track>().ToList();
+            if (tracks.Count > 0 && SongParts.Add(score, stored.Name, out var part).Length == 0)
+            {
+                part!.Tracks.Clear();
+                part.Tracks.AddRange(tracks);
+            }
+        }
     }
 
     /// <summary>The trill speeds a Guitar Pro file loses: it reads every trill back in sixteenth notes.</summary>

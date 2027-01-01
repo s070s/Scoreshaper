@@ -1,10 +1,10 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -15,7 +15,7 @@ public sealed partial class AudioViewModel
     private static readonly TimeSpan ProgressTick = TimeSpan.FromMilliseconds(500);
 
     private readonly DispatcherTimer progressTimer = new() { Interval = ProgressTick };
-    private readonly Stopwatch jobClock = new();
+    private AwakeClock jobClock = new();
     private CancellationTokenSource? cancellation;
     private AudioProgress progress = new(AudioKind.Guitar);
 
@@ -148,7 +148,8 @@ public sealed partial class AudioViewModel
         cancellation = jobCancellation;
         CancellationToken stop = jobCancellation.Token;
         progress = new AudioProgress(kind);
-        jobClock.Restart();
+        // A clock that stands still while the PC sleeps: hours of sleep are no work.
+        jobClock = new AwakeClock();
         ChoiceProblem = "";
         SavedNotice = "";
         Result = null;
@@ -179,6 +180,7 @@ public sealed partial class AudioViewModel
         }
         catch (OperationCanceledException)
         {
+            SavedNotice = AudioChoice.StoppedText;
             Page = AudioPage.Choose;
         }
         catch (InvalidDataException error)

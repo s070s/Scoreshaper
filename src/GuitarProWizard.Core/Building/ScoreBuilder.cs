@@ -134,16 +134,7 @@ public static class TrackCopier
             IsPercussion = source.IsPercussion,
             StandardNotationLineCount = source.StandardNotationLineCount,
         };
-        if (source.Chords == null)
-        {
-            return staff;
-        }
-
-        foreach (var chord in source.Chords)
-        {
-            staff.AddChord(chord.Key, chord.Value);
-        }
-
+        // No chord list yet: each bar that is moved in brings the chords it names (ScoreFacts.CarryChords).
         return staff;
     }
 }

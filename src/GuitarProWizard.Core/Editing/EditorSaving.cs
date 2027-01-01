@@ -43,7 +43,7 @@ public sealed record SaveOverAnswers(string First, string Second, bool IsNewSong
 public static class EditorSaving
 {
     /// <summary>The line of the Demo Editor, next to the Buy button.</summary>
-    public const string DemoLine = "The Demo Editor does not save. The full version saves your songs.";
+    public const string DemoLine = "The Demo Editor does not save, export or print. The full version does.";
 
     /// <summary>The file types of Save as, in the order of the file dialog's choices.</summary>
     public static readonly IReadOnlyList<string> SaveEndings = [GuitarProWriter.Extension, MidiWriter.Extension];
@@ -158,14 +158,16 @@ public static class EditorSaving
         string fate = hasRecycleBin
             ? "The old version goes to the Recycle Bin, so you can get it back from there."
             : "This drive has no Recycle Bin, so the old version is deleted for good.";
-        return $"Save over {Path.GetFileName(targetPath)}?\n\nThis song is in {where}. {fate} {lostSentence}".TrimEnd();
+        string question = $"Save over {Path.GetFileName(targetPath)}?\n\nThis song is in {where}. {fate} {lostSentence}".TrimEnd();
+        return question + EditorFiles.FolderSentence(targetPath);
     }
 
     private static string ChangedOutsideQuestion(string targetPath, DateTime changedAt, bool hasRecycleBin, string lostSentence)
     {
         string fate = hasRecycleBin ? "goes to the Recycle Bin" : "is deleted for good";
         string when = changedAt.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture);
-        return $"{Path.GetFileName(targetPath)} was changed by another program or another computer after you opened it ({when}). If you save over it, that newer version {fate}. {lostSentence}".TrimEnd();
+        string question = $"{Path.GetFileName(targetPath)} was changed by another program or another computer after you opened it ({when}). If you save over it, that newer version {fate}. {lostSentence}".TrimEnd();
+        return question + EditorFiles.FolderSentence(targetPath);
     }
 
     /// <summary>"Save changes to Test Track 03.gp?"; the Demo cannot save, so it only says the changes are lost.</summary>

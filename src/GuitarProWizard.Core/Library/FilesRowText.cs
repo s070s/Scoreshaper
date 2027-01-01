@@ -4,9 +4,9 @@ namespace GuitarProWizard.Core.Library;
 public static class FilesRowText
 {
     /// <summary>"Waltz.gp, pinned, 12 to check"; <paramref name="toCheckText"/> is "" when the song has nothing to check.</summary>
-    public static string Spoken(string name, bool isPinned, string toCheckText)
+    public static string Spoken(string name, bool isPinned, string toCheckText, string folder = "")
     {
-        string[] parts = [name, isPinned ? "pinned" : "", toCheckText];
+        string[] parts = [name, folder, isPinned ? "pinned" : "", toCheckText];
         return string.Join(", ", parts.Where(part => part.Length > 0));
     }
 }

@@ -221,7 +221,7 @@ public sealed partial class SongLookups : ObservableObject
 
         try
         {
-            (string? file, SongStamp? stamp) = await Task.Run(() => FindFirstSong(current, stop.Token), stop.Token);
+            (List<string> files, SongStamp? stamp) = await Task.Run(() => FindFirstSongs(current, stop.Token), stop.Token);
             if (stop.IsCancellationRequested)
             {
                 return;
@@ -235,7 +235,7 @@ public sealed partial class SongLookups : ObservableObject
             }
 
             SongTracksText = "Reading the tracks…";
-            Score? score = file is null ? null : await Task.Run(() => OpenFirstSong(file), stop.Token);
+            (int place, Score? score) = await Task.Run(() => FirstReadableSong.Find(files, stop.Token), stop.Token);
             if (stop.IsCancellationRequested)
             {
                 return;
@@ -243,11 +243,12 @@ public sealed partial class SongLookups : ObservableObject
 
             tracksMark.Finish();
             firstSong = score;
-            firstSongStamp = score is null ? null : stamp;
+            // With files left out, the song shown is not the one the stamp is of, so the next look reads again.
+            firstSongStamp = place == 0 ? stamp : null;
             SongTracks.Clear();
-            if (file is null || score is null)
+            if (score is null)
             {
-                SongTracksText = file is null ? "There is no song in the songs folder yet." : $"{Path.GetFileName(file)} could not be read, so its tracks are not shown.";
+                SongTracksText = files.Count == 0 ? "There is no song in the songs folder yet." : FirstReadableSong.NoneText(files[0]);
                 return;
             }
 
@@ -258,7 +259,7 @@ public sealed partial class SongLookups : ObservableObject
                 SongTracks.Add(tick);
             }
 
-            tracksTitle = $"Tracks of {Path.GetFileName(file)}";
+            tracksTitle = FirstReadableSong.Title(files, place);
             SongTracksText = tracksTitle;
             TickTracksOfTheRule();
         }
@@ -268,23 +269,11 @@ public sealed partial class SongLookups : ObservableObject
         }
     }
 
-    private static (string? File, SongStamp? Stamp) FindFirstSong(WizardSettings current, CancellationToken stop)
+    /// <summary>The first files of the folder, and the stamp of the first one.</summary>
+    private static (List<string> Files, SongStamp? Stamp) FindFirstSongs(WizardSettings current, CancellationToken stop)
     {
-        List<string> files = SourceScanner.Scan(current.Input, current.Output.OutputFolder, null, null, 1, stop);
-        return files.Count == 0 ? (null, null) : (files[0], SongStamp.Of(files[0]));
-    }
-
-    private static Score? OpenFirstSong(string file)
-    {
-        try
-        {
-            return FoundValuesReader.OpenSong(file);
-        }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            // The library's own errors are of many kinds; a song that cannot be read just shows no tracks (the run says why).
-            return null;
-        }
+        List<string> files = SourceScanner.Scan(current.Input, current.Output.OutputFolder, null, null, FirstReadableSong.MostFilesTried, stop);
+        return (files, files.Count == 0 ? null : SongStamp.Of(files[0]));
     }
 
     /// <summary>The boxes follow the typed Keep tracks rule; a rule that is not valid yet leaves them as they are.</summary>
@@ -451,18 +440,15 @@ public sealed partial class SongLookups : ObservableObject
 
     private void Refill(ObservableCollection<FilterChoice> choices, IReadOnlyList<string> texts)
     {
-        if (choices.Select(choice => choice.Text).SequenceEqual(texts))
-        {
-            return;
-        }
+        // The entries that stay are the same objects, so the tick box with the keyboard, the scroll place and the ticks stay too.
+        FoundChoices.Sync(choices, texts, choice => choice.Text, NewChoice);
+    }
 
-        choices.Clear();
-        foreach (string text in texts)
-        {
-            var choice = new FilterChoice(text);
-            choice.PropertyChanged += OnFilterChoiceChanged;
-            choices.Add(choice);
-        }
+    private FilterChoice NewChoice(string text)
+    {
+        var choice = new FilterChoice(text);
+        choice.PropertyChanged += OnFilterChoiceChanged;
+        return choice;
     }
 
     /// <summary>The ticks follow the typed filter text.</summary>

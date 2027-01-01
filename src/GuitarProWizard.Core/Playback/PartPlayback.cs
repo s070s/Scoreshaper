@@ -74,9 +74,14 @@ public static partial class PartPlayback
     /// Reads the notes of the same file Play would play, for the preview strip. Nothing is written anywhere: a Guitar
     /// Pro file is converted in memory with the same writer. Problem is a short plain sentence when it cannot be read.
     /// </summary>
-    public static bool TryReadSong(IReadOnlyList<string> outputs, out MidiSong? song, out string problem)
+    public static bool TryReadSong(IReadOnlyList<string> outputs, out MidiSong? song, out string problem) =>
+        TryReadSong(outputs, out song, out _, out problem);
+
+    /// <summary>The same, and the bars in the order they are heard; empty when the file that is read does not tell them.</summary>
+    public static bool TryReadSong(IReadOnlyList<string> outputs, out MidiSong? song, out IReadOnlyList<PlayedMasterBar> playedBars, out string problem)
     {
         song = null;
+        playedBars = [];
         if (!TryChoose(outputs, out string? chosen, out problem))
         {
             return false;
@@ -84,7 +89,18 @@ public static partial class PartPlayback
 
         try
         {
-            song = MidiFileReader.Read(MidiBytesOf(chosen!));
+            byte[] bytes;
+            if (IsMidi(chosen!))
+            {
+                bytes = File.ReadAllBytes(chosen!);
+                playedBars = BarsOfTheSongBeside(chosen!);
+            }
+            else
+            {
+                bytes = MidiWriter.ToBytes(ScoreReader.LoadFile(chosen!), out playedBars);
+            }
+
+            song = MidiFileReader.Read(bytes);
             return true;
         }
         catch (Exception error)
@@ -92,6 +108,27 @@ public static partial class PartPlayback
             // Any reader failure means this one part cannot be shown; the strip shows the sentence, never a crash.
             problem = ErrorText.Describe(error, "This part cannot be shown", ErrorText.TryAgainOrSupport);
             return false;
+        }
+    }
+
+    // A MIDI file holds its repeats written out, so the bar numbers come from the Guitar Pro file of the same name.
+    private static IReadOnlyList<PlayedMasterBar> BarsOfTheSongBeside(string midiPath)
+    {
+        string guitarPro = Path.ChangeExtension(midiPath, GuitarProWriter.Extension);
+        if (!File.Exists(guitarPro))
+        {
+            return [];
+        }
+
+        try
+        {
+            MidiWriter.ToBytes(ScoreReader.LoadFile(guitarPro), out var playedBars);
+            return playedBars;
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // Only the bar numbers are missing then: the part plays and shows as before, without a message.
+            return [];
         }
     }
 

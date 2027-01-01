@@ -12,12 +12,16 @@ public partial class PresetNameWindow : Window
     private readonly Func<string, string> checkName;
     private readonly Func<string, string, string> rename;
     private readonly Func<string, string> delete;
+    private readonly Func<string, bool> mayReplace;
 
     /// <param name="checkName">Checks a new name before Save closes the window; returns "" or the problem.</param>
     /// <param name="rename">Renames a saved preset (old name, new name); returns "" or the problem.</param>
     /// <param name="delete">Deletes a saved preset; returns "" or the problem.</param>
-    public PresetNameWindow(Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete)
+    /// <param name="mayReplace">Asks, while the window is open, whether a saved preset of this name may be replaced; true for a free name.</param>
+    public PresetNameWindow(Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete,
+        Func<string, bool> mayReplace)
     {
+        this.mayReplace = mayReplace;
         this.savedNames = savedNames;
         this.checkName = checkName;
         this.rename = rename;
@@ -81,7 +85,7 @@ public partial class PresetNameWindow : Window
         // A name that cannot be used keeps the window open with the reason, so nothing has to be typed again.
         string problem = checkName(PresetName);
         ShowProblem(problem);
-        if (problem.Length == 0)
+        if (problem.Length == 0 && mayReplace(PresetName))
         {
             DialogResult = true;
         }

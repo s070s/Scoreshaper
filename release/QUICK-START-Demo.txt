@@ -9,13 +9,14 @@ DEMO OR FULL (what is the same, what is not)
   Play and the notes strip                                      | Yes                  | Yes
   Editor: open, change and play a song                          | Yes                  | Yes
   Editor: save, rename or delete a song                         | No                   | Yes
+  Editor: export or print                                       | No                   | Yes
   Printable practice sheets                                     | Yes                  | Yes
   Exact copies (moved to the Recycle Bin)                       | Yes                  | Yes
   One run, one catalogue and one riff library for a whole library | No: 10 songs per run | Yes
 
 THE FREE DEMO
-- This is the free Demo. It has every setting of the full version, with two limits: the Editor never
-  saves, renames or deletes a song (see EDITOR below), and each run saves at most 10 songs (songs already in the save folder count among the 10; damaged songs
+- This is the free Demo. It has every setting of the full version, with two limits: the Editor does not save,
+  export or print, and never renames or deletes a song (see EDITOR below), and each run saves at most 10 songs (songs already in the save folder count among the 10; damaged songs
   and songs that a filter, "Skip same music" or nothing to save left out do not). "Preview" still shows every song
   and marks the ones past the limit. If your folder has more than 10 songs, "Process" saves 10 and
   lists the others as skipped, with the reason. To go on, move the finished songs out of the songs
@@ -34,7 +35,8 @@ and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). Your original file
 never changed (unless you choose to move exact copies to the Recycle Bin).
 
 NEEDS
-- Windows 10 or 11, 64-bit. Nothing else to install for ScoreShaper itself.
+- Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.
+  Nothing else to install for ScoreShaper itself.
 - About 1 GB of free memory (2 GB for "Whole songs, repeat signs written out" on very long songs).
 - Guitar Pro 7 or 8 to open .gp results (or any program that opens Guitar Pro 7 files); any MIDI
   player for .mid results.
@@ -52,7 +54,7 @@ START
    ScoreShaper cannot run on that PC, and please do not switch Windows security off for it. To see
    whether Smart App Control is on: Windows Security > App & browser control > Smart App Control
    settings. That is what the free Demo is for: you find out before you buy.
-   The front page on the left walks you through the three steps every run needs:
+   The Start page on the left walks you through the three steps every run needs:
 2. "1. Your songs": press "Choose a folder, or drop one here" (or drag a folder onto the card) and pick the folder with
    your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .kar, MusicXML, alphaTex). Subfolders are included. The card
    says how many songs it found.
@@ -124,8 +126,11 @@ GOOD TO KNOW
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
 
+REMOVE SCORESHAPER
+How do I remove ScoreShaper? Close ScoreShaper and delete its files: the folder ScoreShaper-<version> from the zip, or, when you put ScoreShaper.exe into a folder with other things, only the files that came with it. Delete its shortcut too. To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. ScoreShaper also unpacks about 20 MB of its own files for each version into the folder of temporary files. To delete them, close ScoreShaper, press Windows+R, type %TEMP%\.net, press Enter and delete the folder ScoreShaper there. You can do this at any time: ScoreShaper makes what it needs again at the next start. Your songs and results are in your own folders and stay. The Demo and the full version share these three folders.
+
 HELP
-Write a comment on the ScoreShaper page on itch.io (https://s070s.itch.io/scoreshaper). I reply within 1 week.
+Write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io (https://s070s.itch.io/scoreshaper). I reply within 1 week.
 Please say what you did and what happened, and paste the support details (Help > Support > Copy support details:
 the version and Windows, nothing personal). Comments there are public, so please do not paste log files or folder
 names: if I need the log.txt and report.csv files of the run or a problem log, I reply with how to send them.

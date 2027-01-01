@@ -75,7 +75,19 @@ public sealed partial class EditorViewModel
     {
         // A tick after a spoiled copy comes sooner; the next one waits the setting's time again.
         TimeBackups(backupMinutes());
-        if (isMakingBackup || isMakingFiles || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
+        if (isMakingBackup || isMakingFiles || screen is null || openSong is null)
+        {
+            return;
+        }
+
+        bool isShownOverSavedSong = screen.ShownChange is { HadUnsavedChanges: false };
+        var tick = EditorBackups.TickFor(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup, isShownOverSavedSong);
+        if (tick == BackupTick.RemoveCopies)
+        {
+            RemoveBackups();
+        }
+
+        if (tick != BackupTick.Copy)
         {
             return;
         }
@@ -198,8 +210,8 @@ public sealed partial class EditorViewModel
         CutSaveLine = CutSaves.Finish(editorSettings(), new SongSaver(), backups);
         SayCutSaves();
         var offers = backups.LeftOver(out var unreadableNames, out var damagedMessages);
-        string unreadableNotice = string.Join(" ", unreadableNames.Select(backups.UnreadableMessage).Concat(damagedMessages));
-        Message = unreadableNotice;
+        // A window of its own: the Editor's line is emptied by the song that is opened next, and is not seen on the start page.
+        ShowUnreadableCopies(unreadableNames.Select(backups.UnreadableMessage).Concat(damagedMessages));
         foreach (var backup in offers)
         {
             var answer = AskRestore(backup);
@@ -216,8 +228,6 @@ public sealed partial class EditorViewModel
 
             if (Restore(backup))
             {
-                // The restored song may have said something itself, such as an audio file that is not found.
-                Message = StatusLines.WithNotice(Message, unreadableNotice);
                 SayCutSaves();
                 return true;
             }
@@ -235,10 +245,24 @@ public sealed partial class EditorViewModel
     /// <summary>"Reopen last song" at the start: the line about cut off saves stays above the song.</summary>
     public void OpenLastSong(string path) => OpenPath(path, SayCutSaves);
 
+    /// <summary>
+    /// Opens a song and runs <paramref name="whenShown"/> once it is the open song: not after a question about unsaved changes was answered Cancel, and
+    /// not for a file that cannot be read.
+    /// </summary>
+    public void OpenPathThen(string path, Action? whenShown) =>
+        OpenPath(path, () =>
+        {
+            if (IsOpenSong(path))
+            {
+                whenShown?.Invoke();
+            }
+        });
+
     /// <summary>A song that cannot be read: when it has a backup copy, asks to restore it. True when the question was answered with Restore and the copy opened.</summary>
     private bool OfferBackupFor(string path)
     {
-        var backup = backups.For(path);
+        var backup = backups.For(path, out var unreadableNames);
+        ShowUnreadableCopies(unreadableNames.Select(backups.UnreadableMessage));
         if (backup is null)
         {
             return false;
@@ -253,8 +277,17 @@ public sealed partial class EditorViewModel
         return answer == ThreeWayChoice.First && Restore(backup);
     }
 
+    private static void ShowUnreadableCopies(IEnumerable<string> sentences)
+    {
+        string text = string.Join(" ", sentences);
+        if (text.Length > 0)
+        {
+            Dialogs.ShowMessage(text);
+        }
+    }
+
     private static ThreeWayChoice AskRestore(Backup backup) =>
-        Dialogs.AskThreeWay(EditorBackups.RestoreQuestion(backup.Info.Name), "Restore", "Discard");
+        Dialogs.AskThreeWay(EditorBackups.RestoreQuestion(backup), "Restore", "Discard");
 
     /// <summary>Opens the copy as the song with unsaved changes (the blue dot is on; Save goes to the song's own file). Its copies stay until the song is saved or closed.</summary>
     private bool Restore(Backup backup)

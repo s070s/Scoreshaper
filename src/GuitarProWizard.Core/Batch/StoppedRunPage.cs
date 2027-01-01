@@ -36,6 +36,6 @@ public static class StoppedRunPage
             return $"{ProblemStart}: {problem.Message}";
         }
 
-        return ErrorText.Describe(problem, ProblemStart);
+        return ErrorText.Describe(problem, ProblemStart, ErrorText.TryAgainOrChooseFolder);
     }
 }

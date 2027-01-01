@@ -25,7 +25,7 @@ public partial class ExportWindow : Window
     /// <summary>The folder the files went to.</summary>
     public string Folder => FolderBox.Text.Trim();
 
-    public ExportWindow(Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
+    public ExportWindow(Score score, string songName, string folder, bool hasSelection, SongPart? onScreen, string hiddenTracksLine,
         Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
     {
         this.songsFolderLine = songsFolderLine;
@@ -39,6 +39,8 @@ public partial class ExportWindow : Window
         ResolutionBox.ItemsSource = EditorExport.PictureResolutions.Select(dots => $"{dots} dpi").ToList();
         ResolutionBox.SelectedIndex = EditorExport.PictureResolutions.ToList().IndexOf(EditorExport.DefaultResolution);
         PartBoxes.Fill(PartList, score, new PartTicks([SongParts.AllTracksName], onScreen));
+        HiddenTracksText.Text = hiddenTracksLine;
+        HiddenTracksText.Visibility = hiddenTracksLine.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowFormat();
         ClearProblemOnChange();
         FolderBox.TextChanged += (sender, eventArgs) => ShowSongsFolderLine();

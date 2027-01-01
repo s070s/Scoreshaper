@@ -30,6 +30,10 @@ public static class NoteCutter
     // margins, which is 8 frames of 11.6 ms; 4 frames (46 ms) is above a jump and below that glide.
     private const int MinGlideFrames = 4;
 
+    // A slide goes through the half steps in pieces too short for notes, so the piece right before the new note is only one
+    // step away. Against the last note itself, clean jumps give at most 5 frames in between and quick slides 8 to 15.
+    private const int MinSlideFrames = 7;
+
     // "Clearly between" = further than this many semitones from both notes' pitches; the pitch of a held note wobbles by less.
     private const double GlideMarginSemitones = 0.25;
 
@@ -55,16 +59,23 @@ public static class NoteCutter
     /// The notes of the track, split also at <paramref name="onsetFrames"/> (frames of the track). A note of another pitch that
     /// starts in the frame where the one before it ended (no unvoiced frame between, even when a too short piece lies
     /// between them) is marked <see cref="FoundNote.AfterBend"/> when the pitch glided into it: at least
-    /// <see cref="MinGlideFrames"/> voiced frames around the boundary lie clearly between the two pitches.
+    /// <see cref="MinGlideFrames"/> voiced frames around the boundary lie clearly between the two pitches, or at least
+    /// <see cref="MinSlideFrames"/> between the pitches of the new piece and of the last piece that became a note.
     /// </summary>
     public static IReadOnlyList<FoundNote> Cut(PitchTrack track, IReadOnlyCollection<int> onsetFrames)
     {
         var notes = new List<FoundNote>();
         Segment? before = null;
+        // The last piece that became a note, as long as the pieces since then follow each other without a gap.
+        Segment? lastNote = null;
         foreach (Segment segment in FindSegments(track, onsetFrames.ToHashSet()))
         {
-            bool glided = before != null && before.Value.EndFrame == segment.StartFrame && before.Value.Pitch != segment.Pitch
-                && CountFramesBetween(track, segment.StartFrame, before.Value.Pitch, segment.Pitch) >= MinGlideFrames;
+            bool touches = before != null && before.Value.EndFrame == segment.StartFrame;
+            // The real middle pitches, so a guitar that is out of tune makes no slide either.
+            bool glided = touches && before!.Value.Pitch != segment.Pitch
+                && CountFramesBetween(track, segment.StartFrame, MiddlePitch(track, before.Value), MiddlePitch(track, segment)) >= MinGlideFrames;
+            lastNote = touches ? lastNote : null;
+            bool slid = lastNote != null && SlidFrom(track, lastNote.Value, segment);
             before = segment;
 
             // The research ends the last note at the time of the last frame.
@@ -73,12 +84,36 @@ public static class NoteCutter
             // The whole piece is judged, not single frames, so a real note is not cut into parts.
             if (end - start >= MinNoteSeconds && HoldsATone(track, segment))
             {
-                notes.Add(new FoundNote(segment.Pitch, start, end, Sure: true, HeardAsPitch: segment.Pitch, AfterBend: glided));
+                notes.Add(new FoundNote(segment.Pitch, start, end, Sure: true, HeardAsPitch: segment.Pitch, AfterBend: glided || slid));
+                lastNote = segment;
             }
         }
 
         return notes;
     }
+
+    // The real middle pitches, not the rounded ones, so a guitar that is out of tune or a vibrato makes no slide.
+    private static bool SlidFrom(PitchTrack track, Segment from, Segment to)
+    {
+        if (from.Pitch == to.Pitch)
+        {
+            return false;
+        }
+
+        // The new piece may start after the slide has arrived (an attack cuts it in two, or the guitar is out of tune), so the
+        // frames are counted from where the arrival began.
+        double target = MiddlePitch(track, to);
+        int arrival = to.StartFrame;
+        while (arrival > from.StartFrame && IsBetween(track, arrival - 1, target - GlideMarginSemitones, target + GlideMarginSemitones))
+        {
+            arrival--;
+        }
+
+        return CountFramesBetween(track, arrival, MiddlePitch(track, from), target) >= MinSlideFrames;
+    }
+
+    private static double MiddlePitch(PitchTrack track, Segment segment) => OnsetDetector.Median(
+        [.. Enumerable.Range(segment.StartFrame, segment.EndFrame - segment.StartFrame).Select(frame => FractionalMidi(track, frame))]);
 
     private static bool HoldsATone(PitchTrack track, Segment segment) =>
         track.VoicedChance.Take(segment.StartFrame..segment.EndFrame).Any(chance => chance >= MinVoicedChance);
@@ -140,7 +175,7 @@ public static class NoteCutter
 
     // The voiced frames in a row, going back from the frame before the boundary and forward from the boundary frame, whose
     // pitch is clearly between the two note pitches.
-    private static int CountFramesBetween(PitchTrack track, int boundaryFrame, int fromPitch, int toPitch)
+    private static int CountFramesBetween(PitchTrack track, int boundaryFrame, double fromPitch, double toPitch)
     {
         double low = Math.Min(fromPitch, toPitch) + GlideMarginSemitones;
         double high = Math.Max(fromPitch, toPitch) - GlideMarginSemitones;

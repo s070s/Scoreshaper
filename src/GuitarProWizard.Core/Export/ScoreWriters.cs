@@ -43,8 +43,8 @@ public static class GuitarProWriter
 
     /// <summary>What alphaTab's writer cannot put into score.gpif. The song is only read.</summary>
     private static string Finished(string scoreText, Score score) =>
-        WithAppMark(GpifInstrumentNames.Write(GpifOpenStrings.Write(
-            GpifNoteNames.Write(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score), score)), score));
+        WithAppMark(GpifInvertedStems.Write(GpifInstrumentNames.Write(GpifOpenStrings.Write(
+            GpifNoteNames.Write(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score), score)), score), score));
 
     public static byte[] ToBytes(Score score)
     {
@@ -159,16 +159,6 @@ public static class MidiWriter
         return bytes;
     }
 
-    /// <summary>
-    /// The MIDI of the whole song without the MIDI tracks of the tracks hidden in the editor. Written whole first, so the shown tracks keep everything
-    /// the song in memory holds (a copy through a Guitar Pro file would lose its volume changes, trill speeds and mixer levels).
-    /// </summary>
-    public static byte[] ToBytesOfShownTracks(Score score) => TimeLimit.Run(() =>
-    {
-        var draft = Draft(score, leavesOutHiddenTracks: true);
-        return Finish(draft.Bytes, draft.TrackNames, score.Title);
-    }, WriterStuck);
-
     /// <summary>Runs alphaTab's MIDI writer on this thread (ToBytes adds the time limit; the warm-up calls this directly).</summary>
     internal static byte[] Generate(Score score) => GenerateWithBars(score).Bytes;
 
@@ -202,7 +192,7 @@ public static class MidiWriter
     public static byte[] Finish(byte[] draftBytes, IReadOnlyList<string> trackNames, string title = "") =>
         MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames, OldTextCodePage.OfThisPc, title);
 
-    private static MidiDraft Draft(Score score, bool playsRepeats = true, bool leavesOutHiddenTracks = false)
+    private static MidiDraft Draft(Score score, bool playsRepeats = true)
     {
         // Asked first: on such jumps the writer below would go round until the time limit and keep a core busy after it.
         string endless = Validation.JumpCheck.EndlessProblem(score);
@@ -245,7 +235,6 @@ public static class MidiWriter
         FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, tickShift);
         PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
-        var writtenTracks = leavesOutHiddenTracks ? RemoveHiddenTracks(score, midiFile) : [.. score.Tracks];
         // Last, so the conductor track is rounded with the others.
         RoundToWholeTicks(midiFile);
         var curve = new Music.TempoCurve(score);
@@ -255,7 +244,7 @@ public static class MidiWriter
                 new PlayedMasterBar(played.Start, played.End, played.MasterBar, curve.At(curve.BarStart((int)played.MasterBar.Index)))),
         ];
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
-        return new MidiDraft(bytes, playedBars, [.. writtenTracks.Select(track => track.Name)], tickShift);
+        return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)], tickShift);
     }
 
     /// <summary>
@@ -268,21 +257,6 @@ public static class MidiWriter
         {
             midiEvent.Tick = Math.Round(midiEvent.Tick);
         }
-    }
-
-    /// <summary>Takes the MIDI tracks of the hidden tracks out (the writer makes one per track, after the tempo track); returns the tracks that stay.</summary>
-    private static List<Track> RemoveHiddenTracks(Score score, MidiFile midiFile)
-    {
-        int tempoTracks = midiFile.Tracks.Count - score.Tracks.Count;
-        for (int index = score.Tracks.Count - 1; index >= 0; index--)
-        {
-            if (!score.Tracks[index].IsVisibleOnMultiTrack)
-            {
-                midiFile.Tracks.RemoveAt(tempoTracks + index);
-            }
-        }
-
-        return score.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
     }
 
     /// <summary>alphaTab's writer run over the song as it is played; the master bars of the bars it played are the song's own.</summary>

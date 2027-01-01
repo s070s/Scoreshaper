@@ -8,6 +8,9 @@ public class EditorFileActionsTests
     // Answers for the questions, and a list of what was asked.
     private sealed class FakeQuestions(string? name = null, bool confirms = true, bool hasChanges = false) : IFileQuestions
     {
+        // A declined "Replace?" brings the name box back: it is cancelled then, or the same question would come for ever.
+        private bool declined;
+
         public List<string> Asked { get; } = [];
 
         /// <summary>What happens while a question is open.</summary>
@@ -17,13 +20,14 @@ public class EditorFileActionsTests
         {
             Asked.Add(question);
             WhileOpen();
-            return name;
+            return declined ? null : name;
         }
 
         public bool Confirm(string question, string actionText)
         {
             Asked.Add(question);
             WhileOpen();
+            declined = !confirms;
             return confirms;
         }
 
@@ -383,7 +387,7 @@ public class EditorFileActionsTests
         var deleted = Actions(yes, moved).Delete(path, () => path);
 
         Assert.Equal((FileOutcomeKind.Deleted, true), (deleted.Kind, deleted.OpenSongAffected));
-        Assert.Equal(["changes", "Move a.gp to the Recycle Bin?\n\nYou can get it back from there. Your unsaved changes to it are lost."], yes.Asked);
+        Assert.Equal(["changes", "Move a.gp to the Recycle Bin?\n\nYou can get it back from there. Your unsaved changes to it are lost." + EditorFiles.FolderSentence(path)], yes.Asked);
     }
 
     [Fact]
@@ -396,7 +400,8 @@ public class EditorFileActionsTests
 
         Actions(questions, []).Rename(path, () => open);
 
-        Assert.EndsWith("so you can get it back from there. Your unsaved changes to it are lost.", questions.Asked[^1]);
+        string replace = questions.Asked.Last(question => question.StartsWith("Replace ", StringComparison.Ordinal));
+        Assert.EndsWith("so you can get it back from there. Your unsaved changes to it are lost.", replace);
     }
 
     [Fact]
@@ -408,7 +413,7 @@ public class EditorFileActionsTests
 
         Actions(questions, []).Delete(path, () => SongFile(folder, "b.gp"));
 
-        Assert.Equal(["Move a.gp to the Recycle Bin?\n\nYou can get it back from there."], questions.Asked);
+        Assert.Equal(["Move a.gp to the Recycle Bin?\n\nYou can get it back from there." + EditorFiles.FolderSentence(path)], questions.Asked);
     }
 
     [Theory]

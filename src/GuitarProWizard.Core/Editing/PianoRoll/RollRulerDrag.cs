@@ -42,10 +42,15 @@ public sealed class RollRulerDrag
     private RollViewport view = new();
     private RollRulerSettings settings = new(null, 0, false);
     private double pressX;
+    // With this the move is measured from the time of the press, so a roll that scrolls under the pointer counts as a move.
+    private long pressScrollTick;
     private long pressTick;
     private bool hasMoved;
 
     public bool IsActive => mode != Mode.Idle;
+
+    /// <summary>True once the press is a drag; the roll scrolls at an edge only then.</summary>
+    public bool HasMoved => hasMoved;
 
     /// <summary>True when the drag moves a loop flag (the preview is the loop), false when it selects time (the preview is the selection).</summary>
     public bool IsLoopDrag => mode is Mode.StartFlag or Mode.EndFlag;
@@ -62,6 +67,7 @@ public sealed class RollRulerDrag
         time = songTime;
         settings = rulerSettings;
         pressX = x;
+        pressScrollTick = view.ScrollTick;
         pressTick = Clamped(view.TickAt(x));
         hasMoved = false;
         Preview = null;
@@ -76,7 +82,8 @@ public sealed class RollRulerDrag
             return;
         }
 
-        hasMoved |= Math.Abs(x - pressX) >= DragThresholdPixels;
+        double scrolled = (view.ScrollTick - pressScrollTick) * view.PixelsPerTick;
+        hasMoved |= Math.Abs(x - pressX + scrolled) >= DragThresholdPixels;
         if (!hasMoved)
         {
             return;

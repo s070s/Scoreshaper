@@ -715,7 +715,7 @@ public class SwingCommandTests
     {
         var score = TwoSwungBars();
 
-        Assert.True(new AddChordNoteCommand(NoteCommandTests.Beat(0, 1), 3, 2).Apply(score).Success);
+        Assert.True(new SetFretCommand(NoteCommandTests.Beat(0, 1), 3, 2).Apply(score).Success);
 
         Assert.Equal([(153, 153), (153, 153)], Timings(score, 0).Skip(1).Take(2));
     }

@@ -2,6 +2,7 @@ using AlphaTab;
 using AlphaTab.Model;
 using AlphaTab.Rendering;
 using AlphaTab.Rendering.Utils;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -100,6 +101,7 @@ public static class SheetRenderer
         var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers, shortNames);
         var settings = PrintSettings(sheet);
         settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
+        Editing.ShowDynamicsCommand.ApplyToDrawing(score, settings);
         var hiddenSigns = new List<Action>();
         var hiddenMarks = new List<Automation>();
         var apartBars = new List<MasterBar>();
@@ -559,8 +561,7 @@ public static class SheetRenderer
         {
             // A chord name that points to no chord would stop alphaTab; the sheet leaves it off.
             Loading.MissingChordFixer.Fix(staff);
-            var used = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
-                .Select(beat => beat.ChordId).Where(chordId => !string.IsNullOrEmpty(chordId)).OfType<string>().ToHashSet();
+            var used = UsedChords.Of(staff);
             if (staff.Chords == null)
             {
                 continue;

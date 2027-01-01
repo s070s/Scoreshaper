@@ -23,7 +23,7 @@ public static class LyricsTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(BarKey, "From bar", 1, 1, MostBars).Explained("The bar of the first syllable. It goes on the first note from this bar on; each next syllable goes on the next note."),
-        .. Enumerable.Range(0, LyricsText.MostVerses).Select(verse => ToolField.MultilineText(TextKey(verse), VerseName(verse), "", LyricsText.Problem)
+        .. Enumerable.Range(0, LyricsText.MostVerses).Select(verse => (ToolField.MultilineText(TextKey(verse), VerseName(verse), "", LyricsText.Problem) with { HasLineLabels = true })
             .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A + puts two words on one note (te+a). A line break is a space. Rests, held notes and grace notes are skipped. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
     ];
 
@@ -53,8 +53,47 @@ public static class LyricsTool
         {
             int bar = values.Int(BarKey) - 1;
             // A number that is only half typed names no bar yet.
-            return bar < 0 || bar >= staff.Bars.Count ? [] : FillUntouched(staff, bar, values, filled);
+            if (bar < 0 || bar >= staff.Bars.Count)
+            {
+                return [];
+            }
+
+            var boxes = FillUntouched(staff, bar, values, filled);
+            boxes.AddRange(Labels(staff, bar, values, boxes));
+            return boxes;
         };
+    }
+
+    // The bar numbers beside each verse box, for the words the box holds after the fill.
+    private static List<(string Key, string Text)> Labels(Staff staff, int bar, ToolValues values, List<(string Key, string Text)> filledNow)
+    {
+        var labels = new List<(string Key, string Text)>();
+        foreach (int verse in Enumerable.Range(0, LyricsText.MostVerses))
+        {
+            string key = TextKey(verse);
+            int fresh = filledNow.FindIndex(box => box.Key == key);
+            string text = fresh < 0 ? values.Text(key) : filledNow[fresh].Text;
+            labels.Add((ToolField.LineLabelsKey(key), string.Join('\n', LineLabels(staff, bar, verse, text))));
+        }
+
+        return labels;
+    }
+
+    /// <summary>For each line of a verse box the bar its first syllable goes to ("bar 5"), or "" when the line finds no note.</summary>
+    public static IReadOnlyList<string> LineLabels(Staff staff, int fromBar, int verse, string text)
+    {
+        var plan = LyricsPlan.Make(staff, fromBar, verse, LyricsText.Split(text));
+        var labels = new List<string>();
+        int first = 0;
+        foreach (string line in text.Split('\n'))
+        {
+            int count = LyricsText.Split(line).Count;
+            bool hasNote = count > 0 && first < plan.Placed.Count;
+            labels.Add(hasNote ? string.Create(CultureInfo.InvariantCulture, $"bar {plan.Placed[first].Beat.Voice.Bar.Index + 1}") : "");
+            first += count;
+        }
+
+        return labels;
     }
 
     private static List<(string Key, string Text)> FillUntouched(Staff staff, int bar, ToolValues values, Dictionary<string, string> filled)

@@ -51,7 +51,7 @@ public static class EditorTextTab
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new ExportResult(ErrorText.Describe(error, $"The text tab could not be written to {path}"), []);
+            return new ExportResult(ErrorText.Describe(error, $"The text tab could not be written to {path}", ErrorText.TryAgainOrChooseFolder), []);
         }
 
         return new ExportResult("", [path], warning);

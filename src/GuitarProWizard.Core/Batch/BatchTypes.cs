@@ -207,6 +207,9 @@ public sealed class FileReport
     /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally or almost equally well).</summary>
     public bool NeedsKeyChoice { get; set; }
 
+    /// <summary>True when the song failed only because its file could not be read at that moment (in use, or not fetched from the cloud).</summary>
+    public bool CouldNotBeReadNow { get; set; }
+
     /// <summary>True when a watch batch left files of this song alone because they are the user's own.</summary>
     public bool KeepsUsersFiles { get; set; }
 
@@ -236,6 +239,12 @@ public sealed class FileReport
 
     /// <summary>True when the song moved by semitones while its key was unclear, so no key can be named after the move.</summary>
     public bool MovedWithUnclearKey { get; set; }
+
+    /// <summary>True when every part of the song was left out as a repeat of songs that are not in the folder any more.</summary>
+    public bool RepeatsOnlyGoneSongs { get; set; }
+
+    /// <summary>True when the run stopped itself (a full disk, a drive that is gone) before this song was done.</summary>
+    public bool StoppedByDisk { get; set; }
 
     /// <summary>"C/Am", "E/C#m → C/Am" after a move, every fitting key when unclear, "(key unclear)" after a move of such a song, or "".</summary>
     public string KeyText

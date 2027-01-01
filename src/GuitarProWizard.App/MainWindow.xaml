@@ -106,7 +106,7 @@
 
     <!-- Wide window: the left column (440 px, 400 px under 1400 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line (WindowLayout has the sizes). -->
     <!-- While All settings is open, the page above covers the window; the header and this content are hidden then, so the Tab key and a screen reader do not reach what is covered. -->
-    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Disabled" Focusable="False"
+    <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Disabled" Focusable="False" PanningMode="None"
                   Visibility="{Binding ShowStartArea, Converter={StaticResource ShowWhenTrue}}">
     <Grid x:Name="ContentGrid">
       <Grid.ColumnDefinitions>
@@ -314,13 +314,21 @@
                             <ListBox.ItemContainerStyle>
                               <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                 <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnPresetItemClick" />
+                                <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
                               </Style>
                             </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                               <DataTemplate>
                                 <StackPanel ToolTip="{Binding Description}">
                                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                  <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                      <Style TargetType="TextBlock" BasedOn="{StaticResource ListSecondText}">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+                                      </Style>
+                                    </TextBlock.Style>
+                                  </TextBlock>
                                 </StackPanel>
                               </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -715,7 +723,7 @@
                   <TextBlock DockPanel.Dock="Right" Text="new rows appear here as each song finishes" Style="{StaticResource Caption}" />
                   <TextBlock Text="Finished so far" FontWeight="SemiBold" />
                 </DockPanel>
-                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" KeyboardNavigation.TabNavigation="Once" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" AutomationProperties.Name="Results table"
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" KeyboardNavigation.TabNavigation="Once" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False" CanUserReorderColumns="False" AutomationProperties.Name="Results table"
                           SelectionMode="Extended" SelectionUnit="FullRow" SelectedItem="{Binding SelectedResult}" SelectionChanged="OnResultsSelectionChanged"
                           PreviewKeyDown="OnPartsKeyDown" PreviewMouseLeftButtonDown="OnResultsMouseDown" PreviewMouseLeftButtonUp="OnResultsMouseUp"
                           PreviewMouseMove="OnResultsMouseMove" PreviewMouseRightButtonDown="OnResultsRightMouseDown" ContextMenuOpening="OnResultsContextMenuOpening" Background="Transparent" BorderThickness="0"
@@ -1013,14 +1021,14 @@
                   <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
                           Command="{Binding MoveChosenSongsCommand}"
                           ToolTip="{Binding MoveChosenSongsHint}" ToolTipService.ShowOnDisabled="True" />
-                  <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False" AutomationProperties.Name="Songs with an unclear key"
+                  <DataGrid ItemsSource="{Binding KeyChoiceRows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" AutomationProperties.Name="Songs with an unclear key"
                             Background="Transparent" BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
                     <DataGrid.Columns>
-                      <DataGridTemplateColumn Header="Song" IsReadOnly="True" MaxWidth="360">
+                      <DataGridTemplateColumn Header="Song" IsReadOnly="True" Width="360" MinWidth="230">
                         <DataGridTemplateColumn.CellTemplate>
                           <DataTemplate>
                             <StackPanel>
-                              <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" ToolTip="{Binding File}" />
                               <TextBlock Text="{Binding InfoText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                             </StackPanel>
                           </DataTemplate>
@@ -1131,10 +1139,9 @@
                                    NoteBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                    Tracks="{Binding PreviewTracks}"
                                    LineBrush="{DynamicResource TextFillColorPrimaryBrush}"
-                                   LitBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                    MarkBrush="{DynamicResource AccentFillColorDefaultBrush}" MarkedBars="{Binding MarkedBars, Mode=TwoWay}"
                                    AutomationProperties.Name="Notes of the selected part" KeyDown="OnPlayKeyDown"
-                                   AutomationProperties.ItemStatus="{Binding PreviewTimeText}"
+                                   AutomationProperties.ItemStatus="{Binding PreviewStatusText}"
                                    AutomationProperties.HelpText="{x:Static viewModels:MainViewModel.PreviewToolTip}">
                     <!-- What the strip does, then one line per track with the colour of its notes. -->
                     <app:PartPreview.ToolTip>

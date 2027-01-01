@@ -62,7 +62,7 @@ public static class RunInfoTexts
     /// "Making files: song 7 of 10" ("Making the plan: ..." for a Preview). The Demo's Process run counts the songs it saves,
     /// out of its limit; every other run counts the songs done, out of all of them.
     /// </summary>
-    public static string MakingLine(bool previewOnly, int done, int total, int saved, int? songLimit)
+    public static string MakingLine(bool previewOnly, int done, int total, int saved, int? songLimit, bool isCatalogOnly = false)
     {
         if (total == 0)
         {
@@ -73,7 +73,20 @@ public static class RunInfoTexts
         int shownTotal = isDemoRun ? Math.Min(total, songLimit!.Value) : total;
         int shownDone = isDemoRun ? saved : done;
         int songNumber = Math.Min(shownDone + 1, shownTotal);
-        return $"{(previewOnly ? "Making the plan" : "Making files")}: song {songNumber} of {shownTotal}";
+        string what = isCatalogOnly ? "Making the catalogue" : "Making files";
+        return $"{(previewOnly ? "Making the plan" : what)}: song {songNumber} of {shownTotal}";
+    }
+
+    /// <summary>The stop label of a run: a catalogue run stops after a song, as it writes no parts.</summary>
+    public static string StoppingText(bool isCatalogOnly) => isCatalogOnly ? "Stopping after the current song…" : "Stopping after the current part…";
+
+    /// <summary>The Stop run tooltip of a run.</summary>
+    public static string StopRunHint(bool isCatalogOnly, bool isWatching)
+    {
+        string watching = isWatching ? " and stop watching" : "";
+        return isCatalogOnly
+            ? $"Stop after the song being read{watching}; the catalogue is made of the songs read so far."
+            : $"Stop after the part being written{watching}; files already written stay.";
     }
 
     /// <summary>"Demo: 6 of 10 songs saved".</summary>

@@ -235,7 +235,7 @@ internal sealed class NotePerformanceRounding
         ExactVelocity(note) is { } exact ? exact - (VelocityStep * StepsOf(note)) : VelocityOf(note.Dynamics);
 
     // The numbers of alphaTab's MidiUtils.DynamicToVelocity, which is not public.
-    private static int VelocityOf(DynamicValue dynamics) => dynamics switch
+    internal static int VelocityOf(DynamicValue dynamics) => dynamics switch
     {
         <= DynamicValue.FFF => PppVelocity + (VelocityStep * (int)dynamics),
         DynamicValue.PPPP => 10,

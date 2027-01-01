@@ -106,7 +106,7 @@ public sealed partial class MainViewModel : IDisposable
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            Dialogs.ShowProblem(ErrorText.Describe(error, "The songs folder cannot be watched"));
+            Dialogs.ShowProblem(ErrorText.Describe(error, "The songs folder cannot be watched", ErrorText.TryAgainOrChooseFolder));
             return;
         }
 
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel : IDisposable
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            AddLog(ErrorText.Describe(error, "The report could not be saved"));
+            AddLog(ErrorText.Describe(error, "The report could not be saved", ErrorText.TryAgainOrChooseFolder));
         }
 
         watchSession = null;
@@ -234,11 +234,29 @@ public sealed partial class MainViewModel : IDisposable
 
                 AddLog(batch.Count == 1 ? $"New or changed song: {batch[0]}" : $"{batch.Count} new or changed songs.");
                 await RunBatchAsync(previewOnly: false, batch, isWatchBatch: true);
+                FollowUpWatchGroup(session, batch);
             });
         if (freeWhenTooFull is long freeBytes)
         {
             WaitForRoom(freeBytes);
         }
+    }
+
+    /// <summary>
+    /// After a group: songs that could not be read are tried again by the watcher, and songs left out because of a changed
+    /// song wait for the next group.
+    /// </summary>
+    private void FollowUpWatchGroup(WatchSession? session, IReadOnlyCollection<string> batch)
+    {
+        // Watching may have been stopped during the run.
+        if (session is null || watchSession != session)
+        {
+            return;
+        }
+
+        var made = lastFiles.Where(file => batch.Contains(file.RelativePath)).ToList();
+        folderWatcher?.TryAgain(made.Where(file => file.CouldNotBeReadNow).Select(file => file.SourcePath));
+        waitingSongs.Add(session.SongsLeftOutFor(made));
     }
 
     /// <summary>One notice for all waiting songs, with a second try after a while; its number follows the songs that arrive.</summary>

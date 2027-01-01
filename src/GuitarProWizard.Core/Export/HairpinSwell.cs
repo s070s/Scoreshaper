@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Export;
 
 /// <summary>
 /// Makes playing follow a hairpin. alphaTab draws a crescendo or diminuendo but plays every note at its own velocity, so the note-on velocities in the MIDI that alphaTab
-/// generated are raised (or lowered) in a straight line over the hairpin by <see cref="HairpinCommand.LoudnessChange"/>, from the first sounding note to the last. The
+/// generated are raised (or lowered) in a straight line over the hairpin, from the loudness of the mark on its first sounding note to the loudness of the mark its last note
+/// or the note after it gives when that lies in the direction of the line, else by <see cref="HairpinCommand.LoudnessChange"/>. The
 /// velocities stored in the song are never touched (a Guitar Pro save would round them and the reader would turn them into dynamics). A repeat swells each time its bar is
 /// played. A note played in strokes gets the change on all of them. Over one held note the expression controller changes instead. A song without
 /// hairpins is not touched. A part cut out of a song remembers how far each of its beats had come in the song (<see cref="RememberShares"/>).
@@ -21,9 +22,10 @@ internal static class HairpinSwell
 
     /// <summary>
     /// How far a line has come (0 to 1) where a beat starts and ends. <c>Line</c> tells the beats of one line from those of another, and
-    /// <c>IsHeld</c> says whether the whole line lies over one held note.
+    /// <c>IsHeld</c> says whether the whole line lies over one held note. <c>StartLoudness</c> and <c>EndLoudness</c> are the velocities the whole
+    /// line goes from and to.
     /// </summary>
-    private sealed record Share(object Line, bool IsHeld, double Start, double End);
+    private sealed record Share(object Line, bool IsHeld, double Start, double End, int StartLoudness, int EndLoudness);
 
     private static readonly ConditionalWeakTable<Beat, Share> Shares = [];
 
@@ -33,9 +35,9 @@ internal static class HairpinSwell
     /// </summary>
     public static void RememberShares(Score score)
     {
-        foreach (var (_, beats) in score.Tracks.SelectMany(track => track.Staves).SelectMany(HairpinsOf))
+        foreach (var (type, beats) in score.Tracks.SelectMany(track => track.Staves).SelectMany(HairpinsOf))
         {
-            var shares = CountShares(beats);
+            var shares = CountShares(type, beats);
             for (int position = 0; position < beats.Count; position++)
             {
                 Shares.TryAdd(beats[position], shares[position]);
@@ -52,31 +54,64 @@ internal static class HairpinSwell
         }
     }
 
-    private static List<Share> CountShares(List<Beat> beats)
+    private static List<Share> CountShares(CrescendoType type, List<Beat> beats)
     {
         var line = new object();
+        var (from, to) = LoudnessOf(type, beats);
         if (!IsOverHeldNote(beats))
         {
-            return [.. beats.Select((_, position) => (double)position / (beats.Count - 1)).Select(share => new Share(line, false, share, share))];
+            return [.. beats.Select((_, position) => (double)position / (beats.Count - 1)).Select(share => new Share(line, false, share, share, from, to))];
         }
 
         // Over a held note the line goes by time, not by the beats.
         double lineStart = StartOf(beats[0]);
         double length = StartOf(beats[^1]) + beats[^1].PlaybackDuration - lineStart;
-        return [.. beats.Select(beat => new Share(line, true, (StartOf(beat) - lineStart) / length, (StartOf(beat) + beat.PlaybackDuration - lineStart) / length))];
+        return [.. beats.Select(beat => new Share(
+            line, true, (StartOf(beat) - lineStart) / length, (StartOf(beat) + beat.PlaybackDuration - lineStart) / length, from, to))];
+    }
+
+    /// <summary>
+    /// The velocities a line goes from and to: from the mark of its first beat, to the mark of its last beat or of the first note after it when that
+    /// mark lies in the direction of the line, else two dynamic steps on.
+    /// </summary>
+    private static (int From, int To) LoudnessOf(CrescendoType type, List<Beat> beats)
+    {
+        int direction = type == CrescendoType.Crescendo ? 1 : -1;
+        int from = NotePerformanceRounding.VelocityOf(beats[0].Dynamics);
+        var targets = new[] { beats[^1], FirstNoteBeatAfter(beats[^1]) }.OfType<Beat>().Select(beat => NotePerformanceRounding.VelocityOf(beat.Dynamics));
+        foreach (int target in targets)
+        {
+            if ((target - from) * direction > 0)
+            {
+                return (from, target);
+            }
+        }
+
+        return (from, from + (HairpinCommand.LoudnessChange * direction));
+    }
+
+    private static Beat? FirstNoteBeatAfter(Beat beat)
+    {
+        var next = BarRules.BeatAfter(beat);
+        while (next is not null && next.Notes.Count == 0)
+        {
+            next = BarRules.BeatAfter(next);
+        }
+
+        return next;
     }
 
     private static double StartOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart;
 
     /// <summary>The shares remembered from the song when every beat has one; else the run of beats counts for itself, as in an edited song.</summary>
-    private static List<Share> SharesOf(List<Beat> beats)
+    private static List<Share> SharesOf(CrescendoType type, List<Beat> beats)
     {
         var remembered = new List<Share>();
         foreach (var beat in beats)
         {
             if (!Shares.TryGetValue(beat, out var share))
             {
-                return CountShares(beats);
+                return CountShares(type, beats);
             }
 
             remembered.Add(share);
@@ -101,7 +136,7 @@ internal static class HairpinSwell
             var index = new NotePerformanceMidi.TrackIndex(midiTrack);
             foreach (var hairpin in hairpins)
             {
-                var shares = SharesOf(hairpin.Beats);
+                var shares = SharesOf(hairpin.Type, hairpin.Beats);
                 // A held note is struck once, so no velocity can change it.
                 if (shares[0].IsHeld)
                 {
@@ -109,7 +144,7 @@ internal static class HairpinSwell
                     continue;
                 }
 
-                Swell(hairpin, shares, index, passes, tickShift, claimed);
+                Swell(hairpin.Beats, shares, index, passes, tickShift, claimed);
             }
         }
     }
@@ -217,16 +252,18 @@ internal static class HairpinSwell
             && beat.PlaybackStart < other.PlaybackStart + other.PlaybackDuration);
 
     private static void Swell(
-        (CrescendoType Type, List<Beat> Beats) hairpin, List<Share> shares, NotePerformanceMidi.TrackIndex index, PlayedPasses passes, double tickShift,
-        HashSet<MidiEvent> claimed)
+        List<Beat> beats, List<Share> shares, NotePerformanceMidi.TrackIndex index, PlayedPasses passes, double tickShift, HashSet<MidiEvent> claimed)
     {
-        int change = hairpin.Type == CrescendoType.Crescendo ? HairpinCommand.LoudnessChange : -HairpinCommand.LoudnessChange;
-        for (int position = 0; position < hairpin.Beats.Count; position++)
+        for (int position = 0; position < beats.Count; position++)
         {
-            double share = shares[position].Start;
-            var beat = hairpin.Beats[position];
+            var share = shares[position];
+            var beat = beats[position];
+            double wanted = share.StartLoudness + ((share.EndLoudness - share.StartLoudness) * share.Start);
             foreach (var note in beat.Notes.Where(NoteEvents.HasOwnStart))
             {
+                // The mark of the note's own beat is in its velocity already; an exact velocity does not hear its mark.
+                bool isExact = NotePerformances.Get(note)?.Velocity is not null;
+                double change = wanted - (isExact ? share.StartLoudness : NotePerformanceRounding.VelocityOf(note.Dynamics));
                 foreach (var pass in passes.Of(beat.Voice.Bar))
                 {
                     var sameKey = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
@@ -241,7 +278,7 @@ internal static class HairpinSwell
                     foreach (var stroke in NoteStrokes.After(note, on, index.AllOn, end, claimed).Prepend(on))
                     {
                         claimed.Add(stroke);
-                        stroke.NoteVelocity = Math.Clamp(stroke.NoteVelocity + Math.Round(change * share), LowestVelocity, HighestVelocity);
+                        stroke.NoteVelocity = Math.Clamp(stroke.NoteVelocity + Math.Round(change), LowestVelocity, HighestVelocity);
                     }
                 }
             }

@@ -61,32 +61,6 @@ public class ContrastTests
         Assert.InRange(ContrastColours.Between(Flat(Dark.TextSecondary, new Rgb(0x2B, 0x2B, 0x2B)), new Rgb(0x2B, 0x2B, 0x2B)), 8.5, 10.0);
     }
 
-    [Theory]
-    [InlineData(false, 0x00, 0x3E, 0x92)]
-    [InlineData(false, 0x00, 0x67, 0xC0)]
-    [InlineData(true, 0x4C, 0xC2, 0xFF)]
-    [InlineData(true, 0x99, 0xEB, 0xFF)]
-    public void LitNote_IsAlwaysSeenAgainstTheNoteAndTheStrip(bool isDark, byte red, byte green, byte blue)
-    {
-        ThemeColours theme = isDark ? Dark : Light;
-        Rgb background = Strip(theme);
-        Rgb note = Flat(theme.NoteColour, background);
-
-        Rgb lit = ContrastColours.LitNote(new Rgb(red, green, blue), note, background, isDark);
-
-        Assert.True(ContrastColours.Between(lit, note) >= ContrastColours.MinimumGraphicContrast, "lit note against the note colour");
-        Assert.True(ContrastColours.Between(lit, background) >= ContrastColours.MinimumGraphicContrast, "lit note against the strip");
-    }
-
-    [Fact]
-    public void LitNote_AlreadyClearOfTheNote_KeepsTheMainColour()
-    {
-        Rgb blue = LookChoices.BlueOnLight;
-        Rgb background = Strip(Light);
-
-        Assert.Equal(blue, ContrastColours.LitNote(blue, Flat(Light.NoteColour, background), background, isDark: false));
-    }
-
     [Fact]
     public void Over_FullStrengthGivesTheTopColourAndNoneGivesTheBottom()
     {
@@ -181,9 +155,7 @@ public class ContrastTests
         yield return ("note colour on the strip", note, strip, graphic);
         yield return ("staff line on card", Flat(theme.StaffLine, card), card, graphic);
         yield return ("play line and cursor box on card", accent, card, graphic);
-        Rgb lit = ContrastColours.LitNote(accent, note, strip, theme.IsDark);
-        yield return ("lit note on the strip", lit, strip, graphic);
-        yield return ("lit note against the note colour", lit, note, graphic);
+        yield return ("frame of a sounding note on the strip", Flat(theme.TextPrimary, strip), strip, graphic);
 
         // Controls: borders that show where a control is, focus outline, key caps, the Demo bar, rail and menu texts.
         yield return ("control border on card", Flat(theme.StrongStroke, card), card, graphic);
@@ -198,6 +170,67 @@ public class ContrastTests
         yield return ("frame of the chosen menu line", Flat(theme.StrongStroke, flyout), flyout, graphic);
         yield return ("frame of the chosen menu bar title", Flat(theme.StrongStroke, window), window, graphic);
         yield return ("menu key text on flyout", Flat(theme.TextSecondary, flyout), flyout, text);
+    }
+
+    /// <summary>
+    /// The marks of the fretboard and the keyboard: the fret number on a filled mark is in the sheet's colour, and on a black or played key the
+    /// mark lies on a disc of that colour. ScoreSheet of App.xaml is white in light and 2B2B2B in dark.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "FFFFFF", "0F7B0F")]
+    [InlineData(true, "2B2B2B", "6CCB5F")]
+    public void PaneMarks_NumberOnTheMarkAndMarkOnTheDisc_AreReadable(bool isDark, string sheet, string success)
+    {
+        Rgb accent = isDark ? LookChoices.BlueOnDark : LookChoices.BlueOnLight;
+
+        foreach (Rgb mark in new[] { accent, FromHex(success) })
+        {
+            double number = ContrastColours.Between(FromHex(sheet), mark);
+            Assert.True(number >= ContrastColours.MinimumTextContrast, $"number on its mark: {number:0.00}");
+            double onDisc = ContrastColours.Between(mark, FromHex(sheet));
+            Assert.True(onDisc >= ContrastColours.MinimumGraphicContrast, $"mark on the disc: {onDisc:0.00}");
+        }
+    }
+
+    [Theory]
+    [InlineData("Aquatic", "202020", "8EE3F0")]
+    [InlineData("Desert", "FFFAEF", "903909")]
+    [InlineData("Dusk", "2D3236", "A1BFDE")]
+    [InlineData("Night sky", "000000", "D6B4FD")]
+    public void ContrastThemes_TheFretNumberOnItsMark_IsReadable(string theme, string window, string highlight)
+    {
+        // The sheet is the window colour and the accent of a mark is the highlight colour.
+        double ratio = ContrastColours.Between(FromHex(window), FromHex(highlight));
+
+        Assert.True(ratio >= ContrastColours.MinimumTextContrast, $"{theme}: {ratio:0.00}");
+    }
+
+    [Fact]
+    public void ThePanes_DrawTheNumberInTheSheetColour_TheRootRingWithAGap_AndADiscOnDarkKeys()
+    {
+        string drawing = Editing.AppSource.File("PaneDrawing.cs");
+        string fretboard = Editing.AppSource.File("FretboardControl.cs");
+        string piano = Editing.AppSource.File("PianoControl.cs");
+
+        Assert.Contains("public const double PlayedDotRadius = 9;", drawing);
+        Assert.Contains("DrawRootRing(drawingContext, text, middle, radius);", drawing);
+        Assert.Contains("filledSpots.Contains(spot) ? sheet : ink", fretboard);
+        Assert.Contains("radius = PaneDrawing.PlayedDotRadius;", fretboard);
+        Assert.Contains("if (key.IsBlack || isPlayed)", piano);
+        Assert.Contains("PaneDrawing.DrawDisc(drawingContext, mark, markMiddle);", piano);
+    }
+
+    [Fact]
+    public void TheFretboardPane_HasACopyPictureButton_OffWithoutAFretboard()
+    {
+        string view = Editing.AppSource.File("EditorView.xaml");
+        string picture = Editing.AppSource.File("FretboardPicture.cs");
+
+        Assert.Contains("Content=\"Copy picture\" local:FretboardPicture.Of=\"{Binding ElementName=FretboardView}\"", view);
+        Assert.Contains("<DataTrigger Binding=\"{Binding HasNoBoard}\" Value=\"True\">", view);
+        Assert.Contains("Dialogs.CopyPicture(Draw(board), button);", picture);
+        Assert.Contains("private const int Scale = 2;", picture);
+        Assert.Contains("Could not copy because another program is using the clipboard. Try again.", Editing.AppSource.File("Dialogs.cs"));
     }
 
     /// <summary>The four contrast themes of Windows: window, link colour, highlight and highlighted text.</summary>

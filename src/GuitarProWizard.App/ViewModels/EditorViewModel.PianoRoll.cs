@@ -393,13 +393,13 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
     }
 
-    public void RunTool(EditorAction action) => RunMenuLine(action);
+    public void RunTool(EditorAction action) => RunFromRoll(() => RunMenuLine(action));
 
     public void RunToolAtBar(EditorAction action, int bar)
     {
         string barNumber = (bar + 1).ToString(System.Globalization.CultureInfo.InvariantCulture); // the dialog counts bars from 1, as the ruler does
         toolRunner.StartNextRunWith([(RollBarTools.BarKey, barNumber)]);
-        RunMenuLine(action);
+        RunFromRoll(() => RunMenuLine(action));
         toolRunner.StartNextRunWith(); // a line that did not reach the runner must not leave the bar for a later run
     }
 
@@ -407,7 +407,25 @@ public sealed partial class EditorViewModel : IPianoRollHost
     {
         if (menu?.RollEntryFor(action) is { } entry)
         {
-            RunMenu(entry);
+            RunRollMenu(entry);
+        }
+    }
+
+    public void RunRollMenu(MenuEntry entry) => RunFromRoll(() => RunMenu(entry));
+
+    /// <summary>
+    /// A change made from the roll without a window is heard at once: the song plays on. A run that changed nothing (Stop all sound comes this way too)
+    /// starts nothing, and one that showed a window leaves the sound stopped.
+    /// </summary>
+    private void RunFromRoll(Action run)
+    {
+        bool wasPlaying = transport?.IsPlaying == true;
+        int revision = screen?.History.SongRevision ?? 0;
+        toolRunner.ForgetWindow();
+        run();
+        if (screen is not null && screen.History.SongRevision != revision && !toolRunner.OpenedWindow)
+        {
+            PlayAgainIfWasPlaying(wasPlaying);
         }
     }
 

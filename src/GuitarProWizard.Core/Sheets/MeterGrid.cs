@@ -30,16 +30,18 @@ public static class MeterGrid
     public static int BarTicks(MasterBar bar) => WholeTicks * (int)bar.TimeSignatureNumerator / (int)bar.TimeSignatureDenominator;
 
     /// <summary>6/8, 9/8, 12/8 (and x/16 alike): the beat is three of the written unit.</summary>
-    public static bool IsCompound(MasterBar bar)
-    {
-        int numerator = (int)bar.TimeSignatureNumerator;
-        return numerator > 3 && numerator % 3 == 0 && bar.TimeSignatureDenominator >= 8;
-    }
+    public static bool IsCompound(MasterBar bar) => IsCompound((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator);
 
-    public static int BeatTicks(MasterBar bar)
+    public static bool IsCompound(int numerator, int denominator) => numerator > 3 && numerator % 3 == 0 && denominator >= 8;
+
+    public static int BeatTicks(MasterBar bar) =>
+        (int)BeatTicks((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator, WholeTicks);
+
+    /// <summary>The same rule for a time signature's two numbers, with the ticks of a whole note of the caller's clock.</summary>
+    public static long BeatTicks(int numerator, int denominator, long wholeTicks)
     {
-        int unit = WholeTicks / (int)bar.TimeSignatureDenominator;
-        return IsCompound(bar) ? unit * 3 : unit;
+        long unit = wholeTicks / denominator;
+        return IsCompound(numerator, denominator) ? unit * 3 : unit;
     }
 
     /// <summary>The written length of exactly these ticks (plain or with one dot), or null when there is none.</summary>

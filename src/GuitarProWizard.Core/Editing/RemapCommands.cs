@@ -69,6 +69,12 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The command's rule for one pitch, which the height of a bend follows; null for a command that keeps every bend as it is.</summary>
     private protected virtual ScaleBendRule? BendRule => null;
 
+    /// <summary>Whether notes joined by a hammer-on, pull-off or slide take one string together, and a join that ends on two strings is said.</summary>
+    private protected virtual bool KeepsJoinsOnOneString => false;
+
+    // False for the second planning of a run, when a shared string left a beat without a place.
+    private bool sharesJoinStrings;
+
     public EditResult Apply(Score score)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -91,6 +97,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         // Asked before the first write: which names say exactly the notes their beat has now.
         renewedNames.Remember(wholeBeats);
+        int lostJoins = KeepsJoinsOnOneString ? JoinedNotes.LostBy(plan.SelectMany(entry => entry.Moves).ToList()) : 0;
         var ids = new IdSource(score);
         var deadBeats = wholeBeats.Where(beat => beat.Notes.All(MovePlanner.IsDeadNote)).ToList();
         var result = MovePlanner.Write(plan, out var before, () =>
@@ -127,6 +134,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         if (result.Success && overflow.LostSentence.Length > 0)
         {
             result = result with { Message = string.Join(" ", new[] { result.Message, overflow.LostSentence }.Where(sentence => sentence.Length > 0)) };
+        }
+
+        if (result.Success && lostJoins > 0)
+        {
+            result = result with { Message = $"{JoinedNotes.LostSentence(lostJoins)} {result.Message}".TrimEnd() };
         }
 
         if (!result.Success || skipped.Count == 0)
@@ -182,6 +194,22 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
         EqualNoteBeats.Clear();
         unplayableTieBeats.Clear();
+        sharesJoinStrings = KeepsJoinsOnOneString;
+        var plan = PlanDealt(notesByBeat);
+        if (!sharesJoinStrings || plan.Skipped.Count == 0)
+        {
+            return plan;
+        }
+
+        // A shared string that leaves a beat without a place is given up: the move comes first, and the message counts the lost joins.
+        sharesJoinStrings = false;
+        EqualNoteBeats.Clear();
+        unplayableTieBeats.Clear();
+        return PlanDealt(notesByBeat);
+    }
+
+    private PitchPlan PlanDealt(Dictionary<Beat, List<Note>> notesByBeat)
+    {
         StartDealing();
         var plan = PlanOnce(notesByBeat);
         while (DealsAgain(plan.Skipped))
@@ -227,6 +255,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         var secondNotes = new Dictionary<Note, int>();
         var placed = new Dictionary<Note, int>();
         var bends = new List<NewBend>();
+        var joinStrings = JoinStringsFor(newPitches);
         foreach (var (beat, notes) in notesByBeat)
         {
             var pitches = pitchesByBeat[beat];
@@ -236,7 +265,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             var beatBends = NewBends(beat, notes, pitches);
             changing.ForEach(entry => ChooseTieString(entry.Note, entry.Pitch, newPitches, placed));
             if (beatBends.Any(bend => bend.IsTooHigh())
-                || (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed))
+                || (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed, joinStrings))
                 || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
             {
                 skipped.Add(beat);
@@ -258,6 +287,19 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         bends.RemoveAll(bend => !planned.Contains(bend.Note.Beat) || overflow.Has(bend.Note));
         plan.AddRange(resized.Select(change => (change.Beat, new List<NoteMove>())));
         return new PitchPlan(newPitches, plan, overflow, secondNotes, skipped, bends);
+    }
+
+    /// <summary>The string each moving note that is joined to another one takes with it; a held note goes by its tie, not by this.</summary>
+    private Dictionary<Note, int> JoinStringsFor(Dictionary<Note, int> newPitches)
+    {
+        if (!sharesJoinStrings)
+        {
+            return [];
+        }
+
+        var moving = newPitches.Where(entry => entry.Value != (int)entry.Key.RealValue && ChordWriting.IsRemovable(entry.Key) && StaffPitch.IsPlain(entry.Key))
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
+        return JoinedNotes.OneStringFor(moving);
     }
 
     /// <summary>The bends of these notes that need another height; a harmonic and a note of a track without strings have none to fit.</summary>
@@ -386,13 +428,16 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
         var staff = note.Beat.Voice.Bar.Staff;
         bool isTiedOnStrings = staff.IsStringed && !staff.IsPercussion && !ChordWriting.IsRemovable(note) && StaffPitch.IsPlain(note);
-        if (!isTiedOnStrings || tieStrings.ContainsKey(note) || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)))
+        if (!isTiedOnStrings || tieStrings.ContainsKey(note))
         {
             return;
         }
 
         var tie = SkipRules.TieOf(note);
-        if (!IsSelectedWhole(tie, pitch, newPitches))
+        int ownFret = StaffPitch.FretFor(staff, (int)note.String, pitch);
+        // A tie of a bent or shaken note also leaves an open string, when another string frets all of it.
+        bool wantsFret = tie.Any(FingerNeed.Of);
+        if ((StaffPitch.FretFits(staff, ownFret) && !(wantsFret && ownFret == 0)) || !IsSelectedWhole(tie, pitch, newPitches))
         {
             return;
         }
@@ -401,7 +446,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         bool CanPlay(int number)
         {
             int fret = StaffPitch.FretFor(staff, number, pitch);
-            return !taken.Contains(number) && StaffPitch.FretFits(staff, fret) && tie.All(part => StaffPitch.TrillFits(part, staff, fret));
+            bool isOpenForAFinger = wantsFret && fret == 0 && StaffPitch.FretFits(staff, ownFret);
+            return !taken.Contains(number) && !isOpenForAFinger && StaffPitch.FretFits(staff, fret) && tie.All(part => StaffPitch.TrillFits(part, staff, fret));
         }
 
         int? chosen = Enumerable.Range(1, staff.Tuning.Count).Where(CanPlay).OrderBy(number => Math.Abs(number - (int)note.String)).Cast<int?>().FirstOrDefault();
@@ -436,7 +482,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     }
 
     private bool TryPlan(
-        Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed)
+        Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed,
+        Dictionary<Note, int> joinStrings)
     {
         bool isPlayable = changing.All(entry => entry.Pitch >= MusicLimits.LowestMidiNumber && entry.Pitch <= MusicLimits.HighestMidiNumber && IsMovable(entry.Note, entry.Pitch, newPitches));
         if (!isPlayable)
@@ -452,10 +499,12 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         if (changing.Any(entry => !ChordWriting.IsRemovable(entry.Note)))
         {
             // Every note of a tie gets the same string and fret; the beat cannot send notes to voice 2.
-            return MovePlanner.PlanBeat(beat, changing, moves, fixedStrings: tieStrings, placed: placed).Length == 0;
+            var fixedStrings = new Dictionary<Note, int>(joinStrings);
+            tieStrings.ToList().ForEach(entry => fixedStrings[entry.Key] = entry.Value);
+            return MovePlanner.PlanBeat(beat, changing, moves, fixedStrings: fixedStrings, placed: placed).Length == 0;
         }
 
-        if (MovePlanner.PlanBeat(beat, changing, moves, placed: placed).Length == 0)
+        if (MovePlanner.PlanBeat(beat, changing, moves, fixedStrings: joinStrings, placed: placed).Length == 0)
         {
             return true;
         }
@@ -578,16 +627,34 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 }
 
 /// <summary>
-/// Moves the selected notes by a number of semitones (12 = an octave, negative = down) like <see cref="TransposeSelectionCommand"/>, but
+/// Moves the selected notes by a number of semitones (12 = an octave, negative = down) but
 /// a beat with a note that has no playable string and fret is skipped and named, as the other tools do, instead of refusing everything.
-/// A note keeps its string when the new fret fits, else goes to a free string. The chord name above a beat whose notes all moved moves with them (a chord box keeps its drawing: a box
+/// A note keeps its string when the new fret fits, else goes to a free string; notes joined by a hammer-on, pull-off or slide take one string together. The chord name above a beat whose notes all moved moves with them (a chord box keeps its drawing: a box
 /// never changes unless it is edited); an undo puts the names back.
 /// </summary>
 public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items), ICarriesMarks
 {
     private readonly ShiftedChordNames names = new();
 
-    public override string Description => TransposeSelectionCommand.MoveWords(semitones);
+    public override string Description => MoveWords(semitones);
+
+    private protected override bool KeepsJoinsOnOneString => true;
+
+    /// <summary>The words of an undo step that moves notes by <paramref name="semitones"/>: "Move up a semitone", "Move down 3 semitones", "Move up 2 octaves".</summary>
+    private static string MoveWords(int semitones)
+    {
+        if (semitones == 0)
+        {
+            return "Move by 0 semitones";
+        }
+
+        string direction = semitones > 0 ? "up" : "down";
+        int size = Math.Abs(semitones);
+        bool isWholeOctaves = size % MusicLimits.SemitonesPerOctave == 0;
+        int count = isWholeOctaves ? size / MusicLimits.SemitonesPerOctave : size;
+        string unit = isWholeOctaves ? "octave" : "semitone";
+        return count == 1 ? $"Move {direction} a{(isWholeOctaves ? "n" : "")} {unit}" : $"Move {direction} {count} {unit}s";
+    }
 
     /// <summary>After a run: the chord names that could not be read, so they stayed; "" for none.</summary>
     internal string NotMovedSentence => names.NotMovedSentence;

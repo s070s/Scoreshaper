@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -88,6 +89,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     public const int MostMinutes = 30;
     public const int KeepPerSong = 3;
 
+    private const string SongFileChangedSentence =
+        "The song file was changed by another program or another computer since you opened it. Restore shows your own state; use Save as to keep both.";
+
     private const string CopyEnding = ".gp";
     private const string InfoEnding = ".song";
     private const string SetAsideEnding = ".unreadable";
@@ -115,9 +119,36 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>A backup is written when the song has unsaved changes that no backup holds yet (never in the Demo).</summary>
     public static bool IsDue(bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup) => !demoEdition && hasUnsavedChanges && changedSinceBackup;
 
+    /// <summary>
+    /// What a tick of the backup timer does. A change that a window only shows over a saved song is not kept. A song that is clean again after a change (saved,
+    /// or undone by hand) needs no copy of this session any more.
+    /// </summary>
+    public static BackupTick TickFor(bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup, bool isShownOverSavedSong)
+    {
+        if (isShownOverSavedSong)
+        {
+            return BackupTick.Nothing;
+        }
+
+        if (IsDue(demoEdition, hasUnsavedChanges, changedSinceBackup))
+        {
+            return BackupTick.Copy;
+        }
+
+        return changedSinceBackup && !hasUnsavedChanges ? BackupTick.RemoveCopies : BackupTick.Nothing;
+    }
+
     /// <summary>"Restore the unsaved changes of Test Track 03.gp?" with what the two answers do.</summary>
-    public static string RestoreQuestion(string name) =>
-        $"Restore the unsaved changes of {name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy.";
+    public static string RestoreQuestion(Backup backup)
+    {
+        string madeAt = File.GetLastWriteTime(backup.FilePath).ToString("d MMMM, HH:mm", CultureInfo.InvariantCulture);
+        string question = $"Restore the unsaved changes of {backup.Info.Name}?\n\nScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy."
+            + $"\n\nCopy of {madeAt}.";
+        return IsSongFileChanged(backup.Info) ? $"{question} {SongFileChangedSentence}" : question;
+    }
+
+    // The stamp says what the song's file looked like for this copy. Times of the two files are not compared: a sync program touches them.
+    private static bool IsSongFileChanged(BackupInfo info) => info.Stamp is { } stamp && File.Exists(info.SongPath) && stamp.IsChanged(info.SongPath);
 
     /// <summary>Writes a new backup copy of the song and removes the older ones beyond the last three. "" when done, otherwise why not (the older copies stay).</summary>
     public string Write(BackupInfo info, Score score, AudioCheck? audioCheck = null)
@@ -455,8 +486,14 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     private static bool CanRead(string copyFile) => EditorSongs.Open(copyFile, "", "").Song is not null;
 
     /// <summary>The copy of the song with this file, or null. Used when the song cannot be read.</summary>
-    public Backup? For(string songPath) =>
-        LeftOver().FirstOrDefault(backup => backup.Info.SongPath.Length > 0 && SongFiles.SamePath(backup.Info.SongPath, songPath));
+    public Backup? For(string songPath) => For(songPath, out _);
+
+    /// <summary>
+    /// Like <see cref="For(string)"/>, and the names of the songs (any song) whose copies could all not be read: looking for one song sets
+    /// those aside too, so this is the only time they can be told.
+    /// </summary>
+    public Backup? For(string songPath, out List<string> unreadableNames) =>
+        LeftOver(out unreadableNames).FirstOrDefault(backup => backup.Info.SongPath.Length > 0 && SongFiles.SamePath(backup.Info.SongPath, songPath));
 
     /// <summary>Opens the backup copy as the song it belongs to: its file and place are the song's own, so a save goes there.</summary>
     public static EditorSongResult Restore(Backup backup, string songsFolder, string saveFolder)
@@ -468,10 +505,11 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         }
 
         NotePerformanceEntry.ApplyTo(backup.FilePath, opened.Song.Score);
+        bool hasOwnMarks = NotePerformanceEntry.ApplyMarksTo(backup.FilePath, opened.Song.Score);
         string path = backup.Info.SongPath;
         var place = path.Length == 0 ? SongPlace.New : EditorSongs.PlaceOf(path, songsFolder, saveFolder);
         // The copy's own stamp says nothing about the song's file; the one kept with the copy does.
-        return new EditorSongResult(opened.Song with { FilePath = path, Place = place, Stamp = backup.Info.Stamp }, "");
+        return new EditorSongResult(opened.Song with { FilePath = path, Place = place, Stamp = backup.Info.Stamp, HasOwnMarks = hasOwnMarks }, "");
     }
 
     /// <summary>The start of every file name of the song: its name and a short code of its path, so two songs with one name in two folders never meet.</summary>

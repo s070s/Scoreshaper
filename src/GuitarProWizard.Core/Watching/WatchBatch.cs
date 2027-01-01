@@ -26,4 +26,16 @@ public static class WatchBatch
 
     /// <summary>The log line for a changed song whose earlier files were not written again (for example fewer parts now).</summary>
     public static string OldFilesKeptLine(string song, int count) => $"Old files of {song} kept: {count}";
+
+    /// <summary>Up to this many gone songs each get a notice; more of them share one.</summary>
+    public const int MostGoneSongsNamed = 3;
+
+    public static string GoneSongLine(string song, int files)
+    {
+        string kept = files == 1 ? "Its 1 file is" : $"Its {files} files are";
+        return $"The song file of {song} is gone (renamed, moved or deleted). {kept} kept in the save folder.";
+    }
+
+    public static string GoneSongsLine(int songs) =>
+        $"The song files of {songs} songs are gone (renamed, moved or deleted). Their files are kept in the save folder; log.txt names the songs.";
 }

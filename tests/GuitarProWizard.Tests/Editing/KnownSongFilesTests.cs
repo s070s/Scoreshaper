@@ -15,12 +15,13 @@ public sealed class KnownSongFilesTests : IDisposable
         var known = new KnownSongFiles();
         string path = Path.Combine(temp.Path, "later.gp");
 
-        Assert.False(known.Know(path).Exists);
+        known.Remember(path, SongFileFacts.Read(path));
         File.WriteAllText(path, "a song");
 
         Assert.False(known.Know(path).Exists);
         Assert.True(known.WasMissing(path));
         known.Forget(path);
+        known.Remember(path, SongFileFacts.Read(path));
         Assert.True(known.Know(path).Exists);
         Assert.False(known.WasMissing(path));
     }

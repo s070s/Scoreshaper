@@ -38,12 +38,12 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
+        string songName = EditorAudioExport.ExportName(openSong?.FilePath ?? "", SongTitle);
         var sheet = sheetSettings().ForEditor(editorSettings());
         var saver = new SongSaver();
         var items = current.Selection.Items.ToList();
         var onScreen = PartTicks.PartOnScreen(current.Score, current.ShownTracks);
-        var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, onScreen, (request, show, cancel) =>
+        var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, onScreen, PartTicks.HiddenTracksLine(current.Score, current.ShownTracks), (request, show, cancel) =>
         {
             // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread starts again (as in a save).
             current.History.ReadGate.MarkTouched();
@@ -76,7 +76,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
+        string songName = EditorAudioExport.ExportName(openSong?.FilePath ?? "", SongTitle);
         string? path = Dialogs.PickTextTabSavePath(EditorTextTab.SuggestedName(songName, current.Score.Tracks[track]), ExportFolder());
         if (path is null)
         {
@@ -113,7 +113,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
+        string songName = EditorAudioExport.ExportName(openSong?.FilePath ?? "", SongTitle);
         string? path = Dialogs.PickMusicXmlSavePath(EditorMusicXml.SuggestedName(songName), ExportFolder());
         if (path is null)
         {
@@ -157,7 +157,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string songName = SongTitle;
+        string songName = EditorAudioExport.ExportName(openSong?.FilePath ?? "", SongTitle);
         var result = Dialogs.AskAudioExport(player.HasBarSelection, HasBackingAudio, player.PlaysRepeats, AudioExportJob.BankPathOf(choice, SampledSound.BuiltInBankPath),
             choices => PrepareAudioFiles(current, player, songName, choices));
         if (result is null)
@@ -191,7 +191,14 @@ public sealed partial class EditorViewModel
         }
 
         string saveFolder = FolderPaths.Clean(folders().SaveFolder);
-        string? path = Dialogs.PickAudioSavePath(EditorAudioExport.SuggestedName(songName), Directory.Exists(saveFolder) ? saveFolder : ExportFolder());
+        (int First, int Last)? bars = null;
+        if (choices.SelectedBarsOnly)
+        {
+            EditorExport.CheckBars(current.Score, current.Selection.Items.ToList(), ExportRange.Selection, 0, 0, out bars);
+        }
+
+        string suggested = EditorAudioExport.SuggestedName(songName + EditorExport.BarsPart(bars));
+        string? path = Dialogs.PickAudioSavePath(suggested, Directory.Exists(saveFolder) ? saveFolder : ExportFolder());
         if (path is null)
         {
             return (null, "");
@@ -200,6 +207,12 @@ public sealed partial class EditorViewModel
         string folder = Path.GetDirectoryName(path) ?? "";
         string baseName = Path.GetFileNameWithoutExtension(path);
         var plan = EditorAudioExport.Plan(folder, baseName, choices.EachTrack, tracks);
+        string tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
+        if (tooLong.Length > 0)
+        {
+            return (null, tooLong);
+        }
+
         var taken = EditorAudioExport.Taken(plan);
         if (taken.Count > 0)
         {
@@ -212,6 +225,12 @@ public sealed partial class EditorViewModel
             if (answer == ThreeWayChoice.Second)
             {
                 plan = EditorAudioExport.KeepBoth(folder, baseName, choices.EachTrack, tracks);
+                // The new names are longer.
+                tooLong = EditorExport.PathProblem(plan.Select(file => file.Path));
+                if (tooLong.Length > 0)
+                {
+                    return (null, tooLong);
+                }
             }
         }
 
@@ -228,7 +247,7 @@ public sealed partial class EditorViewModel
         }
 
         string? name = Dialogs.AskName("Save as template?\n\nType a name. The template keeps the tracks of this song with their sounds and tunings, not the music, and is listed under Start from in New song.",
-            "", TemplateStore.NameProblem, "Save");
+            "", templateStore.SaveProblem, "Save");
         if (name is null)
         {
             return;

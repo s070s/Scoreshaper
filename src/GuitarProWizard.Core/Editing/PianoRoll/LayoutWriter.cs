@@ -574,7 +574,15 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
         foreach (var planned in piece.Beat.Notes)
         {
-            beat.AddNote(MakeNote(planned, piece));
+            var note = MakeNote(planned, piece);
+            // The head is the sign of the length the note was read with; a note that keeps that length keeps its head.
+            var readLength = (KeptPartAt(planned, piece.Start) ?? planned.Note.Pieces?[0])?.Duration;
+            if (readLength != beat.Duration)
+            {
+                NoteHeads.Renew(note, beat.Duration);
+            }
+
+            beat.AddNote(note);
         }
 
         NoteCommand.NumberNotes(beat);

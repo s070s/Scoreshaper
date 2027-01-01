@@ -1,4 +1,7 @@
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Midi;
 
@@ -68,7 +71,7 @@ public sealed class TempoClock
         for (int index = 1; index < signatures.Length; index++)
         {
             // A signature that changes in the middle of a bar ends that bar early; the part of a bar still counts as a bar.
-            long barTicks = BeatTicks(signatures[index - 1]) * signatures[index - 1].Numerator;
+            long barTicks = BarTicks(signatures[index - 1]);
             long ticksBeforeChange = signatureTicks[index] - signatureTicks[index - 1];
             signatureStartBars[index] = signatureStartBars[index - 1] + (int)((ticksBeforeChange + barTicks - 1) / barTicks);
         }
@@ -79,19 +82,26 @@ public sealed class TempoClock
     {
         long safeTick = Math.Max(0, tick);
         int index = LastIndexAtOrBefore(signatureTicks, safeTick);
-        long beatTicks = BeatTicks(signatures[index]);
-        long barTicks = beatTicks * signatures[index].Numerator;
+        var signature = signatures[index];
+        long beatTicks = BeatTicksOf(signature);
+        long barTicks = BarTicks(signature);
         long ticksSinceChange = safeTick - signatureTicks[index];
         int bar = signatureStartBars[index] + (int)(ticksSinceChange / barTicks) + 1;
         int beat = (int)(ticksSinceChange % barTicks / beatTicks) + 1;
         return new BarBeat(bar, beat);
     }
 
+    /// <summary>The length of one counted beat at the tick (a dotted quarter in 6/8, 9/8 and 12/8).</summary>
+    public long BeatTicksAt(long tick) => BeatTicksOf(signatures[LastIndexAtOrBefore(signatureTicks, Math.Max(0, tick))]);
+
+    private long BeatTicksOf(MidiTimeSignature signature) =>
+        Math.Max(1, MeterGrid.BeatTicks(signature.Numerator, signature.Denominator, (long)ticksPerQuarter * QuartersPerWholeNote));
+
     /// <summary>
     /// The length of one beat in ticks and the beats in a bar at the start of the part: what a count-in bar is made of. A short first bar
     /// (<see cref="ShortFirstBar"/>) with its own time signature is counted in as a full bar of the second one.
     /// </summary>
-    public long FirstBeatTicks => BeatTicks(CountInSignature);
+    public long FirstBeatTicks => UnitTicks(CountInSignature);
 
     public int FirstBarBeats => CountInSignature.Numerator;
 
@@ -114,7 +124,7 @@ public sealed class TempoClock
     public (long BeatTicks, int Beats) MeterAt(long tick)
     {
         var signature = signatures[LastIndexAtOrBefore(signatureTicks, Math.Max(0, tick))];
-        return (BeatTicks(signature), signature.Numerator);
+        return (UnitTicks(signature), signature.Numerator);
     }
 
     /// <summary>The tempo in force at the tick, as MIDI writes it.</summary>
@@ -128,13 +138,14 @@ public sealed class TempoClock
     public long TickAtBar(int bar)
     {
         int index = LastIndexAtOrBefore(signatureStartBars, Math.Max(0, bar - 1));
-        long barTicks = BeatTicks(signatures[index]) * signatures[index].Numerator;
+        long barTicks = BarTicks(signatures[index]);
         return signatureTicks[index] + ((Math.Max(0, bar - 1) - signatureStartBars[index]) * barTicks);
     }
 
-    private long BeatTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
+    /// <summary>The note value of the lower number.</summary>
+    private long UnitTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
 
-    private long BarTicks(MidiTimeSignature signature) => BeatTicks(signature) * signature.Numerator;
+    private long BarTicks(MidiTimeSignature signature) => UnitTicks(signature) * signature.Numerator;
 
     public double SecondsAt(long tick)
     {
@@ -158,16 +169,22 @@ public sealed class TempoClock
         return startTicks[index] + (long)Math.Round((seconds - startSeconds[index]) / secondsPerTick[index]);
     }
 
-    /// <summary>The length of one beat at this moment: the note value of the time signature's lower number (a quarter in 4/4, an eighth in 6/8, a half in 2/2).</summary>
+    /// <summary>The length of one beat at this moment, as the Editor counts it (a quarter in 4/4, three eighths in 6/8, a half in 2/2).</summary>
     public double BeatSecondsAt(double seconds)
+    {
+        var signature = SignatureAt(seconds);
+        return UnitSecondsAt(seconds) * (MeterGrid.IsCompound(signature.Numerator, signature.Denominator) ? 3 : 1);
+    }
+
+    /// <summary>The length of one bar at this moment: the upper number of the time signature in note values of the lower one.</summary>
+    public double BarSecondsAt(double seconds) => UnitSecondsAt(seconds) * SignatureAt(seconds).Numerator;
+
+    private double UnitSecondsAt(double seconds)
     {
         int index = LastIndexAtOrBefore(startSeconds, Math.Max(0, seconds));
         double quarterSeconds = secondsPerTick[index] * ticksPerQuarter;
         return quarterSeconds * QuartersPerWholeNote / SignatureAt(seconds).Denominator;
     }
-
-    /// <summary>The length of one bar at this moment: the upper number of the time signature in beats.</summary>
-    public double BarSecondsAt(double seconds) => BeatSecondsAt(seconds) * SignatureAt(seconds).Numerator;
 
     private MidiTimeSignature SignatureAt(double seconds) => signatures[LastIndexAtOrBefore(signatureTicks, TickAt(seconds))];
 
@@ -181,6 +198,9 @@ public sealed class TempoClock
 
 /// <summary>A place in the music, as a musician counts it: bar 1 beat 1 is the start.</summary>
 public readonly record struct BarBeat(int Bar, int Beat);
+
+/// <summary>A bar as it is heard: its number as written, which time through this is, whether it is played more than once, and where it starts.</summary>
+public readonly record struct PlayedPlace(int Bar, int Round, bool IsPlayedAgain, long StartTick);
 
 /// <summary>A note that sounds right now, as columns and rows of a picture of the given size (both ends included, row 0 at the top).</summary>
 public readonly record struct SoundingNote(int PartIndex, int FirstColumn, int LastColumn, int TopRow, int BottomRow);
@@ -201,12 +221,18 @@ public sealed class NotePreview
     private readonly List<PartNotes> parts = [];
     private readonly long endTick;
 
+    // Empty when the bars as written are not known: a MIDI file with no song file beside it.
+    private readonly PlayedPlace[] playedPlaces;
+    private readonly long[] playedStartTicks;
+
     // The lowest and highest pitch of each kind of notes, found once so the strip can ask which notes sound many times a second.
     private readonly PitchRange? melodicPitches;
     private readonly PitchRange? drumPitches;
 
-    private NotePreview(MidiSong song)
+    private NotePreview(MidiSong song, IReadOnlyList<PlayedMasterBar> playedBars)
     {
+        playedPlaces = PlacesOf(playedBars);
+        playedStartTicks = [.. playedPlaces.Select(place => place.StartTick)];
         clock = new TempoClock(song);
         foreach (var part in song.Parts)
         {
@@ -218,11 +244,18 @@ public sealed class NotePreview
             endTick = Math.Max(endTick, part.Notes.Count == 0 ? 0 : part.Notes.Max(note => Math.Max(note.StartTick, note.EndTick)));
         }
 
+        // The silent bars up to the part's end mark belong to it: they are drawn as empty space and can be marked.
+        if (PartEnd.Of(song) is { } partEnd)
+        {
+            endTick = partEnd;
+            DurationSeconds = Math.Max(DurationSeconds, clock.SecondsAt(partEnd));
+        }
+
         melodicPitches = PitchesOf(isDrums: false);
         drumPitches = PitchesOf(isDrums: true);
     }
 
-    /// <summary>The time of the last note's end; 0 when the part has no notes.</summary>
+    /// <summary>The time of the part's end, or of the last note's end when that is later; 0 when the part has no notes.</summary>
     public double DurationSeconds { get; }
 
     /// <summary>One entry per part of the song (also parts without notes), so a part keeps its colour number.</summary>
@@ -230,7 +263,50 @@ public sealed class NotePreview
 
     public bool HasNotes => parts.Any(part => part.Notes.Length > 0);
 
-    public static NotePreview From(MidiSong song) => new(song);
+    /// <param name="playedBars">The bars in the order they are heard, from the writer that made the MIDI data; null when not known.</param>
+    public static NotePreview From(MidiSong song, IReadOnlyList<PlayedMasterBar>? playedBars = null) => new(song, playedBars ?? []);
+
+    /// <summary>The written bar, the round and the start of the bar heard at a time; null when the bars as written are not known.</summary>
+    public PlayedPlace? PlayedPlaceAt(double seconds) =>
+        playedPlaces.Length == 0 ? null : playedPlaces[Math.Max(0, LastPlayedAtOrBefore(PlaceTick(seconds)))];
+
+    /// <summary>"Bar 38, beat 1 (2nd time)": the bar as the Editor and the sheet number it; without the written bars, as the MIDI data counts them.</summary>
+    public string PlaceText(double seconds)
+    {
+        if (PlayedPlaceAt(seconds) is not { } played)
+        {
+            return StripWords.Place(BarBeatAt(seconds));
+        }
+
+        long tick = PlaceTick(seconds);
+        int beat = (int)(Math.Max(0, tick - played.StartTick) / clock.BeatTicksAt(tick)) + 1;
+        string place = StripWords.Place(new BarBeat(played.Bar, beat));
+        return played.IsPlayedAgain ? $"{place} ({StripWords.Ordinal(played.Round)} time)" : place;
+    }
+
+    private long PlaceTick(double seconds) => Math.Min(seconds > 0 ? clock.TickAt(seconds) : 0, Math.Max(0, endTick - 1));
+
+    private int LastPlayedAtOrBefore(long tick)
+    {
+        int found = Array.BinarySearch(playedStartTicks, tick);
+        return found >= 0 ? found : ~found - 1;
+    }
+
+    private static PlayedPlace[] PlacesOf(IReadOnlyList<PlayedMasterBar> playedBars)
+    {
+        var timesPlayed = playedBars.GroupBy(played => played.Bar.Index).ToDictionary(group => group.Key, group => group.Count());
+        var rounds = new Dictionary<int, int>();
+        var places = new List<PlayedPlace>();
+        foreach (var played in playedBars)
+        {
+            int index = (int)played.Bar.Index;
+            int round = rounds.GetValueOrDefault(index) + 1;
+            rounds[index] = round;
+            places.Add(new PlayedPlace(index + 1, round, timesPlayed[played.Bar.Index] > 1, (long)Math.Round(played.StartTick)));
+        }
+
+        return [.. places];
+    }
 
     /// <summary>The length of one beat at this moment, the step of the Left and Right keys.</summary>
     public double BeatSecondsAt(double seconds) => clock.BeatSecondsAt(seconds);
@@ -244,11 +320,10 @@ public sealed class NotePreview
     /// </summary>
     public BarBeat BarBeatAt(double seconds)
     {
-        long tick = seconds > 0 ? clock.TickAt(seconds) : 0;
-        return clock.BarBeatAtTick(Math.Min(tick, Math.Max(0, endTick - 1)));
+        return clock.BarBeatAtTick(PlaceTick(seconds));
     }
 
-    /// <summary>How many bars the part has, counted like BarBeatAt (the last bar is the one that holds the last note).</summary>
+    /// <summary>How many bars the part has, counted like BarBeatAt (the last bar ends at the part's end, see <see cref="PartEnd"/>).</summary>
     public int BarCount => clock.BarBeatAtTick(Math.Max(0, endTick - 1)).Bar;
 
     /// <summary>Where a bar starts, in seconds (bars counted from 1).</summary>

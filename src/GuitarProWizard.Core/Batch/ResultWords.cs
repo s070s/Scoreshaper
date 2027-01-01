@@ -42,6 +42,14 @@ public static class ResultWords
         return $"{Parts(parts)} from {songsText}{skippedText}";
     }
 
+    /// <summary>The summary line after a catalogue run, which makes no parts: "40 songs in the catalogue", "15 of 40 songs in the catalogue".</summary>
+    public static string SongsInCatalogue(int finished, int total, int skipped = 0)
+    {
+        string songsText = finished == total ? Songs(finished) : $"{finished} of {total} songs";
+        string skippedText = skipped > 0 ? $", {skipped} skipped" : "";
+        return $"{songsText} in the catalogue{skippedText}";
+    }
+
     /// <summary>
     /// The names of the files a part made, comma separated. The first file of each practice speed names its tempo:
     /// "song (70%).gp = 70 BPM" (the song's main tempo at that percent). No tempo is named when the song's is unknown.

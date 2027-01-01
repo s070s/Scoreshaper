@@ -139,7 +139,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             new ToolbarChoice("⁀", "Tie", () => EditorKeys.WithKey("Tie to the note before", EditorAction.Tie), () => toolbar?.IsTied == true, () => Run(current => current.Tie())),
             new ToolbarChoice("Split", "Split note", () => EditorKeys.WithKey("Split the note into two of half the length", EditorAction.SplitNote), () => false, () => Run(current => current.Split())),
             new ToolbarChoice("Join", "Join notes", () => EditorKeys.WithKey("Join the selected notes into one", EditorAction.JoinNotes), () => false, () => Run(current => current.Join())),
-            new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
+            new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => RestFromToolbar()),
             new ToolbarChoice("Insert", "Insert mode", () => EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];
         VoiceChoices = Enumerable.Range(1, AddVoiceCommand.MostVoices).Select(voice => new ToolbarChoice($"{voice}", $"Voice {voice}",
@@ -646,6 +646,29 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FitsWidth));
     }
 
+    /// <summary>
+    /// All settings were put back: everything here that is shown from them is read again. The open song is drawn with the new view choices and plays with
+    /// the new play choices, the piano roll shows or hides, and the tool windows take the new "show the change in the music" switch.
+    /// </summary>
+    public void SettingsReplaced()
+    {
+        toolRunner.ShowsChange = editorSettings().ToolShowsChange;
+        PianoRoll.Show(ShowsRoll);
+        if (screen is not null)
+        {
+            screen.IsScoreHidden = !ShowsScore;
+            ShowSavedView();
+            ApplyPlaySettings();
+            ShowScoreAgain();
+            PianoRoll.ShowColourChange();
+            PublishScoreVoice();
+            Redraw();
+        }
+
+        // Every property reads the settings again.
+        OnPropertyChanged(string.Empty);
+    }
+
     /// <summary>A song opens at the saved zoom (or Fit width), layout and Hide empty staves.</summary>
     private void ShowSavedView()
     {
@@ -692,6 +715,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // The Tempo box shows only the tempo at the start of a bar; a mark inside one is changed in the Tempo changes window.
+        if (mark is { Kind: FieldKind.Tempo, RatioPosition: > 0 })
+        {
+            OpenTempoChanges(mark);
+            return;
+        }
+
         if (mark is not null && sidePanel is not null)
         {
             // Held before the cursor goes to the mark's bar; a tuning window holds it on its own.
@@ -716,6 +746,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         mouse?.Press(x, y, add, box, extend, isRepeat);
         UpdateOverlay();
         PlayFromNewPlace();
+    }
+
+    /// <summary>A click on a tempo mark inside a bar: the Tempo changes window opens on that mark's row.</summary>
+    private void OpenTempoChanges(FieldHit mark)
+    {
+        screen!.TempoMarkToShow = (mark.Bar, mark.RatioPosition);
+        RunMenu(new MenuEntry("Tempo changes", Run: () => toolRunner.Run(EditorTools.Registry.ForId(TempoChangesWindowState.ToolId)!, screen!)));
     }
 
     /// <summary>A click on a line of the title frame: the Song information window opens with that line's box active.</summary>
@@ -860,6 +897,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         return menu.Items(MenuTarget.Track);
     }
+
+    // The red line spoke of the number before.
+    partial void OnGoToTextChanged(string value) => GoToMessage = "";
 
     /// <summary>The Go to button or Ctrl+G: opens the box with an empty entry.</summary>
     public void OpenGoTo()
@@ -1334,6 +1374,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, RefreshToolbar);
     }
 
+    /// <summary>The Rest button: a chord still held on the MIDI keyboard is entered first, as with the R key.</summary>
+    private void RestFromToolbar()
+    {
+        EnterHeldMidiChord();
+        Run(current => current.Rest());
+    }
+
     /// <summary>A toolbar click: runs the change, shows it, and says in plain words when it was refused.</summary>
     private void Run(Func<EditorToolbar, EditResult> action, bool redrawsAll = false)
     {
@@ -1736,7 +1783,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
             MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver(),
-                question => Dialogs.Ask(question, "Replace", removesFiles: true)),
+                question => Dialogs.Ask(question, "Replace", removesFiles: true),
+                path => Files.ReadAgainAfterWriting(Path.GetDirectoryName(path) ?? "")),
             VelocityStep = () => editorSettings().VelocityStep,
             SongPath = () => openSong?.FilePath ?? "",
             LaneClipboard = screen?.LaneClipboard ?? keptLaneValues,
@@ -2138,7 +2186,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var loopBars = transport?.LoopBars();
         isLoopBandFocused &= loopBars is not null;
         OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes, loopBars, isLoopBandFocused);
-        HoverHint = OverlayShapes.Any(shape => shape.Kind == OverlayKind.HoverNote) ? EditorOverlay.EmptyStringHint : "";
+        HoverHint = OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.HoverNote)?.Tip ?? "";
         if (transport?.IsPlaying != true)
         {
             ShowCounter(transport?.CounterAtCursor(PlaySpeedPercent));
@@ -2235,9 +2283,49 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         // Not through PlayLoops, which would put the roll's time selection in place of the chosen loop. Going on, the loop that is set
-        // next starts the sound again; going off, this does.
-        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = isOn, restarts: !isOn);
+        // next starts the sound again; going off, the music goes on.
+        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = isOn);
+        if (!isOn)
+        {
+            LeaveLoop();
+        }
+
         return true;
+    }
+
+    /// <summary>
+    /// Loop was switched off while the music plays: the round that runs goes on without a break. An added audio file cannot follow that, so there the play
+    /// starts again.
+    /// </summary>
+    private void LeaveLoop()
+    {
+        if (transport?.IsPlaying != true)
+        {
+            return;
+        }
+
+        if (HasBackingAudio)
+        {
+            RestartIfPlaying();
+            return;
+        }
+
+        var (wasLooped, until) = transport.EndLoop();
+        if (!wasLooped)
+        {
+            return;
+        }
+
+        if (trainer is not null)
+        {
+            // The trainer ends with its loop, and so does what the status line says of its speed.
+            trainer = null;
+            Message = "";
+        }
+
+        shownTrainerSpeed = 0;
+        player.EndLoop(MillisecondsOrNull(until));
+        player.ChangeTimeline(transport.SoundNow());
     }
 
     /// <summary>A click on the loop band above the music focuses it (Esc then clears the loop); true when the click was on the band, so it does nothing else.</summary>
@@ -2427,12 +2515,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The same for any way of leaving the Editor; only a song that goes away is asked about.</summary>
     public bool ConfirmLeave(EditorLeaving leaving)
     {
+        // A change that a window only shows is not accepted; taken back first, as it is taken back by its number of steps.
+        screen?.ShownChange?.TakeBack();
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
         return !EditorSaving.AsksBeforeLeaving(leaving) || SaveFlow().ConfirmLeave(
             () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, EditorSaving.PlainSavePath(openSong), SongTitle);
     }
+
+    /// <summary>Windows ends the session and every question about leaving was answered with yes: this session's backup copies go, as at a close.</summary>
+    public void RemoveCopiesOnLeaving() => ForgetBackups();
 
     private void RefreshSaveState()
     {
@@ -2506,7 +2599,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RememberViewOfOpenSong();
             saveSettings();
             Files.ShowRecent();
-            _ = Files.RefreshAsync();
             RefreshToolbar();
         }
 
@@ -2516,6 +2608,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowSaveNotice(EditorSaving.SavedNotice(saved.Line, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = saved.Folder;
         savedSentence = saved.Line;
+        // A save into a listed folder was read already when its folder was named above.
+        if (!isCopy && !Files.Lists(saved.Folder))
+        {
+            _ = Files.RefreshAsync();
+        }
+
         return true;
     }
 
@@ -2629,7 +2727,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 PianoRoll.PrepareLoop();
             }
 
-            ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: true);
+            ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = value, restarts: value);
+            if (!value)
+            {
+                LeaveLoop();
+            }
         }
     }
 

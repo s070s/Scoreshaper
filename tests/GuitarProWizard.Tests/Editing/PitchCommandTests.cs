@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
@@ -11,6 +12,7 @@ using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(AlphaTabCollection.Name)]
 public class PitchCommandTests
 {
     // alphaTab numbers strings from the lowest (1); in standard tuning they sound E2 A2 D3 G3 B3 E4.
@@ -438,12 +440,45 @@ public class PitchCommandTests
 
     // ----- Move to the neighbouring string -----
 
+    /// <summary>The move to another string as the String box of Details makes it: the note keeps its sound (alphaTab's string numbers).</summary>
+    internal static MoveNoteCommand StringMove(Score score, BeatPosition position, int fromString, int toString)
+    {
+        var note = Selection.Find(score, position)!.GetNoteOnString(fromString)!;
+        var place = StringPlace.Of(note, note.Beat.Voice.Bar.Staff, toString)!;
+        return MoveNoteCommand.ToPlace(position, fromString, toString, place);
+    }
+
+    private static MoveNoteCommand StringMoveIn(string song, int beat, int fromString, int toString) =>
+        StringMove(TestSongs.FromAlphaTex(song), Beat(0, beat), fromString, toString);
+
+    /// <summary>Types a string number in the String box of Details with the cursor on the note; the label 1 is the highest string.</summary>
+    private static EditResult TypeString(EditorScreen screen, int beat, int cursorString, string label)
+    {
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        screen.Cursor.MoveTo(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat], StaffKind.Tab, cursorString, null);
+        return new EditorSidePanel(screen, new EditorToolbar(screen)).Set(PanelField.String, label);
+    }
+
+    private static void AssertStringRefused(string song, int beat, int cursorString, string label, string sentence)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = TypeString(screen, beat, cursorString, label);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
     [Fact]
     public void MoveToString_KeepsThePitchOnTheStringAboveAndBelow()
     {
-        AssertProven(Song("5.6 3.5 0.1 0.6 |"), () => new MoveToStringCommand(Beat(0, 0), LowestString, true), "0.5 3.5 0.1 0.6 |");
-        AssertProven(Song("5.6 3.5 0.1 0.6 |"), () => new MoveToStringCommand(Beat(0, 1), SecondLowestString, false), "5.6 8.6 0.1 0.6 |");
-        AssertProven(Song("5.6 3.5 0.1 0.6 |"), () => new MoveToStringCommand(Beat(0, 2), HighestString, false), "5.6 3.5 5.2 0.6 |");
+        string song = Song("5.6 3.5 0.1 0.6 |");
+        AssertProven(song, () => StringMoveIn(song, 0, LowestString, SecondLowestString), "0.5 3.5 0.1 0.6 |");
+        AssertProven(song, () => StringMoveIn(song, 1, SecondLowestString, LowestString), "5.6 8.6 0.1 0.6 |");
+        AssertProven(song, () => StringMoveIn(song, 2, HighestString, FifthLowestString), "5.6 3.5 5.2 0.6 |");
     }
 
     [Fact]
@@ -463,21 +498,24 @@ public class PitchCommandTests
     public void MoveToString_CountsTheCapoAndTheTuning()
     {
         string dropD = "\\title \"T\" . \\tuning E4 B3 G3 D3 A2 D2 \\capo 3 :4 0.5 7.6 0.6 0.6 |";
-        AssertSoundsAfterReopen(dropD, new MoveToStringCommand(Beat(0, 0), SecondLowestString, false), 0, 0, LowestString, 48);
-        AssertSoundsAfterReopen(dropD, new MoveToStringCommand(Beat(0, 1), LowestString, true), 0, 1, SecondLowestString, 48);
+        AssertSoundsAfterReopen(dropD, StringMoveIn(dropD, 0, SecondLowestString, LowestString), 0, 0, LowestString, 48);
+        AssertSoundsAfterReopen(dropD, StringMoveIn(dropD, 1, LowestString, SecondLowestString), 0, 1, SecondLowestString, 48);
     }
 
     [Fact]
     public void MoveToString_RefusalsLeaveTheSongAsItWas()
     {
         string song = Song("(5.6 0.5) 24.2 0.1 0.6 |");
-        AssertRefused(song, new MoveToStringCommand(Beat(0, 0), LowestString, true), "String 5 already has a note on this beat.");
-        AssertRefused(song, new MoveToStringCommand(Beat(0, 1), FifthLowestString, false), "String 3 cannot play this note.");
-        AssertRefused(song, new MoveToStringCommand(Beat(0, 2), HighestString, true), "There is no string above string 1.");
-        AssertRefused(song, new MoveToStringCommand(Beat(0, 3), LowestString, false), "There is no string below string 6.");
-        AssertRefused(song, new MoveToStringCommand(Beat(0, 3), SecondLowestString, true), "String 5 has no note on this beat.");
-        AssertProven(Song("5.6 -.6 0.6 0.6 |"), () => new MoveToStringCommand(Beat(0, 1), LowestString, true), "5.6 0.5 0.6 0.6 |");
-        var harmonic = new MoveToStringCommand(Beat(0, 0), LowestString, true).Apply(TestSongs.FromAlphaTex(Song("12.6{nh} 0.6 0.6 0.6 |")));
+        AssertStringRefused(song, 0, LowestString, "5", "String 5 already has a note on this beat.");
+        AssertStringRefused(song, 1, FifthLowestString, "3", "String 3 cannot play this note.");
+        AssertStringRefused(song, 2, HighestString, "0", "This track has strings 1 to 6.");
+        AssertStringRefused(song, 3, LowestString, "7", "This track has strings 1 to 6.");
+        AssertRefused(song, MoveNoteCommand.ToOtherString(Beat(0, 3), SecondLowestString, HighestString, 0), "String 5 has no note on this beat.");
+
+        string tied = Song("5.6 -.6 0.6 0.6 |");
+        AssertProven(tied, () => StringMoveIn(tied, 1, LowestString, SecondLowestString), "5.6 0.5 0.6 0.6 |");
+        string harmonicSong = Song("12.6{nh} 0.6 0.6 0.6 |");
+        var harmonic = StringMoveIn(harmonicSong, 0, LowestString, SecondLowestString).Apply(TestSongs.FromAlphaTex(harmonicSong));
         Assert.Equal("The harmonic was taken off: string 5 has no harmonic with this pitch.", harmonic.Message);
     }
 
@@ -486,26 +524,26 @@ public class PitchCommandTests
     [Fact]
     public void Transpose_ASemitoneOrAnOctaveKeepsStringsWhenTheFretFits()
     {
-        AssertProven(TwoBars, () => new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "1.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        AssertProven(TwoBars, () => new TransposeSelectionCommand([OneNote(0, 1, LowestString)], -1), "0.6 1.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        AssertProven(TwoBars, () => new TransposeSelectionCommand([WholeBeat(0, 0)], OctaveUp), "12.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        AssertProven(Song("12.6 0.6 0.6 0.6 |"), () => new TransposeSelectionCommand([WholeBeat(0, 0)], OctaveDown), "0.6 0.6 0.6 0.6 |");
+        AssertProven(TwoBars, () => new TransposeNotesCommand([WholeBeat(0, 0)], 1), "1.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => new TransposeNotesCommand([OneNote(0, 1, LowestString)], -1), "0.6 1.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => new TransposeNotesCommand([WholeBeat(0, 0)], OctaveUp), "12.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(Song("12.6 0.6 0.6 0.6 |"), () => new TransposeNotesCommand([WholeBeat(0, 0)], OctaveDown), "0.6 0.6 0.6 0.6 |");
     }
 
     [Fact]
     public void Transpose_AChordAndTheEdgeFretsStayExact()
     {
-        AssertProven(Song("(3.6 2.5 0.4) 0.6 0.6 0.6 |"), () => new TransposeSelectionCommand([WholeBeat(0, 0)], OctaveUp), "(15.6 14.5 12.4) 0.6 0.6 0.6 |");
-        AssertProven(Song("(12.1 12.2) 0.6 0.6 0.6 |"), () => new TransposeSelectionCommand([WholeBeat(0, 0)], OctaveUp), "(24.1 24.2) 0.6 0.6 0.6 |");
+        AssertProven(Song("(3.6 2.5 0.4) 0.6 0.6 0.6 |"), () => new TransposeNotesCommand([WholeBeat(0, 0)], OctaveUp), "(15.6 14.5 12.4) 0.6 0.6 0.6 |");
+        AssertProven(Song("(12.1 12.2) 0.6 0.6 0.6 |"), () => new TransposeNotesCommand([WholeBeat(0, 0)], OctaveUp), "(24.1 24.2) 0.6 0.6 0.6 |");
     }
 
     [Fact]
     public void Transpose_ANoteWhoseFretRunsOutGoesToAFreeString()
     {
         // B3 at fret 24 on the string 2 -> C6 is fret 25 there, so it goes to the high string (fret 20).
-        AssertProven(Song("24.2 0.6 0.6 0.6 |"), () => new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "20.1 0.6 0.6 0.6 |");
+        AssertProven(Song("24.2 0.6 0.6 0.6 |"), () => new TransposeNotesCommand([WholeBeat(0, 0)], 1), "20.1 0.6 0.6 0.6 |");
         // Going down: A2 five semitones lower is the open low E string.
-        AssertProven(Song("0.5 0.6 0.6 0.6 |"), () => new TransposeSelectionCommand([WholeBeat(0, 0)], -5), "0.6 0.6 0.6 0.6 |");
+        AssertProven(Song("0.5 0.6 0.6 0.6 |"), () => new TransposeNotesCommand([WholeBeat(0, 0)], -5), "0.6 0.6 0.6 0.6 |");
     }
 
     [Fact]
@@ -517,7 +555,7 @@ public class PitchCommandTests
             var score = TestSongs.FromAlphaTex(song);
             var before = EditTestHelper.NoteFacts(score).Select(fact => fact.Pitch).Order().ToList();
 
-            var result = new TransposeSelectionCommand([WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2), WholeBeat(0, 3)], semitones).Apply(score);
+            var result = new TransposeNotesCommand([WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2), WholeBeat(0, 3)], semitones).Apply(score);
 
             Assert.True(result.Success, result.Message);
             var reopened = TestSongs.RoundTrip(score);
@@ -525,31 +563,56 @@ public class PitchCommandTests
         }
     }
 
-    [Fact]
-    public void Transpose_ARefusedNoteRefusesTheWholeCommandAndChangesNothing()
+    private const string NoPlaceInBarOne = "Skipped 1 beat with a note that cannot be played there: bar 1, beat 1.";
+
+    private static void AssertSkipped(string song, SelectedItem[] selection, int semitones, string sentence, string saved)
     {
-        string song = Song("0.6 3.6 0.6 0.6 | 0.6 24.1 0.6 0.6 |");
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new TransposeNotesCommand(selection, semitones).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(sentence, result.Message, StringComparison.Ordinal);
+        Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(saved)), EditTestHelper.NoteFacts(score));
+    }
+
+    private static void AssertNothingMoved(string song, SelectedItem[] selection, int semitones, string sentenceStart)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new TransposeNotesCommand(selection, semitones).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.StartsWith(sentenceStart, result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Transpose_ABeatWithoutAPlaceIsSkippedAndNamed_TheOthersMove()
+    {
         var selection = new[] { WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(1, 1) };
-        AssertRefused(song, new TransposeSelectionCommand(selection, 1), "The note in bar 2 would be above fret 24.");
-        AssertRefused(song, new TransposeSelectionCommand([WholeBeat(0, 0)], -1), "The note in bar 1 would be below the lowest string.");
+        AssertSkipped(Song("0.6 3.6 0.6 0.6 | 0.6 24.1 0.6 0.6 |"), selection, 1,
+            "Skipped 1 beat with a note that cannot be played there: bar 2, beat 2.", Song("1.6 4.6 0.6 0.6 | 0.6 24.1 0.6 0.6 |"));
+        AssertNothingMoved(Song("0.6 3.6 0.6 0.6 |"), [WholeBeat(0, 0)], -1, NoPlaceInBarOne);
     }
 
     [Fact]
     public void Transpose_WithACapoTheHighestFretIsLower()
     {
         string capo = "\\title \"T\" . \\capo 2 :4 22.1 0.6 0.6 0.6 |";
-        AssertRefused(capo, new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The note in bar 1 would be above fret 22.");
+        AssertNothingMoved(capo, [WholeBeat(0, 0)], 1, NoPlaceInBarOne);
     }
 
     [Fact]
-    public void Transpose_TiedHarmonicOrMissingNotesAreRefused()
+    public void Transpose_APartOfATieAHarmonicOrMissingNotesAreRefused()
     {
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The note in bar 1 is tied or a harmonic, so it cannot be moved here.");
-        AssertRefused(Song("12.6{nh} 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The note in bar 1 is tied or a harmonic, so it cannot be moved here.");
-        AssertRefused(Song("r 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(0, 0)], 1), "The selection has no notes.");
-        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([], 1), "Nothing is selected.");
-        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([OneNote(0, 0, SecondLowestString)], 1), "A selected note is no longer in the song.");
-        AssertRefused(Song("0.6 0.6 0.6 0.6 |"), new TransposeSelectionCommand([WholeBeat(3, 0)], 1), "A selected note is no longer in the song.");
+        AssertNothingMoved(Song("3.6 -.6 0.6 0.6 |"), [WholeBeat(0, 0)], 1, "Skipped 1 beat with a tied note: bar 1, beat 1.");
+        AssertNothingMoved(Song("12.6{nh} 0.6 0.6 0.6 |"), [WholeBeat(0, 0)], 1, "Skipped 1 beat with a harmonic: bar 1, beat 1.");
+        AssertNothingMoved(Song("r 0.6 0.6 0.6 |"), [WholeBeat(0, 0)], 1, "The selection has no notes.");
+        AssertNothingMoved(Song("0.6 0.6 0.6 0.6 |"), [], 1, "Nothing is selected.");
+        AssertNothingMoved(Song("0.6 0.6 0.6 0.6 |"), [OneNote(0, 0, SecondLowestString)], 1, "A selected note is no longer in the song.");
+        AssertNothingMoved(Song("0.6 0.6 0.6 0.6 |"), [WholeBeat(3, 0)], 1, "A selected note is no longer in the song.");
     }
 
     [Fact]
@@ -559,22 +622,19 @@ public class PitchCommandTests
         var selection = new Selection();
         selection.SelectTrack(score.Tracks[0]);
 
-        EditTestHelper.AssertUndoRestoresBytes(score, new TransposeSelectionCommand(selection.Items, 2));
-        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(TwoBars), new TransposeSelectionCommand(selection.Items, 2));
-        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(TwoBars), new TransposeSelectionCommand(selection.Items, 2), Song("2.6 4.6 5.6 2.6 | 7.6 7.6 7.6 7.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(score, new TransposeNotesCommand(selection.Items, 2));
+        EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(TwoBars), new TransposeNotesCommand(selection.Items, 2));
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(TwoBars), new TransposeNotesCommand(selection.Items, 2), Song("2.6 4.6 5.6 2.6 | 7.6 7.6 7.6 7.6 |"));
     }
 
     [Fact]
     public void Transpose_DescribesItselfInPlainWords()
     {
-        Assert.Equal("Move up an octave", new TransposeSelectionCommand([], OctaveUp).Description);
-        Assert.Equal("Move down a semitone", new TransposeSelectionCommand([], -1).Description);
-        Assert.Equal("Move up 2 semitones", new TransposeSelectionCommand([], 2).Description);
-        Assert.Equal("Move down 3 semitones", new TransposeSelectionCommand([], -3).Description);
-        Assert.Equal("Move up 2 octaves", new TransposeSelectionCommand([], 2 * OctaveUp).Description);
-        // The Transpose tool's undo step says the same.
-        Assert.Equal("Move up a semitone", new TransposeNotesCommand([], 1).Description);
+        Assert.Equal("Move up an octave", new TransposeNotesCommand([], OctaveUp).Description);
+        Assert.Equal("Move down a semitone", new TransposeNotesCommand([], -1).Description);
+        Assert.Equal("Move up 2 semitones", new TransposeNotesCommand([], 2).Description);
         Assert.Equal("Move down 3 semitones", new TransposeNotesCommand([], -3).Description);
+        Assert.Equal("Move up 2 octaves", new TransposeNotesCommand([], 2 * OctaveUp).Description);
     }
 
     // ----- Remap to another scale -----
@@ -901,7 +961,6 @@ public class PitchCommandTests
     public void OneDown_LeavesEveryDeadNoteOnItsString_AndSkipsNothing(string bar, string places)
     {
         AssertMoved(bar, new TransposeNotesCommand(AllBeats, -1), places);
-        AssertMoved(bar, new TransposeSelectionCommand(AllBeats, -1), places);
     }
 
     [Fact]
@@ -924,7 +983,6 @@ public class PitchCommandTests
     public void OnlyDeadNotesSelected_IsRefused_ButPitchStillSetsThem()
     {
         AssertRefused(Song("x.6 x.5 r r |"), new TransposeNotesCommand([WholeBeat(0, 0), WholeBeat(0, 1)], -1), DeadOnly);
-        AssertRefused(Song("x.6 x.5 r r |"), new TransposeSelectionCommand([WholeBeat(0, 0)], -1), DeadOnly);
         var score = TestSongs.FromAlphaTex(Song("x.6 r r r |"));
         Assert.True(new SetNotePitchCommand([WholeBeat(0, 0)], 7, null).Apply(score).Success);
     }

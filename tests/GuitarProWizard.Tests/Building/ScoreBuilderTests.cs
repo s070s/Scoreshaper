@@ -67,6 +67,24 @@ public class ScoreBuilderTests
             : "none")
         .ToList();
 
+    [Fact]
+    public void Build_APart_HoldsOnlyTheChordNamesOfItsBars()
+    {
+        var score = TestSongs.FromAlphaTex(":1 0.6 | 1.6 |");
+        var staff = score.Tracks[0].Staves[0];
+        staff.AddChord("am", new AlphaTab.Model.Chord { Name = "Am", Strings = [0, 1, 2, 2, 0, -1] });
+        staff.AddChord("e", new AlphaTab.Model.Chord { Name = "E5", Strings = [-1, -1, -1, 2, 2, 0] });
+        staff.Bars[0].Voices[0].Beats[0].ChordId = "am";
+        staff.Bars[1].Voices[0].Beats[0].ChordId = "e";
+        var source = new ScoreSource(TestSongs.ToGuitarProBytes(score));
+        var pool = new BarPool(source, source.LoadFresh());
+
+        var built = ScoreBuilder.Build(pool, [1], [0], new KeepSettings()).Score;
+
+        var chords = built.Tracks[0].Staves[0].Chords!;
+        Assert.Equal(["E5"], chords.Keys().Select(id => chords.Get(id)!.Name));
+    }
+
     [Theory]
     [InlineData(4, 4)]
     [InlineData(0, 8)]

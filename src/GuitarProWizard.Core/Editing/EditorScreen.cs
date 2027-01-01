@@ -7,6 +7,12 @@ using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing;
 
+/// <summary>What a tick of the backup timer does (<see cref="EditorBackups.TickFor"/>).</summary>
+public enum BackupTick { Nothing, Copy, RemoveCopies }
+
+/// <summary>A change that a window only shows: how it is taken back, and whether the song had unsaved changes before it.</summary>
+public sealed record ShownChange(Action TakeBack, bool HadUnsavedChanges);
+
 /// <summary>A drawn line and where its top left corner is in the window's pixels.</summary>
 public sealed record PlacedLine(EditorLine Line, double X, double Y);
 
@@ -57,9 +63,7 @@ public sealed class EditorScreen : IDisposable
     public EditorScreen(EditorSong song)
     {
         score = song.Score;
-        TrackRanges.Store.Load(song.FilePath, score);
-        SongParts.Store.Load(song.FilePath, score);
-        TrackColours.Store.Load(song.FilePath, score);
+        LoadMarksBeside(song);
         History = new EditHistory(score);
         marksBesideFile = new MarksBesideFile(score, History, () => SongPath());
         // The first listener: the ones after it draw the window, which reads the cursor and the selection.
@@ -74,6 +78,20 @@ public sealed class EditorScreen : IDisposable
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
         knownTracks = [.. score.Tracks];
         Mixer = new TrackMixer(score);
+    }
+
+    // A restored copy brings its own ranges, parts and colours: those beside the file go by the track numbers of the last save.
+    private void LoadMarksBeside(EditorSong song)
+    {
+        if (song.HasOwnMarks)
+        {
+            SongParts.Store.Load(song.FilePath, score, loadsParts: false);
+            return;
+        }
+
+        TrackRanges.Store.Load(song.FilePath, score);
+        SongParts.Store.Load(song.FilePath, score);
+        TrackColours.Store.Load(song.FilePath, score);
     }
 
     public EditHistory History { get; }
@@ -99,6 +117,9 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>The path of the file the song is saved in now ("" while it has none); the track colours are kept under it (the window sets it).</summary>
     public Func<string> SongPath { get; set; } = () => "";
+
+    /// <summary>The change a window shows in the music now, not yet accepted; null when none is shown.</summary>
+    public ShownChange? ShownChange { get; set; }
 
     /// <summary>Raised after a track was given a colour or lost it: the strip, the overview and the roll draw it again.</summary>
     public event Action? TrackColoursChanged;
@@ -268,6 +289,9 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>The piano roll's view commands (loops, Stop all sound, Hide empty drum rows) as the roll runs them; the window sets it, null where there is no roll (the tools then say so).</summary>
     public IRollViewHost? RollView { get; set; }
+
+    /// <summary>The tempo mark (bar from 0, place in the bar) that the Tempo changes window opens with, when a click asked for one; else null.</summary>
+    public (int Bar, double RatioPosition)? TempoMarkToShow { get; set; }
 
     /// <summary>The velocities that Copy lane values last copied, in time order (FR-K19); empty before the first copy.</summary>
     public IReadOnlyList<int> LaneClipboard { get; set; } = [];

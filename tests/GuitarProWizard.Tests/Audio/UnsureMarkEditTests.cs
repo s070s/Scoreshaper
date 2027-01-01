@@ -100,7 +100,7 @@ public class UnsureMarkEditTests
     {
         using var screen = OpenTwo("\\title \"T\" . \\track \"G\" \\instrument 25 :4 5.6 2.6 3.6 r |");
 
-        AssertMakesOneSure(screen, () => screen.Apply(new MoveToStringCommand(Place(0, 0), 1, toHigherString: true)));
+        AssertMakesOneSure(screen, () => screen.Apply(Editing.PitchCommandTests.StringMove(screen.Score, Place(0, 0), 1, 2)));
     }
 
     [Fact]
@@ -132,11 +132,12 @@ public class UnsureMarkEditTests
     }
 
     [Fact]
-    public void AMoveUpByASemitone_OfOneUnsureNote_MakesItSure()
+    public void AFretOneHigher_OfOneUnsureNote_MakesItSure()
     {
         using var screen = OpenTwo();
+        var note = NoteAt(screen.Score, 0, 0);
 
-        AssertMakesOneSure(screen, () => screen.Apply(new TransposeSelectionCommand([new SelectedItem(Place(0, 0), null)], 1)));
+        AssertMakesOneSure(screen, () => screen.Apply(new SetFretCommand(Place(0, 0), (int)note.String, (int)note.Fret + 1)));
     }
 
     [Fact]
@@ -248,7 +249,7 @@ public class UnsureMarkEditTests
         var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 5.6 r |");
         using var screen = Open(score, NoteAt(score, 0, 0), NoteAt(score, 0, 1));
 
-        Assert.True(screen.Apply(new MoveToStringCommand(Place(0, 2), 1, toHigherString: true)).Success);
+        Assert.True(screen.Apply(Editing.PitchCommandTests.StringMove(screen.Score, Place(0, 2), 1, 2)).Success);
 
         Assert.Equal([E2, Fs2], Marked(screen).Select(EditorCursor.SoundOf));
     }

@@ -19,8 +19,6 @@ public static class SoundFileFailures
     private const int UnsupportedFormat = unchecked((int)0xC00D36B4);
     private const int NoDecoderCode = unchecked((int)0xC00D5212);
 
-    private static readonly string[] SoundEndings = [".wav", ".mp3", ".flac", ".m4a"];
-
     /// <summary>The sentence for a file that Windows' reader refused with this code.</summary>
     public static string AfterFailedRead(string path, int code) => WhyNotOpened(path) ?? ForCode(path, code);
 
@@ -50,7 +48,7 @@ public static class SoundFileFailures
             return AudioFailures.Damaged;
         }
 
-        bool hasSoundEnding = SoundEndings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+        bool hasSoundEnding = AudioChoice.SoundEndings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
         return hasSoundEnding ? WrongKind : AudioFailures.UnknownFormat;
     }
 }

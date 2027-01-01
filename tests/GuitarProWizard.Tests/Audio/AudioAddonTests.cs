@@ -291,7 +291,7 @@ public sealed class AudioAddonTests : IDisposable
         var error = Assert.Throws<InvalidDataException>(() =>
             new AudioAddonJob(Missing).Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
 
-        Assert.Equal("Download the add-on again: models/basic_pitch_nmp.onnx is missing.", error.Message);
+        Assert.Equal(AddonMessages.Missing("models/basic_pitch_nmp.onnx"), error.Message);
     }
 
     [Fact]

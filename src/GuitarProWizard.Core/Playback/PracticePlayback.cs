@@ -23,7 +23,14 @@ public sealed record PracticeLoop(TimeSpan Start, TimeSpan End);
 /// The practice MIDI and where things are in it. <paramref name="Bars"/> are its bars as the count-in clicks them;
 /// <paramref name="FirstBarCounted"/> is the first one with the meter a count-in has there (a short first bar is counted in as a bar of the second).
 /// </summary>
-public sealed record PracticeResult(byte[] Midi, PracticeLoop? Loop, IReadOnlyList<PlayedBar> Bars, PlayedBar FirstBarCounted);
+public sealed record PracticeResult(byte[] Midi, PracticeLoop? Loop, IReadOnlyList<PlayedBar> Bars, PlayedBar FirstBarCounted)
+{
+    /// <summary>
+    /// The end of the part's last bar at the practice speed, so silent bars at the end are played (and go round in a loop); 0 when the file's end marks
+    /// say nothing usable, and the play then ends with the last note.
+    /// </summary>
+    public double EndOfMusicMilliseconds { get; init; }
+}
 
 /// <summary>
 /// Practice playback of one part, made from its MIDI only (a Guitar Pro part is converted to MIDI first, as Play does):
@@ -144,7 +151,8 @@ public static class PracticePlayback
         }
 
         var clock = new TempoClock(song);
-        int barCount = clock.BarBeatAtTick(lastTick - 1).Bar;
+        long? partEnd = PartEnd.Of(song);
+        int barCount = clock.BarBeatAtTick((partEnd ?? lastTick) - 1).Bar;
         if (request.LastBar > barCount)
         {
             problem = $"This part has {barCount} bars, so a loop up to bar {request.LastBar} is not possible.";
@@ -168,7 +176,8 @@ public static class PracticePlayback
             .Select(bar => PlayedBarOf(practiceClock, bar, practiceClock.MeterAt(practiceClock.TickAtBar(bar)), ticksPerQuarter))
             .ToList();
         var firstBarCounted = PlayedBarOf(practiceClock, 1, (practiceClock.FirstBeatTicks, practiceClock.FirstBarBeats), ticksPerQuarter);
-        result = new PracticeResult(practiceBytes, loop, bars, firstBarCounted);
+        double endOfMusic = partEnd is { } end ? practiceClock.SecondsAt(end) * MillisecondsPerSecond : 0;
+        result = new PracticeResult(practiceBytes, loop, bars, firstBarCounted) { EndOfMusicMilliseconds = endOfMusic };
         return true;
     }
 

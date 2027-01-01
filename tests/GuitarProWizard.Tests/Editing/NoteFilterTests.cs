@@ -165,7 +165,7 @@ public class NoteFilterTests
         var score = NewScore();
         var found = new NoteFilter { LowestPitch = 45 }.Find(score);
 
-        var result = new TransposeSelectionCommand(found, 2).Apply(score);
+        var result = new TransposeNotesCommand(found, 2).Apply(score);
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(47, (int)BeatAt(score, 0, 1).Notes[0].RealValue);

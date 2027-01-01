@@ -565,8 +565,7 @@ internal sealed class VoiceFlow
                 relengthened.Add(beat);
             }
 
-            beat.Duration = slot.Duration;
-            beat.Dots = slot.Dots;
+            NoteHeads.SetLength(beat, slot.Duration, slot.Dots);
             if (slot.Old is null)
             {
                 beat.Id = ids.TakeBeatId();

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab;
 using AlphaTab.Model;
 using AlphaTab.Rendering;
@@ -33,7 +34,7 @@ public sealed record BarSpot(int Bar, SpotBox Box);
 public sealed record StaffSpot(Bar Bar, StaffKind Kind, SpotBox Box, bool ConcertPitch = false);
 
 /// <summary>Where a beat is drawn, once per staff shown (standard staff and tab).</summary>
-public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box);
+public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box, double NotesX = 0);
 
 /// <summary>Where a note head (or tab number) is drawn, once per staff shown.</summary>
 public sealed record NoteSpot(Note Note, StaffKind Kind, SpotBox Box);
@@ -60,7 +61,7 @@ public enum FieldKind
 /// Where a mark is drawn, for the field clicks. alphaTab records no box for these marks: the box is worked out from the
 /// bar and beat boxes (see <see cref="FieldRegions"/>); the tuning's is found in its picture.
 /// </summary>
-public sealed record FieldSpot(FieldKind Kind, int Bar, SpotBox Box);
+public sealed record FieldSpot(FieldKind Kind, int Bar, SpotBox Box, double RatioPosition = 0);
 
 /// <summary>One drawn line of music: its picture, where it sits in the drawing, and where everything on it is.</summary>
 public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, double Left, double Top,
@@ -265,6 +266,7 @@ public sealed class EditorPage : IDisposable
     private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
     {
         var settings = ElementSettings();
+        ShowDynamicsCommand.ApplyToDrawing(score, settings);
         // alphaTab draws the score-info texts above the first line of every window, even mid-song: the title frame is kept for the window that starts at the first bar of the page layout.
         var titleRows = firstBar == 0 && layout == EditorLayout.Page ? TitleFrame.Rows(score, settings) : [];
         if (titleRows.Count == 0)
@@ -549,7 +551,7 @@ public sealed class EditorPage : IDisposable
             var kinds = StaffKinds(staffBars);
             var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, musicTop))).ToList();
             var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, musicTop), concertPitch)).ToList();
-            var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, musicTop)))).ToList();
+            var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, musicTop), beat.OnNotesX - left))).ToList();
             var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, musicTop)))).ToList();
             var tuning = isPageStart && tuningPiece is not null ? InkBox(tuningPiece, left, top) : null;
             var fields = FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning);
@@ -738,8 +740,8 @@ public sealed class EditorPage : IDisposable
 /// Works out where the marks that alphaTab records no box for are, from the bar, staff and beat boxes and the song. The
 /// distances (drawing units, at alphaTab's default size) were measured on drawn pictures: the tempo is drawn at the top of
 /// the line, just below the top of the bar's box (whatever else sits over the staff), the capo text directly over the first staff; the time signature ends just before
-/// the first beat and the key signature before it; repeat dots sit at the bar's edges. Text widths are fixed
-/// (a two-digit tempo or capo fret is a little narrower).
+/// the first beat and the key signature before it; repeat dots sit at the bar's edges. A tempo mark stands at its own
+/// share of the bar and is as wide as its word, note and number; the capo text's width is fixed (a two-digit fret is a little wider).
 /// </summary>
 internal static class FieldRegions
 {
@@ -750,6 +752,11 @@ internal static class FieldRegions
     private const double TempoHeight = 21;
     private const double TempoLeft = -1;
     private const double TempoWidth = 51;
+    private const double TempoNoteWidth = 12;
+    private const double TempoNoteLeft = 10;
+    private const double BarEndWidth = 10;
+    private const float TempoFontSize = 14;
+    private const double TimeDigitWidth = 11;
     private const double TempoBelowBarTop = 3;
     private const double TimeLeftOfBeat = 31;
     private const double TimeWidth = 16.5;
@@ -783,7 +790,7 @@ internal static class FieldRegions
             AddSignatures(fields, bar, top, keyStaff, firstBeat.Box.X, isFirstInLine: bar == bars[0]);
             if (top.Box.Y <= lineTop + 0.5)
             {
-                AddTempoAndCapo(fields, bar, top, firstBeat.Box.X);
+                AddTempoAndCapo(fields, bar, top, firstBeat);
             }
         }
 
@@ -822,9 +829,12 @@ internal static class FieldRegions
         bool showsTime = before is null
             || before.TimeSignatureNumerator != master.TimeSignatureNumerator
             || before.TimeSignatureDenominator != master.TimeSignatureDenominator;
+        // A number of two digits, as in 12/8, reaches farther to the left, and the key stands before it.
+        double moreDigits = showsTime ? (DigitsOf(master) - 1) * TimeDigitWidth : 0;
         if (showsTime)
         {
-            fields.Add(new FieldSpot(FieldKind.TimeSignature, bar.Bar, new SpotBox(firstBeatX - TimeLeftOfBeat, top.Box.Y, TimeWidth, top.Box.Height)));
+            var box = new SpotBox(firstBeatX - TimeLeftOfBeat - moreDigits, top.Box.Y, TimeWidth + moreDigits, top.Box.Height);
+            fields.Add(new FieldSpot(FieldKind.TimeSignature, bar.Bar, box));
         }
 
         if (keyStaff is null)
@@ -838,25 +848,49 @@ internal static class FieldRegions
         {
             // A change to C major is drawn as naturals, one for each sharp or flat taken away.
             double width = AccidentalWidth * Math.Abs(key == 0 ? keyBefore : key);
-            double right = firstBeatX - (showsTime ? KeyRightOfBeatWithTime : KeyRightOfBeatAlone);
+            double right = firstBeatX - (showsTime ? KeyRightOfBeatWithTime + moreDigits : KeyRightOfBeatAlone);
             fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, keyStaff.Box.Y, width, keyStaff.Box.Height)));
         }
     }
 
-    /// <summary>The tempo mark above the first staff of the line (over the capo text of the first bar when there is one).</summary>
-    private static void AddTempoAndCapo(List<FieldSpot> fields, BarSpot bar, StaffSpot top, double firstBeatX)
+    private static int DigitsOf(MasterBar master)
+    {
+        int largest = (int)Math.Max(master.TimeSignatureNumerator, master.TimeSignatureDenominator);
+        return largest.ToString(CultureInfo.InvariantCulture).Length;
+    }
+
+    /// <summary>The tempo marks above the first staff of the line (over the capo text of the first bar when there is one).</summary>
+    private static void AddTempoAndCapo(List<FieldSpot> fields, BarSpot bar, StaffSpot top, BeatSpot firstBeat)
     {
         var master = top.Bar.MasterBar;
         bool hasCapo = master.Index == 0 && top.Bar.Staff.Capo > 0;
         double capoTop = top.Box.Y - GapAboveStaff - CapoHeight;
         if (hasCapo)
         {
-            fields.Add(new FieldSpot(FieldKind.Capo, bar.Bar, new SpotBox(firstBeatX + CapoLeft, capoTop, CapoWidth, CapoHeight)));
+            fields.Add(new FieldSpot(FieldKind.Capo, bar.Bar, new SpotBox(firstBeat.Box.X + CapoLeft, capoTop, CapoWidth, CapoHeight)));
         }
 
-        if (master.TempoAutomations.Any(automation => automation.IsVisible))
+        // alphaTab paints each mark at its share of the way from the first notes to the end of the bar. Of two fields over each
+        // other the later mark wins a click, so it is added first.
+        double notesEnd = bar.Box.X + bar.Box.Width - BarEndWidth;
+        foreach (var mark in master.TempoAutomations.Where(mark => mark.IsVisible).OrderByDescending(mark => mark.RatioPosition))
         {
-            fields.Add(new FieldSpot(FieldKind.Tempo, bar.Bar, new SpotBox(firstBeatX + TempoLeft, bar.Box.Y + TempoBelowBarTop, TempoWidth, TempoHeight)));
+            double markX = firstBeat.NotesX + ((notesEnd - firstBeat.NotesX) * mark.RatioPosition);
+            var box = TempoBox(mark, markX, bar.Box.Y + TempoBelowBarTop);
+            fields.Add(new FieldSpot(FieldKind.Tempo, bar.Bar, box, mark.RatioPosition));
         }
+    }
+
+    /// <summary>A word starts at the mark's place; without one the note stands half its width before the place.</summary>
+    private static SpotBox TempoBox(Automation mark, double markX, double top)
+    {
+        using var font = new SKFont(SheetFonts.FindTypeface(["Georgia"], bold: true, italic: false), TempoFontSize);
+        using var paint = new SKPaint();
+        bool hasWord = !string.IsNullOrEmpty(mark.Text);
+        double wordWidth = hasWord ? SheetFonts.MeasureText(mark.Text + " ", font, paint) : 0;
+        string number = string.Create(CultureInfo.InvariantCulture, $" = {mark.Value}");
+        double noteAndNumber = Math.Max(TempoWidth, TempoNoteWidth + SheetFonts.MeasureText(number, font, paint));
+        double left = hasWord ? markX + TempoLeft : markX - TempoNoteLeft;
+        return new SpotBox(left, top, wordWidth + noteAndNumber, TempoHeight);
     }
 }

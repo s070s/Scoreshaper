@@ -1277,6 +1277,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Both questions were answered with yes: closing asks nothing more, and this session's backup copies go, as at any close.
+        closeGuard.AgreeLeaving();
+        viewModel.Editor.RemoveCopiesOnLeaving();
         if (viewModel.IsWatching)
         {
             viewModel.ToggleWatchCommand.Execute(null);
@@ -1290,10 +1293,18 @@ public partial class MainWindow : Window
         viewModel.SaveLastSettings();
         LeaveFullScreen();
         WindowPlacementKeeper.Save(this, windowStore);
+        // Last, after everything is saved: the stopped run still writes its report and riff list.
+        viewModel.WaitForRunningBatch();
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
+        // Windows ends the session: everything was asked and saved there.
+        if (closeGuard.IsLeavingAgreed)
+        {
+            return;
+        }
+
         // Unsaved changes in the Editor are asked about first, on every close; Cancel keeps the window open.
         bool isRecording = viewModel.Editor.IsScoreTakeRunning || viewModel.Editor.PianoRoll.IsRecording;
         if (!closeGuard.ConfirmClose(closeWhenStopped, isRecording))

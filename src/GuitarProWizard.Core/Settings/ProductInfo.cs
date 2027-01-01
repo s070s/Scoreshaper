@@ -21,7 +21,7 @@ public static class ProductInfo
     public const string PriceText = "one payment, free updates, 14-day refund";
 
     /// <summary>What the Demo does not do, in one sentence: the About window and the Buy button's tooltip both start with it.</summary>
-    public static string DemoLimitsLine { get; } = $"This is the free Demo: Process saves {DemoSongsPerRun} songs per run, and the Editor does not save.";
+    public static string DemoLimitsLine { get; } = $"This is the free Demo: Process saves {DemoSongsPerRun} songs per run, and the Editor does not save, export or print.";
 
     /// <summary>The tooltip of the Demo's Buy button.</summary>
     public static string BuyTooltip { get; } = $"{DemoLimitsLine} The full version has no limits ({PriceText}).";

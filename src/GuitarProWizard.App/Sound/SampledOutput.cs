@@ -74,7 +74,7 @@ internal sealed class SampledOutput : IDisposable
         WasapiPlayer player = new WasapiPlayerBuilder().WithSharedMode().WithLatency(RequestedLatencyMilliseconds).WithEventSync().Build();
         try
         {
-            var synth = new SampledSynth(bank, player.DeviceMixFormat.SampleRate);
+            var synth = new SampledSynth(bank, SpeakerRate.ForEngine(player.DeviceMixFormat.SampleRate));
             var output = new SampledOutput(player, synth) { DeviceId = DefaultDeviceId() };
             player.Init(new SynthWaveProvider(synth));
             output.DelayMilliseconds = player.LatencyMilliseconds;

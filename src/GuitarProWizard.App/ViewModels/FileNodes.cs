@@ -36,8 +36,9 @@ public sealed class FileGroup(string name) : FileNode
 /// <summary>A song file of the tree; Path is its full path (the tooltip). <paramref name="toCheck"/> is how many notes of a song made from audio are still to check. The pin and the check count change in place.</summary>
 public sealed partial class SongEntry : FileNode
 {
-    public SongEntry(string path, bool isPinned, int toCheck = 0)
+    public SongEntry(string path, bool isPinned, int toCheck = 0, string folderHint = "")
     {
+        this.folderHint = folderHint;
         Path = path;
         Name = System.IO.Path.GetFileName(path);
         this.isPinned = isPinned;
@@ -59,6 +60,14 @@ public sealed partial class SongEntry : FileNode
     [NotifyPropertyChangedFor(nameof(SpokenName))]
     private int toCheck;
 
+    // The end of the folder path, only while another song of the group has the same file name.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFolderHint))]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
+    private string folderHint;
+
+    public bool HasFolderHint => FolderHint.Length > 0;
+
     /// <summary>"12 to check" beside the name; "" when the song has nothing to check.</summary>
     public string ToCheckText => AudioReviewText.FilesLabel(ToCheck);
 
@@ -66,5 +75,5 @@ public sealed partial class SongEntry : FileNode
 
     public string PinText => IsPinned ? "Unpin" : "Pin to top";
 
-    public override string SpokenName => FilesRowText.Spoken(Name, IsPinned, ToCheckText);
+    public override string SpokenName => FilesRowText.Spoken(Name, IsPinned, ToCheckText, FolderHint);
 }

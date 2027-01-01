@@ -191,6 +191,14 @@ public sealed class RollViewport
     /// <summary>True for a point of the note grid: not the keys, not the ruler and not the lane.</summary>
     public bool IsInGrid(double x, double y) => x >= KeyColumnWidth && x < width && y >= RulerHeight && (laneHeight <= 0 || y < LaneTop);
 
+    /// <summary>The point moved into the part of the grid that shows, so a menu opened at a note out of sight stays on the roll.</summary>
+    public (double X, double Y) PointInGrid(double x, double y)
+    {
+        double right = Math.Max(KeyColumnWidth, width);
+        double bottom = RulerHeight + GridHeight;
+        return (Math.Clamp(x, KeyColumnWidth, right), Math.Clamp(y, RulerHeight, bottom));
+    }
+
     /// <summary>The ticks from the left to the right edge of the grid.</summary>
     public (long From, long To) VisibleTicks => (scrollTick, scrollTick + (long)Math.Ceiling(GridWidth / PixelsPerTick));
 

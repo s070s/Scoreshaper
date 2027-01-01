@@ -45,7 +45,6 @@ public class TrillPitchTests
     [InlineData(-2)]
     public void Transpose_MovesTheSecondNoteWithTheNote(int semitones)
     {
-        AssertTrillMoves(Song, () => new TransposeSelectionCommand(Selected, semitones), 60 + semitones, Gap);
         AssertTrillMoves(Song, () => new TransposeNotesCommand(Selected, semitones), 60 + semitones, Gap);
     }
 
@@ -102,7 +101,6 @@ public class TrillPitchTests
     [Fact]
     public void ATrillDownFromFretFour_IsNotMovedToTheOpenStringAboveIt()
     {
-        NoteCommandTests.AssertRefused(DownSong, new MoveToStringCommand(First, GString, true), Refusal);
         NoteCommandTests.AssertRefused(DownSong, MoveNoteCommand.ToOtherString(First, GString, GString + 1, 0), Refusal);
         NoteCommandTests.AssertRefused(DownSong, new SetFretCommand(First, GString, 1), Refusal);
 
@@ -117,7 +115,7 @@ public class TrillPitchTests
     {
         var score = TestSongs.FromAlphaTex(DownSong);
 
-        var result = new TransposeSelectionCommand(Selected, -4).Apply(score);
+        var result = new TransposeNotesCommand(Selected, -4).Apply(score);
 
         // The open G string would leave the second note below fret 0, so fret 5 of the D string takes it.
         Assert.True(result.Success, result.Message);

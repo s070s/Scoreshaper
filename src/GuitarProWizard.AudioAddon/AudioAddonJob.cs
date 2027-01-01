@@ -88,22 +88,21 @@ public sealed class AudioAddonJob : IAudioAddon
 
     private AudioJobResult Run(string path, AudioKind kind, IProgress<AudioStep> progress, CancellationToken cancellation)
     {
-        double seconds = AudioFile.ReadSeconds(path);
-        if (seconds > AudioFile.MostSeconds)
-        {
-            throw new InvalidDataException(AudioFailures.TooLong);
-        }
-
+        // Only a first guess for the time left: a head can claim any length, so the reading decides what is too long.
+        double claimed = AudioFile.ReadSeconds(path);
         bool isDrums = kind == AudioKind.Drums;
-        bool basicPitchFindsNotes = kind is AudioKind.Chords or AudioKind.Piano;
-        double[] expected = isDrums
-            ? [ReadingCost * seconds, BeatsCost * seconds, DrumHitsCost * seconds]
-            : basicPitchFindsNotes
-                ? [ReadingCost * seconds, BeatsCost * seconds, BasicPitchCost * seconds, CrossCheckCost * seconds]
-                : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds];
-        var runner = new StepRunner(progress, expected, BasicPitchCost * seconds, cancellation);
+        bool isClaimBelievable = claimed > 0 && claimed <= AudioFile.MostSeconds;
+        var runner = new StepRunner(progress, ExpectedSeconds(kind, claimed), BasicPitchCost * claimed, isClaimBelievable, cancellation);
 
-        AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), sound => DescribeReading(sound, isDrums));
+        AudioSamples audio = runner.Run(
+            AudioStepNames.Reading,
+            () =>
+            {
+                AudioSamples sound = AudioFile.Read(path, cancellation);
+                runner.Expect(ExpectedSeconds(kind, sound.Seconds), BasicPitchCost * sound.Seconds);
+                return sound;
+            },
+            sound => DescribeReading(sound, isDrums));
         TempoFinding tempo = runner.Run(AudioStepNames.Beats, () => FindTempo(audio, cancellation), DescribeTempo);
 
         IReadOnlyList<FoundNote> notes = isDrums
@@ -112,8 +111,16 @@ public sealed class AudioAddonJob : IAudioAddon
 
         TempoChoice found = tempo.Tempos.Found;
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate, tempo.BarsShiftSeconds);
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate, tempo.BarsShiftSeconds, audio.Seconds, audio.ClaimedSeconds);
     }
+
+    // The expected seconds of each step for a sound of this length.
+    private static double[] ExpectedSeconds(AudioKind kind, double seconds) => kind switch
+    {
+        AudioKind.Drums => [ReadingCost * seconds, BeatsCost * seconds, DrumHitsCost * seconds],
+        AudioKind.Chords or AudioKind.Piano => [ReadingCost * seconds, BeatsCost * seconds, BasicPitchCost * seconds, CrossCheckCost * seconds],
+        _ => [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds],
+    };
 
     // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.
     private TempoFinding FindTempo(AudioSamples audio, CancellationToken cancellation)
@@ -214,8 +221,11 @@ public sealed class AudioAddonJob : IAudioAddon
     /// multiplied by how much slower or faster the finished steps really were than expected. While the model counts its windows,
     /// only the part of <c>expectedModelSeconds</c> that is still to do and the steps after the running one are left.
     /// </summary>
-    private sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, double expectedModelSeconds, CancellationToken cancellation)
+    private sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, double expectedModelSeconds, bool isLengthKnown, CancellationToken cancellation)
     {
+        private double[] _expected = expectedSeconds;
+        private double _expectedModel = expectedModelSeconds;
+        private bool _isLengthKnown = isLengthKnown;
         private int _nextStep;
         private double _expectedOfFinished;
         private double _actualOfFinished;
@@ -229,23 +239,31 @@ public sealed class AudioAddonJob : IAudioAddon
             T result = work();
             stopwatch.Stop();
 
-            _expectedOfFinished += expectedSeconds[_nextStep];
+            _expectedOfFinished += _expected[_nextStep];
             _actualOfFinished += stopwatch.Elapsed.TotalSeconds;
             _nextStep++;
             progress.Report(new AudioStep(name, Done: true, stopwatch.Elapsed, describe(result), TimeLeft()));
             return result;
         }
 
+        /// <summary>The expected times once the real length of the sound is known; until then no time left is given.</summary>
+        public void Expect(double[] expected, double expectedModel)
+        {
+            _expected = expected;
+            _expectedModel = expectedModel;
+            _isLengthKnown = true;
+        }
+
         /// <summary>Shows how many of the model's windows are done, on the line of the step that is running.</summary>
         public void ShowWindows(string name, int done, int all)
         {
-            double modelLeft = expectedModelSeconds * (all - done) / all;
-            double laterSteps = expectedSeconds.Skip(_nextStep + 1).Sum();
+            double modelLeft = _expectedModel * (all - done) / all;
+            double laterSteps = _expected.Skip(_nextStep + 1).Sum();
             progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, $"{done} of {all} windows", AtMeasuredSpeed(modelLeft + laterSteps)));
         }
 
         // The running step counts as not begun: this is for the moment a step starts or ends.
-        private TimeSpan TimeLeft() => AtMeasuredSpeed(expectedSeconds.Skip(_nextStep).Sum());
+        private TimeSpan? TimeLeft() => _isLengthKnown ? AtMeasuredSpeed(_expected.Skip(_nextStep).Sum()) : null;
 
         private TimeSpan AtMeasuredSpeed(double expected)
         {

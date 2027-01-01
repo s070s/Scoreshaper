@@ -34,6 +34,8 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// <param name="CommonBarBeats">The most common number of beats from one downbeat to the next, which the 4/4 chosen when unsure does not say; 4 when no bar was found.</param>
 /// <param name="SourceSampleRate">The sample rate the sound file had, in hertz; 0 when not known.</param>
 /// <param name="BarsShiftSeconds">The first strong beat from which four bars or more stand off the bar lines counted from the first one, as after a single shorter bar; null when none do.</param>
+/// <param name="SecondsRead">How much sound was read from the file; 0 when not known.</param>
+/// <param name="ClaimedSeconds">The length the head of the file claims, which may be wrong; 0 when it claims none.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -47,7 +49,9 @@ public sealed record AudioJobResult(
     bool TimeSignatureMixed = false,
     int CommonBarBeats = 4,
     int SourceSampleRate = 0,
-    double? BarsShiftSeconds = null);
+    double? BarsShiftSeconds = null,
+    double SecondsRead = 0,
+    double ClaimedSeconds = 0);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames
@@ -94,7 +98,7 @@ public static class AudioContract
 public static class AudioFailures
 {
     public const string NoMediaFoundation =
-        "This Windows cannot read sound files because Media Foundation is missing. Install the Media Feature Pack from Microsoft (Settings > System > Optional features), then try again.";
+        "This Windows cannot read sound files because Media Foundation is missing. Install the Media Feature Pack from Microsoft (Windows Settings > System > Optional features), then try again.";
 
     public const string Damaged = "This sound file is damaged or empty and cannot be read. Export or download it again.";
 

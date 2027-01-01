@@ -129,6 +129,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField MultilineText(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Text, defaultText, Check: check) { IsMultiline = true };
 
+    /// <summary>For a box with line breaks: it shows a label left of each line, which the tool's <see cref="EditorTool.Following"/> gives under <see cref="LineLabelsKey"/>.</summary>
+    public bool HasLineLabels { get; init; }
+
+    /// <summary>The key under which the labels of this box's lines come, one label per line.</summary>
+    public static string LineLabelsKey(string key) => key + "#lines";
+
     /// <summary>A curve on a graph from <paramref name="lowest"/> to <paramref name="highest"/> (<see cref="ToolFieldKind.Curve"/>); the field's own check says whether it is good.</summary>
     public static ToolField Curve(string key, string label, string defaultText, int lowest, int highest, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Curve, defaultText, lowest, highest, Check: check);

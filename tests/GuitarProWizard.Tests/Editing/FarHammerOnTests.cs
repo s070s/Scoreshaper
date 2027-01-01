@@ -15,7 +15,7 @@ public class FarHammerOnTests
     private static Note Origin(Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].Notes[0];
 
     private static IEditCommand Command(string name, Score score) => name == "move"
-        ? new MoveToStringCommand(Target, (int)Origin(score).String, false)
+        ? PitchCommandTests.StringMove(score, Target, (int)Origin(score).String, (int)Origin(score).String - 1)
         : new DeleteSelectionCommand([new SelectedItem(Target, null)]);
 
     [Theory]

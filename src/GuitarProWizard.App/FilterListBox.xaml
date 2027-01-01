@@ -28,7 +28,8 @@
     <Popup x:Name="ChoicesPopup" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
            Opened="OnChoicesOpened">
       <!-- A pop-up is not in the window's Tab order: the keyboard moves in on Opened, Tab cycles inside, Esc closes it and gives the keyboard back. -->
-      <Border Width="300" Margin="0,4,0,8" Padding="8" CornerRadius="8" BorderThickness="1"
+      <!-- It can take the keyboard itself: a list opened before the first song is read has no tick box yet, and Esc must still work. -->
+      <Border x:Name="ChoicesBorder" Focusable="True" Width="300" Margin="0,4,0,8" Padding="8" CornerRadius="8" BorderThickness="1"
               KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnChoicesKeyDown"
               Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
         <StackPanel>

@@ -72,6 +72,20 @@ public class Stage3HairpinTests
         Assert.Equal(plainPlay.Skip(4), PlayedVelocities(score).Skip(4));
     }
 
+    [Theory]
+    [InlineData("5.6{dy mp} 6.6{dy mf} 7.6{dy f} 8.6{dy f} | 5.6{dy f}", CrescendoType.Crescendo, 2, 95)]
+    [InlineData("5.6{dy mf} 6.6{dy mf} 7.6{dy mf} 8.6{dy pp} | 5.6{dy pp}", CrescendoType.Decrescendo, 3, 31)]
+    [InlineData("5.6{dy p} 6.6{dy p} 7.6{dy p} 8.6{dy p} | 5.6{dy mp}", CrescendoType.Crescendo, 3, 63)]
+    [InlineData("5.6{dy p} 6.6{dy p} 7.6{dy p} 8.6{dy p} | 5.6{dy ff}", CrescendoType.Crescendo, 3, 111)]
+    [InlineData("5.6{dy p} 6.6{dy p} 7.6{dy p} 8.6{dy p} | 5.6{dy ppp}", CrescendoType.Crescendo, 3, 79)]
+    public void AHairpin_EndsAtTheMarkOnItsLastNoteOrRightAfterIt(string bars, CrescendoType type, int last, int velocity)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 " + bars + " |");
+        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, last)], type).Apply(score).Success);
+
+        Assert.Equal(velocity, PlayedVelocities(score)[last]);
+    }
+
     [Fact]
     public void AHairpin_GivesNoRoundingWarning_AndNoDynamicsOnReopening()
     {

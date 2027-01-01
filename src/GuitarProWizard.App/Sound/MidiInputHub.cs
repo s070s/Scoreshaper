@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows.Threading;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
@@ -18,6 +19,7 @@ internal static class MidiInputHub
 
     private static readonly LiveKeyPlayer Keys = new(new LiveOutput(), () => SoundDevice.IsPlaying);
     private static readonly HiHatEdgeKeyTranslator EdgeKeys = new();
+    private static readonly MidiLossReports LossReports = new();
     private static readonly DispatcherTimer RescanTimer = new() { Interval = TimeSpan.FromSeconds(RescanSeconds) };
     private static WindowsMidiInput? input;
     private static MidiInputDeviceList? list;
@@ -33,8 +35,8 @@ internal static class MidiInputHub
     /// <summary>The device list changed (found, unplugged, turned on or off, a problem).</summary>
     public static event Action? DevicesChanged;
 
-    /// <summary>A plain sentence for the person (a device was unplugged, a new one was found).</summary>
-    public static event Action<string>? Notice;
+    /// <summary>A plain sentence for the person (a device was unplugged, a new one was found), and whether it is a problem.</summary>
+    public static event Action<MidiNotice>? Notice;
 
     /// <summary>MIDI arrived from the named device; raised for the first event after the last one was handled, so a fast run does not flood the window.</summary>
     public static event Action<string>? Activity;
@@ -131,7 +133,7 @@ internal static class MidiInputHub
         {
             // No key-up arrives from a closed device.
             ReleaseHeldNotes();
-            ReportLost(MidiInputDeviceList.SwitchedOffSentence(name));
+            ReportLost(MidiNotice.SwitchedOff(name));
         }
 
         DevicesChanged?.Invoke();
@@ -175,11 +177,12 @@ internal static class MidiInputHub
         }
 
         var (hasChanged, newNames) = list.Refresh(names);
+        LossReports.Listed(names);
         CloseStaleConnections(names);
-        foreach (string name in newNames)
+        if (newNames.Count > 0)
         {
-            bool isOn = list.Devices.Any(device => device.IsOn && device.Name == name);
-            Notice?.Invoke(isOn ? $"MIDI keyboard found: {name}." : $"MIDI keyboard found: {name}. Turn it on in All settings, MIDI input.");
+            var off = newNames.Where(name => !list.Devices.Any(device => device.IsOn && device.Name == name)).ToList();
+            Notice?.Invoke(MidiNotice.Found(newNames, off));
         }
 
         bool hasProblemChanged = Reconcile();
@@ -195,7 +198,8 @@ internal static class MidiInputHub
     {
         foreach (var device in list!.Devices)
         {
-            if (input!.OpenedWith(device.Name) is not { } openedIndex || !MidiInputDeviceList.MustReopen(openedIndex, names, device.Name))
+            if (input!.OpenedWith(device.Name) is not { } openedIndex
+                || !MidiInputDeviceList.MustReopen(openedIndex, input.OpenedInterface(device.Name), input.InterfaceOf(device.Name), names, device.Name))
             {
                 continue;
             }
@@ -237,16 +241,16 @@ internal static class MidiInputHub
     {
         input!.Close(name);
         ReleaseHeldNotes();
-        if (wasOn)
+        if (wasOn && LossReports.IsNews(name))
         {
-            ReportLost(MidiInputDeviceList.LostSentence(name));
+            ReportLost(MidiNotice.Unplugged(name));
         }
     }
 
-    private static void ReportLost(string sentence)
+    private static void ReportLost(MidiNotice notice)
     {
-        Notice?.Invoke(sentence);
-        DeviceLost?.Invoke(sentence);
+        Notice?.Invoke(notice);
+        DeviceLost?.Invoke(notice.Text);
     }
 
     /// <summary>Lets go of every key and the sustain pedal the live sound holds (Stop all sound).</summary>
@@ -317,7 +321,8 @@ internal static class MidiInputHub
         dispatcher?.BeginInvoke(() =>
         {
             ReleaseHeldNotes();
-            ReportLost(MidiInputDeviceList.LostSentence(name));
+            ReportLost(MidiNotice.Unplugged(name));
+            LossReports.ToldByClosing(name);
             Rescan();
         });
     }

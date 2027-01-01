@@ -207,7 +207,7 @@ public class PianoRollSyncTests
         rig.Sync.Refresh();
         var selection = new Selection();
         selection.SelectNote(rig.NoteAt(0, 0));
-        Assert.True(rig.Screen.Apply(new TransposeSelectionCommand(selection.Items, 2)).Success);
+        Assert.True(rig.Screen.Apply(new TransposeNotesCommand(selection.Items, 2)).Success);
         Assert.Equal(2, rig.Screen.History.UndoSteps);
 
         Assert.Equal(RollRefreshKind.Whole, rig.Sync.Refresh().Kind);
@@ -237,7 +237,7 @@ public class PianoRollSyncTests
         var selection = new Selection();
         selection.SelectNote(rig.NoteAt(1, 0));
 
-        Assert.True(rig.Screen.Apply(new TransposeSelectionCommand(selection.Items, -3)).Success);
+        Assert.True(rig.Screen.Apply(new TransposeNotesCommand(selection.Items, -3)).Success);
 
         Assert.Equal(RollRefreshKind.Whole, rig.Sync.Refresh().Kind);
         Assert.True(rig.ModelIsCurrent());
@@ -265,7 +265,7 @@ public class PianoRollSyncTests
         selection.SelectNote(rig.NoteAt(0, 0));
 
         var fromRoll = rig.Run(new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(2 * BarTicks, Quarter, Quarter, 80)], "Add note", 240));
-        var fromScore = rig.Screen.Apply(new TransposeSelectionCommand(selection.Items, 40));
+        var fromScore = rig.Screen.Apply(new TransposeNotesCommand(selection.Items, 40));
 
         Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 3, beat 1.", fromRoll.Message);
         Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 1, beat 1.", fromScore.Message);

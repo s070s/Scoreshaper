@@ -41,7 +41,7 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.EventReceived += QueueMidiEvent;
         MidiInputHub.Activity += LightMidi;
         MidiInputHub.DevicesChanged += ShowIdleMidiTip;
-        MidiInputHub.Notice += host.ShowMessage;
+        MidiInputHub.Notice += ShowMidiNotice;
         MidiInputHub.DeviceLost += OnMidiDeviceLost;
         MidiInputHub.KeysLetGo += ForgetHeldMidiKeys;
         ShowIdleMidiTip();
@@ -54,10 +54,23 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.EventReceived -= QueueMidiEvent;
         MidiInputHub.Activity -= LightMidi;
         MidiInputHub.DevicesChanged -= ShowIdleMidiTip;
-        MidiInputHub.Notice -= host.ShowMessage;
+        MidiInputHub.Notice -= ShowMidiNotice;
         MidiInputHub.DeviceLost -= OnMidiDeviceLost;
         MidiInputHub.KeysLetGo -= ForgetHeldMidiKeys;
         MidiInputHub.SetVoice(null);
+    }
+
+    // A problem shows as one; good news takes the line only when it writes over nothing else.
+    private void ShowMidiNotice(MidiNotice notice)
+    {
+        if (notice.IsProblem)
+        {
+            host.ShowMessage(notice.Text);
+        }
+        else if (notice.IsWrittenOver(host.ShownMessage))
+        {
+            host.ShowNotice(notice.Text);
+        }
     }
 
     /// <summary>

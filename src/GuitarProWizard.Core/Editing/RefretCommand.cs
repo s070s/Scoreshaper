@@ -216,7 +216,8 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
             chosen.Pitches,
             chosen.Notes.Select(note => starts.Count(start => start < RingEnd(note))).ToList(),
             chosen.Tuning,
-            HeldStringsAt(chosen.Beat, placedHere, oneString, strings))).ToList();
+            HeldStringsAt(chosen.Beat, placedHere, oneString, strings),
+            chosen.Notes.Select(FingerNeed.Of).ToList())).ToList();
 
         int before = StaffPitch.HandPositionBefore(beats[0]);
         int? startHand = AreaMiddle is null && before > 0 ? before : null;
@@ -373,7 +374,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
             voicePlan.TryGetValue(note, out int planned) && !taken.Contains(planned) && TrillFits(index, planned);
         var strings = free.Select(IsPlanned).All(fits => fits)
             ? free.Select(note => (int?)voicePlan[note]).ToArray()
-            : StaffPitch.ChooseStrings(staff, pitches, taken, hand, TrillFits, lowestFret, highestFret);
+            : StaffPitch.ChooseStrings(staff, pitches, taken, hand, TrillFits, lowestFret, highestFret, [.. free.Select(FingerNeed.Of)]);
         if (strings.Any(chosen => chosen is null))
         {
             return null;

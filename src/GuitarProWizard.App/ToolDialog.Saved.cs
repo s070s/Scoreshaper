@@ -102,7 +102,7 @@ public partial class ToolDialog
             return;
         }
 
-        string? newName = Dialogs.AskName($"Rename the {saved.Word} {name}", name, typed => typed.Trim().Length == 0 ? "Type a name." : "");
+        string? newName = Dialogs.AskName($"Rename the {saved.Word} {name}", name, typed => typed.Trim().Length == 0 ? "Type a name." : saved.RenameProblem(name, typed));
         if (newName is not null)
         {
             Report(saved, saved.Rename(name, newName), $"Renamed the {saved.Word} {name} to {newName}.", newName);

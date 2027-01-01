@@ -657,6 +657,7 @@ public class EditorTransportTests : IDisposable
         Assert.Equal("Bar 2 beat 3  0:04", atHundred.Text);
         Assert.Equal("60 BPM", atHundred.Tempo);
         Assert.Equal("Bar 2 beat 3  0:08", atFifty.Text);
+        Assert.Equal("60 BPM", atFifty.Tempo);
         Assert.Equal("Bar 1 beat 1  0:00", transport.CounterAt(0, 100).Text);
         Assert.Equal("Bar 2 beat 3  1:06", EditorTransport.CounterOf(RollTimeMap.From(TestSongs.FromAlphaTex(Tempos)), TestSongs.FromAlphaTex(Tempos), 3840 + (2 * 960), 99_000, 150).Text);
     }

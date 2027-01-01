@@ -51,6 +51,26 @@ public class ScoreMidiStepEntryTests
         return results;
     }
 
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public void TheRestButton_AfterTheHeldChord_GivesChordThenRest_InSteps(bool isHeld, int steps)
+    {
+        var screen = Open();
+        var entry = TurnedOn();
+        if (isHeld)
+        {
+            Play(screen, entry, On(C3, 0), On(E3, 5), On(G3, 10));
+            Assert.True(MidiKeyEntry.EnterChord(screen, entry.Flush()!).Success);
+        }
+
+        Assert.True(new EditorToolbar(screen).Rest().Success);
+
+        Assert.Equal(steps, screen.History.UndoSteps);
+        Assert.Equal(isHeld ? 3 : 0, BeatAt(screen, 0, 0).Notes.Count);
+        Assert.Empty(BeatAt(screen, 0, isHeld ? 1 : 0).Notes);
+    }
+
     // ----- Chords -----
 
     [Fact]
@@ -64,6 +84,19 @@ public class ScoreMidiStepEntryTests
         Play(screen, TurnedOn(), On(DSharp3, 0), On(ASharp3, 5), Off(DSharp3, 200), Off(ASharp3, 205));
 
         Assert.Equal([6, 8], BeatAt(screen, 0, 2).Notes.Select(note => (int)note.Fret).Order().ToArray());
+    }
+
+    [Fact]
+    public void AChordAfterAHigherOne_ComesWithinTheStretchOfAHand()
+    {
+        const int F2 = 41;
+        const int F3 = 53;
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 (5.5 7.4) r r r |");
+        screen.Cursor.MoveTo(BeatAt(screen, 0, 1), screen.Cursor.Kind, null, null);
+
+        Play(screen, TurnedOn(), On(F2, 0), On(F3, 5), Off(F2, 200), Off(F3, 205));
+
+        Assert.Equal([1, 3], BeatAt(screen, 0, 1).Notes.Select(note => (int)note.Fret).Order().ToArray());
     }
 
     [Fact]

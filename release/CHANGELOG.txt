@@ -617,6 +617,25 @@ Editing
 - A tool window takes the old change off the music as soon as a setting cannot be shown.
 - A track colour or a part set after an unsaved track change no longer ends up on another track when the change is not saved.
 - The sentence that a part had no track left comes with the change that deleted it.
+- The Keyswitch and My scales windows say 'tick' for ticking a box.
+- The Rest button enters a chord still held on the MIDI keyboard first.
+- A longer note that moves the later music says that the other tracks did not move.
+- A special note head (x, diamond and others) takes the sign of the note's new length.
+- Show dynamics off also hides crescendo and diminuendo lines, on the screen and on sheets.
+- Undo of a paste brings back a section mark without a name.
+- The guide lists every line of the right-click menu.
+- A click on any tempo mark opens it, also one with a word or inside a bar.
+- An empty place shows the hint that fits its track: a fret, a letter or a drum.
+- A hand that moves a little during Ctrl and a click keeps the click.
+- The question after a crash gives the time of the copy and says when the song file was changed since.
+- Transpose keeps notes joined by a hammer-on, pull-off or slide on one string.
+- A bent, shaken or slid note is no longer moved to an open string.
+- A chord entered from a keyboard stays within reach of the hand.
+- Setting a loudness mark shows the song's dynamics.
+- Copy picture puts the fretboard on the clipboard.
+- A name that is taken keeps the name window open, so you can change it.
+- The guide answers eight common questions about the Editor.
+- A bend point is let go when another window takes the mouse.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -846,6 +865,12 @@ Piano roll
 - A track without notes opens at the cursor's bar, not at the start of the song.
 - A tuplet typed for the grid is taken at Enter or when you leave the box, and the status line says why a ratio cannot be used.
 - Note names follow the key: Bb in F major, not A#.
+- The menu key opens the menu on the roll also when the chosen note is scrolled out of sight.
+- Erase held with your own key that has Shift ends when you let the key go.
+- A quick tool of the roll lets the song play on, unless it opens a window.
+- Enter with the Stamp tool plays the chord like a click does.
+- Every drag in the piano roll scrolls at the edge.
+- Messages about MIDI keyboards are shown once, as news or as a problem, and go when they are out of date.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1207,6 +1232,23 @@ Files
 - A page exported as PNG holds its dots per inch, so other programs open it at its paper size.
 - The sheet of a part names its tracks as the full score does.
 - The Editor's songs list is read again when you come back to ScoreShaper and after a save, an export or a run.
+- Watch folder makes a song by itself once its file can be read, for example after a download.
+- Watch folder says when a song file is gone (renamed, moved or deleted) and that its files are kept, and makes songs that were left out for an older version of another song.
+- A damaged first song no longer hides the track list on the Tracks page.
+- The songs list shows a new MIDI file right after Export selection MIDI.
+- Restarting Windows with a tool window open no longer saves a change that the window only showed, and leaves no backup copy behind.
+- The guide and the quick start say how to remove ScoreShaper.
+- Print and Export say when hidden tracks are included.
+- All exports suggest the open file's name; a file with only some bars names them.
+- Find a song opens the groups that hold a hit, and an empty box puts them back.
+- Chord names you deleted no longer stay in the saved song.
+- Stems turned over in Guitar Pro survive a save.
+- An unexpected error no longer tells you to choose another folder when no folder is involved.
+- Backup copies that cannot be read are reported in a window of their own.
+- A song restored after a crash keeps its own track colours, pitch ranges and parts.
+- The files panel lists songs sooner, keeps a song chosen after a rename or a delete, and shows the folder of songs with the same name.
+- The questions before a rename, a delete and a save over a file name its folder.
+- Export refuses paths that are too long for other programs and writes nothing.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1404,6 +1446,25 @@ Sound
 - The Tuner says when the microphone is in use by another program and no longer calls it missing.
 - The Sound page no longer says 'Loading sounds…' after the sounds are loaded.
 - While the next song is being read, the old one stops playing.
+- A part that plays on the Start page stops when All settings opens, where it had no controls.
+- 6/8, 9/8 and 12/8 count two, three and four beats in Now playing, as in the Editor.
+- With two equal MIDI keyboards, unplugging one no longer cuts off or renames the other.
+- The waveform of a quiet recording shows its shape.
+- Silent bars at the end of a part are shown, looped and joined with it.
+- An M4A recording can play along with a song.
+- ScoreShaper's own sound plays on speakers set to very high or very low rates.
+- The Tuner uses far less processor time with fast microphones.
+- A recording with a long name keeps its whole name, with the date or take at its end.
+- Full arrangements no longer cut off bass notes and chords.
+- A steady tempo is no longer called unsure because of how finely the finder counts.
+- The note after a quick slide is marked unsure, and a plain jump is not.
+- A recording above full level is turned down as a whole and no longer cut flat.
+- An add-on file that another program holds is no longer called damaged.
+- A wrong length in a sound file no longer decides how much of it is read.
+- A crescendo or diminuendo ends at the loudness mark there.
+- A sound bank that is gone or held by another program is named as such.
+- The preview names the bar as written and which time through it is.
+- Switching Loop off no longer interrupts the music.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1549,6 +1610,17 @@ Results
 - A run names the bars that hold more notes than their time signature allows.
 - With Also across songs a note says how many parts of the song PDF have no file of their own.
 - The Demo's notices of a catalogue run no longer speak of saved songs.
+- Delete no longer takes a song out of the list of Choose keys, and long song names there can be read in full.
+- Notes that sound stand out on the notes strip with a frame, and tracks keep different colours with a grey main colour.
+- A key pressed for something else no longer answers a question that a run asks.
+- A screen reader hears bars and beats on the notes strip instead of a number every second.
+- The Audio page's time left and "Took" do not count the time the PC slept.
+- The key line of the Audio page says when you chose the key yourself.
+- Counts of one read right, such as "1 more song".
+- "Move chosen songs" counts all songs in its sentences.
+- Writing out repeats says when a jump plays them again.
+- A catalogue run speaks of the catalogue, not of files and parts.
+- The results table stays when you delete the results of another folder.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1688,6 +1760,24 @@ Windows
 - A screen reader also says the explanation of a setting in the tool windows.
 - In Kit map, Song check and Tempo changes the list takes the room that is left, so the buttons stay in sight.
 - The Follow button keeps its place in the Editor and is grey while there is nothing to follow.
+- A finger scrolls the pages and lists.
+- The second press of a double click no longer presses a button that has just appeared under the mouse.
+- A screen reader reads the explanations of presets, Remove choices and the cards of the Audio area.
+- While a song opens, the keys to close the window, for help and for the other pages work.
+- Messages and help texts name the Start page and All settings as the program does.
+- The red line under Go to goes as soon as you type another number.
+- Reset all settings also changes the open Editor, Get started, the tips and the MIDI input page at once.
+- Get started ticks the step for opening a part only when the part has opened.
+- With a contrast theme the chosen line in Find a tool, the preset list and the files panel can be seen and read.
+- The lists of tunings and keys no longer jump or lose the keyboard while songs are read.
+- The texts say that the Demo's Editor does not export or print either, that support is by e-mail and by comments, and how PCs with an ARM processor are served; the support details name the processor.
+- After a click on + or - or New random in a tool window, Enter runs the tool.
+- A long title on the Audio page no longer runs into the time.
+- Fret numbers and marks on the fretboard and keyboard are easier to see.
+- Screen readers say the key, the level and the section in the results.
+- A restart of Windows during a run waits a few seconds for the report.
+- Compare says what it is reading, and says so when it fails.
+- The Lyrics window shows the bar of each line.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
@@ -1713,8 +1803,9 @@ Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a so
 
 Keys
 - The score's keys follow Guitar Pro 8: + makes a note shorter and - makes it longer, Ctrl+Up and Ctrl+Down change track, Octave moves to Ctrl+Shift+Up and Ctrl+Shift+Down. The letters A to G no longer write notes: use Up, Down and Enter, or type a fret number.
-- New keys: F4 Check bar lengths, Ctrl+F4 Keep note, F9 Loop, Ctrl+M Tempo, Alt+Enter full screen, Ctrl+Shift+B Mixer, Shift+Up and Shift+Down for velocity, B for the Bend window, Alt+Insert for Insert bars after, Alt+O for the Voice menu.
+- New keys: F4 Check bar lengths, Alt+Enter full screen, Ctrl+Shift+B Mixer, Shift+Up and Shift+Down for velocity, B for the Bend window, Alt+Insert for Insert bars after, Alt+O for the Voice menu.
 - Backspace no longer deletes; Delete does.
+- Moved keys: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part (now Selection to new song) Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). You can choose your own keys under All settings > Editor keys.
 - All settings > Editor keys: pick your own key for any score action, with a search box, Reset and Reset all.
 - Find a tool also lists the menu lines with their keys, and says why a line is greyed.
 

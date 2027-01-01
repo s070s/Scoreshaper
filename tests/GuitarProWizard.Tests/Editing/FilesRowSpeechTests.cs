@@ -22,8 +22,8 @@ public class FilesRowSpeechTests
 
         Assert.Contains("Property=\"AutomationProperties.Name\" Value=\"{Binding SpokenName}\"", AppSource.File("EditorView.xaml"));
         Assert.Contains("public override string SpokenName => Name;", rows);
-        Assert.Contains("FilesRowText.Spoken(Name, IsPinned, ToCheckText)", rows);
-        Assert.Equal(2, rows.Split("[NotifyPropertyChangedFor(nameof(SpokenName))]").Length - 1);
+        Assert.Contains("FilesRowText.Spoken(Name, IsPinned, ToCheckText, FolderHint)", rows);
+        Assert.Equal(3, rows.Split("[NotifyPropertyChangedFor(nameof(SpokenName))]").Length - 1);
     }
 
     [Fact]

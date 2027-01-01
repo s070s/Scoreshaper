@@ -41,12 +41,14 @@ public sealed class CleanUpCommand(IReadOnlyList<SelectedItem> items) : IEditCom
     }
 
     private static bool NeedsCleaning(Beat beat) =>
-        beat.BeamingMode != BeatBeamingMode.Auto || beat.PreferredBeamDirection is not null || beat.Notes.Any(note => note.AccidentalMode != NoteAccidentalMode.Default);
+        beat.BeamingMode != BeatBeamingMode.Auto || beat.PreferredBeamDirection is not null || beat.InvertBeamDirection
+        || beat.Notes.Any(note => note.AccidentalMode != NoteAccidentalMode.Default);
 
     private static void Reset(Beat beat)
     {
         beat.BeamingMode = BeatBeamingMode.Auto;
         beat.PreferredBeamDirection = null;
+        beat.InvertBeamDirection = false;
         foreach (var note in beat.Notes)
         {
             note.AccidentalMode = NoteAccidentalMode.Default;

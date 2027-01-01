@@ -816,7 +816,7 @@ public class EditorPlaybackTests
         string roll = AppSource.File("ViewModels", "PianoRollViewModel.Play.cs");
 
         Assert.Contains("screen.SwitchLoop = SwitchLoop;", editor, StringComparison.Ordinal);
-        Assert.Contains("restarts: !isOn", AppSource.Method(editor, "private bool SwitchLoop("), StringComparison.Ordinal);
+        Assert.Contains("LeaveLoop();", AppSource.Method(editor, "private bool SwitchLoop("), StringComparison.Ordinal);
         Assert.Contains("screen!.SetLoopAndSwitch(range, isOn: true);", roll, StringComparison.Ordinal);
         Assert.Contains("screen!.SetLoopAndSwitch(null, isOn: false);", roll, StringComparison.Ordinal);
     }

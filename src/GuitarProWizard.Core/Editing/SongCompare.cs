@@ -117,6 +117,16 @@ public static class SongCompare
     private const int CutNameLength = 40;
     private const int LettersACutNameCanLose = 4;
 
+    /// <summary>What the status line says when the two songs could not be compared.</summary>
+    public const string FailedSentence = "The songs could not be compared.";
+
+    /// <summary>What the status line says while the two songs are read.</summary>
+    public static string WaitingSentence(string firstPath, string secondPath)
+    {
+        var (first, second) = NamesOf(firstPath, secondPath);
+        return $"Comparing {first} with {second}…";
+    }
+
     /// <summary>
     /// What the Compare window calls the two songs: their file names. Two equal names get their folder behind them, and the whole folder
     /// path when the folders are named alike too.

@@ -78,7 +78,7 @@ public class NotePreviewTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(4, 4, 0.5, 2.0)]
-    [InlineData(6, 8, 0.25, 1.5)]
+    [InlineData(6, 8, 0.75, 1.5)]
     [InlineData(2, 2, 1.0, 2.0)]
     [InlineData(3, 4, 0.5, 1.5)]
     public void TempoClock_BeatAndBarFollowTheTimeSignature(int numerator, int denominator, double beatSeconds, double barSeconds)
@@ -102,7 +102,7 @@ public class NotePreviewTests(ITestOutputHelper output)
         var clock = new TempoClock(song);
 
         Assert.Equal(0.5, clock.BeatSecondsAt(1.0), 6);
-        Assert.Equal(0.25, clock.BeatSecondsAt(2.5), 6);
+        Assert.Equal(0.75, clock.BeatSecondsAt(2.5), 6);
         Assert.Equal(1.5, clock.BarSecondsAt(2.5), 6);
     }
 
@@ -348,16 +348,44 @@ public class NotePreviewTests(ITestOutputHelper output)
     [InlineData(2.5, 2, 3)]
     [InlineData(2.99, 2, 3)]
     [InlineData(3.0, 3, 1)]
-    [InlineData(3.25, 3, 2)]
-    [InlineData(4.49, 3, 6)]
+    [InlineData(3.25, 3, 1)]
+    [InlineData(3.75, 3, 2)]
+    [InlineData(4.49, 3, 2)]
     [InlineData(4.5, 4, 1)]
-    public void BarBeatAt_ThreeFourThenSixEight_BeatsAreQuartersThenEighths(double seconds, int bar, int beat)
+    public void BarBeatAt_ThreeFourThenSixEight_BeatsAreQuartersThenDottedQuarters(double seconds, int bar, int beat)
     {
         var song = Song(Part(false, Enumerable.Range(0, 12).Select(index => Beat(index)).ToArray()));
         song.TimeSignatures.Add(new MidiTimeSignature(0, 3, 4));
         song.TimeSignatures.Add(new MidiTimeSignature(6 * Quarter, 6, 8));
 
         Assert.Equal(new BarBeat(bar, beat), NotePreview.From(song).BarBeatAt(seconds));
+    }
+
+    [Theory]
+    [InlineData(12, 2.5, 1, 4)]
+    [InlineData(12, 3.0, 2, 1)]
+    [InlineData(7, 1.5, 1, 7)]
+    [InlineData(7, 1.75, 2, 1)]
+    public void BarBeatAt_TwelveEightCountsFourBeatsAndSevenEightSeven(int eighths, double seconds, int bar, int beat)
+    {
+        var song = Song(Part(false, Enumerable.Range(0, 12).Select(index => Beat(index)).ToArray()));
+        song.TimeSignatures.Add(new MidiTimeSignature(0, eighths, 8));
+
+        Assert.Equal(new BarBeat(bar, beat), NotePreview.From(song).BarBeatAt(seconds));
+    }
+
+    [Fact]
+    public void SixEight_TheArrowStepIsADottedQuarter_AndABarIsAsLongAsBefore()
+    {
+        var song = Song(Part(false, Enumerable.Range(0, 12).Select(index => Beat(index)).ToArray()));
+        song.TimeSignatures.Add(new MidiTimeSignature(0, 6, 8));
+        var preview = NotePreview.From(song);
+        var clock = new TempoClock(song);
+
+        Assert.Equal(0.75, preview.BeatSecondsAt(0), 6);
+        Assert.Equal(1.5, preview.BarSecondsAt(0), 6);
+        Assert.Equal(1.5, preview.BarStartSeconds(2), 6);
+        Assert.Equal((Quarter / 2, 6), ((int)clock.FirstBeatTicks, clock.FirstBarBeats));
     }
 
     [Theory]

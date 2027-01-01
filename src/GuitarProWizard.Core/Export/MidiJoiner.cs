@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Midi;
 using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Core.Export;
@@ -11,9 +12,6 @@ namespace GuitarProWizard.Core.Export;
 public static class MidiJoiner
 {
     private const int NoProgram = -1;
-    private const int DefaultNumerator = 4;
-    private const int DefaultDenominator = 4;
-    private const int QuartersPerWhole = 4;
     // The key of the track in front that holds only the tempos; a key made of a name and a program always has a bar in it.
     private const string ConductorKey = "";
 
@@ -60,7 +58,7 @@ public static class MidiJoiner
                 events.AddRange(track.Events.Select(item => (offset + Math.Min(item.Time, length), item.Event)));
             }
 
-            offset += length + gapBars * BarTicks(signatures, length - 1, ticksPerQuarter);
+            offset += length + gapBars * PartEnd.BarTicks(length - 1, signatures, ticksPerQuarter);
             songTitles.Add(tracks[0].SongTitle);
         }
 
@@ -132,34 +130,33 @@ public static class MidiJoiner
         return tracks;
     }
 
-    private static List<(long Time, int Numerator, int Denominator)> SignaturesOf(List<PartTrack> tracks) => tracks
+    private static List<MidiTimeSignature> SignaturesOf(List<PartTrack> tracks) => tracks
         .SelectMany(track => track.Events)
         .Where(item => item.Event is TimeSignatureEvent)
-        .Select(item => (item.Time, (int)((TimeSignatureEvent)item.Event).Numerator, (int)((TimeSignatureEvent)item.Event).Denominator))
-        .OrderBy(signature => signature.Time)
+        .Select(item => new MidiTimeSignature(item.Time, ((TimeSignatureEvent)item.Event).Numerator, ((TimeSignatureEvent)item.Event).Denominator))
+        .OrderBy(signature => signature.Tick)
         .ToList();
 
     /// <summary>
-    /// The part's length in whole bars. alphaTab ends each track at the end of the part's last bar, but a track whose notes ring on
-    /// ends later, so the shortest end of a track with notes is taken and cut back to the bar before it.
+    /// The part's length in whole bars (<see cref="PartEnd"/>). alphaTab ends each track at the end of the part's last bar, but a track whose notes ring
+    /// on ends later, so the shortest end of a track with notes is taken. A file whose end mark stops inside the last note's bar keeps that whole bar.
     /// </summary>
-    private static long LengthOf(List<PartTrack> tracks, List<(long Time, int Numerator, int Denominator)> signatures, long ticksPerQuarter)
+    private static long LengthOf(List<PartTrack> tracks, List<MidiTimeSignature> signatures, long ticksPerQuarter)
     {
         var noteTracks = tracks.Where(track => track.HasNotes).ToList();
-        long end = noteTracks.Count > 0 ? noteTracks.Min(track => track.EndTime) : tracks.Select(track => track.EndTime).DefaultIfEmpty(0).Max();
-        var signature = signatures.LastOrDefault(candidate => candidate.Time <= end);
-        long barTicks = BarTicks(signatures, end, ticksPerQuarter);
-        long barsStart = signature == default ? 0 : signature.Time;
-        return barsStart + (end - barsStart) / barTicks * barTicks;
-    }
+        if (noteTracks.Count == 0)
+        {
+            return PartEnd.BarStartOf(tracks.Select(track => track.EndTime).DefaultIfEmpty(0).Max(), signatures, ticksPerQuarter);
+        }
 
-    /// <summary>The length of the bar that holds the given time.</summary>
-    private static long BarTicks(List<(long Time, int Numerator, int Denominator)> signatures, long time, long ticksPerQuarter)
-    {
-        var signature = signatures.LastOrDefault(candidate => candidate.Time <= time);
-        int numerator = signature == default ? DefaultNumerator : signature.Numerator;
-        int denominator = signature == default ? DefaultDenominator : signature.Denominator;
-        return ticksPerQuarter * QuartersPerWhole * numerator / denominator;
+        long lastNoteStart = noteTracks
+            .SelectMany(track => track.Events)
+            .Where(item => item.Event is NoteOnEvent { Velocity: var velocity } && velocity > 0)
+            .Select(item => item.Time)
+            .DefaultIfEmpty(0)
+            .Max();
+        long endMark = noteTracks.Min(track => track.EndTime);
+        return PartEnd.OfMark(endMark, lastNoteStart, signatures, ticksPerQuarter) ?? PartEnd.BarEndOf(lastNoteStart, signatures, ticksPerQuarter);
     }
 
     private static byte[] ToBytes(Dictionary<string, List<(long Time, MidiEvent Event)>> joined, short ticksPerQuarter)

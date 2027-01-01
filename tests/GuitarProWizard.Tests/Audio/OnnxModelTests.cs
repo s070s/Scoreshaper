@@ -100,7 +100,7 @@ public sealed class OnnxModelTests : IDisposable
 
         var error = Assert.Throws<InvalidDataException>(() => OnnxModel.Open(replaced, ModelFiles.BasicPitchSha256));
 
-        Assert.Equal("Download the add-on again: models/basic_pitch_nmp.onnx is damaged.", error.Message);
+        Assert.Equal(AddonMessages.Damaged("models/basic_pitch_nmp.onnx"), error.Message);
     }
 
     [ModelFact]
@@ -119,7 +119,7 @@ public sealed class OnnxModelTests : IDisposable
 
         var error = Assert.Throws<InvalidDataException>(() => OnnxModel.Open(missing, ModelFiles.BeatThisSha256));
 
-        Assert.Equal("Download the add-on again: models/beat_this_small0.onnx is missing.", error.Message);
+        Assert.Equal(AddonMessages.Missing("models/beat_this_small0.onnx"), error.Message);
     }
 
     [Fact]

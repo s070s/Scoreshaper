@@ -3,7 +3,7 @@
 3. Double-click ScoreShaper.exe. No installation, no administrator rights.
 4. Windows shows "Windows protected your PC" the first time: click More info, then Run anyway. This is because the program is not signed with a paid certificate, so Windows shows "Unknown publisher". Windows asks once per downloaded copy and again for a new version. If a grey box "Open File - Security Warning" shows instead, click Run.
 5. If Windows blocks it and shows no "Run anyway" button, your PC uses Smart App Control, which blocks every unsigned program. ScoreShaper cannot run there. Please do not turn Windows security off for it. The free Demo lets you test your PC first.
-6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
+6. QUICK-START.txt explains the three steps on the Start page; F1 opens the full guide.
 
 Coming from the Demo: Unzip the full version into its own folder and start ScoreShaper.exe there. Your settings, presets and finished files stay. Move the Audio Add-on folder over if you use it, then delete the Demo folder and its shortcut.
 
@@ -17,7 +17,7 @@ Audio Add-on (optional, free; turns a recording into a song)
 3. Start ScoreShaper again. ScoreShaper checks the add-on's files itself the first time.
 If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.
 4. Windows may say it protected your PC. Click More info, then Run anyway. The add-on works offline and sends nothing anywhere.
-If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder.
+If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder. If it says it cannot read a file "right now", wait a moment (the file may still be unzipped or checked by your virus scanner), then press Check again.
 To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 
-Needs Windows 10 or 11 (64-bit). No account, no internet.
+Needs Windows 10 or 11 (64-bit) on a PC with an Intel or AMD processor; not tested on ARM. No account, no internet.

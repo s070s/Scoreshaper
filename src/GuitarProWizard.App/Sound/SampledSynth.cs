@@ -22,7 +22,7 @@ public sealed class SampledSynth : ISoundOutput
 {
     public const int DefaultSampleRate = 44100;
 
-    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in Settings, Sound.";
+    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in All settings, Sound.";
 
     public const string SpeakersSentence = "ScoreShaper's sound could not reach your speakers, so Windows' sound plays.";
 
@@ -31,13 +31,16 @@ public sealed class SampledSynth : ISoundOutput
     private const int DataMask = 0x7F;
     private const double MillisecondsPerSecond = 1000.0;
 
+    // The most MeltySynth allows. With its own 64 a full band cuts off bass notes and chords that still ring.
+    private const int MostVoices = 256;
+
     private readonly object gate = new();
     private readonly Synthesizer synthesizer;
 
     public SampledSynth(SoundFont bank, int sampleRate = DefaultSampleRate)
     {
         SampleRate = sampleRate;
-        synthesizer = new Synthesizer(bank, sampleRate);
+        synthesizer = new Synthesizer(bank, new SynthesizerSettings(sampleRate) { MaximumPolyphony = MostVoices });
     }
 
     public int SampleRate { get; }

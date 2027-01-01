@@ -126,6 +126,58 @@ public class UnnamedMarksAndOtherTracksTests
         Assert.DoesNotContain(Stayed, result.Message);
     }
 
+    private const string Eighths = "\\track \"A\" :8 1.6 2.6 3.6 4.6 5.6 6.6 7.6 8.6 | :4 5.6 6.6 7.6 8.6 ";
+    private const string Pushed = "The later music of this track moved on; the other tracks did not.";
+
+    [Fact]
+    public void ALongerNoteThatPushes_SaysThatTheOtherTracksStayed()
+    {
+        var quarter = new SetLengthCommand([new BeatPosition(0, 0, 0, 0, 0)], Duration.Quarter);
+        string twoTracks = Header + Eighths + "| " + TrackB + "|";
+
+        Assert.Contains(Pushed, Said(twoTracks, quarter));
+        Assert.Contains(Pushed, Said(twoTracks, new DotCommand([new BeatPosition(0, 0, 0, 0, 0)], 1)));
+        Assert.DoesNotContain(Pushed, Said(Header + Eighths + "|", new SetLengthCommand([new BeatPosition(0, 0, 0, 0, 0)], Duration.Quarter)));
+        string restBehind = Header + "\\track \"A\" :8 1.6 r 3.6 4.6 5.6 6.6 7.6 8.6 | :4 5.6 6.6 7.6 8.6 | " + TrackB + "|";
+        Assert.DoesNotContain(Pushed, Said(restBehind, new SetLengthCommand([new BeatPosition(0, 0, 0, 0, 0)], Duration.Quarter)));
+    }
+
+    [Fact]
+    public void AnEntryInInsertMode_SaysNothingOfTheOtherTracks()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoTracks), "", SongPlace.New, [], []));
+        screen.Entry.IsInsertMode = true;
+
+        var result = screen.Entry.EnterRest();
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain(Pushed, result.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APasteOverAMarkWithoutAName_KeepsItForUndo(bool copiedBarHasOnlyASign)
+    {
+        var score = copiedBarHasOnlyASign ? Marked((2, "")) : Marked((0, "Verse"), (2, ""));
+        if (copiedBarHasOnlyASign)
+        {
+            score.MasterBars[0].AddDirection(Direction.TargetCoda);
+        }
+
+        var copied = ClipboardContent.Copy(score, Bar(0, 0), out _);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new PasteCommand(copied!, new BeatPosition(0, 0, 2, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotNull(score.MasterBars[2].Section);
+        command.Undo(score);
+        Assert.NotNull(score.MasterBars[2].Section);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
     [Fact]
     public void CloseGaps_OnOneTrackOfTwo_SaysThatTheOthersStayed()
     {

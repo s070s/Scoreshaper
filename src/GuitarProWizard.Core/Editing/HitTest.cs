@@ -13,7 +13,7 @@ public sealed record Hit(int Bar, StaffKind Kind, Beat Beat, Note? Note, int? St
 }
 
 /// <summary>A mark under a click (tempo, time or key signature, tuning, capo, repeat dots): its kind and its bar.</summary>
-public sealed record FieldHit(FieldKind Kind, int Bar);
+public sealed record FieldHit(FieldKind Kind, int Bar, double RatioPosition = 0);
 
 /// <summary>Everything in a rectangle, for box selection: every beat it touches and every note whose head centre is inside.</summary>
 public sealed record HitArea(IReadOnlyList<Beat> Beats, IReadOnlyList<Note> Notes);
@@ -75,7 +75,7 @@ public static class HitTest
     {
         var field = line.Fields.FirstOrDefault(spot => spot.Box.Contains(lineX, lineY));
         bool isOnNote = line.Notes.Any(spot => spot.Box.Contains(lineX, lineY));
-        return field is null || isOnNote ? null : new FieldHit(field.Kind, field.Bar);
+        return field is null || isOnNote ? null : new FieldHit(field.Kind, field.Bar, field.RatioPosition);
     }
 
     /// <summary>

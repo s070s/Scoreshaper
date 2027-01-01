@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
@@ -145,7 +146,7 @@ public static class Dialogs
         return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
-    /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3 or FLAC), or null when the musician cancels.</summary>
+    /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
     public static string? PickBackingAudioFile(string currentFolder)
     {
         string endings = string.Join(";", BackingAudioFile.Endings.Select(ending => "*" + ending));
@@ -178,9 +179,9 @@ public static class Dialogs
     /// with Rename and Delete; "checkName" is run when Save is pressed and "rename" and "delete" do the change; each returns "" or the problem in plain words.
     /// </summary>
     public static string? AskPresetName(
-        Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete)
+        Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete, Func<string, bool> mayReplace)
     {
-        var window = new PresetNameWindow(savedNames, checkName, rename, delete) { Owner = Application.Current.MainWindow };
+        var window = new PresetNameWindow(savedNames, checkName, rename, delete, mayReplace) { Owner = Application.Current.MainWindow };
         return window.ShowDialog() == true ? window.PresetName : null;
     }
 
@@ -218,10 +219,10 @@ public static class Dialogs
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 
     /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
-    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
+    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen, string hiddenTracksLine,
         Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
     {
-        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, run, songsFolderLine) { Owner = CurrentOwner() };
+        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, hiddenTracksLine, run, songsFolderLine) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
     }
 
@@ -274,9 +275,9 @@ public static class Dialogs
     }
 
     /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>
-    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, Func<PrintRequest, string> check)
+    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, string hiddenTracksLine, Func<PrintRequest, string> check)
     {
-        var window = new PrintWindow(score, hasSelection, remembered, onScreen, check) { Owner = CurrentOwner() };
+        var window = new PrintWindow(score, hasSelection, remembered, onScreen, hiddenTracksLine, check) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Request : null;
     }
 
@@ -407,12 +408,13 @@ public static class Dialogs
     /// A question whose main button names what it does ("Move 20 files", "Stop and close"), next to "Cancel", which is the
     /// default so Enter never does it by accident. The message's first paragraph is the title. removesFiles makes the button red.
     /// </summary>
-    public static bool Ask(string message, string actionText, bool removesFiles = false)
+    public static bool Ask(string message, string actionText, bool removesFiles = false, bool isAskedByJob = false)
     {
         (string title, string body) = DialogText.Split(message);
         var action = new DialogButton(actionText, removesFiles ? DialogButtonKind.Danger : DialogButtonKind.Main);
-        DialogButton? clicked = Show(title, body, action, new DialogButton("Cancel", IsCancel: true));
-        return clicked == action;
+        var window = new DialogWindow(title, body, [action, new DialogButton("Cancel", IsCancel: true)]) { Owner = CurrentOwner(), IsAskedByJob = isAskedByJob };
+        window.ShowDialog();
+        return window.Clicked == action;
     }
 
     /// <summary>
@@ -559,7 +561,7 @@ public static class Dialogs
         string supportDetails = HelpTexts.SupportDetails() + Environment.NewLine + Environment.NewLine + CrashLog.ReadForSupport(logPath);
         Show(
             $"{AppTitle} hit a problem",
-            StillRunningText() + " If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did. Do not paste the details into the public comment; I reply with how to send them.",
+            StillRunningText() + " If it happens again, write to scoreshaper@gmail.com or leave a comment on the ScoreShaper page on itch.io, and say what you did. Do not paste the details into a public comment; I reply with how to send them.",
             new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
             new DialogButton("Open problem logs", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
@@ -577,11 +579,16 @@ public static class Dialogs
     }
 
     /// <summary>Puts the text on the clipboard and shows "Copied" on the button; tells the musician when another program holds the clipboard.</summary>
-    public static void CopyText(string text, Button button)
+    public static void CopyText(string text, Button button) => CopyToClipboard(() => Clipboard.SetText(text), button);
+
+    /// <summary><see cref="CopyText"/> for a picture.</summary>
+    public static void CopyPicture(BitmapSource picture, Button button) => CopyToClipboard(() => Clipboard.SetImage(picture), button);
+
+    private static void CopyToClipboard(Action copy, Button button)
     {
         try
         {
-            Clipboard.SetText(text);
+            copy();
         }
         catch (COMException)
         {

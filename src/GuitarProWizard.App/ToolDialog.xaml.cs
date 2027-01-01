@@ -33,6 +33,8 @@ public partial class ToolDialog : Window
 
     private readonly ToolRequest request;
     private readonly List<Row> rows = [];
+    // The boxes with a label beside each line: by the key their labels come under.
+    private readonly Dictionary<string, Action<string>> lineLabels = [];
     private readonly DispatcherTimer trialTimer = new() { Interval = TrialWait };
     private bool isBuilt;
 
@@ -142,7 +144,15 @@ public partial class ToolDialog : Window
     {
         var button = new Button { Content = "New random", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(button, "New random");
-        button.Click += (sender, eventArgs) => seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(CultureInfo.InvariantCulture);
+        button.Click += (sender, eventArgs) =>
+        {
+            seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(CultureInfo.InvariantCulture);
+            // After a click Enter is OK again; a button pressed with a key keeps the keyboard, so it can be pressed again.
+            if (System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.MouseDevice)
+            {
+                seedBox.Focus();
+            }
+        };
         var panel = new DockPanel();
         DockPanel.SetDock(button, Dock.Right);
         panel.Children.Add(button);
@@ -168,7 +178,39 @@ public partial class ToolDialog : Window
         box.TextWrapping = TextWrapping.Wrap;
         box.MinHeight = MultilineBoxHeight;
         box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        return (box, box, () => box.Text.Replace("\r\n", "\n").Trim(), text => box.Text = text);
+        FrameworkElement shown = field.HasLineLabels ? WithLineLabels(field, box) : box;
+        return (shown, box, () => box.Text.Replace("\r\n", "\n").Trim(), text => box.Text = text);
+    }
+
+    // A narrow column left of the box, drawn as the box draws its lines, that scrolls with it.
+    private DockPanel WithLineLabels(ToolField field, TextBox box)
+    {
+        // A wrapped line would move the labels off their lines.
+        box.TextWrapping = TextWrapping.NoWrap;
+        box.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        var labels = new TextBox
+        {
+            IsReadOnly = true,
+            IsTabStop = false,
+            Focusable = false,
+            MinWidth = 56,
+            Margin = new Thickness(0, 0, 4, 0),
+            BorderBrush = System.Windows.Media.Brushes.Transparent,
+            Background = System.Windows.Media.Brushes.Transparent,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            MaxHeight = MultilineBoxHeight,
+        };
+        box.MaxHeight = MultilineBoxHeight;
+        System.Windows.Automation.AutomationProperties.SetName(labels, $"{field.Label} bar numbers");
+        box.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((sender, eventArgs) => labels.ScrollToVerticalOffset(box.VerticalOffset)));
+        // The labels are those of the text without the empty lines before it.
+        lineLabels[ToolField.LineLabelsKey(field.Key)] = text =>
+            labels.Text = new string('\n', box.Text.TakeWhile(char.IsWhiteSpace).Count(letter => letter == '\n')) + text;
+        var panel = new DockPanel();
+        DockPanel.SetDock(labels, Dock.Left);
+        panel.Children.Add(labels);
+        panel.Children.Add(box);
+        return panel;
     }
 
     /// <summary>A number box with − and + beside it; the buttons step by one inside the field's range.</summary>
@@ -180,7 +222,7 @@ public partial class ToolDialog : Window
         // The order is "− value +": the minus sign (a true minus, not a hyphen) at the left, the plus at the right.
         foreach (var (label, step, dock) in new[] { ("\u2212", -1, Dock.Left), ("+", 1, Dock.Right) })
         {
-            var button = new Button { Content = label, MinWidth = 36, Margin = dock == Dock.Left ? new Thickness(0, 0, 4, 0) : new Thickness(4, 0, 0, 0), IsTabStop = false };
+            var button = new Button { Content = label, MinWidth = 36, Margin = dock == Dock.Left ? new Thickness(0, 0, 4, 0) : new Thickness(4, 0, 0, 0), IsTabStop = false, Focusable = false };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label} {(step > 0 ? "up" : "down")}");
             button.Click += (sender, eventArgs) => box.Text = Step(box.Text, step, field).ToString(CultureInfo.InvariantCulture);
             DockPanel.SetDock(button, dock);
@@ -340,6 +382,10 @@ public partial class ToolDialog : Window
             foreach (var (key, text) in follow(ReadValues()))
             {
                 rows.FirstOrDefault(row => row.Field.Key == key)?.Write(text);
+                if (lineLabels.TryGetValue(key, out var writeLabels))
+                {
+                    writeLabels(text);
+                }
             }
         }
         finally

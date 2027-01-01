@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Playback;
+
 namespace GuitarProWizard.Core.Audio;
 
 /// <summary>
@@ -27,6 +29,12 @@ public static class TunerPitch
     /// </summary>
     public static double? Find(ReadOnlySpan<float> samples, int sampleRate)
     {
+        // The search runs at 44.1 to 48 kHz: enough for every pitch it looks for, and a fraction of the work of a high rate.
+        if (TunerDownsampling.Factor(sampleRate) is var factor && factor > 1)
+        {
+            return Find(TunerDownsampling.Averaged(samples, factor), sampleRate / factor);
+        }
+
         if (sampleRate <= 0 || samples.Length < FrameLength(sampleRate) || IsQuiet(samples))
         {
             return null;

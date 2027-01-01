@@ -107,7 +107,7 @@ public static class RecycleBinRestore
         }
         catch (Exception error)
         {
-            return ErrorText.Reason(error);
+            return ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
         }
     }
 

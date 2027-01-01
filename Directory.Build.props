@@ -27,7 +27,7 @@
   </PropertyGroup>
 
   <!-- packages.lock.json records the exact version of every package, also the indirect ones, so a build years
-       from now uses the same code. The build server refuses to build when the lock file and the projects differ. -->
+       from now uses the same code. The release scripts refuse to build when the lock file and the projects differ. -->
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- The release is built for 64-bit Windows; listing it for every project makes a normal build and the release

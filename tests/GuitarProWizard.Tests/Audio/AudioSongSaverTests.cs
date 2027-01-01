@@ -25,6 +25,34 @@ public sealed class AudioSongSaverTests : IDisposable
         KeyResult.NoNotes);
 
     [Fact]
+    public void Save_LongNamesThatDifferAtTheirEnd_KeepTheirWholeNames()
+    {
+        string name = new('a', 60);
+        var saver = new AudioSongSaver();
+
+        var first = saver.Save(SongWithUnsureNotes(0), $"C:\\music\\{name}1.wav", temp.Path);
+        var second = saver.Save(SongWithUnsureNotes(0), $"C:\\music\\{name}2.wav", temp.Path);
+
+        Assert.Equal($"{name}1.gp", Path.GetFileName(first.Path));
+        Assert.Equal($"{name}2.gp", Path.GetFileName(second.Path));
+    }
+
+    [Fact]
+    public void SaveLine_NamesTheFileThatSaveWrites()
+    {
+        string songs = LongPaths.FolderOfLength(temp.Path, 200);
+        string sound = $"C:\\music\\{new string('b', 90)}.wav";
+
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), sound, songs);
+
+        List<double> beats = [0, 0.5, 1, 1.5];
+        var job = new AudioJobResult([new FoundNote(52, 0, 0.4, Sure: true, 52, AfterBend: false)], beats, 120,
+            new TempoChoice(60, beats), new TempoChoice(240, beats));
+        string line = new AudioResultScreen(job, AudioKind.Guitar, sound).SaveLineFor(songs);
+        Assert.Contains($" as {Path.GetFileName(result.Path)} (", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Save_MakesTheFolderAndNamesTheSongAfterTheSoundFile()
     {
         var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "C:\\music\\My Riff.wav", temp.Path);

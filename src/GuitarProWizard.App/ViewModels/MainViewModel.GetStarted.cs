@@ -37,6 +37,24 @@ public sealed partial class MainViewModel
         GetStartedCountText = GetStartedList.CountText(Settings.CurrentSettings);
     }
 
+    /// <summary>
+    /// The whole settings object was put back: every part that holds something of it, and not only reads it when asked, shows it again. A later tip or
+    /// page is added here.
+    /// </summary>
+    private void ShowReplacedSettings()
+    {
+        LoadGetStartedRows();
+        OnPropertyChanged(nameof(ShowGetStarted));
+        OnPropertyChanged(nameof(ShowsGetStartedInTable));
+        OnPropertyChanged(nameof(ShowDragHint));
+        OnPropertyChanged(nameof(ShowDragTip));
+        OnPropertyChanged(nameof(ShowEditorTip));
+        OnPropertyChanged(nameof(ShowAudioTip));
+        Midi.ShowChoice();
+        SoundPage.ShowChoice();
+        Editor.SettingsReplaced();
+    }
+
     /// <summary>Ticks a step of the list the first time its action happens (a second time changes nothing).</summary>
     private void MarkStarted(GetStartedStep step)
     {

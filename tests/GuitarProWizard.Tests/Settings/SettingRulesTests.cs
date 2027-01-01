@@ -49,7 +49,7 @@ public class SettingRulesTests
     [Fact]
     public void CatalogueOnly_EveryPageAboutSongFilesSaysThatNoneAreWritten()
     {
-        const string none = "no song files are written while Save as is Catalogue only.";
+        const string none = "not used while Save as is Catalogue only (Output page); no song files are written.";
 
         Assert.Equal(none, ResultSentences.ForSongFiles(OutputFormat.CatalogOnly, ResultSentences.Split(new SplitSettings())));
         Assert.Equal("kept", ResultSentences.ForSongFiles(OutputFormat.Midi, "kept"));

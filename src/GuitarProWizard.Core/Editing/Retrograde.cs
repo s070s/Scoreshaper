@@ -462,8 +462,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             beat.Automations.Clear(); // the change stays with the first piece
         }
 
-        beat.Duration = piece.Duration;
-        beat.Dots = piece.Dots;
+        NoteHeads.SetLength(beat, piece.Duration, piece.Dots);
         if (piece.IsContinuation)
         {
             continuations.Add(beat);

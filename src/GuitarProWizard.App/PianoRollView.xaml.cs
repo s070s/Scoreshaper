@@ -204,7 +204,7 @@ public partial class PianoRollView : UserControl
             return true;
         }
 
-        return row is not null && model.RunRollKey(row);
+        return row is not null && model.RunRollKey(row, PressedKey.Of(eventArgs).ToString());
     }
 
     /// <summary>Ctrl+Up and Ctrl+Down are the roll's own; zoom, Select all, Copy, Cut and Paste have the keys of the Editor's key list, so own keys work here too.</summary>
@@ -265,11 +265,8 @@ public partial class PianoRollView : UserControl
     /// <summary>The key of a held tool went up (X: Erase is over and the tool before it is back).</summary>
     private void OnRollKeyUp(object sender, KeyEventArgs eventArgs)
     {
-        var heldRow = EditorKeys.Find(eventArgs.Key.ToString(), ctrl: false, shift: false, EditorKeyScope.Roll);
-        if (heldRow?.Action == EditorAction.RollErase)
-        {
-            Model?.ReleaseHeldTool();
-        }
+        // Not looked up in the key list: Shift is often let go first, and an own key with Shift would not be found without it.
+        Model?.ReleaseHeldTool(PressedKey.Of(eventArgs).ToString());
 
         if (eventArgs.Key is not (>= Key.NumPad0 and <= Key.NumPad9))
         {

@@ -28,7 +28,7 @@ also after Microsoft stops updating .NET 10.
 Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET 14 from November 2029).
 
 1. In `global.json` set `"version"` to the new SDK, e.g. `12.0.100`.
-2. In the four `.csproj` files change `net10.0` to `net12.0` (the app keeps its `-windows` ending).
+2. In every `.csproj` file change `net10.0` to `net12.0` (the app keeps its `-windows` ending).
 3. In `Directory.Build.props` change `AnalysisLevel` to `12.0-recommended` and fix the new warnings.
 4. Run `dotnet restore --force-evaluate` to renew the lock files.
 5. Run the library check below, then `pwsh release/make-release.ps1`, and start the new `ScoreShaper.exe` once.
@@ -45,8 +45,8 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
 the failed counts with the last release. Baseline 2.7.0 (2026-12-16, 1,163 test songs; the damaged Joe Satriani - Mind
 Storm.gp4 is in the folder and fails in every preset as "The file is damaged"): Practice parts of about 16 bars, repeats
-left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per instrument: no other
-failures. Songs moved to C/Am: 723 songs refused (702 notes below the lowest string, 14 chord notes without a free string,
+left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per family: no other
+failures. Songs moved to C Major: 723 songs refused (702 notes below the lowest string, 14 chord notes without a free string,
 5 above fret 24, 2 where neither direction fits). Songs retuned to Drop D: 383 refused (271 notes below the low D string,
 99 chord notes without a free string, 7 above fret 24, 6 tied or slid notes that no single string holds). The same songs
 and presets on the 2.5.0 build gave the same counts, the same reasons and the same files: MIDI files byte for byte, Guitar
@@ -57,64 +57,14 @@ never written with a changed note:
 dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"
 ```
 
-Presets: `Practice parts of about 16 bars, repeats left out`, `Whole songs as MIDI files`, `Whole songs as Guitar Pro files`, `Songs moved to C/Am`,
-`Songs retuned to Drop D`, `Whole songs, one file per instrument`. Every pitch change is checked note by note, so a wrong result shows up
+Presets: `Practice parts of about 16 bars, repeats left out`, `Whole songs as MIDI files`, `Whole songs as Guitar Pro files`, `Songs moved to C Major`,
+`Songs retuned to Drop D`, `Whole songs, one file per family`. Every pitch change is checked note by note, so a wrong result shows up
 as a failed song with a reason in `_reports/<time>/report.csv`.
 
 ## Preset names before 1.2.2
 
-| Old name | New name |
-|---|---|
-| Split + match + remove duplicates | Practice parts of about 16 bars, repeats left out |
-| Every 4 bars | Practice parts of 4 bars |
-| Every 8 bars | Practice parts of 8 bars |
-| Every 16 bars | Practice parts of 16 bars |
-| Every 32 bars | Practice parts of 32 bars |
-| Practice loops: 4 bars, each once | Practice parts of 4 bars, repeats left out |
-| Every beat | Practice parts of 1 beat |
-| Every 2 beats | Practice parts of 2 beats |
-| Every 2 beats, each once | Practice parts of 2 beats, repeats left out |
-| Practice loops of 4 bars, repeats left out | Practice parts of 4 bars, repeats left out |
-| Practice loops of 1 beat | Practice parts of 1 beat |
-| Practice loops of 2 beats | Practice parts of 2 beats |
-| Practice loops of 2 beats, repeats left out | Practice parts of 2 beats, repeats left out |
-| By sections | Practice parts by section |
-| Each section once | Practice parts by section, repeats left out |
-| By repeats | Practice parts between repeat signs |
-| By empty bars | Practice parts cut at empty bars |
-| Equal parts | Practice parts of equal length, 4 per song |
-| Printable practice sheets per instrument | Printable practice sheets, one per instrument |
-| Printable practice sheets | Printable practice sheets, whole band on one sheet |
-| 1-bar riffs, each once in all songs | 1-bar riffs from all songs, repeats left out |
-| Remove duplicate Patterns | Whole songs, repeats left out |
-| Remove duplicate Patterns in any key | Whole songs, repeats left out in any key |
-| Whole song → MIDI | Whole songs as MIDI files |
-| Whole song → Guitar Pro | Whole songs as Guitar Pro files |
-| Whole song, repeats written out | Whole songs, repeat signs written out |
-| Plain notes only | Whole songs, plain notes only |
-| One file per instrument | Whole songs, one file per instrument |
-| One file per track | Whole songs, one file per track |
-| Split guitar, bass and drums separately | Practice parts of about 16 bars, one set of files per instrument |
-| Split every track separately | Practice parts of about 16 bars, one set of files per instrument |
-| Split every instrument separately | Practice parts of about 16 bars, one set of files per instrument |
-| Guitars only | Whole songs, guitars only |
-| Bass only | Whole songs, bass only |
-| Drums only | Whole songs, drums only |
-| Backing track without guitars → MIDI | MIDI backing track without guitars |
-| Backing track without bass → MIDI | MIDI backing track without bass |
-| Backing track without drums → MIDI | MIDI backing track without drums |
-| Split track by pitch | Tracks split into low and high at middle C |
-| Merge tracks | Guitar tracks merged into one track |
-| Standard track order | Tracks in standard order |
-| Move every song to C/Am | Songs moved to C/Am |
-| Retune to standard | Songs retuned to standard tuning |
-| Retune to Drop D | Songs retuned to Drop D |
-| Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
-| Library catalog only | Catalogue of all songs, no new song files |
-| Catalog of all songs, no new song files | Catalogue of all songs, no new song files |
-
-The presets were renamed in 1.2.2, by the result a player wants. The old names still work in saved settings and as
-`--preset "<old name>"`; the table above is `BuiltInPresets.OldNames`. Never remove an old name from it.
+The rename table is in the guide: [Old preset names](docs/manual/guide.md#old-preset-names). The program's own list is `BuiltInPresets.OldNames`;
+no old name is ever removed from it.
 
 ## Settings files
 

@@ -345,6 +345,8 @@ public static class ScoreReader
             {
                 // After the ties are linked, which a muted note follows.
                 MusicXmlMutedFixer.Fix(score);
+                // A normal head is no head of its own: it must follow a new length.
+                NoteHeads.TakeNormalOff(score);
                 // After the note repair, which finishes the song and so links the slides.
                 MusicXmlLegatoSlideFixer.Fix(score);
                 // After the ties are linked: a held bend goes on from the note before.
@@ -375,6 +377,7 @@ public static class ScoreReader
                 // After every repair that finishes the song again, and after the bars have their lengths.
                 MusicXmlTempoFixer.Fix(score, musicXml);
                 MusicXmlLoudnessFixer.Fix(score, musicXml);
+                ShowDynamicsCommand.ShowForNoteMarks(score, musicXml.Document);
                 // Before the start volume repair, which sees the volume changes it adds.
                 MusicXmlSoundFixer.Fix(score, musicXml);
                 MusicXmlArpeggioFixer.Fix(score, musicXml);

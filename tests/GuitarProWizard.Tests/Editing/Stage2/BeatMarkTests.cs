@@ -195,7 +195,7 @@ public class BeatMarkTests
     {
         var score = BarreChord();
         var before = EditTestHelper.SavedContent(score);
-        var command = new TransposeSelectionCommand(Beats(GuitarTrack, 0), 2);
+        var command = new TransposeNotesCommand(Beats(GuitarTrack, 0), 2);
 
         var result = command.Apply(score);
 
@@ -230,7 +230,7 @@ public class BeatMarkTests
         Assert.True(new BarreCommand(Beats(GuitarTrack, 0), BarreShape.Full, 5).Apply(score).Success);
         var before = EditTestHelper.SavedContent(score);
         // The note on string 2 goes to the string below it; the other note stays.
-        var command = new MoveToStringCommand(new BeatPosition(0, 0, 0, 0, 0), 2, false);
+        var command = PitchCommandTests.StringMove(score, new BeatPosition(0, 0, 0, 0, 0), 2, 1);
 
         var result = command.Apply(score);
 

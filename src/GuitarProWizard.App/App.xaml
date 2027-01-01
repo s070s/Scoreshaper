@@ -18,6 +18,11 @@
       <app:StepStateTextConverter x:Key="StepStateText" />
       <app:ParagraphConverter x:Key="Paragraph" />
 
+      <!-- A finger scrolls every scroll area up and down, also those inside lists and drop-down lists (WPF's default is not at all). -->
+      <Style TargetType="ScrollViewer" BasedOn="{StaticResource DefaultScrollViewerStyle}">
+        <Setter Property="PanningMode" Value="VerticalFirst" />
+      </Style>
+
       <!-- Sizes that several places of the windows share. -->
       <Thickness x:Key="CardPadding">16</Thickness>
       <CornerRadius x:Key="CardRadius">8</CornerRadius>
@@ -97,6 +102,19 @@
       <Style x:Key="Caption" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+      </Style>
+
+      <!--
+        A second text in a list line (a key, a group, a description). On the chosen line it takes the line's own text colour, so a contrast theme keeps it
+        readable. Give it no Foreground of its own on the text: that would win over the trigger.
+      -->
+      <Style x:Key="ListSecondText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+          </DataTrigger>
+        </Style.Triggers>
       </Style>
 
       <!-- Shows a settings problem under its field; hidden when there is no problem. -->
@@ -875,6 +893,9 @@
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <!-- The chosen row: a bar and no ground, which in a contrast theme is the window's own colour or hides the row's own text colours. -->
+                    <Border x:Name="ChosenBar" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
                     <ToggleButton x:Name="Chevron" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" Visibility="Hidden"
                                   Background="Transparent" BorderThickness="0" Padding="0" ClickMode="Press">
                       <ToggleButton.Template>
@@ -910,7 +931,7 @@
                   <Setter TargetName="ItemsHost" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                  <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="ChosenBar" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <Trigger SourceName="PART_Header" Property="IsMouseOver" Value="True">
                   <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />

@@ -37,9 +37,17 @@ public static class AddonMessages
     public static string ReplaceWith(string folderName) =>
         $"The add-on is in the folder {folderName}: put its {AddonLocator.FolderName} folder in place of the one next to ScoreShaper.exe, then press Check again.";
 
-    public static string Damaged(string file) => $"Download the add-on again: {file} is damaged.";
+    public static string Damaged(string file) => $"Download the add-on again: {file} is damaged. {StillUnzipping}";
 
-    public static string Missing(string file) => $"Download the add-on again: {file} is missing.";
+    public static string Missing(string file) => $"Download the add-on again: {file} is missing. {StillUnzipping}";
+
+    /// <summary>A file that is held just now: nothing is known to be wrong with it.</summary>
+    public static string CannotReadNow(string file) =>
+        $"ScoreShaper cannot read {file} right now. Perhaps the add-on is still being unzipped, or your virus scanner is checking it. " +
+        "Wait a moment, then press Check again.";
+
+    // A file that is only half unzipped is honestly different or not there yet.
+    private const string StillUnzipping = "If the add-on is still being unzipped, wait until that is done and press Check again first.";
 }
 
 /// <summary>
@@ -179,18 +187,37 @@ public sealed class AddonLocator
             return null;
         }
 
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(listPath);
+        }
+        catch (Exception error) when (IsHeld(error))
+        {
+            problem = AddonMessages.CannotReadNow(FileListName);
+            return null;
+        }
+        catch (IOException)
+        {
+            return null; // gone since the look above
+        }
+
         problem = AddonMessages.ListUnreadable;
         try
         {
-            return AddonFileList.Parse(File.ReadAllLines(listPath));
+            return AddonFileList.Parse(lines);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (IOException)
         {
             return null;
         }
     }
 
-    /// <summary>The sentence for the first damaged or missing file, or null when every file matches its sum.</summary>
+    // A file that is there and cannot be read: another program holds it, or it may not be opened yet.
+    private static bool IsHeld(Exception error) =>
+        error is UnauthorizedAccessException || (error is IOException and not (FileNotFoundException or DirectoryNotFoundException));
+
+    /// <summary>The sentence for the first damaged, missing or held file, or null when every file matches its sum.</summary>
     private string? CheckFiles(AddonFileList list)
     {
         foreach (AddonFileEntry entry in list.Files)
@@ -207,32 +234,53 @@ public sealed class AddonLocator
                 return AddonMessages.Missing(entry.RelativePath);
             }
 
-            if (!HasSum(fullPath, entry))
+            string? sumProblem = SumProblem(fullPath, entry);
+            if (sumProblem != null)
             {
-                return AddonMessages.Damaged(entry.RelativePath);
+                return sumProblem;
             }
         }
 
         return null;
     }
 
-    private bool HasSum(string fullPath, AddonFileEntry entry)
+    // Only a file that could be read is called damaged.
+    private string? SumProblem(string fullPath, AddonFileEntry entry)
     {
         onFileHashed?.Invoke(entry.RelativePath);
         try
         {
             using FileStream stream = File.OpenRead(fullPath);
             string sum = Convert.ToHexString(SHA256.HashData(stream));
-            return string.Equals(sum, entry.Sha256, StringComparison.OrdinalIgnoreCase);
+            bool matches = string.Equals(sum, entry.Sha256, StringComparison.OrdinalIgnoreCase);
+            return matches ? null : AddonMessages.Damaged(entry.RelativePath);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (IsHeld(error))
         {
-            return false;
+            return AddonMessages.CannotReadNow(entry.RelativePath);
+        }
+        catch (IOException)
+        {
+            return AddonMessages.Missing(entry.RelativePath);
         }
     }
 
     private AddonLookup Load()
     {
+        try
+        {
+            // The main file can be held long after the full check has passed.
+            File.OpenRead(Path.Combine(addonFolder, AddonFileName)).Dispose();
+        }
+        catch (Exception error) when (IsHeld(error))
+        {
+            return Problem(AddonMessages.CannotReadNow(AddonFileName));
+        }
+        catch (IOException)
+        {
+            return Problem(AddonMessages.Unreadable);
+        }
+
         try
         {
             var context = new AddonLoadContext(Path.Combine(addonFolder, AddonFileName));

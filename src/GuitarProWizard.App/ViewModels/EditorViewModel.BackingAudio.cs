@@ -102,7 +102,7 @@ public sealed partial class EditorViewModel
         }
     }
 
-    /// <summary>The dropped file is played along with when it is a WAV, MP3 or FLAC file (the window of the offset follows).</summary>
+    /// <summary>The dropped file is played along with when it is a WAV, MP3, FLAC or M4A file (the window of the offset follows).</summary>
     private void AddBackingAudioFile(string path)
     {
         if (screen is null)

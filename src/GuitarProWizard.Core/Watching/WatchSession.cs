@@ -27,6 +27,10 @@ public sealed class WatchSession(TimeProvider? clock = null)
     /// <summary>The lines of written-files.tsv by the file they name, so a list that was deleted can be written again.</summary>
     private readonly Dictionary<string, string> writtenLines = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> ownedPaths = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Songs whose missing song file was told, or was missing already when the session took them over.</summary>
+    private readonly HashSet<string> knownGone = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Songs called in by <see cref="SongsLeftOutFor"/> that have not run yet.</summary>
+    private readonly HashSet<string> calledIn = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The session's report folder; "" until the first batch saved a report.</summary>
     public string ReportFolder { get; private set; } = "";
@@ -83,6 +87,7 @@ public sealed class WatchSession(TimeProvider? clock = null)
             foreach (FileReport file in batchFiles)
             {
                 files[file.RelativePath] = file;
+                knownGone.Remove(file.RelativePath);
                 Remember(file.RelativePath, RealOutputs(file));
             }
 
@@ -164,6 +169,10 @@ public sealed class WatchSession(TimeProvider? clock = null)
             {
                 seededFiles[file.RelativePath] = file;
                 Remember(file.RelativePath, saved);
+                if (!File.Exists(file.SourcePath))
+                {
+                    knownGone.Add(file.RelativePath);
+                }
             }
         }
     }
@@ -187,6 +196,54 @@ public sealed class WatchSession(TimeProvider? clock = null)
 
         var written = RealOutputs(file).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return owned.Where(path => !written.Contains(path) && File.Exists(path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// The songs whose song file is not there any more (renamed, moved or deleted) while files made from it are, each song
+    /// once, with the number of those files. Nothing is said while the songs folder itself cannot be reached.
+    /// </summary>
+    public IReadOnlyList<(string Song, int Files)> SongsGone(string songsFolder)
+    {
+        if (!Directory.Exists(songsFolder))
+        {
+            return [];
+        }
+
+        var gone = new List<(string Song, int Files)>();
+        foreach (FileReport report in SongsForComparison.Where(report => !File.Exists(report.SourcePath)))
+        {
+            int made = ownedPaths.TryGetValue(report.RelativePath, out var owned) ? owned.Count(File.Exists) : 0;
+            if (made > 0 && knownGone.Add(report.RelativePath))
+            {
+                gone.Add((report.RelativePath, made));
+            }
+        }
+
+        return gone;
+    }
+
+    /// <summary>
+    /// The songs to make after a group: those left out, as a whole or in parts, because of a song of the group that wrote
+    /// over its files. Only a song the watcher itself reported calls others in, so two songs never call each other for ever.
+    /// </summary>
+    public IReadOnlyList<string> SongsLeftOutFor(IReadOnlyList<FileReport> group)
+    {
+        var inGroup = group.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var changed = group.Where(file => file.ReplacedFiles && !calledIn.Contains(file.RelativePath))
+            .Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var leftOut = SongsForComparison
+            .Where(file => !inGroup.Contains(file.RelativePath) && WasLeftOutFor(file, changed) && File.Exists(file.SourcePath))
+            .Select(file => file.RelativePath)
+            .ToList();
+        calledIn.ExceptWith(inGroup);
+        calledIn.UnionWith(leftOut);
+        return leftOut;
+    }
+
+    private static bool WasLeftOutFor(FileReport file, HashSet<string> songs)
+    {
+        bool isWholeSong = file.Status == FileStatus.Skipped && (songs.Contains(file.SameMusicAs) || songs.Contains(file.ExactCopyOf));
+        return isWholeSong || file.Parts.Any(part => part.SkippedAcrossSongs && songs.Contains(PartRegister.SongPathOf(part.SameAs)));
     }
 
     /// <summary>Also told the song's own files of earlier days, so the old ones among them are named.</summary>

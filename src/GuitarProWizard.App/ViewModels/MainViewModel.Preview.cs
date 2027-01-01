@@ -76,11 +76,16 @@ public sealed partial class MainViewModel
 
     /// <summary>"0:12 / 1:45", or "" without a picture.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStatusText))]
     private string previewTimeText = "";
 
     /// <summary>"Bar 12, beat 3" over the time, or "" without a picture.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewStatusText))]
     private string previewBarText = "";
+
+    /// <summary>What a screen reader is told about the strip: the bar and beat, then the time.</summary>
+    public string PreviewStatusText => StripWords.Status(PreviewBarText, PreviewTimeText);
 
     /// <summary>The row the marked bars, the line and the picture belong to: the chosen one, else the playing one.</summary>
     private ResultRow? controlsRow;
@@ -238,14 +243,14 @@ public sealed partial class MainViewModel
 
     private static (NotePreview? Notes, IReadOnlyList<PreviewTrack> Tracks, string Problem, bool IsMissing) ReadPreview(IReadOnlyList<string> outputs)
     {
-        if (!PartPlayback.TryReadSong(outputs, out MidiSong? song, out string problem))
+        if (!PartPlayback.TryReadSong(outputs, out MidiSong? song, out var playedBars, out string problem))
         {
             // The row has a music file on its list (WhyNotPlayable was ""), so no chosen file means it is gone from the disk.
             bool isMissing = PartPlayback.ChooseFile(outputs) == null;
             return (null, [], problem, isMissing);
         }
 
-        var notes = NotePreview.From(song!);
+        var notes = NotePreview.From(song!, playedBars);
         if (!notes.HasNotes)
         {
             return (null, [], "This part has no notes to show.", false);
@@ -331,8 +336,7 @@ public sealed partial class MainViewModel
             return "";
         }
 
-        var place = Preview.BarBeatAt(seconds);
-        return $"Bar {place.Bar}, beat {place.Beat}";
+        return Preview.PlaceText(seconds);
     }
 
     private static string Clock(double seconds)

@@ -203,7 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        settingsNotSaved = new NoticeItem(ErrorText.Describe(error, "Could not save the settings"), NoticeKind.Error);
+        settingsNotSaved = new NoticeItem(ErrorText.Describe(error, "Could not save the settings", ErrorText.TryAgainOrChooseFolder), NoticeKind.Error);
         RunNotices.Insert(0, settingsNotSaved);
     }
 
@@ -308,10 +308,17 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SavePreset() => TrySavePreset();
 
+    /// <summary>Asked by the name window before it closes, so Cancel leaves the typed name in it.</summary>
+    private bool MayReplacePreset(string presetName)
+    {
+        string? replaced = PresetNameRules.SavedNameLike(userPresets.Keys, presetName);
+        return replaced is null || Dialogs.Ask($"Replace the saved preset \"{replaced}\"?\n\n{Core.Editing.DeleteQuestions.SavedAlready("preset")}", "Replace");
+    }
+
     /// <summary>Asks for a name and saves the current settings under it. False when nothing was saved.</summary>
     private bool TrySavePreset()
     {
-        string? presetName = Dialogs.AskPresetName(SavedPresetNames, CheckPresetName, RenameSavedPreset, DeleteSavedPreset);
+        string? presetName = Dialogs.AskPresetName(SavedPresetNames, CheckPresetName, RenameSavedPreset, DeleteSavedPreset, MayReplacePreset);
         if (presetName is null)
         {
             return false;
@@ -319,18 +326,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         // Capitals do not count, as in the other lists of saved things; the typed spelling is the one that stays.
         string? replaced = PresetNameRules.SavedNameLike(userPresets.Keys, presetName);
-        if (replaced != null && !Dialogs.Ask($"Replace the saved preset \"{replaced}\"?\n\n{Core.Editing.DeleteQuestions.SavedAlready("preset")}", "Replace"))
-        {
-            return false;
-        }
-
         try
         {
             store.SaveUserPreset(presetName, Settings.ToSettings());
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Dialogs.ShowMessage(ErrorText.Describe(exception, "The preset could not be saved"));
+            Dialogs.ShowMessage(ErrorText.Describe(exception, "The preset could not be saved", ErrorText.TryAgainOrSupport));
             return false;
         }
 
@@ -395,7 +397,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return ErrorText.Describe(exception, "The saved presets could not be changed");
+            return ErrorText.Describe(exception, "The saved presets could not be changed", ErrorText.TryAgainOrSupport);
         }
 
         userPresets = LoadUserPresets();
@@ -699,7 +701,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             AddLog($"Could not clean everything (a file may be open in another program, or a folder may be locked): {error.Message}");
-            ShowProblemNotice(ErrorText.Describe(error, "Could not clean everything"));
+            ShowProblemNotice(ErrorText.Describe(error, "Could not clean everything", ErrorText.TryAgainOrSupport));
         }
     }
 

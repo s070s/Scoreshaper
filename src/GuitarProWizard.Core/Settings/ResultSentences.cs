@@ -41,7 +41,7 @@ public static class ResultSentences
     }
 
     /// <summary>The Result line of the pages about the song files while none are written.</summary>
-    public const string NoSongFiles = "no song files are written while Save as is Catalogue only.";
+    public const string NoSongFiles = "not used while Save as is Catalogue only (Output page); no song files are written.";
 
     /// <summary>The sentence of a page about the song files, or that there are none.</summary>
     public static string ForSongFiles(OutputFormat format, string sentence) => SettingRules.WritesSongFiles(format) ? sentence : NoSongFiles;

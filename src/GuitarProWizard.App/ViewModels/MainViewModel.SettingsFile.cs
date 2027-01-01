@@ -43,6 +43,7 @@ public sealed partial class MainViewModel
         lastSongsFolder = fresh.Input.InputFolder;
         lastGoodSongsFolder = fresh.Input.InputFolder;
         CheckSettings();
+        ShowReplacedSettings();
         SaveLastSettings();
     }
 

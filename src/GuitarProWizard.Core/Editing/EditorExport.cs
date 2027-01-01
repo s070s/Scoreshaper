@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Export;
@@ -118,7 +119,13 @@ public static class EditorExport
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} {NothingExported}");
+            return Failed($"{ErrorText.Describe(error, "The sheet could not be made", ErrorText.TryAgainOrSupport)} {NothingExported}");
+        }
+
+        string tooLong = PathProblem(files.Select(file => file.Path));
+        if (tooLong.Length > 0)
+        {
+            return Failed(tooLong);
         }
 
         string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
@@ -126,12 +133,29 @@ public static class EditorExport
         return result.Problem.Length > 0 || result.WasStopped ? result : result with { Warning = string.Join(" ", notices.Where(notice => notice.Length > 0)) };
     }
 
+    /// <summary>"" when other programs can open every one of the paths, else why nothing is exported: asked before the first file is written.</summary>
+    public static string PathProblem(IEnumerable<string> paths) =>
+        paths.Any(DragMidi.IsTooLong) ? $"{SongSaver.PathTooLongMessage} {NothingExported}" : "";
+
     /// <summary>The line of the progress window: "Making page 12 of 60".</summary>
     public static string ProgressLine(string what, int number, int total) => $"Making {what} {number} of {total}";
 
     /// <summary>"Exported Song - All tracks.pdf." or "Exported 3 files."</summary>
     public static string DoneLine(IReadOnlyList<string> files) =>
         files.Count == 1 ? $"Exported {Path.GetFileName(files[0])}." : $"Exported {files.Count} files.";
+
+    /// <summary>" - bars 5-8" for the name of a file that holds only some bars; "" for all bars.</summary>
+    public static string BarsPart((int First, int Last)? bars)
+    {
+        if (bars is not { } chosen)
+        {
+            return "";
+        }
+
+        return chosen.First == chosen.Last
+            ? string.Create(CultureInfo.InvariantCulture, $"{NameSeparator}bar {chosen.First}")
+            : string.Create(CultureInfo.InvariantCulture, $"{NameSeparator}bars {chosen.First}-{chosen.Last}");
+    }
 
     /// <summary>The name of a song's file without ending: "Song - Part" (any letter a file name cannot hold becomes _).</summary>
     public static string BaseName(string songName, string partName) =>
@@ -176,7 +200,7 @@ public static class EditorExport
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 RemoveAll(written);
-                return Failed($"{ErrorText.Describe(error, $"The {what} could not be written to {folder}")} {NothingExported}");
+                return Failed($"{ErrorText.Describe(error, $"The {what} could not be written to {folder}", ErrorText.TryAgainOrChooseFolder)} {NothingExported}");
             }
         }
 
@@ -253,7 +277,7 @@ public static class EditorExport
                 book.AddSheet(PracticeSpeeds.FullSpeed, heading, printed.Drawing!);
             }
 
-            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension, 0);
+            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding + BarsPart(bars), SheetWriter.Extension, 0);
             var made = book.Make(sheet, SongParts.TitleOr(score, request.SongName));
             notices.Add(made.LetterNotice);
             files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), made.Bytes));
@@ -262,7 +286,8 @@ public static class EditorExport
 
         foreach (var part in request.Parts)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0, files.Select(file => file.Path));
+            string baseName = BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName) + BarsPart(bars);
+            string name = FreeName(request.Folder, baseName, SheetWriter.Extension, 0, files.Select(file => file.Path));
             var printed = Printed(part);
             notices.Add(printed.LetterNotice);
             files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), printed.Bytes));
@@ -289,7 +314,8 @@ public static class EditorExport
         int total = sheets.Sum(entry => entry.Printed.PageCount);
         foreach (var (heading, printed) in sheets)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount, files.Select(file => file.Path));
+            string baseName = BaseName(request.SongName, heading.PartLine) + BarsPart(bars);
+            string name = FreeName(request.Folder, baseName, PngEnding, printed.PageCount, files.Select(file => file.Path));
             for (int page = 1; page <= printed.PageCount; page++)
             {
                 show?.Invoke(ProgressLine("page", files.Count + 1, total));
@@ -352,7 +378,7 @@ public static class EditorExport
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             warning = "";
-            return ErrorText.Describe(error, "The part could not be made");
+            return ErrorText.Describe(error, "The part could not be made", ErrorText.TryAgainOrSupport);
         }
     }
 

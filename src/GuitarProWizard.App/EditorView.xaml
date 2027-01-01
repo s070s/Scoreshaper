@@ -169,17 +169,21 @@
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
               </HierarchicalDataTemplate>
               <DataTemplate DataType="{x:Type vm:SongEntry}">
-                <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
-                  <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
-                                Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                             Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
+                <StackPanel Background="Transparent" ToolTip="{Binding Path}">
+                  <StackPanel Orientation="Horizontal">
+                    <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
+                                  Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
+                    <TextBlock Text="{Binding Name}" />
+                    <TextBlock Text="{Binding ToCheckText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                               Visibility="{Binding HasToCheck, Converter={StaticResource ShowWhenTrue}}" />
+                  </StackPanel>
+                  <!-- The folder, only while another song of the group has the same name. -->
+                  <TextBlock Text="{Binding FolderHint}" Style="{StaticResource Caption}" Visibility="{Binding HasFolderHint, Converter={StaticResource ShowWhenTrue}}" />
                 </StackPanel>
               </DataTemplate>
             </TreeView.Resources>
           </TreeView>
-          <TextBlock Grid.Row="1" Text="No songs found." Style="{StaticResource Hint}"
+          <TextBlock Grid.Row="1" Text="{Binding EmptyText, Mode=OneWay}" Style="{StaticResource Hint}"
                      Visibility="{Binding HasNoGroups, Converter={StaticResource ShowWhenTrue}}" />
           <Button Grid.Row="2" Content="Clear recent" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearRecentCommand}"
                   Visibility="{Binding HasRecent, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Clear recent" ToolTip="Forget the recent songs. Pinned songs stay." />
@@ -203,8 +207,8 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <DockPanel AutomationProperties.Name="{Binding Label}" ToolTip="{Binding OffReason}">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Style="{StaticResource ListSecondText}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Style="{StaticResource ListSecondText}" />
                     <TextBlock x:Name="ToolName" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                   <DataTemplate.Triggers>
@@ -546,6 +550,18 @@
                           ToolTip="The first note of the scale (not used for Song key and Selected notes)." />
                 <Button Content="Hear" Command="{Binding HearScaleCommand}" Margin="0,0,6,0" AutomationProperties.Name="Hear scale"
                         ToolTip="Play the scale up one octave with the sound of the track." />
+                <Button Content="Copy picture" local:FretboardPicture.Of="{Binding ElementName=FretboardView}" Margin="0,0,6,0" AutomationProperties.Name="Copy picture of the fretboard"
+                        ToolTip="Copy a picture of the fretboard with its marks, to paste into another program.">
+                  <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasNoBoard}" Value="True">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
                 <Button Content="My scales…" Click="OnMyScalesClick" Margin="0,0,12,0" AutomationProperties.Name="My scales"
                         ToolTip="Make your own scales: they are listed after the built-in scales here and in the tools." />
                 <TextBlock Text="Frets" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -593,7 +609,7 @@
                       ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
             </StackPanel>
             <!-- A kit of many drums (a song may have 47) scrolls sideways. -->
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" PanningMode="None">
               <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource DrumChoiceTemplate}" AutomationProperties.Name="Drums">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -612,7 +628,7 @@
              The mixer's two sliders are narrow, so a track still fits one row at 1366 pixels; while the mouse is over them or the keyboard is in them, full-size ones
              stand in a pop-up above the track, and nothing in the row moves.
              One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
-        <ScrollViewer x:Name="TrackStripScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
+        <ScrollViewer x:Name="TrackStripScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0" PanningMode="None">
           <StackPanel Orientation="Horizontal">
           <ItemsControl x:Name="TrackStrip" IsTabStop="False" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
                         ItemsPanel="{StaticResource HorizontalPanel}">
@@ -772,9 +788,9 @@
               <TextBlock Text="{Binding SectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionText}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Section of this bar: {0}'}" />
             </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
-              <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
+              <Button Content="Keep note" local:SecondPressGuard.IsIgnored="True" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
                       AutomationProperties.Name="Keep note" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />
-              <Button Content="Delete note" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete note"
+              <Button Content="Delete note" local:SecondPressGuard.IsIgnored="True" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete note"
                       ToolTip="{local:KeyText Text='This note is wrong: take it out of the song', Editor=DeleteUnsure}" />
             </StackPanel>
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />

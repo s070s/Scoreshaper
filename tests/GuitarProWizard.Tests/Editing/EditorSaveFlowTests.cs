@@ -268,7 +268,7 @@ public sealed class EditorSaveFlowTests : IDisposable
         Assert.Equal(["ask Save as a new song / Save over it"], steps.Done);
         string question = Assert.Single(steps.Questions);
         Assert.StartsWith("Old.gp was changed by another program or another computer after you opened it (", question);
-        Assert.EndsWith($"If you save over it, that newer version {fate}", question);
+        Assert.EndsWith($"If you save over it, that newer version {fate}" + EditorFiles.FolderSentence(song), question);
     }
 
     [Fact]

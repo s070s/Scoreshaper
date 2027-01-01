@@ -146,6 +146,8 @@ public sealed partial class PianoRollViewModel
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
                 break;
             case ExtrasDrag.RepeatButton:
+                // A drag, once the pointer has moved: only then does the roll scroll at its edge.
+                handlePress!.Move(View, x, y);
                 var shifts = RollOperations.RepeatShifts(screen!.Score, Model!, SelectedNotes(), RollSelectionExtras.MostRepeats, step.Ticks, step.Tuplet);
                 repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, View.TickAt(x), shifts);
                 ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks, step.Tuplet));

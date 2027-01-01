@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Audio;
 
@@ -185,12 +186,15 @@ public sealed class TunerPitchTests
         Assert.Null(TunerPitch.Find(Tone(220, Voices[0], 48000).AsSpan(0, 500), 48000));
     }
 
-    [Fact]
-    public void ANoteAboveTheHighestPitchLookedFor_HasNoPitchOrNotThatNote()
+    // Never the same note an octave or two lower: E6 at the 24th fret used to be shown as E5, in tune.
+    [Theory]
+    [InlineData(1319)]
+    [InlineData(1480)]
+    [InlineData(1760)]
+    [InlineData(2500)]
+    public void ANoteAboveTheHighestPitchLookedFor_HasNoPitch(double hertz)
     {
-        double? found = TunerPitch.Find(Tone(2500, Voices[0], 48000), 48000);
-
-        Assert.True(found is null || Math.Abs(CentsBetween(found.Value, 2500)) > MostCents);
+        Assert.Null(TunerPitch.Find(Tone(hertz, Voices[0], 48000), 48000));
     }
 
     [Fact]
@@ -198,4 +202,31 @@ public sealed class TunerPitchTests
     {
         Assert.Null(TunerPitch.Find(new float[4096], 0));
     }
+    [Theory]
+    [InlineData(96000, 41.2)]
+    [InlineData(96000, 988)]
+    [InlineData(192000, 82.41)]
+    [InlineData(192000, 329.6)]
+    public void AToneFromAFastMicrophone_IsFoundWithin3Cents(int rate, double hertz)
+    {
+        double? found = TunerPitch.Find(Tone(hertz, Voices[1], rate), rate);
+
+        Assert.NotNull(found);
+        Assert.InRange(CentsBetween(found.Value, hertz), -MostCents, MostCents);
+    }
+
+    [Theory]
+    [InlineData(44100, 1)]
+    [InlineData(48000, 1)]
+    [InlineData(96000, 2)]
+    [InlineData(192000, 4)]
+    [InlineData(384000, 8)]
+    public void AFastRate_IsBroughtDownBeforeTheSearch(int rate, int factor)
+    {
+        Assert.Equal(factor, TunerDownsampling.Factor(rate));
+        Assert.Equal([2f, 5f], TunerDownsampling.Averaged([1, 3, 4, 6, 9], 2));
+        Assert.InRange(TunerDownsampling.Averaged(new float[TunerPitch.FrameLength(rate)], factor).Length,
+            TunerPitch.FrameLength(rate / factor), TunerPitch.FrameLength(rate / factor) + factor);
+    }
+
 }

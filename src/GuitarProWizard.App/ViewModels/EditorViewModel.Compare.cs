@@ -7,6 +7,9 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>Compare… of the files panel: a second song is chosen, and a window lists the bars that differ (SongCompare); a link opens a song in the piano roll at that bar.</summary>
 public sealed partial class EditorViewModel
 {
+    // Only the comparison asked for last opens a window.
+    private readonly LatestOpen comparisons = new();
+
     /// <summary>Shows the Editor area and brings the main window to the front; the main view model sets it.</summary>
     public Action ShowEditorInFront { get; set; } = () => { };
 
@@ -19,7 +22,31 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        var comparison = await Task.Run(() => SongCompare.Run(firstPath, secondPath));
+        int ticket = comparisons.Begin();
+        string waiting = SongCompare.WaitingSentence(firstPath, secondPath);
+        Message = waiting;
+        SongComparison comparison;
+        try
+        {
+            comparison = await Task.Run(() => SongCompare.Run(firstPath, secondPath));
+        }
+        catch (Exception error)
+        {
+            // Nothing awaits this method, so an error nobody expected would otherwise never be told.
+            CrashLog.Write(error, "comparing two songs");
+            comparison = new SongComparison([], [], [], 0, SongCompare.FailedSentence);
+        }
+
+        if (!comparisons.IsLatest(ticket))
+        {
+            return;
+        }
+
+        if (Message == waiting)
+        {
+            Message = "";
+        }
+
         if (comparison.Message.Length > 0)
         {
             ShowResult(comparison.Message, success: false);

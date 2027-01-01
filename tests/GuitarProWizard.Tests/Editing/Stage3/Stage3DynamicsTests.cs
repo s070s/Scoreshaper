@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Sheets;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -176,6 +177,35 @@ public class Stage3DynamicsTests
     }
 
     [Fact]
+    public void HiddenDynamics_TakeTheHairpinOffThePageAndTheSheet()
+    {
+        static Score Hairpin(bool hasHairpin, bool isHidden)
+        {
+            var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 6.6 7.6 8.6 |");
+            score.Stylesheet.HideDynamics = isHidden;
+            foreach (var beat in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats)
+            {
+                beat.Crescendo = hasHairpin ? CrescendoType.Crescendo : CrescendoType.None;
+            }
+
+            return score;
+        }
+
+        static List<string> Page(Score score)
+        {
+            using var page = new EditorPage(score, [0], EditorLayout.Page, 1200);
+            return page.DrawWindow(0).Select(line => SheetPictures.Pixels(line.Picture)).ToList();
+        }
+
+        static List<string> Sheet(Score score) => SheetPictures.Of(SheetPictures.Draw(score));
+
+        Assert.Equal(Page(Hairpin(false, true)), Page(Hairpin(true, true)));
+        Assert.NotEqual(Page(Hairpin(false, false)), Page(Hairpin(true, false)));
+        Assert.Equal(Sheet(Hairpin(false, true)), Sheet(Hairpin(true, true)));
+        Assert.NotEqual(Sheet(Hairpin(false, false)), Sheet(Hairpin(true, false)));
+    }
+
+    [Fact]
     public void ShowDynamics_IsAViewLine_TheSongsOwnRule_KeptByASaveAndUndone()
     {
         var score = TestSongs.FromAlphaTex(TwoVoices);
@@ -191,6 +221,41 @@ public class Stage3DynamicsTests
         command.Undo(score);
         Assert.False(score.Stylesheet.HideDynamics);
         Assert.False(new ShowDynamicsCommand(true).Apply(score).Success);
+    }
+
+    [Fact]
+    public void AMarkInASongWithHiddenDynamics_ShowsThemAndSaysSo_AndUndoHidesThemAgain()
+    {
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        score.Stylesheet.HideDynamics = true;
+        var command = new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP, DynamicScope.ThisVoice);
+
+        var result = command.Apply(score);
+
+        Assert.Contains("The song's dynamics are shown now.", result.Message);
+        Assert.False(score.Stylesheet.HideDynamics);
+        command.Undo(score);
+        Assert.True(score.Stylesheet.HideDynamics);
+    }
+
+    [Fact]
+    public void AMarkInASongThatShowsItsDynamics_SaysNothingAboutIt()
+    {
+        var result = new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP, DynamicScope.ThisVoice).Apply(TestSongs.FromAlphaTex(TwoVoices));
+
+        Assert.DoesNotContain("shown now", result.Message);
+    }
+
+    [Fact]
+    public void AMusicXmlFileWithAMarkInsideANote_OpensWithItsDynamicsShown()
+    {
+        const string Song = "<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>P</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type>"
+            + "<notations><dynamics><p/></dynamics></notations></note></measure></part></score-partwise>";
+
+        var score = GuitarProWizard.Core.Loading.ScoreReader.Load(System.Text.Encoding.UTF8.GetBytes(Song));
+
+        Assert.False(score.Stylesheet.HideDynamics);
     }
 
     // Four quarters in voice 1 of two bars, over the second voice the test names.

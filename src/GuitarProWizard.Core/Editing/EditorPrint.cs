@@ -68,7 +68,7 @@ public static class EditorPrint
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} Nothing was printed.");
+            return Failed($"{ErrorText.Describe(error, "The sheet could not be made", ErrorText.TryAgainOrSupport)} Nothing was printed.");
         }
     }
 

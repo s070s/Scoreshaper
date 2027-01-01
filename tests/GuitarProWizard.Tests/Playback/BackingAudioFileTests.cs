@@ -156,10 +156,10 @@ public sealed class BackingAudioFileTests : IDisposable
     [InlineData("song.wav", true)]
     [InlineData("SONG.MP3", true)]
     [InlineData("take.flac", true)]
-    [InlineData("take.m4a", false)]
+    [InlineData("take.m4a", true)]
     [InlineData("song.gp", false)]
     [InlineData("noending", false)]
-    public void OnlyWavMp3AndFlacFilesArePlayedAlongWith(string path, bool expected) => Assert.Equal(expected, BackingAudioFile.IsAudioFile(path));
+    public void OnlyTheKindsTheAudioPageReads_ArePlayedAlongWith(string path, bool expected) => Assert.Equal(expected, BackingAudioFile.IsAudioFile(path));
 
     [Fact]
     public void TheSpeakersRate_IsAUsableRate_EvenWithoutSpeakers()
@@ -167,4 +167,15 @@ public sealed class BackingAudioFileTests : IDisposable
         // With no sound device Windows cannot say, and the fallback rate stands in; either way the number is one a sound file is read at.
         Assert.InRange(BackingAudioFile.SpeakersSampleRate(), 8000, 384000);
     }
+    [Fact]
+    public void AnM4a_IsReadIntoFrames()
+    {
+        string path = Path.Combine(folder, "tone.m4a");
+        MediaFoundationEncoder.EncodeToAac(new SampleToWaveProvider16(Tone(2)), path, Mp3BitsPerSecond);
+
+        var data = BackingAudioFile.Load(path, PlayRate);
+
+        Assert.InRange(data.Seconds, ToneSeconds - LengthToleranceSeconds, ToneSeconds + LengthToleranceSeconds);
+    }
+
 }

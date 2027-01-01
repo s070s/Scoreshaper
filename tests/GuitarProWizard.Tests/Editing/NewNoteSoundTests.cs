@@ -147,7 +147,7 @@ public class NewNoteSoundTests
         var score = TestSongs.FromAlphaTex("\\title \"S\" . :4 (0.6 2.5) r r r |");
         BeatOf(score, 0, 0).Notes.ToList().ForEach(note => NotePerformances.Set(note, new NotePerformance(45, 38)));
 
-        var values = ValuesAfter(score, new AddChordNoteCommand(NoteCommandTests.Beat(0, 0), 3, 2), () => NoteOn(score, 0, 3));
+        var values = ValuesAfter(score, new SetFretCommand(NoteCommandTests.Beat(0, 0), 3, 2), () => NoteOn(score, 0, 3));
 
         Assert.Equal(45, values?.Velocity);
         Assert.Equal(38, values?.OffsetTicks);
@@ -217,7 +217,7 @@ public class NewNoteSoundTests
         var score = TestSongs.FromAlphaTex("\\title \"S\" . :4 0.6 -.6 r r |");
         NotePerformances.Set(BeatOf(score, 0, 0).Notes[0], new NotePerformance(45, 38));
 
-        var values = ValuesAfter(score, new AddChordNoteCommand(NoteCommandTests.Beat(0, 1), 3, 2), () => NoteOn(score, 1, 3));
+        var values = ValuesAfter(score, new SetFretCommand(NoteCommandTests.Beat(0, 1), 3, 2), () => NoteOn(score, 1, 3));
 
         Assert.Equal(45, values?.Velocity);
         Assert.Equal(0, values?.OffsetTicks);

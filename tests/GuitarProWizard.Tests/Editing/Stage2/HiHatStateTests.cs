@@ -153,7 +153,7 @@ public class HiHatStateTests
         Assert.True(new HiHatStateCommand(Beats(DrumTrack, 0)).Apply(withoutState).Success);
         Assert.True(new HiHatStateCommand(Beats(DrumTrack, 0)).Apply(withoutState).Success);
 
-        var saver = new SongSaver(null, null, (_, _) => TestSongs.ToGuitarProBytes(withoutState), false);
+        var saver = new SongSaver(null, null, _ => TestSongs.ToGuitarProBytes(withoutState), false);
 
         Assert.Equal("The Guitar Pro file would lose the half-open hi-hat in bar 1, so nothing was saved.", saver.Save(score, target));
     }

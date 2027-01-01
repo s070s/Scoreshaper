@@ -21,6 +21,8 @@ public static class AudioChoice
     public const string ChordsTitle = "Chords";
     public const string ChordsText = "Guitar or piano playing chords. Notes are found together; you check them.";
     public const string ChordsDistortionText = "Clean guitar works best; distorted chords find only about a third.";
+    public const string StoppedText = "Stopped. No notes were saved.";
+    public const string ChordsHelpText = ChordsText + " " + ChordsDistortionText;
     public const string NoSongsFolder = "Choose the folder with your songs first.";
     public const string DrumsTitle = "Drums";
     public const string DrumsText = "Kick, snare and hi-hat. Toms and cymbals are not found yet.";
@@ -28,7 +30,8 @@ public static class AudioChoice
     /// <summary>The Choose dialog's file filter.</summary>
     public const string FileFilter = "Sound files (*.wav;*.mp3;*.flac;*.m4a)|*.wav;*.mp3;*.flac;*.m4a|All files (*.*)|*.*";
 
-    private static readonly string[] SoundEndings = [".wav", ".mp3", ".flac", ".m4a"];
+    /// <summary>The sound files that are read: by the Audio page, and by the Editor to play along with.</summary>
+    public static IReadOnlyList<string> SoundEndings { get; } = [".wav", ".mp3", ".flac", ".m4a"];
 
     public static IReadOnlyList<string> InstrumentNames { get; } = ["Guitar", "Bass", "Voice"];
 

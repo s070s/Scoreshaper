@@ -41,6 +41,10 @@ public sealed class AudioResultScreen
     // The shortest bar that is another time signature; multiples of 3 or 4 (8, 9, 12) are bars with strong beats missed.
     private const int ShortestOtherBar = 5;
 
+    // Less sound than the file claims is said only when both are passed.
+    private const double LeastMissingSeconds = 3;
+    private const double LeastMissingShare = 0.05;
+
     private readonly AudioJobResult job;
     private readonly bool hasFilledBeats;
     private readonly AudioKind kind;
@@ -96,8 +100,30 @@ public sealed class AudioResultScreen
     /// <summary>The line under the number of the first card.</summary>
     public string FoundLabel => IsDrums ? "drum hits found" : "notes found";
 
-    /// <summary>The sentence about found notes that have no place on the instrument and were left out, or "" when none were.</summary>
-    public string LeftOutNotice => song.LeftOutNotice;
+    /// <summary>
+    /// What is missing from the song, each on a line of its own: notes with no place on the instrument, and sound the file should
+    /// have held. "" when nothing is.
+    /// </summary>
+    public string LeftOutNotice => string.Join(Environment.NewLine, new[] { CutShortNotice, song.LeftOutNotice }.Where(line => line.Length > 0));
+
+    /// <summary>The line that says less sound could be read than the file claims to hold, or "" when about all of it was.</summary>
+    public string CutShortNotice
+    {
+        get
+        {
+            double missing = job.ClaimedSeconds - job.SecondsRead;
+            // The small padding of MP3 and M4A never reaches both limits.
+            if (missing <= LeastMissingSeconds || missing <= LeastMissingShare * job.ClaimedSeconds)
+            {
+                return "";
+            }
+
+            string read = AudioChoice.LengthText(TimeSpan.FromSeconds(job.SecondsRead));
+            string claimed = AudioChoice.LengthText(TimeSpan.FromSeconds(job.ClaimedSeconds));
+            return $"Only {read} of sound could be read, although the file says {claimed}. If the recording is longer than that, "
+                + "it was probably not downloaded or copied completely: bring it in again.";
+        }
+    }
 
     /// <summary>The line that says high notes may be missing because of the file's low sample rate, or "" for any other file.</summary>
     public string LowSampleRateNotice
@@ -280,7 +306,9 @@ public sealed class AudioResultScreen
         ? $"Key: {KeyPhrase(key)} (suggested)"
         : Suggestion.HasNotes ? "Key: not clear" : "Key: not found";
 
-    public string KeyHint => Key is not null
+    public string KeyHint => KeyIsChosen
+        ? "Chosen by you. You can change it here or in the Editor."
+        : Key is not null
         ? "From the notes found. You can change it here or in the Editor."
         : Suggestion.HasNotes ? $"The song {TiedKeysText()}. Choose one, or leave it to the Editor." : "Choose a key, or leave it to the Editor.";
 
@@ -310,17 +338,16 @@ public sealed class AudioResultScreen
         return true;
     }
 
-    public string SaveLine
+    /// <summary>The line under the result that says where <see cref="Leave"/> saves the song, and under which name.</summary>
+    /// <param name="songsFolder">The songs folder at this moment.</param>
+    public string SaveLineFor(string songsFolder)
     {
-        get
-        {
-            string name = Path.GetFileNameWithoutExtension(soundFilePath);
-            string where = $"Later or {OpenButtonText} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
-            string addIt = $"To play the recording along with it, use Add audio file with start {BackingAudioStore.OffsetText(song.RecordingStartSeconds)}.";
-            return HasNothingToCheck
-                ? $"{TuningSentence}{where} {addIt}"
-                : $"{TuningSentence}{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked. {addIt}";
-        }
+        string name = AudioSongSaver.PlannedName(songsFolder, soundFilePath);
+        string where = $"Later or {OpenButtonText} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
+        string addIt = $"To play the recording along with it, use Add audio file with start {BackingAudioStore.OffsetText(song.RecordingStartSeconds)}.";
+        return HasNothingToCheck
+            ? $"{TuningSentence}{where} {addIt}"
+            : $"{TuningSentence}{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked. {addIt}";
     }
 
     // "" for drums, piano and voice, which have no strings.

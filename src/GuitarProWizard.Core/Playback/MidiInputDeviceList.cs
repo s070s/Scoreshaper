@@ -17,6 +17,61 @@ public sealed class MidiInputDevice(string name)
 }
 
 /// <summary>
+/// The names the keyboards are shown by, kept as long as the app runs by the name Windows has for each device's connection, which differs for two equal
+/// keyboards. So "Keys (2)" stays "Keys (2)" when "Keys" goes. Windows' own name is not kept in the settings: it changes with the USB socket.
+/// </summary>
+public sealed class MidiDeviceNames
+{
+    private readonly object gate = new();
+    private readonly Dictionary<string, string> shownByInterface = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The unique names of the devices in Windows' order; a device without an interface name is numbered by its place, as before.</summary>
+    public IReadOnlyList<string> Shown(IReadOnlyList<(string Name, string InterfaceName)> found)
+    {
+        lock (gate)
+        {
+            var shown = new string[found.Count];
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // The known devices first, so a new one never takes the name of one that is still there.
+            for (int index = 0; index < found.Count; index++)
+            {
+                if (shownByInterface.TryGetValue(found[index].InterfaceName, out string? known) && taken.Add(known))
+                {
+                    shown[index] = known;
+                }
+            }
+
+            for (int index = 0; index < found.Count; index++)
+            {
+                if (shown[index] is not null)
+                {
+                    continue;
+                }
+
+                shown[index] = FirstFree(found[index].Name, taken);
+                if (found[index].InterfaceName.Length > 0)
+                {
+                    shownByInterface[found[index].InterfaceName] = shown[index];
+                }
+            }
+
+            return shown;
+        }
+    }
+
+    private static string FirstFree(string name, HashSet<string> taken)
+    {
+        string candidate = name;
+        for (int number = 2; !taken.Add(candidate); number++)
+        {
+            candidate = $"{name} ({number})";
+        }
+
+        return candidate;
+    }
+}
+
+/// <summary>
 /// The MIDI keyboards Windows lists now, each on or off, remembered by name (BR-GH29). Keyboards found when the app starts are on unless the person turned
 /// them off (BR-GH3); a keyboard plugged in later that was never seen before is listed off, and one click turns it on (BR-GH5). Windows names two
 /// identical devices alike, so the second is called "Name (2)".
@@ -85,6 +140,20 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
     {
         int indexNow = names.ToList().FindIndex(listed => listed.Equals(name, StringComparison.OrdinalIgnoreCase));
         return indexNow != openIndex;
+    }
+
+    /// <summary>
+    /// <see cref="MustReopen(int, IReadOnlyList{string}, string)"/> with Windows' own name of the connection: where both are known, only another one under the
+    /// shown name counts, not another number in the list.
+    /// </summary>
+    public static bool MustReopen(int openIndex, string openedInterface, string interfaceNow, IReadOnlyList<string> names, string name)
+    {
+        if (openedInterface.Length == 0 || interfaceNow.Length == 0)
+        {
+            return MustReopen(openIndex, names, name);
+        }
+
+        return !openedInterface.Equals(interfaceNow, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

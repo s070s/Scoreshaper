@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -52,10 +53,6 @@ public sealed class PartPreview : FrameworkElement
     public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(
         nameof(LineBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnPictureInputChanged));
 
-    /// <summary>The colour of the notes that sound under the line (the theme's accent text colour, set in XAML like the other brushes).</summary>
-    public static readonly DependencyProperty LitBrushProperty = DependencyProperty.Register(
-        nameof(LitBrush), typeof(Brush), typeof(PartPreview), new PropertyMetadata(null, OnLitBrushChanged));
-
     /// <summary>The bars marked to practise (two ways: a drag or Shift+arrow sets it, the window clears it); null when nothing is marked.</summary>
     public static readonly DependencyProperty MarkedBarsProperty = DependencyProperty.Register(
         nameof(MarkedBars), typeof(BarRange), typeof(PartPreview),
@@ -67,9 +64,6 @@ public sealed class PartPreview : FrameworkElement
     private const double MarkOpacity = 0.25;
     private const double DragStartDistance = 4;
     private const double LineWidth = 2;
-    private const double TrackHueStep = 47;
-    private const double FullTurn = 360;
-    private const double HueSector = 60;
     private const int SeekWhileDraggingMilliseconds = 100;
 
     // Graphics need 3:1 against their background (WCAG 1.4.11); the colours are darkened or lightened until they have it.
@@ -81,6 +75,7 @@ public sealed class PartPreview : FrameworkElement
     private readonly TranslateTransform lineShift = new();
     // The notes lit now; the visual is drawn again only when this list changes, not on every move of the line.
     private List<SoundingNote> litNotes = [];
+    private uint[] trackColours = [];
     private int litPixelWidth;
     private int litPixelHeight;
     private double litScale = 1;
@@ -188,12 +183,6 @@ public sealed class PartPreview : FrameworkElement
     {
         get => (Brush?)GetValue(LineBrushProperty);
         set => SetValue(LineBrushProperty, value);
-    }
-
-    public Brush? LitBrush
-    {
-        get => (Brush?)GetValue(LitBrushProperty);
-        set => SetValue(LitBrushProperty, value);
     }
 
     /// <summary>Where the line is now, in seconds.</summary>
@@ -318,6 +307,7 @@ public sealed class PartPreview : FrameworkElement
         {
             e.Handled = true;
             ClearMark();
+            Tell(StripWords.Marked(null));
             return;
         }
 
@@ -333,6 +323,7 @@ public sealed class PartPreview : FrameworkElement
             int direction = e.Key == Key.Right ? 1 : -1;
             int positionBar = Preview.BarBeatAt(shownSeconds).Bar;
             MarkedBars = marker.Extend(direction, positionBar, Preview.BarCount);
+            Tell(StripWords.Marked(MarkedBars));
             return;
         }
 
@@ -340,6 +331,16 @@ public sealed class PartPreview : FrameworkElement
 
         double step = e.Key == Key.Right ? BeatSeconds : -BeatSeconds;
         MoveTo(shownSeconds + step, force: !e.IsRepeat);
+        Tell(Preview.PlaceText(shownSeconds));
+    }
+
+    /// <summary>One short sentence for a screen reader after a key on the strip; a newer one replaces an unread one.</summary>
+    private void Tell(string text)
+    {
+        if (UIElementAutomationPeer.FromElement(this) is { } peer)
+        {
+            peer.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, text, nameof(PartPreview));
+        }
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -424,9 +425,6 @@ public sealed class PartPreview : FrameworkElement
         MarkedBars = null;
     }
 
-    private static void OnLitBrushChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs) =>
-        ((PartPreview)owner).ShowLitNotes(force: true);
-
     private static void OnPositionChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs)
     {
         var strip = (PartPreview)owner;
@@ -477,26 +475,18 @@ public sealed class PartPreview : FrameworkElement
     /// <summary>Moves the one line element; nothing is redrawn.</summary>
     private void ShowLineAt(double seconds)
     {
-        double previous = shownSeconds;
         shownSeconds = seconds;
         double duration = DurationSeconds;
         double x = duration > 0 ? Math.Clamp(seconds / duration, 0, 1) * ActualWidth : 0;
         lineShift.X = x;
         ShowLitNotes(force: false);
-        // The place counts as a value for screen readers; tell them once per second, and only when one listens.
-        if (Math.Floor(previous) != Math.Floor(seconds)
-            && AutomationPeer.ListenerExists(AutomationEvents.PropertyChanged)
-            && UIElementAutomationPeer.FromElement(this) is PartPreviewAutomationPeer peer)
-        {
-            peer.RaiseValueChanged(previous, seconds);
-        }
     }
 
     /// <summary>Lights the notes under the line. Only when the notes that sound have changed is the small visual drawn again.</summary>
     private void ShowLitNotes(bool force)
     {
         var notes = Preview;
-        bool canLight = notes != null && LitBrush != null && litPixelWidth > 0 && litPixelHeight > 0;
+        bool canLight = notes != null && trackColours.Length > 0 && litPixelWidth > 0 && litPixelHeight > 0;
         List<SoundingNote> sounding = canLight ? notes!.SoundingAt(shownSeconds, litPixelWidth, litPixelHeight) : [];
         if (!force && sounding.SequenceEqual(litNotes))
         {
@@ -504,35 +494,30 @@ public sealed class PartPreview : FrameworkElement
         }
 
         litNotes = sounding;
-        Brush? litBrush = ReadableLitBrush();
+        bool isContrastTheme = SystemParameters.HighContrast;
+        var boxes = sounding.Select(note => (note.PartIndex, Layers: LitNoteBoxes.Of(note.FirstColumn, note.LastColumn, note.TopRow, note.BottomRow, litScale, isContrastTheme))).ToList();
         using var context = litVisual.RenderOpen();
-        foreach (var note in sounding)
+        // All the lower boxes first, so the frame of one note never covers another note.
+        for (int layer = 0; boxes.Count > 0 && layer < boxes[0].Layers.Length; layer++)
         {
-            double left = note.FirstColumn / litScale;
-            double top = note.TopRow / litScale;
-            double width = (note.LastColumn - note.FirstColumn + 1) / litScale;
-            double height = (note.BottomRow - note.TopRow + 1) / litScale;
-            context.DrawRectangle(litBrush, null, new Rect(left, top, width, height));
+            foreach (var (partIndex, layers) in boxes)
+            {
+                LitBox box = layers[layer];
+                context.DrawRectangle(BrushOf(box.Ink, partIndex), null, new Rect(box.Left, box.Top, box.Width, box.Height));
+            }
         }
     }
 
-    /// <summary>
-    /// The lit notes' brush: the main colour, moved toward the other side of the theme until it stands out from the note colour it
-    /// lights and from the strip (3:1 each; the main colour alone is only 2:1 against white notes in the dark theme). High
-    /// contrast and brushes that are not one plain colour are used as they are.
-    /// </summary>
-    private Brush? ReadableLitBrush()
+    private Brush? BrushOf(LitInk ink, int partIndex) => ink switch
     {
-        if (SystemParameters.HighContrast || LitBrush is not SolidColorBrush main || NoteBrush is not SolidColorBrush note)
-        {
-            return LitBrush;
-        }
+        LitInk.Ground => BackgroundBrush,
+        LitInk.Text => LineBrush,
+        _ => SolidBrushOf(trackColours[partIndex % trackColours.Length]),
+    };
 
-        bool isDarkTheme = IsDarkTheme();
-        Color background = BackgroundOnSurface(isDarkTheme);
-        Color noteOnStrip = Over(note.Color, background);
-        Rgb lit = ContrastColours.LitNote(ToRgb(main.Color), ToRgb(noteOnStrip), ToRgb(background), isDarkTheme);
-        var brush = new SolidColorBrush(Color.FromRgb(lit.Red, lit.Green, lit.Blue));
+    private static SolidColorBrush SolidBrushOf(uint colour)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour));
         brush.Freeze();
         return brush;
     }
@@ -568,6 +553,7 @@ public sealed class PartPreview : FrameworkElement
         litPixelWidth = notes == null ? 0 : pixelWidth;
         litPixelHeight = notes == null ? 0 : pixelHeight;
         litScale = scale;
+        trackColours = notes == null ? [] : TrackColours(notes.PartCount);
         ShowLineAt(isDragging || !heldSeek.FollowsPlayback ? shownSeconds : Position);
         ShowLitNotes(force: true);
         // A hand shows that the picture can be clicked; with no picture there is nothing to click.
@@ -580,7 +566,7 @@ public sealed class PartPreview : FrameworkElement
             return;
         }
 
-        uint[] colours = TrackColours(notes.PartCount);
+        uint[] colours = trackColours;
         Legend = BuildLegend(colours);
         var source = new CancellationTokenSource();
         build = source;
@@ -605,10 +591,7 @@ public sealed class PartPreview : FrameworkElement
         var legend = new List<PreviewLegendEntry>();
         foreach (var track in Tracks ?? [])
         {
-            uint colour = colours[track.Index % colours.Length];
-            var brush = new SolidColorBrush(Color.FromRgb((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour));
-            brush.Freeze();
-            legend.Add(new PreviewLegendEntry(track.Name, brush));
+            legend.Add(new PreviewLegendEntry(track.Name, SolidBrushOf(colours[track.Index % colours.Length])));
         }
 
         return legend;
@@ -641,8 +624,8 @@ public sealed class PartPreview : FrameworkElement
         var colours = new uint[Math.Max(1, trackCount)];
         for (int track = 0; track < colours.Length; track++)
         {
-            double turn = SystemParameters.HighContrast ? 0 : track * TrackHueStep;
-            colours[track] = Pack(WithContrast(Rotate(baseColour, turn)));
+            Color turned = SystemParameters.HighContrast ? baseColour : Turned(baseColour, track);
+            colours[track] = Pack(WithContrast(turned));
         }
 
         return colours;
@@ -713,42 +696,10 @@ public sealed class PartPreview : FrameworkElement
 
     private static uint Pack(Color colour) => 0xFF000000u | ((uint)colour.R << 16) | ((uint)colour.G << 8) | colour.B;
 
-    /// <summary>The same colour with its hue turned by some degrees (brightness and strength stay, so it fits the theme).</summary>
-    private static Color Rotate(Color colour, double degrees)
+    private Color Turned(Color main, int track)
     {
-        if (degrees == 0)
-        {
-            return colour;
-        }
-
-        double red = colour.R / 255.0;
-        double green = colour.G / 255.0;
-        double blue = colour.B / 255.0;
-        double highest = Math.Max(red, Math.Max(green, blue));
-        double lowest = Math.Min(red, Math.Min(green, blue));
-        double chroma = highest - lowest;
-        if (chroma == 0)
-        {
-            // A grey has no hue to turn: lighter and darker greys still tell tracks apart a little.
-            return colour;
-        }
-
-        double hue = highest == red ? ((green - blue) / chroma % 6)
-            : highest == green ? ((blue - red) / chroma) + 2
-            : ((red - green) / chroma) + 4;
-        double turned = (((hue * HueSector) + degrees) % FullTurn + FullTurn) % FullTurn / HueSector;
-        double second = chroma * (1 - Math.Abs((turned % 2) - 1));
-        var (r, g, b) = (int)turned switch
-        {
-            0 => (chroma, second, 0.0),
-            1 => (second, chroma, 0.0),
-            2 => (0.0, chroma, second),
-            3 => (0.0, second, chroma),
-            4 => (second, 0.0, chroma),
-            _ => (chroma, 0.0, second),
-        };
-        double match = lowest;
-        return Color.FromRgb(ToByte(r + match), ToByte(g + match), ToByte(b + match));
+        Rgb turned = TrackHues.Of(ToRgb(main), IsDarkTheme(), track);
+        return Color.FromRgb(turned.Red, turned.Green, turned.Blue);
     }
 
     private static byte ToByte(double fraction) => (byte)Math.Round(Math.Clamp(fraction, 0, 1) * 255);
@@ -783,11 +734,11 @@ public sealed class PartPreview : FrameworkElement
                 throw new ArgumentOutOfRangeException(nameof(value), value, "The place must be inside the part.");
             }
 
+            // Only a move the reader asked for is reported as a value: the playing line would be read out every second.
+            double previous = strip.ShownSeconds;
             strip.MoveTo(value);
+            RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, previous, strip.ShownSeconds);
         }
-
-        public void RaiseValueChanged(double oldValue, double newValue) =>
-            RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldValue, newValue);
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
 

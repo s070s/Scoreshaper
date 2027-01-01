@@ -88,7 +88,7 @@ public partial class NewSongWindow : Window
             return;
         }
 
-        string? newName = Dialogs.AskName($"Rename the template {template.Name}?\n\nType the new name.", template.Name, TemplateStore.NameProblem);
+        string? newName = Dialogs.AskName($"Rename the template {template.Name}?\n\nType the new name.", template.Name, typed => templates.RenameProblem(template, typed));
         if (newName is null || newName == template.Name)
         {
             return;

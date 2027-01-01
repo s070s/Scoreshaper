@@ -92,6 +92,12 @@ public sealed class EditorMouse(EditorScreen screen)
 
         if (isAdding && !isBox)
         {
+            // A hand that moves a little during Ctrl and a click keeps the click.
+            if (!IsBoxBegun(x, y))
+            {
+                return;
+            }
+
             // Ctrl and a drag draws a box here too, as in the piano roll: it takes back the toggle of the press, then adds what the box holds.
             isBox = true;
             screen.Selection.Restore(selectedBefore, anchorBefore);
@@ -112,6 +118,14 @@ public sealed class EditorMouse(EditorScreen screen)
         {
             SelectDraggedRange(pressed!.Beat, target.Beat);
         }
+    }
+
+    /// <summary>The Ctrl box begins after the Windows drag distance in one direction, in scaled units, and outside the pressed note.</summary>
+    private bool IsBoxBegun(double x, double y)
+    {
+        double farthest = Math.Max(Math.Abs(x - pressPoint.X), Math.Abs(y - pressPoint.Y));
+        bool isOnPressedNote = pressed!.Note is not null && screen.HitAt(x, y)?.Note == pressed.Note;
+        return farthest >= DragStartPixels * screen.PixelScale && !isOnPressedNote;
     }
 
     public void Release()

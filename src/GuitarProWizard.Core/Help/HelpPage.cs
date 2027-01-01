@@ -88,6 +88,7 @@ public static partial class HelpPage
         private HelpBlockKind pendingKind = HelpBlockKind.Paragraph;
         private string pendingMarker = "";
         private int pendingLevel;
+        private int pendingLineCount;
         private int lastLineLength;
         private bool hasPending;
         private bool previousWasBlank = true;
@@ -229,12 +230,14 @@ public static partial class HelpPage
             pendingLevel = level;
             pendingText.Clear();
             pendingText.Append(firstLine);
+            pendingLineCount = 1;
             lastLineLength = lineLength;
             hasPending = true;
         }
 
         private void AddToPending(string line, bool keepLineBreak)
         {
+            pendingLineCount++;
             pendingText.Append(keepLineBreak ? '\n' : ' ');
             pendingText.Append(pendingKind == HelpBlockKind.Table ? line : line.Trim());
             lastLineLength = line.Trim().Length;
@@ -243,7 +246,8 @@ public static partial class HelpPage
         /// <summary>A line with a row of = or - under it is a heading; a rule under anything longer is only a separator.</summary>
         private void TurnSingleLineIntoHeading()
         {
-            bool isSingleLine = hasPending && pendingKind == HelpBlockKind.Paragraph && !pendingText.ToString().Contains('\n', StringComparison.Ordinal);
+            // Wrapped lines are joined with a space, so the lines are counted and not looked for in the text.
+            bool isSingleLine = hasPending && pendingKind == HelpBlockKind.Paragraph && pendingLineCount == 1;
             if (!isSingleLine)
             {
                 Flush();

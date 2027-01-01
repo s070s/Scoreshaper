@@ -127,7 +127,8 @@ public class EditorSavingTests
 
         var (title, body) = DialogText.Split(question);
         Assert.Equal("Save over Test Track 03.gp?", title);
-        Assert.Equal("This song is in your songs folder. The old version goes to the Recycle Bin, so you can get it back from there.", body);
+        Assert.Equal("This song is in your songs folder. The old version goes to the Recycle Bin, so you can get it back from there."
+            + EditorFiles.FolderSentence(Path.Combine(SongsFolder, "Test Track 03.gp")), body);
     }
 
     [Fact]
@@ -156,7 +157,7 @@ public class EditorSavingTests
         string question = EditorSaving.SaveOverQuestion(Path.Combine(SongsFolder, "A.gp"), SongsFolder, SaveFolder, hasRecycleBin: true, Lost);
 
         var (_, body) = DialogText.Split(question);
-        Assert.EndsWith($"get it back from there. {Lost}", body);
+        Assert.EndsWith($"get it back from there. {Lost}{EditorFiles.FolderSentence(Path.Combine(SongsFolder, "A.gp"))}", body);
     }
 
     [Theory]
@@ -200,7 +201,7 @@ public class EditorSavingTests
 
         Assert.DoesNotContain("Save changes", question);
         Assert.Contains(EditorSaving.DemoLine, question);
-        Assert.Equal("The Demo Editor does not save. The full version saves your songs.", EditorSaving.DemoLine);
+        Assert.Equal("The Demo Editor does not save, export or print. The full version does.", EditorSaving.DemoLine);
     }
 
     // ----- Names and file types of Save as -----

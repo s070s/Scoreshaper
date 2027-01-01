@@ -90,6 +90,7 @@ internal sealed class StringPlacer
 
         KeepChordsInTheHand();
         KeepHarmonicsNatural();
+        KeepFingeredNotesFretted();
         var result = new Dictionary<Note, Placement>();
         foreach (var chain in chains)
         {
@@ -557,7 +558,27 @@ internal sealed class StringPlacer
     }
 
     /// <summary>The nearest free string that keeps every harmonic natural and the beat in the hand; else the chain stays.</summary>
-    private void MoveToNaturalString(Chain chain)
+    private void MoveToNaturalString(Chain chain) => MoveToAnotherString(chain, placements => !LosesNatural(chain, placements));
+
+    // ----- Bent, shaken and slid notes -----
+
+    /// <summary>
+    /// Runs last: a chain with a note a finger has to hold leaves an open string when another free string frets it and the beat stays in the
+    /// hand; else it stays.
+    /// </summary>
+    private void KeepFingeredNotesFretted()
+    {
+        foreach (var chain in chains.Where(chain => LeavesAFingeredNoteOpen(chain, chain.Placements)).ToList())
+        {
+            MoveToAnotherString(chain, placements => !LeavesAFingeredNoteOpen(chain, placements) && !LosesNatural(chain, placements));
+        }
+    }
+
+    private static bool LeavesAFingeredNoteOpen(Chain chain, List<Placement> placements) =>
+        chain.Spots.Select((spot, index) => placements[index].Fret == 0 && FingerNeed.Of(spot.Note)).Any(isOpen => isOpen);
+
+    /// <summary>The nearest free string whose places are good and keep the beat in the hand; else the chain stays.</summary>
+    private void MoveToAnotherString(Chain chain, Func<List<Placement>, bool> isGood)
     {
         var beats = chain.Spots.Select(spot => spot.Note.Beat).Distinct().ToList();
         var stretchesBefore = beats.Select(StretchAt).ToList();
@@ -570,7 +591,7 @@ internal sealed class StringPlacer
         foreach (int stringNumber in otherStrings)
         {
             var placements = PlacementsOn(chain, stringNumber);
-            if (placements == null || LosesNatural(chain, placements) || !IsFree(chain, stringNumber))
+            if (placements == null || !isGood(placements) || !IsFree(chain, stringNumber))
             {
                 continue;
             }

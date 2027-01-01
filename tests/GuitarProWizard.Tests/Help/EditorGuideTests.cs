@@ -1,9 +1,11 @@
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Help;
 
+[Collection(AlphaTabCollection.Name)]
 public sealed class EditorGuideTests
 {
     private const string KeysStart = "<!-- keys:start -->";
@@ -15,6 +17,91 @@ public sealed class EditorGuideTests
         string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
 
         Assert.Equal(2, guide.Split("Recording needs **Loop** off.").Length - 1);
+    }
+
+    [Theory]
+    [InlineData("randomize")]
+    [InlineData("keyswitch")]
+    public void Guide_NamesTheFieldsOfTheWindowAsTheyAreLabelled(string toolId)
+    {
+        string guide = Regex.Replace(File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))), @"\s+", " ");
+
+        foreach (var field in EditorTools.Registry.ForId(toolId)!.Fields)
+        {
+            Assert.Contains($"**{field.Label}**", guide, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("\\title \"Menu\" . \\track \"Lead\" :4 2.6 3.6 3.6 |")]
+    [InlineData("\\title \"Menu\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 r |")]
+    public void TheRightClickPart_NamesEveryLineOfTheMenu(string alphaTex)
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))).ReplaceLineEndings("\n");
+        int start = guide.IndexOf("Right-click for the menu.", StringComparison.Ordinal);
+        string part = Regex.Replace(guide[start..guide.IndexOf("\n#### ", start, StringComparison.Ordinal)], @"\s+", " ");
+        using var temp = new TempFolder("guide-menu");
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var runner = new ToolRunner(new ToolSettingsStore(temp.Path), request => request.Values);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), tools: runner);
+
+        var labels = new[] { MenuTarget.Note, MenuTarget.Bar, MenuTarget.Track }.SelectMany(target => LabelsOf(menu.Items(target))).Distinct().ToList();
+
+        Assert.Contains("Lengths", labels);
+        Assert.All(labels, label => Assert.Contains($"**{label}**", part, StringComparison.Ordinal));
+    }
+
+    /// <summary>The lines of a menu and of its submenus. The guide gives Technique, Tools and Colour in a few words.</summary>
+    private static IEnumerable<string> LabelsOf(IReadOnlyList<MenuEntry> items) => items.SelectMany(item =>
+    {
+        bool isSummedUp = item.Label == TechniqueMenu.Title || item.Label == EditorMenuBar.ToolsMenuTitle || item.Label == EditorMenuBar.ColourLine;
+        return new[] { item.Label }.Concat(LabelsOf(isSummedUp ? [] : item.Children ?? []));
+    });
+
+    [Theory]
+    [InlineData("docs/manual/guide.md")]
+    [InlineData("release/QUICK-START.txt")]
+    [InlineData("release/QUICK-START-Demo.txt")]
+    public void HowToRemoveTheProgram_IsSaid_WithTheThreeFoldersItLeaves(string file)
+    {
+        string text = File.ReadAllText(FindRepositoryFile(file));
+
+        Assert.Contains("How do I remove ScoreShaper?", text, StringComparison.Ordinal);
+        Assert.Contains("%AppData%", text, StringComparison.Ordinal);
+        Assert.Contains("%LocalAppData%", text, StringComparison.Ordinal);
+        Assert.Contains("%TEMP%\\.net", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Guide_PlacesInTheToolsMenu_ExistAtThatLevel()
+    {
+        string guide = Regex.Replace(File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))), @"\s+", " ");
+        var top = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle).Items;
+        var rollGroups = top.Single(item => item.Label == ToolRegistry.PianoRollMenuTitle).Children!;
+        var places = Regex.Matches(guide, @"\*\*Tools\*\*(?: menu)? ?(?:,|>|→) ?\*\*(?<first>[^*]+)\*\*(?:(?:,| >| →) \*\*(?<second>[^*]+)\*\*)?");
+        Assert.NotEmpty(places);
+
+        foreach (Match place in places)
+        {
+            string first = place.Groups["first"].Value;
+            // A place that ends in a line with a window ("Tempo changes…") names the line, not a group.
+            if (first.EndsWith('…'))
+            {
+                continue;
+            }
+
+            Assert.True(top.Any(item => item.Label == first), $"Tools has no \"{first}\": {place.Value}");
+            if (first == ToolRegistry.PianoRollMenuTitle && place.Groups["second"].Success)
+            {
+                Assert.True(rollGroups.Any(item => item.Label == place.Groups["second"].Value), $"Tools, Piano roll has no such group: {place.Value}");
+            }
+        }
+
+        // A roll tool is never named as if its group stood directly under Tools.
+        Assert.DoesNotContain(places, place => place.Groups["first"].Value is "Piano roll view" or "Piano roll playback");
     }
 
     private static string FindRepositoryFile(string relativePath)
@@ -263,7 +350,7 @@ public sealed class EditorGuideTests
         string part = PartOf(guide, "### Play");
 
         Assert.Contains("**" + EditorMenuBar.AddAudioLine + "**", part, StringComparison.Ordinal);
-        foreach (string word in new[] { "WAV, MP3 or FLAC", "**Audio start**", "waveform strip", "**Audio** card", "**Remove**", "after the count-in", "100% only", "speed list is off", "sound.log", "was not found" })
+        foreach (string word in new[] { "WAV, MP3, FLAC or M4A", "**Audio start**", "waveform strip", "**Audio** card", "**Remove**", "after the count-in", "100% only", "speed list is off", "sound.log", "was not found" })
         {
             Assert.Contains(word, part, StringComparison.Ordinal);
         }

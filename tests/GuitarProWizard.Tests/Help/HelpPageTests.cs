@@ -149,4 +149,13 @@ public sealed class HelpPageTests
         Assert.Single(parts);
         Assert.False(parts[0].IsLink);
     }
+
+    [Fact]
+    public void Parse_AParagraphOfSeveralLinesBeforeALineOfEqualsSigns_StaysAParagraph()
+    {
+        string line = new string('a', 30) + " " + new string('b', 40);
+        var blocks = HelpPage.Parse($"{line}\n{line}\n{line}\n=====\n");
+
+        Assert.Equal(HelpBlockKind.Paragraph, blocks[0].Kind);
+    }
 }

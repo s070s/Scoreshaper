@@ -177,20 +177,20 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <RadioButton Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="One instrument">
+            <RadioButton Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="One instrument" AutomationProperties.HelpText="{x:Static audio:AudioChoice.OneInstrumentText}">
               <StackPanel>
                 <TextBlock Text="{x:Static audio:AudioChoice.OneInstrumentTitle}" FontWeight="SemiBold" />
                 <TextBlock Text="{x:Static audio:AudioChoice.OneInstrumentText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
               </StackPanel>
             </RadioButton>
-            <RadioButton Grid.Column="1" Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsChords}" AutomationProperties.Name="Chords">
+            <RadioButton Grid.Column="1" Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsChords}" AutomationProperties.Name="Chords" AutomationProperties.HelpText="{x:Static audio:AudioChoice.ChordsHelpText}">
               <StackPanel>
                 <TextBlock Text="{x:Static audio:AudioChoice.ChordsTitle}" FontWeight="SemiBold" />
                 <TextBlock Text="{x:Static audio:AudioChoice.ChordsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
                 <TextBlock Text="{x:Static audio:AudioChoice.ChordsDistortionText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,6,0,0" />
               </StackPanel>
             </RadioButton>
-            <RadioButton Grid.Column="2" Style="{StaticResource ChoiceCard}" Margin="0" GroupName="AudioKind" IsChecked="{Binding Audio.IsDrums}" AutomationProperties.Name="Drums">
+            <RadioButton Grid.Column="2" Style="{StaticResource ChoiceCard}" Margin="0" GroupName="AudioKind" IsChecked="{Binding Audio.IsDrums}" AutomationProperties.Name="Drums" AutomationProperties.HelpText="{x:Static audio:AudioChoice.DrumsText}">
               <StackPanel>
                 <TextBlock Text="{x:Static audio:AudioChoice.DrumsTitle}" FontWeight="SemiBold" />
                 <TextBlock Text="{x:Static audio:AudioChoice.DrumsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
@@ -235,8 +235,12 @@
       <DockPanel Visibility="{Binding Audio.ShowWorking, Converter={StaticResource ShowWhenTrue}}">
         <Button x:Name="StopJobButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Audio.WorkingTitle}" ToolTip="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <Grid DockPanel.Dock="Top" Margin="0,14,0,10">
           <Grid.ColumnDefinitions>
@@ -259,8 +263,12 @@
           </StackPanel>
         </DockPanel>
         <Grid DockPanel.Dock="Top">
-          <TextBlock Text="{Binding Audio.ResultTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Audio.ResultTitle}" ToolTip="{Binding Audio.ResultTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding Audio.TookText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
         <StackPanel>
           <Grid Margin="0,16,0,0">
