@@ -21,7 +21,7 @@
       "max_attempts": 3,
       "last_attempt_at": "2026-12-27T13:04:26Z",
       "last_error": null,
-      "resume_note": "Most counts of one are right since lane b group 36. Still open: \"+1 cents\", \"bars 1 to 1\", \"1 points\" and \"1 beat that are not\", all in files of the Editor tools (lanes c and e)."
+      "resume_note": "2027-01-01: done for the run, the catalogue and the Demo log line. Open in the Editor tools: '+1 cents', 'bars 1 to 1', '1 points' and '1 beat that are not'."
     },
     "git": {
       "base_commit": null,
@@ -30,7 +30,7 @@
     },
     "timestamps": {
       "created_at": "2026-12-23T13:35:25Z",
-      "updated_at": "2026-12-27T13:41:15Z",
+      "updated_at": "2027-01-01T01:41:00Z",
       "completed_at": null
     },
     "done_date": null,

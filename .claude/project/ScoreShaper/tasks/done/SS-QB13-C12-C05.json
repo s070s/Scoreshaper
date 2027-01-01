@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C07-C04",
+  "task_id": "SS-QB13-C12-C05",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1510373393332,
-    "status": "todo",
+    "execution_order": 1229.159360489143,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB6-C06-B01"
+      "SS-QB-C12-B04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:43:05Z",
-      "updated_at": "2026-12-23T19:43:05Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2027-01-01T01:40:57Z",
+      "completed_at": "2027-01-01T01:40:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Fix R12-VN18-001: Stems that were turned over in a Guitar Pro 6 song point the other way again after a save, and Stem auto says that there is nothing to take o…",
-    "objective": "R12-VN18-001: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003.",
+    "title": "Fix R13-U10-003: An Audio Add-on file that is only held by another program for a moment is called damaged, with the advice to download the add-on again",
+    "objective": "R13-U10-003: Let HasSum answer only for a file that could be read. CheckFiles and ReadList catch the read error of the file itself (IOException other than file or folder not found, UnauthorizedAccessException) and give a new sentence in AddonMessages: 'ScoreShaper cannot read NAudio.Core.dll right now. It may still be unpacked or checked by your virus scanner. Wait a moment, then press Check again.' (for the list with files.sha256 as name). In ReadList read the text first and parse it after that, because AddonFileList.Parse throws an IOException itself for a list that is really broken, and that must keep its sentence of today. The third place is Load (src/GuitarProWizard.Core/Audio/AddonLocator.cs:203-225): a main file that is held gives 'The add-on could not be started. Download the add-on again.', also long after the full check has passed; there too a read error gives the new sentence. A file that is only half unpacked can be read and is honestly different or missing, so the sentences Damaged and Missing get one more: 'If it is still being unpacked, wait until that is done and press Check again first.' The version is not stored then, as today, so Check again reads all files. Build it with R1-C12-007 (SS-QB-C12-B04), which changes the same method. Add the case to docs/manual/guide.md:2083 and release/itch-install.txt:17. Tests in AddonLocatorTests: a file, the list and the main file held with FileShare.None give the new sentence and leave CheckedAddonVersion empty; after they are let go, Find gives Ready; changed bytes still say damaged; a broken list keeps its sentence.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-VN18-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U10-003)"
     }
   },
   "context": {
@@ -63,23 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/StemTool.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/Stage3Mark.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/CleanUpCommand.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3WriterProbeTests.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
         "purpose": "named in the finding"
       },
       {
         "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-install.txt",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R12-VN18-001 (low, functional): In Guitar Pro 6 a writer can turn the stems and the beam of a group of notes over, for example so that they do not run into a second voice. ScoreShaper shows such a song right when it opens it. In the Guitar Pro file it saves, and in every part of a run, the mark is missing: opened again, the stems of these notes point the other way. No sentence says so, although the guide says that a save which would lose a mark is refused. While the song is open, Stem auto and Clean up do not see the mark either: Stem auto answers 'The selected notes have no stem.' and the stems stay turned. It is rare: 3 of the 1,162 real songs have it, all .gpx files, with 26 beats in the files (a .gpx file uses the same beat in several bars). Fix: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003."
+        "description": "R13-U10-003 (low, reliability): You unpack the Audio Add-on and open the Audio page at once. The virus scanner still holds one of the new files, or the zip program is still writing it. The page says 'Download the add-on again: NAudio.Core.dll is damaged.' Nothing is damaged: a second later Check again would be fine. But the sentence sends you to a big download, and a school PC without internet cannot do that at all. The same words come when the stick with the program is pulled out while the files are being checked. When the list of files is the one that is held, the sentence is 'Download the add-on again: its file list (files.sha256) cannot be read.' Fix: Let HasSum answer only for a file that could be read. CheckFiles and ReadList catch the read error of the file itself (IOException other than file or folder not found, UnauthorizedAccessException) and give a new sentence in AddonMessages: 'ScoreShaper cannot read NAudio.Core.dll right now. It may still be unpacked or checked by your virus scanner. Wait a moment, then press Check again.' (for the list with files.sha256 as name). In ReadList read the text first and parse it after that, because AddonFileList.Parse throws an IOException itself for a list that is really broken, and that must keep its sentence of today. The third place is Load (src/GuitarProWizard.Core/Audio/AddonLocator.cs:203-225): a main file that is held gives 'The add-on could not be started. Download the add-on again.', also long after the full check has passed; there too a read error gives the new sentence. A file that is only half unpacked can be read and is honestly different or missing, so the sentences Damaged and Missing get one more: 'If it is still being unpacked, wait until that is done and press Check again first.' The version is not stored then, as today, so Check again reads all files. Build it with R1-C12-007 (SS-QB-C12-B04), which changes the same method. Add the case to docs/manual/guide.md:2083 and release/itch-install.txt:17. Tests in AddonLocatorTests: a file, the list and the main file held with FileShare.None give the new sentence and leave CheckedAddonVersion empty; after they are let go, Find gives Ready; changed bytes still say damaged; a broken list keeps its sentence."
       }
     ],
     "non_functional": [],
@@ -98,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R12-VN18-001: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003."
+        "R13-U10-003: Let HasSum answer only for a file that could be read. CheckFiles and ReadList catch the read error of the file itself (IOException other than file or folder not found, UnauthorizedAccessException) and give a new sentence in AddonMessages: 'ScoreShaper cannot read NAudio.Core.dll right now. It may still be unpacked or checked by your virus scanner. Wait a moment, then press Check again.' (for the list with files.sha256 as name). In ReadList read the text first and parse it after that, because AddonFileList.Parse throws an IOException itself for a list that is really broken, and that must keep its sentence of today. The third place is Load (src/GuitarProWizard.Core/Audio/AddonLocator.cs:203-225): a main file that is held gives 'The add-on could not be started. Download the add-on again.', also long after the full check has passed; there too a read error gives the new sentence. A file that is only half unpacked can be read and is honestly different or missing, so the sentences Damaged and Missing get one more: 'If it is still being unpacked, wait until that is done and press Check again first.' The version is not stored then, as today, so Check again reads all files. Build it with R1-C12-007 (SS-QB-C12-B04), which changes the same method. Add the case to docs/manual/guide.md:2083 and release/itch-install.txt:17. Tests in AddonLocatorTests: a file, the list and the main file held with FileShare.None give the new sentence and leave CheckedAddonVersion empty; after they are let go, Find gives Ready; changed bytes still say damaged; a broken list keeps its sentence."
       ],
       "out_of_scope": []
     },
@@ -146,14 +146,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB6-C06-B01: this fix stands on it.",
-      "Root cause R12-VN18-001: alphaTab reads this sign but does not write it, and the app knows only the stem direction that its own menu sets.",
-      "Proof R12-VN18-001: Counted in the files with a script of my own: the sign 1124204545 with the value 1 stands on 23 beats of 'Cynic - Veil Of Maya.gpx', 1 of 'In Flames - Cloud Connected (ver 8 by kenny12345).gpx' and 2 of 'Obscura - Ethereal Skies.gpx'; none of these beats has a stem direction beside it, so nothing else keeps the look. alphaTab 1.8.4: GpifParser._parseBeatXProperties (AlphaTab.Importer/GpifParser.cs:2096) reads it into Beat.InvertBeamDirection, ScoreBarRenderer._invertBeamDirection turns the group over when it draws, and GpifWriter._writeBeatXProperties (AlphaTab.Exporter/GpifWriter.cs:639) writes only the brush length and the beam breaks, never this sign. The app: src/GuitarProWizard.Core/Editing/StemTool.cs:10 says in its comment that a flipped stem is lost and therefore has no menu line, but the case of a song that brings one along is not looked at. The Stem mark reads only PreferredBeamDirection (src/GuitarProWizard.Core/Editing/StemTool.cs:20), so the save check finds no difference, and Stage3MarkCommand gives the sentence 'have no stem' (src/GuitarProWizard.Core/Editing/Stage3Mark.cs:50, NothingChangesSentence). src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:45 (NeedsCleaning) and :50 (Reset) do not name the sign. A test pins the loss: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3WriterProbeTests.cs:493. The promise: docs/manual/guide.md:481. R11-M13-002 and R11-M13-003 are about how notes are grouped under beams, not about the side the stems are on.",
-      "Other findings named here: R6-G05-003 = task SS-QB6-C06-B01 (A drum name with & or < typed in the Kit map makes a Guitar Pro file that Guitar Pro cannot read, or that cannot be saved); R11-M13-002 = task SS-QB11-C06-B05 (After a new time signature or Join bars, the beams stay grouped as in the old time signature: 6/8 is beamed in pairs, and after a save the second half of a joined bar has only single flags); R11-M13-003 = task SS-QB11-C01-C06 (Parts cut from the middle of a song lose its special beam groups, so 7/8 written as 2+2+3 is beamed 4+3 in the part and on its sheet).",
+      "Do this after SS-QB-C12-B04: this fix stands on it.",
+      "Root cause R13-U10-003: 'Could not be read now' and 'was read and is different' give the same answer.",
+      "Proof R13-U10-003: src/GuitarProWizard.Core/Audio/AddonLocator.cs:197-200 (HasSum) turns every IOException and UnauthorizedAccessException, so also 'used by another process', into 'the sum is wrong'; CheckFiles (:179-181) makes the sentence Damaged (:33) of it. ReadList does the same with the list (:156-159, sentence at :24). Find is called when the page is first shown and by Check again (src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:109, Check), and the full check runs just then for a new copy, because the version is not stored yet (:99). The guide promises the sentence only for a file that is 'damaged or missing' (docs/manual/guide.md:2083). tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs has a damaged and a missing file and a broken list, none has a file in use. R1-C12-007 is about files that are not checked again and R2-U08-004 about too little memory; neither changes these two places. It has nothing to do with the songs, so no count over the folder applies.",
+      "Other findings named here: R1-C12-007 = task SS-QB-C12-B04 (Check again does not check the files of the Audio Add-on, and a missing main file ends in the \"unexpected problem\" box); R2-U08-004 = task SS-QB-C12-C10 (When memory runs out while the add-on starts, ScoreShaper says the add-on is damaged and must be downloaded again).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R12-VN18-001: (R14-Q25-003; goes before the plan where the two differ) MoveToVoiceCommand takes InvertBeamDirection off the moved beats too, in the same place where SS-QB13-C07-B01 (R13-P02-002) sets their direction to null, and Undo brings it back. CopyVoiceCommand does the same for the copied beats and, for Swap, for the beats of both voices. Test: a beat with InvertBeamDirection that is moved to voice 2 has the mark no longer, the beats that stay keep theirs, and Undo gives the old bytes; the same with Copy voice and with Swap."
+      "R13-U10-003: (R15-VS26-001; goes before the plan where the two differ) The sentences are: ScoreShaper cannot read NAudio.Core.dll right now. Perhaps the add-on is still being unzipped, or your virus scanner is checking it. Wait a moment, then press Check again. And: If the add-on is still being unzipped, wait until that is done and press Check again first. To the user always write unzip, never unpack."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -171,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R12-VN18-001 no longer happens. How to see it: Open 'Cynic - Veil Of Maya.gpx', save it as a Guitar Pro file under a new name and open that file: the groups that had their stems on the unusual side have them on the other side. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R13-U10-003 no longer happens. How to see it: As a test: install the add-on into the test folder, open NAudio.Core.dll with FileShare.None and call Find: the message says that the file is damaged. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -183,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3WriterProbeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AddonLocatorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

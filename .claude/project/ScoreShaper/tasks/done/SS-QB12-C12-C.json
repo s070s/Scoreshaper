@@ -1,13 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C12-C01",
+  "task_id": "SS-QB12-C12-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1635165704167,
-    "status": "todo",
+    "execution_order": 1229.153437043,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C12-B01"
+      "SS-QB12-C12-C01",
+      "SS-QB12-C12-C02",
+      "SS-QB12-C12-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:47Z",
-      "updated_at": "2026-12-24T01:39:47Z",
-      "completed_at": null
+      "created_at": "2026-12-23T19:42:38Z",
+      "updated_at": "2027-01-01T01:41:03Z",
+      "completed_at": "2027-01-01T01:41:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Fix R14-Q07-001: In full arrangements ScoreShaper's sound cuts off bass notes, chords and voices that still ring, in Play and in the exported sound file, becau…",
-    "objective": "R14-Q07-001: In the constructor of SampledSynth make the engine with SynthesizerSettings(sampleRate) and MaximumPolyphony = 256, the most MeltySynth allows, as a named constant with a line that says why. Export and Play then sound the same. Measure once that Play with some 200 voices stays well inside the time of the sound buffer on a slow PC; if it does not, keep 256 for the export and take 128 for the speakers. Tests: 100 long notes on several channels started together give ActiveVoiceCount of at least 100 (64 today); a bass note that ends while 70 cymbals ring fades out instead of stopping at once. Run tests/GuitarProWizard.Tests/Budgets/AudioExportBudgetTests.cs again.",
+    "title": "Audit 2 fixes: Playback, sound engine, MIDI devices, tuner, audio input, Audio Add-on (Low)",
+    "objective": "Fix the 3 findings of SS-QB12-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q07-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,35 +63,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/Sound/SampledSynth.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/Sound/SampledOutput.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Playback/SampledEngineTests.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Budgets/AudioExportBudgetTests.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q07-001 (low, sound): ScoreShaper's own sound can hold 64 sounds at the same time. Cymbals, choirs and pads ring on for seconds, so a song with many tracks reaches that number. From then on every new note silences another one at once, without its natural end. Usually that is an old cymbal nobody hears any more, but not always: in the fullest songs dozens of bass notes lose their end, and now and then a chord stops while it is still held. The exported sound file has the same holes, although a file has no need to hurry, and the files of the single tracks then hold sounds that are missing in the file of the whole song. Nothing in the app or the guide says so. Fix: In the constructor of SampledSynth make the engine with SynthesizerSettings(sampleRate) and MaximumPolyphony = 256, the most MeltySynth allows, as a named constant with a line that says why. Export and Play then sound the same. Measure once that Play with some 200 voices stays well inside the time of the sound buffer on a slow PC; if it does not, keep 256 for the export and take 128 for the speakers. Tests: 100 long notes on several channels started together give ActiveVoiceCount of at least 100 (64 today); a bass note that ends while 70 cymbals ring fades out instead of stopping at once. Run tests/GuitarProWizard.Tests/Budgets/AudioExportBudgetTests.cs again."
+        "description": "Every subtask of SS-QB12-C12-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -98,7 +79,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q07-001: In the constructor of SampledSynth make the engine with SynthesizerSettings(sampleRate) and MaximumPolyphony = 256, the most MeltySynth allows, as a named constant with a line that says why. Export and Play then sound the same. Measure once that Play with some 200 voices stays well inside the time of the sound buffer on a slow PC; if it does not, keep 256 for the export and take 128 for the speakers. Tests: 100 long notes on several channels started together give ActiveVoiceCount of at least 100 (64 today); a bass note that ends while 70 cymbals ring fades out instead of stopping at once. Run tests/GuitarProWizard.Tests/Budgets/AudioExportBudgetTests.cs again."
+        "Fix the 3 findings of SS-QB12-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -145,14 +126,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB-C12-B01: this fix stands on it.",
-      "Root cause R14-Q07-001: The engine was made with its default settings; its limit on sounds at once was never looked at.",
-      "Proof R14-Q07-001: src/GuitarProWizard.App/Sound/SampledSynth.cs:34 (constructor) makes the engine with the bank and the sample rate only, so MeltySynth takes its own limit: SynthesizerSettings.DefaultMaximumPolyphony = 64 (it allows 8 to 256). Both users get it: src/GuitarProWizard.App/Sound/AudioRender.cs:124 (Render, the export) and src/GuitarProWizard.App/Sound/SampledOutput.cs:40 (Open, the speakers). When all 64 are taken, MeltySynth VoiceCollection.RequestNew gives the new note the voice with the lowest priority. A note that has just ended counts lower than any note still held and any cymbal still ringing, however loud it is. Counted with these rules and the shipped bank in 211 real songs: 138 lose at least one voice. In 40 songs a lost voice is less than 26 dB under the whole mix at that moment, in 18 less than 20 dB, in 5 less than 12 dB. The five fullest of the songs looked at closely need 158 to 212 voices, and with a limit of 256 none of them loses any. Examples: Galneryus, Silent Revelation (ver 3), bar 133 (186.8 s): the bass note is cut at its end at -15 dB while the whole mix is at -11 dB, one of 53 bass notes (of 2,286) and 927 voices in all that this song loses at less than 20 dB under the mix. Dream Theater, On The Backs Of Angels (ver 6), 84.8 s: a chord note is cut after 0.65 s with 0.43 s still to hold, at -24 dB in a mix of -10 dB. No test and no text names the limit; tests/GuitarProWizard.Tests/Playback/SampledEngineTests.cs plays only short songs.",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -169,7 +143,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q07-001 no longer happens. How to see it: Open Galneryus - Silent Revelation (ver 3 by Cathal Hannibal).gp5 with ScoreShaper's sound and use Export as audio, once for the whole song and once with each track in its own file. Compare the ends of the bass notes around 3:07 in both. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -178,11 +152,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioExportBudgetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

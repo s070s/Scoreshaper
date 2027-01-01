@@ -1,17 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C07-C",
+  "task_id": "SS-QB12-C12-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.151221932,
-    "status": "todo",
+    "execution_order": 1229.1530217094999,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C07-C01",
-      "SS-QB12-C07-C02",
-      "SS-QB12-C07-C03",
-      "SS-QB12-C07-C04",
-      "SS-QB12-C07-C05"
+      "SS-QB-C04-B13",
+      "SS-QB5-C12-B01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -29,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:42:38Z",
-      "updated_at": "2026-12-23T19:43:05Z",
-      "completed_at": null
+      "created_at": "2026-12-23T19:43:11Z",
+      "updated_at": "2027-01-01T01:40:57Z",
+      "completed_at": "2027-01-01T01:40:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor techniques, bends, chords, text, lyrics, signs, loudness (Low)",
-    "objective": "Fix the 6 findings of SS-QB12-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R12-U08-001: The song of a recording with a long name loses the end of that name, so two takes can only be told apart by '(2)', although the page shows the…",
+    "objective": "R12-U08-001: In AudioSongSaver.PlanPath leave out FileNamer.Shorten with MaxSongNameLength; SafeName and FitFileName stay. Give AudioSongSaver a method that returns the planned name without a number for a songs folder, and let AudioResultScreen.SaveLine show that name, so both say the same when a sign had to be replaced or a very deep folder still needs a shorter name. Build it after SS-QB-C04-B13 (R1-U10-004): FitFileName fills the path up to 250 letters, and with ' (2)' and the ending '.saving' it would be 261, which today's check (259) refuses; after that repair only the finished path counts. Build it together with SS-QB5-C12-B01 (R5-F15-001), which hands the songs folder over at the moment of saving: the line on the page then uses the same folder. Tests in AudioSongSaverTests: two sound files of 61 letters that differ in the last one give two names that differ in the last letter and have no number; in a very deep folder two files whose names must be cut are both saved, the second with (2). Test in AudioResultScreenTests: SaveLine names the file that Leave writes.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-U08-001)"
     }
   },
   "context": {
@@ -65,14 +62,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB12-C07-C is done and its findings no longer happen."
+        "description": "R12-U08-001 (low, functional): Recordings often end in the date and the take. ScoreShaper cuts the name at 60 letters without a word. 'Tool - Schism (ver 7 by kGonzo) - rehearsal 2026-12-12 take 1' and '... take 2' both become '... take', and the second one gets '(2)'. Just above the button the page promises the full name. With ten recordings in a row nobody knows later which song belongs to which take, because the song does not hold the name of the sound file anywhere else. Fix: In AudioSongSaver.PlanPath leave out FileNamer.Shorten with MaxSongNameLength; SafeName and FitFileName stay. Give AudioSongSaver a method that returns the planned name without a number for a songs folder, and let AudioResultScreen.SaveLine show that name, so both say the same when a sign had to be replaced or a very deep folder still needs a shorter name. Build it after SS-QB-C04-B13 (R1-U10-004): FitFileName fills the path up to 250 letters, and with ' (2)' and the ending '.saving' it would be 261, which today's check (259) refuses; after that repair only the finished path counts. Build it together with SS-QB5-C12-B01 (R5-F15-001), which hands the songs folder over at the moment of saving: the line on the page then uses the same folder. Tests in AudioSongSaverTests: two sound files of 61 letters that differ in the last one give two names that differ in the last letter and have no number; in a very deep folder two files whose names must be cut are both saved, the second with (2). Test in AudioResultScreenTests: SaveLine names the file that Leave writes."
       }
     ],
     "non_functional": [],
@@ -81,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 6 findings of SS-QB12-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R12-U08-001: In AudioSongSaver.PlanPath leave out FileNamer.Shorten with MaxSongNameLength; SafeName and FitFileName stay. Give AudioSongSaver a method that returns the planned name without a number for a songs folder, and let AudioResultScreen.SaveLine show that name, so both say the same when a sign had to be replaced or a very deep folder still needs a shorter name. Build it after SS-QB-C04-B13 (R1-U10-004): FitFileName fills the path up to 250 letters, and with ' (2)' and the ending '.saving' it would be 261, which today's check (259) refuses; after that repair only the finished path counts. Build it together with SS-QB5-C12-B01 (R5-F15-001), which hands the songs folder over at the moment of saving: the line on the page then uses the same folder. Tests in AudioSongSaverTests: two sound files of 61 letters that differ in the last one give two names that differ in the last letter and have no number; in a very deep folder two files whose names must be cut are both saved, the second with (2). Test in AudioResultScreenTests: SaveLine names the file that Leave writes."
       ],
       "out_of_scope": []
     },
@@ -128,7 +146,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C04-B13, SS-QB5-C12-B01: this fix stands on it.",
+      "Root cause R12-U08-001: The saver of songs from audio uses the length limit made for the folder and file names of a run, and the page works out the name a second time without it.",
+      "Proof R12-U08-001: src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:65-71 (PlanPath) shortens the name of the sound file to FileNamer.MaxSongNameLength (60) and then adds a number when the name is taken. src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:217-222 (SaveLine) writes the uncut name: 'saves it in ... as {name}.gp'. The limit is meant for something else: its comment in src/GuitarProWizard.Core/Export/FileNamer.cs says long names are used twice in a run (folder and file). A song from audio uses its name once, and FitFileName in the next line of PlanPath already keeps the path short enough. A run at least notes 'File name shortened to fit' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:860, src/GuitarProWizard.App/ViewModels/ResultRow.cs:24); the Audio page notes nothing. Only the line after saving shows the real name. No title is stored: AudioMidiWriter.ToBytes writes a track name only. Count over the 1,162 real names: 33 are longer than 60 letters; with ' - take 1' and ' - take 2' behind them 168 pairs fall together, with ' - live 2026-12-12 take 1' and 'take 2' 576. R5-U02-002 is about the file names of a run and does not touch this class.",
+      "Other findings named here: R5-U02-002 = task SS-QB5-C04-B03 (A file name that is too long loses its end first, so the track and the part number disappear and the files differ only by (2), (3)).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -145,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R12-U08-001 no longer happens. How to see it: Audio, choose 'Tool - Schism (ver 7 by kGonzo) - rehearsal 2026-12-12 take 1.wav', Find the notes, read the grey line at the bottom, Later. Do the same with 'take 2'. The two songs are '... take.gp' and '... take (2).gp'. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -154,6 +180,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongSaverTests|FullyQualifiedName~AudioResultScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,16 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB12-C12-C",
+  "task_id": "SS-QB10-C12-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.153437043,
-    "status": "todo",
+    "execution_order": 1229.1287528237501,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB12-C12-C01",
-      "SS-QB12-C12-C02",
-      "SS-QB12-C12-C03"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -27,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T19:42:38Z",
-      "updated_at": "2026-12-23T19:43:11Z",
-      "completed_at": null
+      "created_at": "2026-12-23T13:35:38Z",
+      "updated_at": "2027-01-01T01:40:57Z",
+      "completed_at": "2027-01-01T01:40:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Audit 2 fixes: Playback, sound engine, MIDI devices, tuner, audio input, Audio Add-on (Low)",
-    "objective": "Fix the 3 findings of SS-QB12-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R10-L17-005: The rule which check names the other pitch says the opposite of what the code does when both heard something at the same moment",
+    "objective": "R10-L17-005: Keep what the program does, because Basic Pitch hears low notes better (R3-D13-001), and correct the comment: 'at the same distance the last way asked wins, Basic Pitch for single notes'. Add one test for the tie.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L17-005)"
     }
   },
   "context": {
@@ -63,14 +59,27 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/CrossCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BasicPitchInput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/CrossCheckTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB12-C12-C is done and its findings no longer happen."
+        "description": "R10-L17-005 (low, maintainability): When a note is unsure, the side panel says which other pitch was heard. The description in the code says that the spectrum check wins when both checks heard something at the same distance. In fact the last one, Basic Pitch, wins. Both measure time in the same small steps, so equal distances are common. Whoever changes this place later relies on a wrong description. Fix: Keep what the program does, because Basic Pitch hears low notes better (R3-D13-001), and correct the comment: 'at the same distance the last way asked wins, Basic Pitch for single notes'. Add one test for the tie."
       }
     ],
     "non_functional": [],
@@ -79,7 +88,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 3 findings of SS-QB12-C12-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R10-L17-005: Keep what the program does, because Basic Pitch hears low notes better (R3-D13-001), and correct the comment: 'at the same distance the last way asked wins, Basic Pitch for single notes'. Add one test for the tie."
       ],
       "out_of_scope": []
     },
@@ -126,7 +135,14 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Root cause R10-L17-005: Smaller-or-equal was needed so that a start exactly at the edge of the window counts, and it also turned the rule for ties round.",
+      "Proof R10-L17-005: src/GuitarProWizard.AudioAddon/CrossCheck.cs:89 (comment of HeardAs) says '(the spectrum method wins a tie)'. The ways are asked in the order spectrum, Basic Pitch (:32), and :105 takes a new one when its distance is smaller or equal, so at equal distance the later one replaces the first. All starts are whole steps of 256 samples (NoteCutter.HopLength, OnsetDetector's 512, BasicPitchInput.FrameToSeconds at src/GuitarProWizard.AudioAddon/BasicPitchInput.cs:49). Rebuilt and run: main note 64 at 1.00 s, spectrum 52 at 1.00 s, Basic Pitch 76 at 1.00 s gives 76. tests/GuitarProWizard.Tests/Audio/CrossCheckTests.cs:36 tests only the closest start, no tie.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L17-005: (R13-P22-008; goes before the plan where the two differ) The program stays as it is, so the test for the tie is green at once. That is right here: it pins what the comment now says."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -143,7 +159,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R10-L17-005 no longer happens. How to see it: Read the comment and the comparison in CrossCheck.HeardAs, or add the case above as a test. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -152,6 +168,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CrossCheckTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

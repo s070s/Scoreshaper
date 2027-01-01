@@ -1,15 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C17-C02",
+  "task_id": "SS-QB10-C12-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1644972186666,
-    "status": "todo",
+    "execution_order": 1229.1284607925,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB14-C02-B01",
-      "SS-QB-C17-B02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -18,31 +15,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:35:04Z",
+      "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "Built with lane f group 4: the time line and the log say how many songs the last run had (RunInfoTexts.TimeLine/SummaryTime). Still open (lane b): Core/Batch/SecondPass.Merge must count the sentences about sheets, no new music, unclear keys and stopped songs anew from the joined list; they are built inside BatchProcessor (AddNotices, AddResultNotices). Plan: internal static methods over BatchResult, called from both places."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:55Z",
-      "updated_at": "2026-12-27T17:58:18Z",
-      "completed_at": null
+      "created_at": "2026-12-23T13:35:38Z",
+      "updated_at": "2027-01-01T01:40:57Z",
+      "completed_at": "2027-01-01T01:40:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Fix R14-Q06-004: After Move chosen songs and while watching, the labels count all songs but the notices, the time and the log count only the last few",
-    "objective": "R14-Q06-004: Do it in the Core class that R1-C17-002 makes for the merge. After joining, throw away the sentences that are counted from songs and let the method that makes them in BatchProcessor (AddResultNotices, existing files, no new music, unclear keys) make them from the joined list. The sentence about a stopped run must then go by the number of stopped songs in the joined list and not by WasCancelled, which belongs to the small run only. Keep the sentences that only a run of the whole folder can know: folders that could not be opened, files that are not read, unknown tunings and the Demo limit. For the time use one form for every small run (moved songs, watch folder, Run again and replace), because its songs can also be changed ones, skipped or failed: 'Last run: 3 songs in 2 s' in place of 'Total time 2 s', and in the log line 'Summary: done 40, failed 0, skipped 0, stopped 0 (last run: 3 songs in 2 s).' Tests: 40 songs with 5 missing sheets joined with 3 moved songs with 1 missing sheet give '6 PDF sheets'; joined with 3 songs without one they still give 5; a stopped run with 4 stopped songs joined with a finished run of 1 of them still says that 3 were not started; the sentence about a folder that could not be opened stays; the time line for 1 and for 3 songs.",
+    "title": "Fix R10-L17-004: A note after a slide or a quick bend is not marked as such, and can even be counted as sure, although the guide says it is always unsure",
+    "objective": "R10-L17-004: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q06-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L17-004)"
     }
   },
   "context": {
@@ -64,11 +61,19 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "path": "src/GuitarProWizard.AudioAddon/NoteCutter.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "path": "src/GuitarProWizard.AudioAddon/CrossCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -78,7 +83,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q06-004 (low, functional): After a run of 40 songs five PDF sheets are missing and three songs wait for a key. The user picks the keys and presses Move chosen songs. The card still shows 40 songs and 'Sheets missing 5', but the notice about the sheets has gone, or it says '1 PDF sheet was not made' when one of the three moved songs lost one. The notices about songs that were stopped, songs whose files were there, and folders that could not be opened go in the same way. The card says 'Total time 2 s' beside '60 parts from 40 songs', and the log says 'Summary: done 40 ... in 2 s.' The same happens with each new song of the watch folder. Fix: Do it in the Core class that R1-C17-002 makes for the merge. After joining, throw away the sentences that are counted from songs and let the method that makes them in BatchProcessor (AddResultNotices, existing files, no new music, unclear keys) make them from the joined list. The sentence about a stopped run must then go by the number of stopped songs in the joined list and not by WasCancelled, which belongs to the small run only. Keep the sentences that only a run of the whole folder can know: folders that could not be opened, files that are not read, unknown tunings and the Demo limit. For the time use one form for every small run (moved songs, watch folder, Run again and replace), because its songs can also be changed ones, skipped or failed: 'Last run: 3 songs in 2 s' in place of 'Total time 2 s', and in the log line 'Summary: done 40, failed 0, skipped 0, stopped 0 (last run: 3 songs in 2 s).' Tests: 40 songs with 5 missing sheets joined with 3 moved songs with 1 missing sheet give '6 PDF sheets'; joined with 3 songs without one they still give 5; a stopped run with 4 stopped songs joined with a finished run of 1 of them still says that 3 were not started; the sentence about a folder that could not be opened stays; the time line for 1 and for 3 songs."
+        "description": "R10-L17-004 (low, functional): The guide promises that a note after a bend or a slide is always to be checked, and it was decided so. ScoreShaper notices only slow bends of one or two half steps. Slides of a fourth or a fifth are never noticed, and a whole-step bend done in a tenth of a second is not either. Such a note is then unsure without the right reason, and when the slide is very quick it can count as sure. The user does not look at it and does not learn that a slide belongs there. Fix: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green."
       }
     ],
     "non_functional": [],
@@ -87,7 +92,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q06-004: Do it in the Core class that R1-C17-002 makes for the merge. After joining, throw away the sentences that are counted from songs and let the method that makes them in BatchProcessor (AddResultNotices, existing files, no new music, unclear keys) make them from the joined list. The sentence about a stopped run must then go by the number of stopped songs in the joined list and not by WasCancelled, which belongs to the small run only. Keep the sentences that only a run of the whole folder can know: folders that could not be opened, files that are not read, unknown tunings and the Demo limit. For the time use one form for every small run (moved songs, watch folder, Run again and replace), because its songs can also be changed ones, skipped or failed: 'Last run: 3 songs in 2 s' in place of 'Total time 2 s', and in the log line 'Summary: done 40, failed 0, skipped 0, stopped 0 (last run: 3 songs in 2 s).' Tests: 40 songs with 5 missing sheets joined with 3 moved songs with 1 missing sheet give '6 PDF sheets'; joined with 3 songs without one they still give 5; a stopped run with 4 stopped songs joined with a finished run of 1 of them still says that 3 were not started; the sentence about a folder that could not be opened stays; the time line for 1 and for 3 songs."
+        "R10-L17-004: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green."
       ],
       "out_of_scope": []
     },
@@ -135,13 +140,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB14-C02-B01, SS-QB-C17-B02: this fix stands on it.",
-      "Root cause R14-Q06-004: The two results are joined, but the sentences that are worked out from the songs are not worked out again from the joined songs.",
-      "Proof R14-Q06-004: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:858-883 (MergeWithLastRun) puts the songs of the last run and of this one together and counts them again, but of the notices it renews only the one about failed songs (its comment at :860 says that the run's own sentence counts only its songs). All other sentences were made in src/GuitarProWizard.Core/Batch/BatchProcessor.cs:501-583 from this run's songs alone: stopped (:576), sheets (:582), existing files (:527), no new music (:537), folders that could not be opened (:518). ShowResult then fills the labels from all songs (MainViewModel.Run.cs:902-906), shows the notices of the small run (:894), its time (:908) and writes the summary line (:1116) with the counts of all songs and the time of the small run. R1-C17-002 is only about a Preview before Move chosen songs.",
-      "Other findings named here: R1-C17-002 = task SS-QB-C17-B02 (After a Preview, \"Move chosen songs\" makes the page say that all previewed songs are done).",
+      "Root cause R10-L17-004: The start of the glide is forgotten as soon as a piece too short for a note comes between.",
+      "Proof R10-L17-004: src/GuitarProWizard.AudioAddon/NoteCutter.cs:51-55 (NoteCutter.Cut) compares each piece with the piece right before it, also when that one is far too short to be a note. In a glide the piece before is a half step on the way, so :54 counts only frames between two neighbouring half steps, two or three in a quick glide, and 4 are needed (:25). The comment at :42-45 promises the opposite ('even when a too short piece lies between them'). Rebuilt and run, four start notes each: whole step in 0.06 and 0.1 s: 0 of 4 marked, in 0.15 s 2 of 4, from 0.2 s on all; five and seven half steps in 0.06 to 0.3 s: 0 of 20 each. With an ideal third check the note after a slide of five half steps in 0.06 s was sure in 4 of 4 cases, after a whole step in 0.06 s in 3 of 4 (src/GuitarProWizard.AudioAddon/CrossCheck.cs:41 holds back only marked notes). tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs:88 tests only a whole step over 0.3 s. The rule is the decision AU-0192, the promise docs/manual/guide.md:2137. R6-G11-003 is about chords and piano only.",
+      "Other findings named here: R6-G11-003 = task SS-QB6-C15-C01 (The guide says that a note after a bend or slide is always unsure, but for chords and piano nothing looks for bends).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L17-004: (R11-VM21-001; goes before the plan where the two differ) Count only the frames that follow each other without a break back from the start of the new note and forward from it, as CountFramesBetween does today, and not all frames since the start of the last long piece. As the two pitches take the middle value of the real pitch of the frames of each piece and not the rounded half tone. Seven such frames mark the note. A piece that the rule for hiss (R10-L17-001) leaves out is not a last long piece. More tests: a jump of two half steps after a note with a vibrato of 0.45 half steps is not marked; a jump of two half steps on a guitar 30 cents sharp and 30 cents flat is not marked; the slides of five and seven half steps stay marked in both tunings."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -159,7 +164,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q06-004 no longer happens. How to see it: Make a run with 'Move to key' in which some songs already have files and one song has an unclear key. Choose the key and press Move chosen songs: the label 'Already there' still counts the songs, the notice about them is gone. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R10-L17-004 no longer happens. How to see it: Record single notes with quick slides over five frets and look at the notes to check: none says that it follows a bend or slide. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -171,7 +176,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCutterTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

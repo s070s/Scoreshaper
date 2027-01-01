@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C07-C",
+  "task_id": "SS-QB14-C12-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.180624543,
-    "status": "todo",
+    "execution_order": 1229.16355502725,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB17-C07-C01"
+      "SS-QB-C12-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "415f630d",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:12:43Z",
-      "updated_at": "2026-12-24T10:13:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:47Z",
+      "updated_at": "2027-01-01T01:40:57Z",
+      "completed_at": "2027-01-01T01:40:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "415f630d"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor techniques, bends, chords, text, lyrics, signs, loudness (Low)",
-    "objective": "Fix the 1 findings of SS-QB17-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R14-Q08-002: At some steady tempos, such as 133 or 147, the page says 'The two ways of finding the tempo disagree', although both found the same beats",
+    "objective": "R14-Q08-002: In BeatTracker.Describe keep the middle gap only as the guide and take the tempo from the average of all gaps that are at most 20 % away from it. Worked out: no false warning from 60 to 240 and at most 0.2 % off at every tempo. Tests in BeatTrackerTests: 200 even beats at 133, 147 and 180, rounded to 20 ms for beat_this and to 512 samples for the second way, are not unsure and give the tempo within half a beat a minute; the tests at :145 to :222 stay as they are. The accuracy run must show no worse tempo case.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q08-002)"
     }
   },
   "context": {
@@ -61,14 +61,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BeatTracker.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BeatThisInput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BeatThisTempo.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB17-C07-C is done and its findings no longer happen."
+        "description": "R14-Q08-002 (low, functional): A recording made to a click at 133 beats a minute is as steady as can be, and both ways of finding the beat put it in the same places. The page still warns: 'The two ways of finding the tempo disagree, so check it. Half or Double may be the right one.' A user who follows that and presses Half gets a wrong song. While the notes are being found the line also shows another tempo than the result, for example 130 BPM for a song that then says 128. Fix: In BeatTracker.Describe keep the middle gap only as the guide and take the tempo from the average of all gaps that are at most 20 % away from it. Worked out: no false warning from 60 to 240 and at most 0.2 % off at every tempo. Tests in BeatTrackerTests: 200 even beats at 133, 147 and 180, rounded to 20 ms for beat_this and to 512 samples for the second way, are not unsure and give the tempo within half a beat a minute; the tests at :145 to :222 stay as they are. The accuracy run must show no worse tempo case."
       }
     ],
     "non_functional": [],
@@ -77,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 1 findings of SS-QB17-C07-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R14-Q08-002: In BeatTracker.Describe keep the middle gap only as the guide and take the tempo from the average of all gaps that are at most 20 % away from it. Worked out: no false warning from 60 to 240 and at most 0.2 % off at every tempo. Tests in BeatTrackerTests: 200 even beats at 133, 147 and 180, rounded to 20 ms for beat_this and to 512 samples for the second way, are not unsure and give the tempo within half a beat a minute; the tests at :145 to :222 stay as they are. The accuracy run must show no worse tempo case."
       ],
       "out_of_scope": []
     },
@@ -124,7 +145,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C12-C03: this fix stands on it.",
+      "Root cause R14-Q08-002: A tempo is read from one single gap that can only be a whole number of steps.",
+      "Proof R14-Q08-002: src/GuitarProWizard.AudioAddon/BeatTracker.cs:59-61 (BeatTracker.Describe) makes the tempo from the middle one of all gaps between beats. The beats of beat_this lie on steps of 20 ms (src/GuitarProWizard.AudioAddon/BeatThisInput.cs:53), those of the second way on steps of 23.2 ms (512 samples), so the middle gap is always a whole number of steps and the tempo jumps: at 133 one way says 130.4 and the other 136.0, at 147 150.0 and 143.6. src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:77-78 calls more than 4 % apart a disagreement, and src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:94 writes the sentence. Worked out for every whole tempo from 60 to 240 with exact beats rounded to the two step sizes: false warnings at 133, 147, 179, 180, 181, 192, 193, 223, 224 and 240; with the copy of the second way really run on made playing, 133 and 147 give the same two pairs of numbers (from about 180 on it finds half the tempo, which is a true disagreement). The shown tempo of the step (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:205, DescribeTempo) is up to 4 % off, 130 for 128, 176 for 180, while the result page takes the tempo of the song (AudioResultScreen.cs:86). R2-U08-001 changes only AudioTimeline, not this.",
+      "Other findings named here: R2-U08-001 = task SS-QB-C12-B20 (A song made from a recording slowly drifts away from that recording, by up to several seconds).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -141,7 +170,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R14-Q08-002 no longer happens. How to see it: Make a song at 133 BPM, export it as audio with one plucked track, open the file in Audio and find the notes: the warning stands beside the tempo. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -150,6 +179,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BeatTrackerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

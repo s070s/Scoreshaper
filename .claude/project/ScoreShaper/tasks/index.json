@@ -25175,7 +25175,7 @@
     {
       "task_id": "SS-QB10-C12-C02",
       "execution_order": 1229.1284607925,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R10-L17-004: A note after a slide or a quick bend is not marked as such, and can even be counted as sure, although the guide says it is always unsure"
@@ -25183,7 +25183,7 @@
     {
       "task_id": "SS-QB10-C12-C03",
       "execution_order": 1229.1287528237501,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R10-L17-005: The rule which check names the other pitch says the opposite of what the code does when both heard something at the same moment"
@@ -26403,7 +26403,7 @@
     {
       "task_id": "SS-QB12-C07-C04",
       "execution_order": 1229.1510373393332,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C06-B01"
@@ -26421,7 +26421,7 @@
     {
       "task_id": "SS-QB12-C07-C",
       "execution_order": 1229.151221932,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C07-C01",
@@ -26538,7 +26538,7 @@
     {
       "task_id": "SS-QB12-C12-C01",
       "execution_order": 1229.1530217094999,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C04-B13",
@@ -26557,7 +26557,7 @@
     {
       "task_id": "SS-QB12-C12-C",
       "execution_order": 1229.153437043,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C12-C01",
@@ -27209,7 +27209,7 @@
     {
       "task_id": "SS-QB13-C12-C02",
       "execution_order": 1229.1592121558572,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB12-C12-C03"
@@ -27242,7 +27242,7 @@
     {
       "task_id": "SS-QB13-C12-C05",
       "execution_order": 1229.159360489143,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-B04"
@@ -27252,7 +27252,7 @@
     {
       "task_id": "SS-QB13-C12-C06",
       "execution_order": 1229.1594099335714,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R13-U08-001: The Audio page believes the length written in the head of a sound file: a wrong one gets a short song refused as 'longer than 10 minutes', and…"
@@ -28150,7 +28150,7 @@
     {
       "task_id": "SS-QB14-C12-C01",
       "execution_order": 1229.1635165704167,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-B01"
@@ -28170,7 +28170,7 @@
     {
       "task_id": "SS-QB14-C12-C03",
       "execution_order": 1229.16355502725,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-C03"
@@ -28426,7 +28426,7 @@
     {
       "task_id": "SS-QB14-C17-C02",
       "execution_order": 1229.1644972186666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB14-C02-B01",
@@ -30361,7 +30361,7 @@
     {
       "task_id": "SS-QB17-C07-C01",
       "execution_order": 1229.180364121,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C06-A12"
@@ -30371,7 +30371,7 @@
     {
       "task_id": "SS-QB17-C07-C",
       "execution_order": 1229.180624543,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB17-C07-C01"
