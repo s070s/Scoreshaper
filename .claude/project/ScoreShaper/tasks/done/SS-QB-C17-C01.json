@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB5-C16-C01",
+  "task_id": "SS-QB-C17-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.875105355,
-    "status": "todo",
+    "execution_order": 1228.7271366588627,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T21:28:12Z",
-      "updated_at": "2026-12-22T21:28:12Z",
-      "completed_at": null
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix 2 small release-docs issues: 'What's new' leaves out eight keys that moved in 2.9.0, and some of the old keys now do something else to the song; The system…",
-    "objective": "R5-U01-002: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG. R5-U10-003: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind.",
+    "title": "Fix R1-C13-008 + R3-D10-002: After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click",
+    "objective": "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree).",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U01-002, R5-U10-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C13-008, R3-D10-002)"
     }
   },
   "context": {
@@ -61,43 +61,35 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "release/CHANGELOG.txt",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+        "path": "src/GuitarProWizard.Core/Settings/SettingsReset.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/keys-guitar-pro.md",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/make-release.ps1",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/QUICK-START.txt",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "release/QUICK-START-Demo.txt",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/itch-description.html",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/itch-install.txt",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -107,11 +99,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R5-U01-002 (low, release-docs): Somebody who comes back after some months opens Help > What's new to see which keys moved. The list for 2.9.0 names only a part of them. Not named are: Time signature (Ctrl+M became Ctrl+T), write a note with a sharp, a flat or a natural (Ctrl+Shift+3, B and N became Ctrl+9, 7 and 8), Fretboard (Ctrl+9 became Ctrl+F6), New track (Ctrl+7 became Ctrl+Shift+N), New part (Ctrl+8 became Ctrl+Shift+3) and Double dot (Shift+. became Ctrl+.). The old keys are not free: with notes selected, Ctrl+Shift+3 for a sharp now saves the selection as a new song file and opens it, Ctrl+Shift+N for a natural makes a new track, and Ctrl+9 for the fretboard writes sharps. Fix: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG."
+        "description": "R1-C13-008 (low, functional): Reset all settings says that every other choice goes back to a new install. With the piano roll on screen it stays there, and the first click on the Piano roll button only changes the button. Also the metronome, count-in and similar play choices keep working as before in the open song until you change one of them or open a song again. Fix: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden."
       },
       {
         "id": "FR-002",
-        "description": "R5-U10-003 (low, release-docs): ScoreShaper is made for Intel and AMD processors. New laptops with an ARM processor run such programs only through a translation that is part of Windows 11; Windows 10 on ARM cannot start them at all. The store page, the quick start and the guide say only 'Windows 10 or 11, 64-bit', which is also true of an ARM PC. The free Demo would show it, but nothing tells a buyer with such a laptop to try it first. When he writes to support, the details that ScoreShaper prepares say '64-bit' as on every other PC, so support does not see a likely reason for a slow or failing program. Only a problem log names it, and a program that never starts, or is only slow, writes none. Fix: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind."
+        "description": "R3-D10-002 (low, functional): A song is open with Concert pitch on. The user resets all settings. The View menu no longer has the tick at Concert pitch, but the score is still drawn at concert pitch, and a print now comes out at written pitch: screen and paper differ. The same holds for Colour voices, Edit one voice, Hide empty rests and Multi-bar rests. Hide empty staves, the zoom, Fit width and the page layout also stay as they were, and the switch 'show the change in the music' of the tool windows keeps its old state until the app is started again. The score is right again when the song is opened again. Fix: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
       }
     ],
     "non_functional": [],
@@ -120,7 +112,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R5-U01-002: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG. R5-U10-003: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind."
+        "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
       ],
       "out_of_scope": []
     },
@@ -168,15 +160,16 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R5-U01-002: The line about keys was written as a description of the Guitar Pro keys and not made from the list of changes.",
-      "Root cause R5-U10-003: The requirement was written when 64-bit Windows meant an Intel or AMD processor.",
-      "Proof R5-U01-002: release/CHANGELOG.txt:26 and release/CHANGELOG.txt:27 are the only lines on moved and new score keys of 2.9.0. The keys now: src/GuitarProWizard.Core/Editing/EditorKeys.cs:443 (Double dot), src/GuitarProWizard.Core/Editing/EditorKeys.cs:496 (Time signature), src/GuitarProWizard.Core/Editing/EditorKeys.cs:499 to 501 (sharp, flat, natural), src/GuitarProWizard.Core/Editing/EditorKeys.cs:533 (fretboard), src/GuitarProWizard.Core/Editing/EditorTools.cs:643 (New track) and src/GuitarProWizard.Core/Editing/EditorTools.cs:647 (New part). The keys before are in tag v2.8.0: EditorKeys.cs lines 414, 467, 471 to 473 and 498, EditorTools.cs lines 563 and 567. docs/manual/keys-guitar-pro.md has a table with old and new keys, but it is not part of the guide. src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:41 (ShowChangelog) shows the CHANGELOG as What's new. An earlier version did have a line 'Moved keys' (release/CHANGELOG.txt:199). R1-U04-004 is about keys that differ from Guitar Pro, not about keys that moved.",
-      "Proof R5-U10-003: release/make-release.ps1:59 publishes only win-x64, and Directory.Build.props:35 names only win-x64. The requirement stands at release/QUICK-START.txt:10, release/QUICK-START-Demo.txt:34, release/itch-description.html:94, release/itch-install.txt:19, release/STORE-LISTING.md:235 and docs/manual/guide.md:20, always without the kind of processor; a search for 'ARM' in the guide, release and site finds nothing about it. Microsoft's page 'How emulation works on Arm' says that Windows 11 on Arm runs x86 and x64 programs and Windows 10 on Arm only x86 ones. src/GuitarProWizard.App/HelpTexts.cs:83 (SupportDetails) writes only '64-bit' or '32-bit', and src/GuitarProWizard.App/SupportPage.cs:25 shows just that on the Support page. Only a problem log names the processor kind (src/GuitarProWizard.Core/Settings/CrashLog.cs:124, OSArchitecture), so support sees it only when there is such a log.",
-      "Other findings named here: R1-U04-004 = task SS-QB-C15-B05 (The guide promises Guitar Pro's keys, but H, S, T and Insert do something else and change the rhythm); R14-Q14-002 = task SS-QB14-C08-C04 ('New part' in the Editor makes a new song file, while the parts of the Parts window are only a choice of tracks).",
+      "Which plan counts: Build one call, the settings were replaced, that every part answers: the Editor, the rows of Get started and whether they are shown, the tips, and MIDI input with ShowChoice. The live check named in the older plan belongs to SS-QB-LIVE.",
+      "Root cause R1-C13-008: The Editor reads its settings live but is not told when the whole settings object is replaced.",
+      "Root cause R3-D10-002: The Editor copies saved view choices into the score only at opening; swapping the settings has no way to say 'copy them again'.",
+      "Proof R1-C13-008: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) loads new settings; they hold a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13) whose view is Score (src/GuitarProWizard.Core/Settings/WizardSettings.cs:439). Nothing tells EditorViewModel: its MusicView reads the new value but no change is announced, and switching to Score returns at once because the value is Score already (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:39). The play choices are handed to the player only when a song is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1434) or a choice is changed (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2340). The question promises the full reset (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:15).",
+      "Proof R3-D10-002: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) swaps the settings; SettingsReset.Fresh gives a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13). The score gets these choices only in ShowSavedView (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:540-553), which runs when a song is shown, or in the setter of each choice (for Concert pitch src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-520). The menu tick reads the new settings (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:212), and so does the print (src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25) and the export (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:39). The tool window's switch is read once, when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:91). R1-C13-008 has the same start, but its fix announces the properties and refreshes only the piano roll and the play choices: an announcement does not change the drawn score, nor HideEmptyStaves, which is a value of its own (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:332). So these places would stay wrong after that fix.",
+      "The same fault, seen at another place (R1-C17-017); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: After \"Reset all settings\" the Get started list, the tips and the MIDI input page still show the old values. src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:35 (ResetAllSettings) loads new settings and then renews the preset list, the look, the Editor keys and the checks, nothing else. The rows of the list are only read at the start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:131), and ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24) and the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) are not told either. The two recording choices tell the page only when the user moves them (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and 78), and opening the page only looks for keyboards (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:477). The Editor's part of the same gap is R1-C13-008. Its older plan: In ResetAllSettings also call LoadGetStartedRows, raise the change of ShowGetStarted and of the tips, and give MidiInputViewModel a ShowChoice method like the Sound page has, called after a reset and when its page opens. Best done together with R1-C13-008 as one \"settings were replaced\" call that every part answers. Live check of the four places. Checker: True, and the same root cause and fix: ResetAllSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22-46) names by hand who reads the settings again. The kept finding must also cover the rows of the Get started list, ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24), the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) and the recording offset and tidying of the MIDI input page (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and :78).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R5-U01-002: The tool New part is called Selection to new song when R14-Q14-002 is built; its key stays as planned here."
+      "R1-C13-008: (R13-P09-004) After the reset call LoadGetStartedRows and announce ShowGetStarted, ShowDragHint, ShowDragTip, ShowEditorTip and ShowAudioTip; keep these lines in one small method beside LoadGetStartedRows in MainViewModel.RowMenu.cs, so that a later tip is added in one place."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -195,8 +188,8 @@
         "FR-001",
         "FR-002"
       ],
-      "description": "R5-U01-002 no longer happens. How to see it: Open Help > What's new, 2.9.0, Keys, and look for Time signature, Fretboard or New part. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R1-C13-008 no longer happens. How to see it: Open a song, show the piano roll, open All settings, choose Reset all settings, go back to the Editor and click Piano roll: the roll stays. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     },
     {
       "id": "AC-002",
@@ -204,8 +197,8 @@
         "FR-001",
         "FR-002"
       ],
-      "description": "R5-U10-003 no longer happens. How to see it: Read the requirements on the store page or in QUICK-START.txt as the owner of an ARM laptop. For the support details: Help, Support on any PC shows '64-bit' and no kind of processor. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R3-D10-002 no longer happens. How to see it: Open a song with a transposing track, switch View > Concert pitch on, then All settings > Reset all settings. Back in the Editor the tick is gone and the notes have not moved. Open the song again: the notes move. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -216,7 +209,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests|FullyQualifiedName~PerfLogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsResetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C17-C04",
+  "task_id": "SS-QB5-C16-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.0416553358,
-    "status": "todo",
+    "execution_order": 1228.875105355,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB9-C17-C02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:57:25Z",
-      "updated_at": "2026-12-23T02:57:25Z",
-      "completed_at": null
+      "created_at": "2026-12-22T21:28:12Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R7-H19-004: The Get started list ticks 'Open a part in the Editor' although nothing was opened",
-    "objective": "R7-H19-004: Give OpenSongInEditorArea an optional action and pass it on to the whenShown action of EditorViewModel.OpenPath. whenShown alone is not enough: ShowRead also calls it when the file could not be read. So after Show(result) call whenShown only when result.Song is not null, as the comment above OpenPath promises (the call after an opened backup stays); OpenPathInRoll, its other user, checks the open song itself and stays right. Tick the step in that action, for a part row only, or name the step 'Open a song or part in the Editor'. Test: the step stays open after a refused leave and after a file that cannot be read, and is ticked once the song has shown.",
+    "title": "Fix 2 small release-docs issues: 'What's new' leaves out eight keys that moved in 2.9.0, and some of the old keys now do something else to the song; The system…",
+    "objective": "R5-U01-002: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG. R5-U10-003: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H19-004)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U01-002, R5-U10-003)"
     }
   },
   "context": {
@@ -63,23 +61,43 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs",
+        "path": "release/CHANGELOG.txt",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/GetStartedList.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "docs/manual/keys-guitar-pro.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/make-release.ps1",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START-Demo.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-description.html",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-install.txt",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +107,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R7-H19-004 (low, ux): The Get started list says that each step ticks itself when you do it. When another song with unsaved changes is open and you answer Cancel to the question about saving, or when the file cannot be read, the part does not open, but the step is ticked and counted all the same. A song row ticks it too, although it opens the original song and not a part. Fix: Give OpenSongInEditorArea an optional action and pass it on to the whenShown action of EditorViewModel.OpenPath. whenShown alone is not enough: ShowRead also calls it when the file could not be read. So after Show(result) call whenShown only when result.Song is not null, as the comment above OpenPath promises (the call after an opened backup stays); OpenPathInRoll, its other user, checks the open song itself and stays right. Tick the step in that action, for a part row only, or name the step 'Open a song or part in the Editor'. Test: the step stays open after a refused leave and after a file that cannot be read, and is ticked once the song has shown."
+        "description": "R5-U01-002 (low, release-docs): Somebody who comes back after some months opens Help > What's new to see which keys moved. The list for 2.9.0 names only a part of them. Not named are: Time signature (Ctrl+M became Ctrl+T), write a note with a sharp, a flat or a natural (Ctrl+Shift+3, B and N became Ctrl+9, 7 and 8), Fretboard (Ctrl+9 became Ctrl+F6), New track (Ctrl+7 became Ctrl+Shift+N), New part (Ctrl+8 became Ctrl+Shift+3) and Double dot (Shift+. became Ctrl+.). The old keys are not free: with notes selected, Ctrl+Shift+3 for a sharp now saves the selection as a new song file and opens it, Ctrl+Shift+N for a natural makes a new track, and Ctrl+9 for the fretboard writes sharps. Fix: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-U10-003 (low, release-docs): ScoreShaper is made for Intel and AMD processors. New laptops with an ARM processor run such programs only through a translation that is part of Windows 11; Windows 10 on ARM cannot start them at all. The store page, the quick start and the guide say only 'Windows 10 or 11, 64-bit', which is also true of an ARM PC. The free Demo would show it, but nothing tells a buyer with such a laptop to try it first. When he writes to support, the details that ScoreShaper prepares say '64-bit' as on every other PC, so support does not see a likely reason for a slow or failing program. Only a problem log names it, and a program that never starts, or is only slow, writes none. Fix: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind."
       }
     ],
     "non_functional": [],
@@ -98,7 +120,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R7-H19-004: Give OpenSongInEditorArea an optional action and pass it on to the whenShown action of EditorViewModel.OpenPath. whenShown alone is not enough: ShowRead also calls it when the file could not be read. So after Show(result) call whenShown only when result.Song is not null, as the comment above OpenPath promises (the call after an opened backup stays); OpenPathInRoll, its other user, checks the open song itself and stays right. Tick the step in that action, for a part row only, or name the step 'Open a song or part in the Editor'. Test: the step stays open after a refused leave and after a file that cannot be read, and is ticked once the song has shown."
+        "R5-U01-002: Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG. R5-U10-003: Write in all these places what is known, without promising what nobody has tried: 'Windows 10 or 11, 64-bit, on a PC with an Intel or AMD processor. Not tested on ARM laptops: Windows 10 on ARM cannot run it; on Windows 11 on ARM try the free Demo first.' The two one-line places (release/itch-install.txt:19 and release/STORE-LISTING.md:235, :366 and :539) can take the first sentence and 'not tested on ARM'. In HelpTexts.SupportDetails write RuntimeInformation.OSArchitecture in place of '64-bit' or '32-bit', as the problem log does; it names Arm64 also when the program itself runs translated. Test: the shipped texts that hold 'Windows 10 or 11' also hold 'ARM', and the support details hold the processor kind."
       ],
       "out_of_scope": []
     },
@@ -146,11 +168,15 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R7-H19-004: The step is recorded when the command starts, not when the song has opened.",
-      "Proof R7-H19-004: src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:71-72 (OpenInEditor) calls OpenSongInEditorArea and then MarkStarted in every case. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1158 (OpenPath) returns without opening when ConfirmLeave says no, and reads the file later in the background, so the caller cannot know the result. src/GuitarProWizard.Core/Batch/GetStartedList.cs:17 says 'A step is ticked when the real action happens', and docs/manual/guide.md:116 'each step ticks itself when you do it'. The other steps wait for the real action, for example the finished run in src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:89. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1156 already has a whenShown action that runs only after the song showed.",
+      "Root cause R5-U01-002: The line about keys was written as a description of the Guitar Pro keys and not made from the list of changes.",
+      "Root cause R5-U10-003: The requirement was written when 64-bit Windows meant an Intel or AMD processor.",
+      "Proof R5-U01-002: release/CHANGELOG.txt:26 and release/CHANGELOG.txt:27 are the only lines on moved and new score keys of 2.9.0. The keys now: src/GuitarProWizard.Core/Editing/EditorKeys.cs:443 (Double dot), src/GuitarProWizard.Core/Editing/EditorKeys.cs:496 (Time signature), src/GuitarProWizard.Core/Editing/EditorKeys.cs:499 to 501 (sharp, flat, natural), src/GuitarProWizard.Core/Editing/EditorKeys.cs:533 (fretboard), src/GuitarProWizard.Core/Editing/EditorTools.cs:643 (New track) and src/GuitarProWizard.Core/Editing/EditorTools.cs:647 (New part). The keys before are in tag v2.8.0: EditorKeys.cs lines 414, 467, 471 to 473 and 498, EditorTools.cs lines 563 and 567. docs/manual/keys-guitar-pro.md has a table with old and new keys, but it is not part of the guide. src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:41 (ShowChangelog) shows the CHANGELOG as What's new. An earlier version did have a line 'Moved keys' (release/CHANGELOG.txt:199). R1-U04-004 is about keys that differ from Guitar Pro, not about keys that moved.",
+      "Proof R5-U10-003: release/make-release.ps1:59 publishes only win-x64, and Directory.Build.props:35 names only win-x64. The requirement stands at release/QUICK-START.txt:10, release/QUICK-START-Demo.txt:34, release/itch-description.html:94, release/itch-install.txt:19, release/STORE-LISTING.md:235 and docs/manual/guide.md:20, always without the kind of processor; a search for 'ARM' in the guide, release and site finds nothing about it. Microsoft's page 'How emulation works on Arm' says that Windows 11 on Arm runs x86 and x64 programs and Windows 10 on Arm only x86 ones. src/GuitarProWizard.App/HelpTexts.cs:83 (SupportDetails) writes only '64-bit' or '32-bit', and src/GuitarProWizard.App/SupportPage.cs:25 shows just that on the Support page. Only a problem log names the processor kind (src/GuitarProWizard.Core/Settings/CrashLog.cs:124, OSArchitecture), so support sees it only when there is such a log.",
+      "Other findings named here: R1-U04-004 = task SS-QB-C15-B05 (The guide promises Guitar Pro's keys, but H, S, T and Insert do something else and change the rhythm); R14-Q14-002 = task SS-QB14-C08-C04 ('New part' in the Editor makes a new song file, while the parts of the Parts window are only a choice of tracks).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-U01-002: The tool New part is called Selection to new song when R14-Q14-002 is built; its key stays as planned here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -166,10 +192,20 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "R7-H19-004 no longer happens. How to see it: With fresh settings run a song, change another song in the Editor without saving, go back to Start, right-click a part, Open in the Editor, and answer Cancel. After the results are cleared the list shows the step as done. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R5-U01-002 no longer happens. How to see it: Open Help > What's new, 2.9.0, Keys, and look for Time signature, Fretboard or New part. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-U10-003 no longer happens. How to see it: Read the requirements on the store page or in QUICK-START.txt as the owner of an ARM laptop. For the support details: Help, Support on any PC shows '64-bit' and no kind of processor. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -180,7 +216,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GetStartedListTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests|FullyQualifiedName~PerfLogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

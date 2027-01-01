@@ -20435,7 +20435,7 @@
     {
       "task_id": "SS-QB-C16-C02",
       "execution_order": 1228.716046456381,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 4 small release-docs issues: The README names presets and a settings place that were changed; The Demo's texts do not say that Export, Print and other Edit…"
@@ -20502,7 +20502,7 @@
     {
       "task_id": "SS-QB-C17-C01",
       "execution_order": 1228.7271366588627,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R1-C13-008 + R3-D10-002: After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click"
@@ -21551,7 +21551,7 @@
     {
       "task_id": "SS-QB5-C15-C02",
       "execution_order": 1228.8702680515999,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C16-C01"
@@ -21569,7 +21569,7 @@
     {
       "task_id": "SS-QB5-C15-C04",
       "execution_order": 1228.8705361032,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R5-F20-003: The guide's list of the Editor's right-click menu leaves out about a dozen of its lines"
@@ -21577,7 +21577,7 @@
     {
       "task_id": "SS-QB5-C15-C",
       "execution_order": 1228.870670129,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C15-C01",
@@ -21590,7 +21590,7 @@
     {
       "task_id": "SS-QB5-C16-C01",
       "execution_order": 1228.875105355,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small release-docs issues: 'What's new' leaves out eight keys that moved in 2.9.0, and some of the old keys now do something else to the song; The system…"
@@ -21598,7 +21598,7 @@
     {
       "task_id": "SS-QB5-C16-C",
       "execution_order": 1228.879540581,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C16-C01"
@@ -23235,7 +23235,7 @@
     {
       "task_id": "SS-QB7-C17-C04",
       "execution_order": 1229.0416553358,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C17-C02"
@@ -27389,7 +27389,7 @@
     {
       "task_id": "SS-QB13-C14-C04",
       "execution_order": 1229.1601010673335,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB13-C18-B02"
@@ -28557,7 +28557,7 @@
     {
       "task_id": "SS-QB15-C01-C02",
       "execution_order": 1229.1649541765,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-A04",
@@ -29113,7 +29113,7 @@
     {
       "task_id": "SS-QB15-C13-C06",
       "execution_order": 1229.1666915189999,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C08-B07"
@@ -30597,7 +30597,7 @@
     {
       "task_id": "SS-QB17-C18-C01",
       "execution_order": 1229.1839232216666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C18-B07"

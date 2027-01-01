@@ -1,12 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C17-C01",
+  "task_id": "SS-QB15-C01-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.7271366588627,
-    "status": "todo",
+    "execution_order": 1229.1649541765,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C12-A04",
+      "SS-QB10-C01-C03"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:14Z",
-      "updated_at": "2026-12-22T19:37:14Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:15Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R1-C13-008 + R3-D10-002: After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click",
-    "objective": "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree).",
+    "title": "Fix R15-U02-002: In the results, silent bars at the end of a part cannot be marked or looped, so a riff of four bars goes round after three bars or fewer",
+    "objective": "R15-U02-002: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C13-008, R3-D10-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U02-002)"
     }
   },
   "context": {
@@ -61,35 +64,31 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
+        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/SettingsReset.cs",
+        "path": "src/GuitarProWizard.Core/Playback/PracticeMarking.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "path": "src/GuitarProWizard.Core/Export/MidiJoiner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
+        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -99,11 +98,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R1-C13-008 (low, functional): Reset all settings says that every other choice goes back to a new install. With the piano roll on screen it stays there, and the first click on the Piano roll button only changes the button. Also the metronome, count-in and similar play choices keep working as before in the open song until you change one of them or open a song again. Fix: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden."
-      },
-      {
-        "id": "FR-002",
-        "description": "R3-D10-002 (low, functional): A song is open with Concert pitch on. The user resets all settings. The View menu no longer has the tick at Concert pitch, but the score is still drawn at concert pitch, and a print now comes out at written pitch: screen and paper differ. The same holds for Colour voices, Edit one voice, Hide empty rests and Multi-bar rests. Hide empty staves, the zoom, Fit width and the page layout also stay as they were, and the switch 'show the change in the music' of the tool windows keeps its old state until the app is started again. The score is right again when the song is opened again. Fix: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
+        "description": "R15-U02-002 (low, functional): A riff often ends with a rest: three bars of music and one silent bar, then it begins again. In the results the notes strip ends at the last note, and the silent bars after it do not exist for the app. They cannot be marked, and Loop starts the riff again too early, so the player loses the four-bar feel and has no time to get back to the first position. In 'Nightwish-Gethsemane' the part of Guitar 1 from bar 77 to 80 has notes in bar 77 only: its loop is one bar long instead of four. In the folder 4,087 of 97,147 guitar parts of four bars end like this, in 855 of 1,161 songs. The Editor loops the same part at its full length. Fix: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today."
       }
     ],
     "non_functional": [],
@@ -112,7 +107,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
+        "R15-U02-002: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today."
       ],
       "out_of_scope": []
     },
@@ -160,16 +155,13 @@
   },
   "implementation": {
     "guidance": [
-      "Which plan counts: Build one call, the settings were replaced, that every part answers: the Editor, the rows of Get started and whether they are shown, the tips, and MIDI input with ShowChoice. The live check named in the older plan belongs to SS-QB-LIVE.",
-      "Root cause R1-C13-008: The Editor reads its settings live but is not told when the whole settings object is replaced.",
-      "Root cause R3-D10-002: The Editor copies saved view choices into the score only at opening; swapping the settings has no way to say 'copy them again'.",
-      "Proof R1-C13-008: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) loads new settings; they hold a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13) whose view is Score (src/GuitarProWizard.Core/Settings/WizardSettings.cs:439). Nothing tells EditorViewModel: its MusicView reads the new value but no change is announced, and switching to Score returns at once because the value is Score already (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:39). The play choices are handed to the player only when a song is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1434) or a choice is changed (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2340). The question promises the full reset (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:15).",
-      "Proof R3-D10-002: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) swaps the settings; SettingsReset.Fresh gives a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13). The score gets these choices only in ShowSavedView (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:540-553), which runs when a song is shown, or in the setter of each choice (for Concert pitch src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-520). The menu tick reads the new settings (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:212), and so does the print (src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25) and the export (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:39). The tool window's switch is read once, when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:91). R1-C13-008 has the same start, but its fix announces the properties and refreshes only the piano roll and the play choices: an announcement does not change the drawn score, nor HideEmptyStaves, which is a value of its own (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:332). So these places would stay wrong after that fix.",
-      "The same fault, seen at another place (R1-C17-017); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: After \"Reset all settings\" the Get started list, the tips and the MIDI input page still show the old values. src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:35 (ResetAllSettings) loads new settings and then renews the preset list, the look, the Editor keys and the checks, nothing else. The rows of the list are only read at the start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:131), and ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24) and the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) are not told either. The two recording choices tell the page only when the user moves them (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and 78), and opening the page only looks for keyboards (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:477). The Editor's part of the same gap is R1-C13-008. Its older plan: In ResetAllSettings also call LoadGetStartedRows, raise the change of ShowGetStarted and of the tips, and give MidiInputViewModel a ShowChoice method like the Sound page has, called after a reset and when its page opens. Best done together with R1-C13-008 as one \"settings were replaced\" call that every part answers. Live check of the four places. Checker: True, and the same root cause and fix: ResetAllSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22-46) names by hand who reads the settings again. The kept finding must also cover the rows of the Get started list, ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24), the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) and the recording offset and tidying of the MIDI input page (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and :78).",
+      "Do this after SS-QB-C12-A04, SS-QB10-C01-C03: this fix stands on it.",
+      "Root cause R15-U02-002: The strip and the practice loop measure a part by its last note and not by its last bar.",
+      "Proof R15-U02-002: src/GuitarProWizard.Core/Midi/NotePreview.cs:182 takes the end of the last note as the end of the part; src/GuitarProWizard.Core/Midi/NotePreview.cs:212 (BarBeatAt) and :216 (BarCount) therefore stop at the bar that holds the last note. The drag (StripBars.BarAtX, src/GuitarProWizard.Core/Playback/PracticeMarking.cs) and Shift+Right (src/GuitarProWizard.App/PartPreview.cs:336) use only these two. src/GuitarProWizard.Core/Playback/PracticePlayback.cs:115 and :123-128 (Make) count the bars in the same way and would refuse a longer loop with 'This part has 1 bars'. The MIDI file does know the length: src/GuitarProWizard.Core/Export/MidiJoiner.cs:109-112 says that alphaTab ends each track at the end of the part's last bar, and reads that end mark (:66), so dragged parts keep their silent bars. src/GuitarProWizard.Core/Midi/MidiFileReader.cs:20 (TolerantReading) does not keep the end marks. Silent bars inside a run of N bars stay in the part; only those before the first and after the last note of the track are taken off (Splitter.LeaveOutEmptyBars, src/GuitarProWizard.Core/Splitting/Splitter.cs:81). Other examples: song 478, Guitar 1 (Slash), bars 108 to 111 (bar 111 silent). Parts of 2 bars: 3,681; parts of 16 bars: 3,223. R10-U08-004 is about opening a MIDI file as a song and keeps the end mark for the import only; R7-VU08-002 is Play selection in the Editor; R2-B10-001 is a loop that stops by itself in a long rest.",
+      "Other findings named here: R10-U08-004 = task SS-QB10-C01-C03 (Silent bars at the end of a song are gone after a MIDI file is opened, and nothing says so); R7-VU08-002 = task SS-QB7-C09-C05 (Play selection with Loop stops too early when the last selected bar is empty, so the loop falls out of time); R2-B10-001 = task SS-QB-C12-A04 (A loop, the speed trainer or a recording stops by itself when it reaches bars without notes).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R1-C13-008: (R13-P09-004) After the reset call LoadGetStartedRows and announce ShowGetStarted, ShowDragHint, ShowDragTip, ShowEditorTip and ShowAudioTip; keep these lines in one small method beside LoadGetStartedRows in MainViewModel.RowMenu.cs, so that a later tip is added in one place."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -185,19 +177,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "R1-C13-008 no longer happens. How to see it: Open a song, show the piano roll, open All settings, choose Reset all settings, go back to the Editor and click Piano roll: the roll stays. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002"
-      ],
-      "description": "R3-D10-002 no longer happens. How to see it: Open a song with a transposing track, switch View > Concert pitch on, then All settings > Reset all settings. Back in the Editor the tick is gone and the notes have not moved. Open the song again: the notes move. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-U02-002 no longer happens. How to see it: Make parts of 4 bars from the guitars of 'Nightwish-Gethsemane.gp5', one file per track. Select the part of Guitar 1 with bars 77-80, mark all bars in the notes strip and switch Loop on: only one bar can be marked, and the loop goes round after one bar. Open the same part in the Editor and loop it: it plays four bars. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -209,7 +191,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsResetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePreviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB17-C18-C01",
+  "task_id": "SS-QB13-C14-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1839232216666,
-    "status": "todo",
+    "execution_order": 1229.1601010673335,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C18-B07"
+      "SS-QB13-C18-B02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -17,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:58:31Z",
+      "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "2027-01-01: presets, the Remove choices and the three Audio cards are done. Open is only R18-VX17-002: the songs in the files panel of the Editor (SongEntry in FileNodes.cs gets one property with Pinned and the text of ToCheckText, EditorView.xaml sets AutomationProperties.HelpText to it). The helper says that the spoken name already holds both: check that first against the words of the finding (the spoken name stays the name only)."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T10:13:29Z",
-      "updated_at": "2027-01-01T00:58:03Z",
-      "completed_at": null
+      "created_at": "2026-12-23T22:41:24Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R17-VU09-001: In the preset list, the 'Remove' list and the three cards of the Audio page a screen reader says only the name of a choice, not the line that…",
-    "objective": "R17-VU09-001: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards.",
+    "title": "Fix R13-U09-003: With a contrast theme the second text of the chosen line in Find a tool and in the preset list cannot be read, and the chosen song in the file…",
+    "objective": "R13-U09-003: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-VU09-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U09-003)"
     }
   },
   "context": {
@@ -63,23 +63,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
         "path": "src/GuitarProWizard.App/MainWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SettingsPageStyles.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "path": "src/GuitarProWizard.App/App.xaml",
         "purpose": "named in the finding"
       }
     ],
@@ -89,7 +81,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R17-VU09-001 (low, accessibility): Each preset shows one sentence below its name that says what it does, and the guide promises this sentence. A blind user who opens the list and goes down with the arrow keys hears only names such as 'Practice parts by section, repeats left out'. He hears the sentence only after he has chosen the preset and looks for the text under the button. The same is so in All settings for 'Remove', where the line says what each choice leaves out, and on the Audio page for One instrument, Chords and Drums, where the lines say what is found and what is not. Fix: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards."
+        "description": "R13-U09-003 (low, accessibility): Three lists do not follow the contrast theme for the line you are on. In Find a tool the chosen line gets the bright highlight colour, and the tool's name turns dark so it can be read; but the group and the key at the right stay white, on light blue or light violet (1.4 to 1.9 to 1). The description under the chosen preset has the same fault; with the mouse over it, it is white on white. In the files panel it is the other way round: the chosen song and the song under the mouse get a ground in the colour of the window, so nothing shows which song is chosen once the keyboard is elsewhere. Fix: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert."
       }
     ],
     "non_functional": [],
@@ -98,7 +90,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R17-VU09-001: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards."
+        "R13-U09-003: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert."
       ],
       "out_of_scope": []
     },
@@ -146,15 +138,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C18-B07: this fix stands on it.",
-      "R17-VU09-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R17-VU09-001: The lists give the screen reader the name of the choice, and the explaining line was made only as text inside the row.",
-      "Proof R17-VU09-001: src/GuitarProWizard.App/MainWindow.xaml:284 (PresetList) sets no help text on its rows; the row shows Name and Description, and the tooltip with the description is on the StackPanel inside the row, which has no entry for a screen reader. The spoken name is PresetInfo.ToString, the name only (src/GuitarProWizard.Core/Settings/PresetGuide.cs:4). src/GuitarProWizard.App/SettingsPageStyles.xaml:134 (RadioRow) sets the spoken name to Label, while :152 shows Meaning below it; it is used at src/GuitarProWizard.App/SettingsPage.xaml:416. src/GuitarProWizard.App/AudioView.xaml:173, :179 and :186 give the cards a fixed spoken name, and the explanations at :176, :182, :183 and :189 are not part of it. A search for HelpText finds it in the App project only on the preview strip, the MIDI light and the overview. Known beside it, but not covering it: R1-C18-005 (repair in SettingRow, which none of the three uses), R9-K15-003 (tool windows and track changes), R1-U09-012 (rows whose name is wrong).",
-      "Other findings named here: R1-C18-005 = task SS-QB-C18-B07 (In All settings a screen reader does not get the description, the reason a row is greyed, or the error of a value); R9-K15-003 = task SS-QB9-C14-C01 (In the tool windows and in the track changes a screen reader does not say the explanation of a setting); R1-U09-012 = task SS-QB-C15-B06 (Rows of several lists are read to a blind user as program words).",
+      "Do this after SS-QB13-C18-B02: this fix stands on it.",
+      "Root cause R13-U09-003: The texts in the list lines name a fixed colour instead of taking the colour of their line, and the files panel's row uses the faint hover brush for 'chosen', which is no colour of its own in high contrast.",
+      "Proof R13-U09-003: The high contrast table of WPF (PresentationFramework.Fluent.dll 10.0.16, themes/fluent.hc.baml, DefaultListBoxItemStyle): a chosen line has the ground Highlight and the words ButtonFace, with the mouse over it the ground ButtonText. A text that names its own colour does not follow: C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper/src/GuitarProWizard.App/EditorView.xaml:189-190 (key and group in TextFillColorSecondaryBrush = the text colour) and src/GuitarProWizard.App/MainWindow.xaml:306 (description in the style Caption, src/GuitarProWizard.App/App.xaml:104-107, TextFillColorPrimaryBrush = the text colour). Worked out, text colour on Highlight: Aquatic 1.46, Night sky 1.78, Dusk 1.91, Desert 1.44; on ButtonText 1.00, 1.20, 1.20, 1.50. Files panel: App.xaml:843-848 sets the ground of a chosen or hovered row to SubtleFillColorSecondaryBrush, which in that table is ButtonFace, the same colour as Window in all four theme files; only the row with the keyboard gets a frame (:855). The results table shows how it is meant: MainWindow.xaml:739-751 keeps the grid's own colours in high contrast.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R17-VU09-001: (R18-VX17-002) One more list has the same fault: the songs in the files panel of the Editor. SongEntry gets one property with the words for the line: Pinned, when it is pinned, and the text of ToCheckText, when there is one, joined with a comma; it changes together with IsPinned and ToCheck. The style of the list lines in EditorView.xaml sets AutomationProperties.HelpText to it; folders have no such words. The spoken name stays the name. Live check with Narrator: a line says the name and then 12 to check, a plain song says only its name."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -172,7 +162,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R17-VU09-001 no longer happens. How to see it: Turn on Narrator, open the preset list on the first page and go down with the arrow keys: only the names are read. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R13-U09-003 no longer happens. How to see it: With the contrast theme Aquatic open Find a tool in the Editor and type 'scale': in the first line the group at the right is white on light blue. Then click a song in the files panel and click into the music: no row of the panel is marked any more. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -184,7 +174,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetSearchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB5-C15-C04",
+  "task_id": "SS-QB15-C13-C06",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.8705361032,
-    "status": "todo",
+    "execution_order": 1229.1666915189999,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C08-B07"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T21:28:10Z",
-      "updated_at": "2026-12-22T21:28:10Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:36Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R5-F20-003: The guide's list of the Editor's right-click menu leaves out about a dozen of its lines",
-    "objective": "R5-F20-003: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide.",
+    "title": "Fix R15-S29-002: All settings, Library: while the songs are being read, the open list of tunings or keys is emptied and filled again and again, so the keyboard…",
+    "objective": "R15-S29-002: In SongLookups.Refill keep the FilterChoice objects whose text is still in the list and put only the new ones in at their place, with ListMerge.Sync in the form it has when this is built (SS-QB-C08-B07, R2-B06-003, gives it a key function in place of the comparison). Tunings are sorted by name and the keys stand in a sorted set, so entries are only put in between and none ever moves; the tick box with the keyboard stays the same object. Hook PropertyChanged only for the new objects. In FilterListBox make the border of the pop-up focusable and put the keyboard on it when the list is still empty, so Esc works; move it into the first tick box when the first entries come while the border still has the keyboard. Tests: filling the list with one more tuning in the middle keeps the same objects in the same order and their ticks, and a tick on a new entry changes the filter text once. Try it once with the keyboard in the running app.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F20-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S29-002)"
     }
   },
   "context": {
@@ -61,11 +63,19 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "docs/manual/guide.md",
+        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "path": "src/GuitarProWizard.App/FilterListBox.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/FilterListBox.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ListMerge.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -75,7 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R5-F20-003 (low, help): The guide lists the right-click menu line by line, with the submenus Bar and Track, as if the list were complete. It does not name Move to track…, Lengths, Chord name…, Chord box…, Lyrics…, Technique, Tools, Loop these bars and the line that clears the loop, nor Insert bar after (Bar), nor Kit map… and Colour (Track). It also says the lines are called Unmute and Unsolo; they are Unmute track and Unsolo track. A reader of this part does not learn that techniques and tools are one right-click away. Fix: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide."
+        "description": "R15-S29-002 (low, accessibility): On the Library page the lists of tunings and keys fill up while the songs are read. Each time a new tuning is found, the whole list is thrown away and made again. Someone who has the list open and goes through it with the arrow or Tab key loses his place: the keyboard is no longer in the list, and Esc may no longer close it. A list that was scrolled can jump, and a tick made with the mouse at that moment can be lost. If the list is opened before the first song is read, the keyboard never gets into it. With a large folder this goes on for the whole reading. Fix: In SongLookups.Refill keep the FilterChoice objects whose text is still in the list and put only the new ones in at their place, with ListMerge.Sync in the form it has when this is built (SS-QB-C08-B07, R2-B06-003, gives it a key function in place of the comparison). Tunings are sorted by name and the keys stand in a sorted set, so entries are only put in between and none ever moves; the tick box with the keyboard stays the same object. Hook PropertyChanged only for the new objects. In FilterListBox make the border of the pop-up focusable and put the keyboard on it when the list is still empty, so Esc works; move it into the first tick box when the first entries come while the border still has the keyboard. Tests: filling the list with one more tuning in the middle keeps the same objects in the same order and their ticks, and a tick on a new entry changes the filter text once. Try it once with the keyboard in the running app."
       }
     ],
     "non_functional": [],
@@ -84,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R5-F20-003: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide."
+        "R15-S29-002: In SongLookups.Refill keep the FilterChoice objects whose text is still in the list and put only the new ones in at their place, with ListMerge.Sync in the form it has when this is built (SS-QB-C08-B07, R2-B06-003, gives it a key function in place of the comparison). Tunings are sorted by name and the keys stand in a sorted set, so entries are only put in between and none ever moves; the tick box with the keyboard stays the same object. Hook PropertyChanged only for the new objects. In FilterListBox make the border of the pop-up focusable and put the keyboard on it when the list is still empty, so Esc works; move it into the first tick box when the first entries come while the border still has the keyboard. Tests: filling the list with one more tuning in the middle keeps the same objects in the same order and their ticks, and a tick on a new entry changes the filter text once. Try it once with the keyboard in the running app."
       ],
       "out_of_scope": []
     },
@@ -132,9 +142,11 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R5-F20-003: Lines were added to the menu in later versions, and no test compares this part of the guide with the menu.",
-      "Proof R5-F20-003: docs/manual/guide.md:572 to docs/manual/guide.md:580 (Right-click for the menu) has the list. The code has more: src/GuitarProWizard.Core/Editing/EditorMenu.cs:106 (Move to track), src/GuitarProWizard.Core/Editing/EditorMenu.cs:114 (Lengths), src/GuitarProWizard.Core/Editing/EditorMenu.cs:133 (Chord name, Chord box, Lyrics, then Technique and Tools), src/GuitarProWizard.Core/Editing/EditorMenu.cs:136 (Loop these bars and clear the loop), src/GuitarProWizard.Core/Editing/EditorMenu.cs:233 (Insert bar after), src/GuitarProWizard.Core/Editing/EditorMenu.cs:282 (Kit map), src/GuitarProWizard.Core/Editing/EditorMenu.cs:293 (Colour), src/GuitarProWizard.Core/Editing/EditorMenu.cs:303 (Unmute track). Some lines are named in other chapters, but not here. R1-C15-010 and R2-B17-008 list other places of the guide, not this one.",
-      "Other findings named here: R1-C15-010 = task SS-QB-C15-C07 (The guide names a menu list, a button's use, a column and an old preset that do not match the window); R2-B17-008 = task SS-QB-C15-C09 (Eleven small places of the guide name a label, a list or a place that the app does not have like that).",
+      "Do this after SS-QB-C08-B07: this fix stands on it.",
+      "R15-S29-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S29-002: The list is made new for each progress step, although only one entry is added.",
+      "Proof R15-S29-002: src/GuitarProWizard.App/ViewModels/SongLookups.cs:28 (ProgressStep) lets a progress step through every 300 ms, :374-384 (ReadSongs) calls ShowFoundValues each time, and :395-409 (Refill) does choices.Clear() and adds new FilterChoice objects whenever the list differs in one entry. The tick boxes are made from these objects (src/GuitarProWizard.App/FilterListBox.xaml:38), so the one with the keyboard is removed. src/GuitarProWizard.App/FilterListBox.xaml.cs:33-36 (OnChoicesOpened) moves the keyboard into the list only once, when it opens, and finds nothing when the list is still empty. Esc is handled only by the border inside the pop-up (src/GuitarProWizard.App/FilterListBox.xaml:31-32 and src/GuitarProWizard.App/FilterListBox.xaml.cs:39-49). Counted in the 1,162 songs: 142 different tunings of guitars and basses, 110 songs bring a new one, spread over the whole reading (the last at song 1,076). A helper that keeps the same rows is there: src/GuitarProWizard.Core/Editing/ListMerge.cs:12 (Sync). Where exactly the keyboard goes was not tried.",
+      "Other findings named here: R2-B06-003 = task SS-QB-C08-B07 (The search box of the Editor's file list freezes the window when the save folder holds tens of thousands of files).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -155,8 +167,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R5-F20-003 no longer happens. How to see it: Right-click a note in the Editor and compare the menu with the part 'Right-click for the menu' of the guide. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R15-S29-002 no longer happens. How to see it: Choose a large songs folder, open All settings, Library, and open the list beside the tunings at once. Press Tab a few times while 'Reading songs' counts, then press Esc. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -167,7 +179,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ListMergeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB13-C14-C04",
+  "task_id": "SS-QB5-C16-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1601010673335,
-    "status": "todo",
+    "execution_order": 1228.879540581,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB13-C18-B02"
+      "SS-QB5-C16-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T22:41:24Z",
-      "updated_at": "2026-12-23T22:41:24Z",
-      "completed_at": null
+      "created_at": "2026-12-22T21:27:30Z",
+      "updated_at": "2027-01-01T01:23:45Z",
+      "completed_at": "2027-01-01T01:23:45Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R13-U09-003: With a contrast theme the second text of the chosen line in Find a tool and in the preset list cannot be read, and the chosen song in the file…",
-    "objective": "R13-U09-003: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert.",
+    "title": "Audit 2 fixes: Release scripts and texts, Demo and Full, dependencies, licences, security, test health, repo docs (Low)",
+    "objective": "Fix the 2 findings of SS-QB5-C16-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U09-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,27 +61,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/App.xaml",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R13-U09-003 (low, accessibility): Three lists do not follow the contrast theme for the line you are on. In Find a tool the chosen line gets the bright highlight colour, and the tool's name turns dark so it can be read; but the group and the key at the right stay white, on light blue or light violet (1.4 to 1.9 to 1). The description under the chosen preset has the same fault; with the mouse over it, it is white on white. In the files panel it is the other way round: the chosen song and the song under the mouse get a ground in the colour of the window, so nothing shows which song is chosen once the keyboard is elsewhere. Fix: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert."
+        "description": "Every subtask of SS-QB5-C16-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -90,7 +77,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R13-U09-003: Second text of a chosen line (EditorView.xaml:189-190 and MainWindow.xaml:306): one shared TextBlock style ListSecondText in App.xaml with a DataTrigger on IsSelected of the ListBoxItem above it, which binds Foreground to the Foreground of that item; it then follows the line in every look. Chosen song in the files panel (FileTreeItem, App.xaml:788): do not colour the ground. The check count (EditorView.xaml:159), the arrow and the Rename and Delete signs in the row name their own colours, which are the text colour in a contrast theme, and would be unreadable on the highlight colour. Show instead a bar at the left edge of the row while it is chosen, 3 wide and 16 high in AccentFillColorDefaultBrush, as NavItem in SettingsPageStyles.xaml and the theme's own tree do. It also helps in the light and the dark look, where the chosen row is only 1.08 and 1.19 to 1 from the others. Look at it once with Aquatic and Desert."
+        "Fix the 2 findings of SS-QB5-C16-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -137,15 +124,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB13-C18-B02: this fix stands on it.",
-      "Root cause R13-U09-003: The texts in the list lines name a fixed colour instead of taking the colour of their line, and the files panel's row uses the faint hover brush for 'chosen', which is no colour of its own in high contrast.",
-      "Proof R13-U09-003: The high contrast table of WPF (PresentationFramework.Fluent.dll 10.0.16, themes/fluent.hc.baml, DefaultListBoxItemStyle): a chosen line has the ground Highlight and the words ButtonFace, with the mouse over it the ground ButtonText. A text that names its own colour does not follow: C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper/src/GuitarProWizard.App/EditorView.xaml:189-190 (key and group in TextFillColorSecondaryBrush = the text colour) and src/GuitarProWizard.App/MainWindow.xaml:306 (description in the style Caption, src/GuitarProWizard.App/App.xaml:104-107, TextFillColorPrimaryBrush = the text colour). Worked out, text colour on Highlight: Aquatic 1.46, Night sky 1.78, Dusk 1.91, Desert 1.44; on ButtonText 1.00, 1.20, 1.20, 1.50. Files panel: App.xaml:843-848 sets the ground of a chosen or hovered row to SubtleFillColorSecondaryBrush, which in that table is ButtonFace, the same colour as Window in all four theme files; only the row with the keyboard gets a frame (:855). The results table shows how it is meant: MainWindow.xaml:739-751 keeps the grid's own colours in high contrast.",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -162,7 +141,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R13-U09-003 no longer happens. How to see it: With the contrast theme Aquatic open Find a tool in the Editor and type 'scale': in the first line the group at the right is white on light blue. Then click a song in the files panel and click into the music: no row of the panel is marked any more. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -171,11 +150,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C01-C02",
+  "task_id": "SS-QB17-C18-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1649541765,
-    "status": "todo",
+    "execution_order": 1229.1839232216666,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C12-A04",
-      "SS-QB10-C01-C03"
+      "SS-QB-C18-B07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -18,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T17:58:31Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "2027-01-01: presets, the Remove choices and the three Audio cards are done. Open is only R18-VX17-002: the songs in the files panel of the Editor (SongEntry in FileNodes.cs gets one property with Pinned and the text of ToCheckText, EditorView.xaml sets AutomationProperties.HelpText to it). The helper says that the spoken name already holds both: check that first against the words of the finding (the spoken name stays the name only)."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:15Z",
-      "updated_at": "2026-12-24T04:34:15Z",
-      "completed_at": null
+      "created_at": "2026-12-24T10:13:29Z",
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R15-U02-002: In the results, silent bars at the end of a part cannot be marked or looped, so a riff of four bars goes round after three bars or fewer",
-    "objective": "R15-U02-002: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today.",
+    "title": "Fix R17-VU09-001: In the preset list, the 'Remove' list and the three cards of the Audio page a screen reader says only the name of a choice, not the line that…",
+    "objective": "R17-VU09-001: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U02-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-VU09-001)"
     }
   },
   "context": {
@@ -64,31 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/PracticeMarking.cs",
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "path": "src/GuitarProWizard.App/SettingsPageStyles.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Export/MidiJoiner.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
         "purpose": "named in the finding"
       }
     ],
@@ -98,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-U02-002 (low, functional): A riff often ends with a rest: three bars of music and one silent bar, then it begins again. In the results the notes strip ends at the last note, and the silent bars after it do not exist for the app. They cannot be marked, and Loop starts the riff again too early, so the player loses the four-bar feel and has no time to get back to the first position. In 'Nightwish-Gethsemane' the part of Guitar 1 from bar 77 to 80 has notes in bar 77 only: its loop is one bar long instead of four. In the folder 4,087 of 97,147 guitar parts of four bars end like this, in 855 of 1,161 songs. The Editor loops the same part at its full length. Fix: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today."
+        "description": "R17-VU09-001 (low, accessibility): Each preset shows one sentence below its name that says what it does, and the guide promises this sentence. A blind user who opens the list and goes down with the arrow keys hears only names such as 'Practice parts by section, repeats left out'. He hears the sentence only after he has chosen the preset and looks for the text under the button. The same is so in All settings for 'Remove', where the line says what each choice leaves out, and on the Audio page for One instrument, Chords and Drums, where the lines say what is found and what is not. Fix: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards."
       }
     ],
     "non_functional": [],
@@ -107,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-U02-002: Put one rule for the end of a part into one helper that MidiJoiner.LengthOf and the practice use: the shortest end mark of the tracks that have notes, cut down to whole bars (from the last time signature on), and never less than the bar of the last note. The tempo track does not count, because its mark stands at its last tempo or time signature. The EndTick of R10-U08-004 (SS-QB10-C01-C03) is the latest mark of all tracks and is not this value; take only the stored end marks from that task. NotePreview gets this end for BarCount, BarBeatAt, BarEndSeconds and DurationSeconds, so the silent bars are drawn as empty space and can be marked. PracticePlayback.Make counts the bars with the same helper, so that it does not refuse a longer loop. Loop without a marked range keeps repeating as today, only over the whole part. A file without a usable end mark is treated as today. Build it after SS-QB-C12-A04 (R2-B10-001), which keeps a loop going when it ends in a rest, and after SS-QB10-C01-C03. Tests: a part of four bars with notes only in the first has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds no bar; a part that begins with a grace note or a pickup bar has the right number of bars; tempo marks only at the start change nothing; a MIDI file whose end mark stands at its last note is as today."
+        "R17-VU09-001: Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards."
       ],
       "out_of_scope": []
     },
@@ -155,13 +146,15 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C12-A04, SS-QB10-C01-C03: this fix stands on it.",
-      "Root cause R15-U02-002: The strip and the practice loop measure a part by its last note and not by its last bar.",
-      "Proof R15-U02-002: src/GuitarProWizard.Core/Midi/NotePreview.cs:182 takes the end of the last note as the end of the part; src/GuitarProWizard.Core/Midi/NotePreview.cs:212 (BarBeatAt) and :216 (BarCount) therefore stop at the bar that holds the last note. The drag (StripBars.BarAtX, src/GuitarProWizard.Core/Playback/PracticeMarking.cs) and Shift+Right (src/GuitarProWizard.App/PartPreview.cs:336) use only these two. src/GuitarProWizard.Core/Playback/PracticePlayback.cs:115 and :123-128 (Make) count the bars in the same way and would refuse a longer loop with 'This part has 1 bars'. The MIDI file does know the length: src/GuitarProWizard.Core/Export/MidiJoiner.cs:109-112 says that alphaTab ends each track at the end of the part's last bar, and reads that end mark (:66), so dragged parts keep their silent bars. src/GuitarProWizard.Core/Midi/MidiFileReader.cs:20 (TolerantReading) does not keep the end marks. Silent bars inside a run of N bars stay in the part; only those before the first and after the last note of the track are taken off (Splitter.LeaveOutEmptyBars, src/GuitarProWizard.Core/Splitting/Splitter.cs:81). Other examples: song 478, Guitar 1 (Slash), bars 108 to 111 (bar 111 silent). Parts of 2 bars: 3,681; parts of 16 bars: 3,223. R10-U08-004 is about opening a MIDI file as a song and keeps the end mark for the import only; R7-VU08-002 is Play selection in the Editor; R2-B10-001 is a loop that stops by itself in a long rest.",
-      "Other findings named here: R10-U08-004 = task SS-QB10-C01-C03 (Silent bars at the end of a song are gone after a MIDI file is opened, and nothing says so); R7-VU08-002 = task SS-QB7-C09-C05 (Play selection with Loop stops too early when the last selected bar is empty, so the loop falls out of time); R2-B10-001 = task SS-QB-C12-A04 (A loop, the speed trainer or a recording stops by itself when it reaches bars without notes).",
+      "Do this after SS-QB-C18-B07: this fix stands on it.",
+      "R17-VU09-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R17-VU09-001: The lists give the screen reader the name of the choice, and the explaining line was made only as text inside the row.",
+      "Proof R17-VU09-001: src/GuitarProWizard.App/MainWindow.xaml:284 (PresetList) sets no help text on its rows; the row shows Name and Description, and the tooltip with the description is on the StackPanel inside the row, which has no entry for a screen reader. The spoken name is PresetInfo.ToString, the name only (src/GuitarProWizard.Core/Settings/PresetGuide.cs:4). src/GuitarProWizard.App/SettingsPageStyles.xaml:134 (RadioRow) sets the spoken name to Label, while :152 shows Meaning below it; it is used at src/GuitarProWizard.App/SettingsPage.xaml:416. src/GuitarProWizard.App/AudioView.xaml:173, :179 and :186 give the cards a fixed spoken name, and the explanations at :176, :182, :183 and :189 are not part of it. A search for HelpText finds it in the App project only on the preview strip, the MIDI light and the overview. Known beside it, but not covering it: R1-C18-005 (repair in SettingRow, which none of the three uses), R9-K15-003 (tool windows and track changes), R1-U09-012 (rows whose name is wrong).",
+      "Other findings named here: R1-C18-005 = task SS-QB-C18-B07 (In All settings a screen reader does not get the description, the reason a row is greyed, or the error of a value); R9-K15-003 = task SS-QB9-C14-C01 (In the tool windows and in the track changes a screen reader does not say the explanation of a setting); R1-U09-012 = task SS-QB-C15-B06 (Rows of several lists are read to a blind user as program words).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R17-VU09-001: (R18-VX17-002) One more list has the same fault: the songs in the files panel of the Editor. SongEntry gets one property with the words for the line: Pinned, when it is pinned, and the text of ToCheckText, when there is one, joined with a comma; it changes together with IsPinned and ToCheck. The style of the list lines in EditorView.xaml sets AutomationProperties.HelpText to it; folders have no such words. The spoken name stays the name. Live check with Narrator: a line says the name and then 12 to check, a plain song says only its name."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -179,7 +172,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-U02-002 no longer happens. How to see it: Make parts of 4 bars from the guitars of 'Nightwish-Gethsemane.gp5', one file per track. Select the part of Guitar 1 with bars 77-80, mark all bars in the notes strip and switch Loop on: only one bar can be marked, and the loop goes round after one bar. Open the same part in the Editor and loop it: it plays four bars. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R17-VU09-001 no longer happens. How to see it: Turn on Narrator, open the preset list on the first page and go down with the arrow keys: only the names are read. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -191,7 +184,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePreviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetSearchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

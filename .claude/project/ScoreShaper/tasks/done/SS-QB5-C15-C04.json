@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB5-C15-C02",
+  "task_id": "SS-QB5-C15-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.8702680515999,
-    "status": "todo",
+    "execution_order": 1228.8705361032,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C16-C01"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "2abf8011",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-22T21:28:10Z",
-      "updated_at": "2026-12-22T21:28:10Z",
-      "completed_at": null
+      "updated_at": "2027-01-01T01:23:41Z",
+      "completed_at": "2027-01-01T01:23:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "2abf8011"
   },
   "task": {
-    "title": "Fix R5-U01-003: Nothing says how to remove ScoreShaper, and deleting its folder leaves settings, song copies and logs behind",
-    "objective": "R5-U01-003: Add one question 'How do I remove ScoreShaper?' to 'Questions and problems' in the guide and two lines to both quick starts: 'Close ScoreShaper and delete its files: the folder ScoreShaper-<version> from the zip, or, when you put ScoreShaper.exe into a folder with other things, only the files that came with it. Delete its shortcut too. To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. Your songs and results are in your own folders and stay. The Demo and the full version share these two folders.' Write it together with R2-U10-002. No new button is needed. Test: the guide and both quick starts contain the question and both folder names.",
+    "title": "Fix R5-F20-003: The guide's list of the Editor's right-click menu leaves out about a dozen of its lines",
+    "objective": "R5-F20-003: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U01-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F20-003)"
     }
   },
   "context": {
@@ -67,31 +65,7 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "release/QUICK-START.txt",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/itch-install.txt",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/itch-description.html",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/CrashLog.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -101,7 +75,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R5-U01-003 (low, help): ScoreShaper has no installer, so there is no uninstaller either. The guide, the quick start and the shop page do not say what to do. Somebody who deletes the program folder thinks everything is gone. Settings with the names of recent songs, own presets, parts, templates and patterns stay in one hidden folder; problem logs, a copy of the guide and, after a crash, up to three whole copies of a song stay in another. A beginner cannot find the two folders without being told, and one who gives the PC away leaves them there. Fix: Add one question 'How do I remove ScoreShaper?' to 'Questions and problems' in the guide and two lines to both quick starts: 'Close ScoreShaper and delete its files: the folder ScoreShaper-<version> from the zip, or, when you put ScoreShaper.exe into a folder with other things, only the files that came with it. Delete its shortcut too. To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. Your songs and results are in your own folders and stay. The Demo and the full version share these two folders.' Write it together with R2-U10-002. No new button is needed. Test: the guide and both quick starts contain the question and both folder names."
+        "description": "R5-F20-003 (low, help): The guide lists the right-click menu line by line, with the submenus Bar and Track, as if the list were complete. It does not name Move to track…, Lengths, Chord name…, Chord box…, Lyrics…, Technique, Tools, Loop these bars and the line that clears the loop, nor Insert bar after (Bar), nor Kit map… and Colour (Track). It also says the lines are called Unmute and Unsolo; they are Unmute track and Unsolo track. A reader of this part does not learn that techniques and tools are one right-click away. Fix: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide."
       }
     ],
     "non_functional": [],
@@ -110,7 +84,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R5-U01-003: Add one question 'How do I remove ScoreShaper?' to 'Questions and problems' in the guide and two lines to both quick starts: 'Close ScoreShaper and delete its files: the folder ScoreShaper-<version> from the zip, or, when you put ScoreShaper.exe into a folder with other things, only the files that came with it. Delete its shortcut too. To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. Your songs and results are in your own folders and stay. The Demo and the full version share these two folders.' Write it together with R2-U10-002. No new button is needed. Test: the guide and both quick starts contain the question and both folder names."
+        "R5-F20-003: Rewrite the paragraph with all lines in menu order and the exact labels, each group in a few words (Technique and Tools: 'the same groups as in the menu bar'). Add a test beside the ones for the key tables that every label of EditorMenu.Items for a note, a bar and a track stands in this part of the guide."
       ],
       "out_of_scope": []
     },
@@ -158,15 +132,12 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C16-C01: this fix stands on it.",
-      "Root cause R5-U01-003: The texts explain how to start without an installer, but not that the user then has to clean up himself.",
-      "Proof R5-U01-003: No text in docs/manual/guide.md, release/QUICK-START.txt, release/itch-install.txt or release/itch-description.html speaks of removing the program; docs/manual/guide.md:15 only says that there is no installer. docs/manual/guide.md:2393 names the settings folder and the logs as an answer to another question. Places that stay: src/GuitarProWizard.Core/Settings/SettingsStore.cs:39 (%AppData%\\ScoreShaper, also used by the other small lists), src/GuitarProWizard.Core/Editing/EditorBackups.cs:67 (DefaultFolder, %LocalAppData%\\ScoreShaper\\Backups), src/GuitarProWizard.Core/Settings/CrashLog.cs:24 (logs) and src/GuitarProWizard.App/HelpTexts.cs:44 (help). R2-U10-002 asks for a text about changing to a new version, which keeps these folders; R1-C15-012 asks for the full list of settings files. Neither says how to leave.",
-      "Other findings named here: R2-U10-002 = task SS-QB-C16-C01 (No text says how to change to a new version, and after an update the Audio Add-on seems to be gone); R1-C15-012 = task SS-QB-C15-C07 (The guide's list of settings files leaves out half of the files).",
+      "Root cause R5-F20-003: Lines were added to the menu in later versions, and no test compares this part of the guide with the menu.",
+      "Proof R5-F20-003: docs/manual/guide.md:572 to docs/manual/guide.md:580 (Right-click for the menu) has the list. The code has more: src/GuitarProWizard.Core/Editing/EditorMenu.cs:106 (Move to track), src/GuitarProWizard.Core/Editing/EditorMenu.cs:114 (Lengths), src/GuitarProWizard.Core/Editing/EditorMenu.cs:133 (Chord name, Chord box, Lyrics, then Technique and Tools), src/GuitarProWizard.Core/Editing/EditorMenu.cs:136 (Loop these bars and clear the loop), src/GuitarProWizard.Core/Editing/EditorMenu.cs:233 (Insert bar after), src/GuitarProWizard.Core/Editing/EditorMenu.cs:282 (Kit map), src/GuitarProWizard.Core/Editing/EditorMenu.cs:293 (Colour), src/GuitarProWizard.Core/Editing/EditorMenu.cs:303 (Unmute track). Some lines are named in other chapters, but not here. R1-C15-010 and R2-B17-008 list other places of the guide, not this one.",
+      "Other findings named here: R1-C15-010 = task SS-QB-C15-C07 (The guide names a menu list, a button's use, a column and an old preset that do not match the window); R2-B17-008 = task SS-QB-C15-C09 (Eleven small places of the guide name a label, a list or a place that the app does not have like that).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R5-U01-003: (R13-P25-006; goes before the plan where the two differ) Run EditorGuideTests; the new test stands there and also reads both quick starts.",
-      "R5-U01-003: (R18-U10-002) Name a third place, in the guide and in both quick starts, after the words about %LocalAppData%: ScoreShaper also unpacks about 20 MB of its own files for each version into the folder of temporary files. To delete them, close ScoreShaper, press Windows+R, type %TEMP%\\.net, press Enter and delete the folder ScoreShaper there. You can do this at any time, also after a change of the version: ScoreShaper makes what it needs again at the next start. The Demo and the full version share this folder. Do not delete it from the program. The test looks for all three folder names."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -184,7 +155,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R5-U01-003 no longer happens. How to see it: Open the guide with F1 and search for 'uninstall' or 'remove ScoreShaper'. (text checked against the code)",
+      "description": "R5-F20-003 no longer happens. How to see it: Right-click a note in the Editor and compare the menu with the part 'Right-click for the menu' of the guide. (text checked against the code)",
       "verification_method": "source_inspection"
     }
   ],
@@ -196,7 +167,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolSettingsStoreTests|FullyQualifiedName~EditorGuideTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
