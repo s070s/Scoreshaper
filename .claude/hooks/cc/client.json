@@ -1,0 +1,87 @@
+{
+  "id": "claude",
+  "configDirEnv": "CLAUDE_CONFIG_DIR",
+  "configDirDefault": ["~/.claude"],
+  "tempName": "claude",
+  "localInstructionFile": "CLAUDE.local.md",
+  "questionTools": [
+    { "name": "AskUserQuestion" },
+    { "name": "mcp__ccd_turn__wrap_up", "inputField": "ask" }
+  ],
+  "attributionPatterns": [
+    "^\\W*Co-Authored-By:.*(Claude|Anthropic|anthropic\\.com)",
+    "^\\W*Generated with \\[Claude Code\\]",
+    "^\\W*Claude-Session:",
+    "claude\\.ai\\/code\\/session"
+  ],
+  "backgroundTasks": {
+    "launched": [
+      "Command running in background with ID: ([A-Za-z0-9_-]+)",
+      "Command (?:did not complete within its [^\\n]{1,40} timeout and )?was moved to the background \\(ID: ([A-Za-z0-9_-]+)\\)",
+      "Command was manually backgrounded by user with ID: ([A-Za-z0-9_-]+)",
+      "Async agent launched successfully[\\s\\S]{0,400}?agentId: ([A-Za-z0-9_-]+)",
+      "Workflow launched in background\\. Task ID: ([A-Za-z0-9_-]+)",
+      "Monitor started \\(task ([A-Za-z0-9_-]+)"
+    ],
+    "finished": [
+      "<task-notification>\\s*<task-id>([A-Za-z0-9_-]+)</task-id>(?:(?!</task-notification>)[\\s\\S])*?<status>[a-z_]+</status>",
+      "Successfully stopped task: ([A-Za-z0-9_-]+)"
+    ]
+  },
+  "gitBashEnv": ["AGENT_GIT_BASH_PATH", "CLAUDE_CODE_GIT_BASH_PATH"],
+  "hookBudgetsMs": {
+    "session-start.js": 20000,
+    "sweep.js --report": 30000,
+    "user-prompt-submit.js": 10000,
+    "pre-bash.js": 10000,
+    "pre-edit-write.js": 10000,
+    "pre-read.js": 10000,
+    "permission-request.js": 10000,
+    "post-edit-write.js": 60000,
+    "stop.js": 20000,
+    "sweep.js": 60000,
+    "sweep.js --orphans": 60000
+  },
+  "shellDialect": "tool-name",
+  "agentWaitLoopForms": ["^(?=[\\s\\S]*\\s-noninteractive\\b)[\\s\\S]*\\s-(?:c|command)\\s"],
+  "clientProcessNames": ["claude.exe"],
+  "shellToolForms": [
+    "(?:^|[\\\\/\"\\s])bash\\.exe\"?\\s+-c\\s[\\s\\S]*(?:__CLAUDE_MARK_PATH|shell-snapshots[\\\\/]snapshot-)",
+    "\\$__claudeCodeScript\\b"
+  ],
+  "quickSweepInPreBash": true,
+  "toolNames": { "edit": "Write/Edit", "read": "Read" },
+  "devServerHint": {
+    "rule": "dev servers are not started from a shell",
+    "use": ".claude/launch.json or preview tools"
+  },
+  "waitHint": "run it with run_in_background: true on the shell tool and wait for its completion notice",
+  "nativeGitStatus": { "offWhenEnv": ["CLAUDE_CODE_REMOTE", "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS"], "offWhenSetting": "includeGitInstructions",
+    "projectSettingsFiles": [".claude/settings.json", ".claude/settings.local.json"] },
+  "compactNote": "Context was compacted: read wip.md in Claude's project memory folder before continuing.",
+  "foreignRoots": [
+    "~/.config/opencode", "$XDG_CONFIG_HOME/opencode", "$OPENCODE_GUARDS_CONFIG_DIR", "~/.local/share/opencode",
+    "$XDG_DATA_HOME/opencode", "~/.local/state/opencode", "$XDG_STATE_HOME/opencode", "~/.cache/opencode",
+    "$XDG_CACHE_HOME/opencode", "~/.copilot", "$COPILOT_HOME", "$LOCALAPPDATA/copilot", "$COPILOT_CACHE_HOME",
+    "~/.codex", "$CODEX_HOME", "~/.agents/skills", "<temp>/opencode", "<temp>/copilot", "<temp>/codex",
+    "$APPDATA/ai.opencode.desktop", "$APPDATA/rune-opencode", "$OPENCODE_CONFIG_DIR", "$OPENCODE_CONFIG", "$ProgramData/opencode", "~/.opencode"
+  ],
+  "ownedPaths": [
+    "~/.claude.json", "~/.claude.json.backup", "$APPDATA/Claude", "$LOCALAPPDATA/claude-cli-nodejs", "~/.local/share/claude", "~/.local/state/claude",
+    "$LOCALAPPDATA/Packages/Claude_pzs8sxrjxfjjc", "$LOCALAPPDATA/Claude-Data"
+  ],
+  "guardFiles": ["settings.json", "agents/implementer.md", "agents/reviewer.md", "agents/searcher.md", "agents/researcher.md", "agents/planner.md", "agents/writer.md", "agents/media-maker.md", "agents/tester.md", "agents/security-reviewer.md", "agents/legal-reviewer.md", "agents/releaser.md", "agents/finance-analyst.md"],
+  "guardSwitches": ["disableAllHooks"],
+  "guardSwitchCommands": [
+    "^claude(?:-code)?\\n(?:.*\\n)*--settings(?:=|\\n).*\\bdisableAllHooks\\b\\W*:\\s*true\\b",
+    "^claude(?:-code)?\\nconfig\\n(?:.*\\n)*disableAllHooks\\n(?!(?:false|off|0|no)$)(?!--)"
+  ],
+  "credentialPaths": [
+    { "path": "<config>/.credentials.json" },
+    { "path": "~/.claude.json", "use": "claude mcp list for the MCP servers" },
+    { "path": "<config>/.claude.json", "use": "claude mcp list for the MCP servers" }
+  ],
+  "configsWithSecrets": ["<config>/settings.json"],
+  "grepListsNames": true,
+  "readOnlyModes": ["plan"]
+}

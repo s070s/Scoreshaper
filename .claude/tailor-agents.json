@@ -1,0 +1,6 @@
+{
+  "packs": ["core", "dotnet"],
+  "skills": ["worktree-item-pipeline"],
+  "agents": ["writer"],
+  "guides": ["cross-cutting/ux-ui-accessibility"]
+}

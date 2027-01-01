@@ -1,0 +1,31 @@
+---
+paths:
+  - "**/*.test.*"
+  - "**/*.spec.*"
+  - "**/*Tests.cs"
+  - "**/*Test.cs"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/__tests__/**"
+  - "**/*.Tests/**"
+  - "**/test_*.py"
+  - "**/*_test.py"
+  - "**/*_test.go"
+  - "**/conftest.py"
+  - "**/pytest.ini"
+  - "**/*.Tests.ps1"
+  - "**/spec/**"
+  - "**/Tests/**"
+  - "**/vitest.config.*"
+  - "**/jest.config.*"
+  - "**/playwright.config.*"
+---
+
+## Tests
+- The `workflow:` line (an agent: the test keys of its brief): `tests` = how tests are written (`tdd`: a failing test first, skill tdd; `first`: the change's tests first, happy paths, errors, edge cases; `after`: code, then tests; `off`: none); `test_each_task=on`: each task's related tests after it, `off`: no run while working but a `tdd` test's own and maintainable-code's two; `test_end=on`: one run after the last task, the whole suite (`test_scope=all`) or the change's related tests (`related`); `test_gate=commit`/`push`: the whole suite passes before each commit/push.
+- Scope every run to the changed code and what depends on it: the runner's related/changed mode when it has one, else the test files/packages that reference the changed modules (find references with `rg`/ast-grep); monorepo: the affected package or the workspace filter (`--filter`, `affected`, `-p`), never the root all-packages task; quiet reporter, never `--watch`; failures → rerun only those. A project task that runs everything is no reason to run everything: pass scoping args or call the runner directly. Intermediate commits need only these green.
+- Test impact: for every changed file (code, data, docs, fixtures, templates, config) also run every test that names or reads it (`rg -l <file name or key> <test folders>`) and the golden, snapshot or byte-identity tests of whatever is generated from it; a size or time budget the change touches → run its budget check, and above ~95 % of the budget shorten now, before integration.
+- With `test_each_task=on` a new or changed test runs at once, filtered to itself, before any wider run. It must match the runner's file patterns (a test file outside its globs never runs: check the config's include list); assert exact expected values or whole lines, never a bare token that other output also contains.
+- A failure: read its log and fix the cause before running anything again; rerun only the failed files; never rerun an unchanged tree or "to see if it passes" (that is flake work: skill flake-triage); the same failure twice → skill debug-protocol.
+- A failing test means the code is wrong until shown otherwise: change its expectation only when the task intentionally changed that behavior. A failure you cannot tie to your diff → verify it on HEAD first (a `<temp>` worktree of HEAD; with `ci=github-actions` also the CI log via `gh run view <id> --log-failed`); pre-existing → fix it too, in its own commit (CLAUDE.md Workflow 5).
+- Full suite and e2e: when the `workflow:` line's `test_end`, `test_scope` or `test_gate` call for it (defaults: never; `/workflow` lists the other values), when I ask, or when dependents cannot be enumerated (dependency upgrade, build/test config, global test setup). Each run is on the committed clean tree (`test_gate=commit`: on the tree about to be committed), in the background while you continue, never interrupted, through `heavy.mjs --cache --gate`. The implementer, the reviewer and the landing gate share one pass: nobody reruns a suite that already passed on the same commit. Store its duration in project memory.

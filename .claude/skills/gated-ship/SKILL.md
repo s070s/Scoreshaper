@@ -1,0 +1,110 @@
+---
+name: gated-ship
+description: Land finished work on a remote branch (merge, push, ship it), or past a known CI flake. Not for live site deploys (visual-safe-deploy).
+---
+
+# Gated ship
+
+Push only what was actually tested. The script records the SHA first, stops at the first non-zero exit, re-checks HEAD
+and the working tree at the end, and pushes `<testedSha>:<branch>`, never "whatever the branch is now".
+
+Apply gate-and-ci-verdict's verdict rule to every output here. A push that deploys a live site belongs to
+visual-safe-deploy; this skill only does that push as its step 7, after its comparison and the Owner's go. A failure
+that is not on the profile's known-flake list and passes on rerun is a bug for flake-triage, not a retry.
+
+Script paths are in this skill's folder: `node "$HOME/.claude/tailor-agents/skills/gated-ship/scripts/<script>"` (the quoted
+`$HOME` form works in PowerShell and Git Bash; `~` does not reach node from PowerShell). Quote paths with spaces.
+
+## 0. Read the project profile first
+Read `.claude/project-profile.md` (walk up from the working directory). You need: the repos and which push is a
+production deploy, the full check chain, the e2e command + run count + its environment, the GitHub `owner/repo`,
+known flaky CI patterns, and the git policy (standing go to push?). If missing, ask the user once for: the check
+command(s); the e2e command (or none) and how many runs; the remote/branch; whether a push there deploys anything;
+whether you may push after green checks; known flaky CI errors (or none). Write the profile and continue.
+
+## Steps
+1. **Target and permission.** Name the repo and branch from the request. Ambiguous (several repos fit) → ask; never
+   default to a production-deploy repo. If the profile marks this repo/branch as a production deploy (a live client
+   site), stop and use visual-safe-deploy: unit checks do not show what visitors will see. Otherwise go ahead only with
+   the profile's standing go for this repo and branch or the user's go for this job ("merge and push" is that go; it
+   never skips the gate); else ask once ("All checks pass on <sha>. Push to <branch>?").
+   **Push review** (the `workflow:` line's `review_push`, default `agent`; `review=off`: none; `review_push=off`: none unless `review_at=push`):
+   before `land.mjs` or any push, run `node "$HOME/.claude/scripts/workflow.mjs" review-kind --range <upstream>..HEAD --config-dir "$HOME/.claude"`
+   (no upstream: `--range <remote default branch>..HEAD`, e.g. `origin/HEAD..HEAD`; `--range HEAD` only for a repo the remote does not have yet); it lists the commits that had only a self-review. One `reviewer` pass over that range
+   (never a lighter review), every finding fixed and committed, then the gate; nothing listed: no review.
+   With `review_at=push` this is the only review, whatever `review_push` says: it covers the whole range, and
+   `review-kind --base "$(git merge-base HEAD <upstream>)"` names its kind (`review_push=agent`: always the `reviewer`). With
+   `push=never` it runs once at the end of the work. A worktree branch counts its commits the same way.
+2. **Clean state and merge.** Commit everything that belongs in the push; the gate refuses tracked changes. Untracked
+   files (`git status --porcelain`): delete only those a helper or this job created, listed by name; list every other one
+   and ask (it may be the user's unsaved work, which exists nowhere else). Land branches with `git merge --no-ff` (busy
+   main checkout: a detached temp worktree, parallel-helpers step 4.2). Don't run a build in a checkout whose dev server
+   is running. Route: a reviewed worktree branch with a gate command lands with `land.mjs` (options, result fields,
+   failure states: `reference.md` "land.mjs"); a profile with an e2e command or a server uses `gated-push.mjs` (step 4).
+   Both: pass the profile's chain as land's `--gate`. Write the gate as
+   `node "$HOME/.claude/scripts/heavy.mjs" --gate --cache -- <suite>` and `--timeout` above 30 plus the suite's minutes.
+3. **Prepare the e2e environment** the profile describes (server on a free port, temp data folders, temp secrets file
+   that does not exist). The e2e server never runs in `--repo` (the chain's build would break it or give false e2e
+   failures). Start it from a second, detached checkout of the tested commit:
+   `git -C <repo> worktree add --detach "<workspace>\<Repo>-wt-e2e" HEAD`, dependencies per the profile (e.g. a real
+   node_modules copy with robocopy, not a junction), then the profile's server command with that worktree as its working
+   directory through `.claude/launch.json` and the preview tools (`preview_start`), never a background shell (a Playwright `webServer` stays allowed); note the
+   server's PID. The gate still runs (chain + e2e) in `--repo`, with `BASE_URL` pointing at that server. A `--dry-run`
+   with `--e2e` needs the server too; one without does not.
+4. **Run the gate** (long — run it in the background through `heavy.mjs` and wait for the notification; don't poll), as one line (a trailing `\` continues a line only in bash):
+   ```
+   node "$HOME/.claude/tailor-agents/skills/gated-ship/scripts/gated-push.mjs" --repo <local path> --chain "<profile check chain>" --e2e "<profile e2e command>" --runs <N> --remote origin --branch <branch> --log <scratch>/gate.log
+   ```
+   - Through `heavy.mjs`: start the whole call as `node "$HOME/.claude/scripts/heavy.mjs" --gate -- node "<…>/gated-push.mjs" …`
+     (no `--cache` on this call: a cached reprint would skip the push; `--gate` queues the whole gate first in line for up to 30 minutes). The chain runs in cmd.exe, where `~` and `$HOME`
+     do not expand: write each suite step as `node <absolute config folder, forward slashes>/scripts/heavy.mjs --gate --cache -- <suite>`
+     (it runs in the outer job's slot, and a second run of an unchanged commit reprints the pass).
+   - Environment variables (BASE_URL, E2E_SITES_DIR, TEMP/TMP, the temp secrets path): set them in the shell that
+     launches the script; no `VAR=x cmd` inside `--chain`.
+   - A chain part with `cd` or `set` (`cd web && npm test`) goes in as `--step "cd web && npm test"`; as `--chain` it is
+     refused. An e2e command that repeats itself (e.g. its own `--runs 2`) gets `--runs 1`, or it runs N×N times.
+   - `--dry-run` runs every check without pushing (no go yet, or the user wants to look first). It merges nothing and
+     skips step 6: the report says both ("no merge, no push, CI not watched: nothing was pushed"). After the go, with HEAD
+     still on the dry run's `testedSha`, push with `--from-log <that log>` plus the same `--chain`/`--e2e`/`--runs`/`--remote`
+     instead of rerunning the checks.
+   - The last line is `SUMMARY {…}` (`stepsPassed/stepsTotal`, `e2ePassed/e2eTotal`, `pushed`, `reason`); report
+     counts from it after the run, never from the profile and never written before the run. Refusals, other options
+     and reporting an e2e command with its own runs: `reference.md` "gated-push.mjs".
+5. **On failure:** read the failing step's last lines, printed before the gate's FAIL line (also in `--log`; full output
+   in the background task output or heavy.mjs's log), fix the cause, commit, rerun the whole gate. Don't push by hand
+   around the gate. A go means "push when the gate passes": "push it anyway" on a failed result is not a go for it; only
+   a fully passed rerun pushes. A step that rewrites tracked files (generated code) stops the gate with "tracked files
+   changed": commit the regenerated files and rerun. A local `--no-ff` merge stays unpushed meanwhile: fix forward
+   (commit on top, rerun). To abandon the merge instead, ask first, then `git reset --keep <merge sha>^1`, the commit
+   before the merge (with fixes on top, `git log --merges -1` names the merge sha); the feature branch keeps its commits.
+   A merge made in a detached temp worktree is on no branch: remove that worktree instead.
+6. **Watch CI once** after a real push, only with `ci=github-actions` (order: the project's `workflow.json`, then the `Settings:` line of its
+   CLAUDE.md, then the user file; the `workflow:` line printed at session start shows the two files' values); with `ci=off` skip this step and report "CI: off by setting", never "CI unchecked":
+   ```
+   node "$HOME/.claude/tailor-agents/skills/gated-ship/scripts/ci-check.mjs" --repo <owner/name> --sha <testedSha> --branch <branch> --flaky "<pattern>" [--flaky "<pattern>"] [--timeout <minutes>]
+   ```
+   (`--repo` here is the GitHub `owner/name`; `--sha` needs the full id: `testedSha` of the SUMMARY, after land.mjs its
+   `mergeShaFull`.) It watches every workflow of the commit on that branch once and reruns a known-flake failure once
+   (never a run already on attempt 2+). Run it in the background; no polling loop, cron or wake-up around it. Judge by
+   gate-and-ci-verdict's rule (summary line, duration vs usual; `--summary-re "<regex>"` prints matching log lines).
+   `--timeout` is the overall deadline in minutes (default 30); on timeout it prints `CI unchecked: timed out` and exits
+   3, which is not a pass. `CI unchecked: <reason>` (gh missing, bad answer, no run) is reported as unchecked, never as
+   green.
+   **CI failed outside a gate run** (the user reports "CI failed after my push with <error>"; this applies even with
+   `ci=off`): `references/ci-failed.md`.
+7. **Stop the e2e server** by its PID (never kill by name), then remove its worktree
+   with `node "$HOME/.claude/tailor-agents/skills/parallel-helpers/scripts/worktree.mjs" remove --repo <repo> --name <Repo>-wt-e2e`. It refuses
+   unsaved files: report its reason and never add `--force` on your own. Then
+   delete the temp folders the run created (only those; others: list and ask).
+8. **Report:** "<branch> <sha> pushed — checks <a>/<b>, e2e <c>/<d>, CI <e>/<f> (<retried once: flake>)" (dry run: "CI
+   not watched, nothing pushed") or the first failure with its reason and what you did. Use the owner-report format when
+   the reader is non-technical.
+
+## Hard rules
+- Never push a production-deploy repo from this skill except as visual-safe-deploy's final push after its OK.
+- Never push when any step or e2e run failed, when HEAD moved, or when the tree changed during the checks.
+- Never force-push or rebase a shared branch; merges land `--no-ff` before the gate runs.
+- Follow the profile's Forbidden section. Never read secrets or tokens (no `gh auth token`); e2e uses temp,
+  non-existent secrets files. Never contact a real client from a test.
+- Retry a CI failure only when it matches a profile flaky pattern, and only once; anything else is a real failure.
+- Keep the repo's line endings.

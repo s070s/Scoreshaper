@@ -1,0 +1,26 @@
+---
+name: test-coverage
+description: "Measure coverage, test uncovered critical code, find weak tests by mutation testing. Use to improve coverage."
+---
+
+Every build, test and tool run below is a heavy job: `node "$HOME/.claude/scripts/heavy.mjs" -- <cmd>`. Output goes to
+`<temp>/test-coverage/`, never into the repo.
+
+1. Plan: `node "${CLAUDE_SKILL_DIR}/../performance-engineering/scripts/plan.mjs" <project folder> --roles tests,coverage,mutation`.
+   The plan ends with what its "install now", "only after the user agrees" (project dependencies such as a coverage package too) and "by hand" lines mean (skill fresh-pc-setup, `-DryRun` first).
+2. Read the tech guides the plan prints before writing code. Tests must pass first.
+3. Baseline: run the coverage command; record total and per-file coverage in `<temp>/test-coverage/before.md`.
+   Only the numbers were asked for → report them with the most critical uncovered places and stop here.
+4. Pick the uncovered code that matters: business rules, branches, error paths, parsing, security checks, edge cases.
+   Skip generated code, trivial getters and glue; a line count is not the goal.
+5. Add tests in the project's existing test setup, in its style and folders (no setup yet → ask before adding one).
+   Each test asserts behavior (results, errors), not implementation; no sleeps, no network, fixed time zone and seeds.
+   A test that fails on correct-looking code found a bug: skill debug-protocol.
+6. Mutation run where the plan offers a tool (on the changed or critical modules first, it is slow): each surviving
+   mutant shows a test that does not check enough; strengthen that test, then rerun.
+7. Rerun tests and coverage. Report: before/after coverage (total and per file touched), mutation score if run, tests
+   added by `path:line`, and the tools that could not run.
+
+Not for planning tests from a specification or on several levels: skill test-suite.
+
+Rules: never lower a threshold, exclude files from coverage or skip tests to raise a number.

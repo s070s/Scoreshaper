@@ -1,0 +1,132 @@
+'use strict';
+// apply_patch texts ("*** Begin Patch" ... "*** End Patch") turned into the edit payloads pre-edit-write.js and
+// post-edit-write.js read, one per file. Shared by the client adapters whose edit tool sends a patch text instead of a
+// file path (Codex's apply_patch). Node built-ins only; no hook runs this file itself.
+const path = require('path');
+
+const PATCH_START = '*** Begin Patch';
+// Codex trims the first line of a file's section before it reads it, so spaces around a header still name a file;
+// inside an Update File section only a line that starts with *** ends the section, and a space-led line is context,
+// so there a space-led header line stays a line of the current file (its + and - lines are not moved to another file).
+// Rust's str::trim also strips U+0085 (next line), which the JS \s lacks.
+const WHITESPACE = '[\\s\\u0085]';
+const FILE_HEADER = new RegExp(`^${WHITESPACE}*\\*\\*\\* (Add|Update|Delete) File: (.+?)${WHITESPACE}*$`);
+const LEADING_SPACE = /^\s/;
+const MOVE_HEADER = new RegExp(`^${WHITESPACE}*\\*\\*\\* Move to: (.+?)${WHITESPACE}*$`);
+// Fields a tool input may carry the patch text in (Codex: command).
+const PATCH_FIELDS = ['command', 'input', 'patch', 'patchText'];
+
+const isText = value => typeof value === 'string' && value !== '';
+
+// File paths and the added and removed lines of a patch text ("*** Update File: path", "*** Move to: path",
+// "+added", "-removed"), in patch order: [{ action, filePath, moveTo, moveTargets[], added[], removed[], hunks[] }].
+// moveTo is the move line Codex reads (the line right after an Update header). moveTargets lists every move-like line of
+// the section, a space-led context line included, so a target Codex might still use is never left unchecked. hunks
+// splits an update at each @@ and *** line: [{ removed[], added[], before[], after[] }], where before and after are the
+// hunk's whole old and new lines, context included (Codex reads an empty line as an empty context line).
+function parsePatch(patchText) {
+  const files = [];
+  let current = null;
+  let openHunk = null;
+  let expectMove = false;
+  for (const line of String(patchText || '').split(/\r?\n/)) {
+    const afterHeader = expectMove;
+    expectMove = false;
+    const isUpdateContext = current !== null && current.action === 'Update' && LEADING_SPACE.test(line);
+    const header = isUpdateContext ? null : FILE_HEADER.exec(line);
+    if (header) {
+      current = { action: header[1], filePath: header[2], moveTo: null, moveTargets: [], added: [], removed: [], hunks: [] };
+      files.push(current);
+      openHunk = null;
+      expectMove = header[1] === 'Update';
+      continue;
+    }
+    const move = MOVE_HEADER.exec(line);
+    if (move && current) {
+      current.moveTargets.push(move[1]);
+      if (afterHeader && current.moveTo === null) current.moveTo = move[1];
+      openHunk = null;
+      continue;
+    }
+    if (!current) continue;
+    if (line.startsWith('***') || line.startsWith('@@')) {
+      openHunk = null;
+      continue;
+    }
+    const isAdded = line.startsWith('+');
+    const isChanged = isAdded || line.startsWith('-');
+    const isContext = current.action === 'Update' && (line === '' || line.startsWith(' '));
+    if (!isChanged && !isContext) continue;
+    if (!openHunk) {
+      openHunk = { removed: [], added: [], before: [], after: [] };
+      current.hunks.push(openHunk);
+    }
+    if (!isAdded) openHunk.before.push(line.slice(1));
+    if (isAdded || isContext) openHunk.after.push(line.slice(1));
+    if (!isChanged) continue;
+    (isAdded ? current.added : current.removed).push(line.slice(1));
+    (isAdded ? openHunk.added : openHunk.removed).push(line.slice(1));
+  }
+  return files;
+}
+
+// True when the text holds a patch (a "*** Begin Patch" line).
+function hasPatch(text) {
+  return typeof text === 'string' && text.includes(PATCH_START);
+}
+
+// The patch text of a tool input: the input itself when it is a text, else its first field that holds a patch; null
+// when there is none.
+function patchTextOf(toolInput) {
+  if (typeof toolInput === 'string') return hasPatch(toolInput) ? toolInput : null;
+  if (!toolInput || typeof toolInput !== 'object') return null;
+  const field = PATCH_FIELDS.find(name => hasPatch(toolInput[name]));
+  return field ? toolInput[field] : null;
+}
+
+// A patch path as the tool means it: a relative path is relative to the session's folder.
+function resolveFrom(directory, filePath) {
+  if (!isText(directory) || !isText(filePath)) return filePath;
+  return path.resolve(directory, filePath);
+}
+
+// The Claude-hook payload of one patched file at one path. An added file is a Write of its whole text (Codex ends each
+// + line with a newline), so the checks compare it with the file's current text as they do for any Write; an update is
+// an Edit with one old/new pair per hunk, so a silencer moved from one hunk to another still counts as added. An update
+// also carries `patched`, next to tool_input: the file its text comes from (another one than file_path for a move
+// target) and, for each edit, the hunk's old and new lines with their context, which say where the edit lands.
+function payloadFor(file, target, directory, resolve) {
+  const filePath = resolve(directory, target);
+  if (file.action === 'Add') {
+    return { tool_name: 'Write', tool_input: { file_path: filePath, content: file.added.map(line => `${line}\n`).join('') } };
+  }
+  const hunks = file.hunks.filter(hunk => hunk.removed.length > 0 || hunk.added.length > 0);
+  const edits = hunks.map(hunk => ({ old_string: hunk.removed.join('\n'), new_string: hunk.added.join('\n') }));
+  const payload = { tool_name: 'Edit', tool_input: { file_path: filePath, edits } };
+  if (file.action !== 'Update') return payload;
+  const patched = {
+    source: resolve(directory, file.filePath),
+    hunks: hunks.map(hunk => ({ before: hunk.before.join('\n'), after: hunk.after.join('\n') })),
+  };
+  return { ...payload, patched };
+}
+
+// Claude-hook edit payloads ({ tool_name, tool_input: { file_path, content | edits } }, see payloadFor) for a patch
+// text: one per file, and one more for each move target. includeDeleted = false leaves deleted files out (nothing
+// is left to check after the edit); resolve(directory, filePath) is for a client that opens more path forms than a
+// plain relative or absolute one.
+function editPayloads(patchText, directory, { includeDeleted = true, resolve = resolveFrom } = {}) {
+  return parsePatch(patchText)
+    .filter(file => includeDeleted || file.action !== 'Delete')
+    .flatMap(file => [file.filePath, ...new Set([file.moveTo, ...file.moveTargets])]
+      .filter(Boolean)
+      .map(target => payloadFor(file, target, directory, resolve)));
+}
+
+// The one pre-edit-write.js payload of an edit call with these file payloads (at least one): a single file as it is,
+// several as a batch, so a patch over many files starts one guard process.
+function editCall(base, edits) {
+  return edits.length === 1 ? { ...base, ...edits[0] } : { ...base, batch: edits };
+}
+
+module.exports = { PATCH_START, editCall, editPayloads, hasPatch, parsePatch, patchTextOf };

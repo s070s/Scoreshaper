@@ -1,0 +1,20 @@
+{
+  "clarify": "normal",
+  "plan": "brief",
+  "requirements": "light",
+  "tasks": "list",
+  "implement": "on",
+  "tests": "first",
+  "test_each_task": "off",
+  "test_end": "on",
+  "test_scope": "related",
+  "review": "off",
+  "review_small": "80",
+  "review_at": "auto",
+  "review_push": "off",
+  "commit": "auto",
+  "push": "auto",
+  "docs": "on",
+  "report": "brief",
+  "model_fit": "on"
+}
