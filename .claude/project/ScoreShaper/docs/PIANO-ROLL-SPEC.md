@@ -140,7 +140,7 @@ and are tested in `tests/GuitarProWizard.Tests/Editing/PianoRoll/`; the App only
   tool (BR-GE8, FR-D04), Shift+drag = copy (BR-GE9, FR-C03), right-drag = erase (FR-B05), middle-drag = pan (FR-A14),
   double-click on empty space adds a note (BR-GE12), double-click on a note selects that pitch in the bar (BR-GE13),
   Esc or right-click cancels a drag (BR-GE44), auto-scroll at the edges (BR-GE25).
-- Tools: Pencil (V), Select (E), Erase (hold X), Chord stamp (S); tool buttons above the roll show their key letter
+- Tools: Pencil (V), Select (E), Erase (hold X), Chord stamp (S); the tooltip of each tool button above the roll gives its key letter
   (BR-GE21); the last tool is remembered (FR-B29).
 - Roll keys are rows in `EditorKeys` with a new `Scope` (`Editor` or `Roll`); `KeyList_UsesNoKeyTwice` checks each
   scope on its own and the roll scope against the Editor's Ctrl and F keys it must not take (BR-GE5). The Shortcuts
