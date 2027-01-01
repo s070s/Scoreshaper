@@ -1,12 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C17-C03",
+  "task_id": "SS-QB16-C17-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.16716204925,
-    "status": "todo",
+    "execution_order": 1229.176653108,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C02-A01",
+      "SS-QB-C02-A02",
+      "SS-QB-C17-C07"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:41Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:31:13Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R15-S06-002: The question that comes up in the middle of a big run is answered by the key you just press in the Editor: Esc or Enter stops the whole run",
-    "objective": "R15-S06-002: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored.",
+    "title": "Fix R16-VT16-001: Watch folder: when a song is changed, songs and riffs that were left out as the same music as its old version are never made, and the table g…",
+    "objective": "R16-VT16-001: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S06-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT16-001)"
     }
   },
   "context": {
@@ -61,27 +65,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/DialogWindow.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/RunSizeGuard.cs",
+        "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -91,7 +95,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-S06-002 (low, ux): During a long run you can go on working in the Editor. When the run has written about 2,000 files without a Preview before it, a window comes up over whatever you do and asks whether to continue. If you press Esc at that moment (to take a selection away) or Enter (to confirm a value in the side panel or a tool window), this key goes to the question and means no. The window is gone before you have read it, and the run stops for good. The only sign is a line on the Start page that says 'You stopped the run'. Fix: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored."
+        "description": "R16-VT16-001 (low, functional): While a folder is watched, 'Riff.gp' is made. Then 'Band - Riff.gp' with the same music comes in and is left out: 'Same music as Riff.gp, saved as Riff - 01.gp'. Now you change Riff.gp in the Editor and save it. Its parts are made again and written over. The music of 'Band - Riff.gp' is now in no file of the save folder, but its row still names Riff - 01.gp, which holds something else. The same happens in a riff library: a riff that was left out of song B because song A had it is gone when A is changed. Only a normal Process, for which watching must be stopped, makes them. Fix: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none."
       }
     ],
     "non_functional": [],
@@ -100,7 +104,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-S06-002: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored."
+        "R16-VT16-001: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none."
       ],
       "out_of_scope": []
     },
@@ -148,9 +152,10 @@
   },
   "implementation": {
     "guidance": [
-      "R15-S06-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R15-S06-002: A question that a job asks by itself uses the same window as a question that answers a click. There Enter and Esc are safe, because the user has just asked for it; here they can belong to something else.",
-      "Proof R15-S06-002: src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:61 (NewSizeGuard) shows Dialogs.Ask from the run, at any time and over any page. src/GuitarProWizard.App/Dialogs.cs:347 (Ask) gives the window the buttons Continue and Cancel. src/GuitarProWizard.App/DialogWindow.xaml.cs:64 and :72 make Cancel the button that Enter presses, and lines 113-117 close the window at Esc; both give false. src/GuitarProWizard.Core/Batch/RunSizeGuard.cs:55-59 (MayWrite) then sets WasStopped and calls stopRun, which cancels the run (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:64); hasAsked is set, so it is not asked again. The Editor uses these keys all the time: Esc clears the selection (src/GuitarProWizard.Core/Editing/EditorKeys.cs:470) or cancels in the piano roll (:556), Enter and Esc end typing in the side panel (src/GuitarProWizard.App/EditorView.xaml.cs:263-270). The owner of the question is the window in front (src/GuitarProWizard.App/Dialogs.cs:577, CurrentOwner), so it also comes up over an open tool window in which Enter means OK. Nothing in the window waits for a moment or for a mouse click. The other question of a run, about moving copies (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:76), comes up in the same way; there a stray key only leaves the copies where they are.",
+      "Do this after SS-QB-C02-A01, SS-QB-C02-A02, SS-QB-C17-C07: this fix stands on it.",
+      "Root cause R16-VT16-001: A song that was left out because of another song is not tied to it, so nobody asks again when the other one changes.",
+      "Proof R16-VT16-001: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151-157 runs only the songs that the watcher reported, here Riff.gp. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:112 takes only earlier songs with the status Success for the comparison, so the song that was left out is not looked at again. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:328 with src/GuitarProWizard.Core/Export/FileNamer.cs:276 lets Riff.gp write over its own files. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:415-435 (AddWatchLines) speaks only of the songs of the group, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 keeps the old row with the old reason. The same for an exact copy with Exact copies = Skip (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:51) and for parts with Also across songs (src/GuitarProWizard.Core/Batch/SongProcessor.cs:658-662). The planned second pass of R1-C02-001 and R1-C02-002 processes again only what was left out in the same run, not in an earlier group of the watch session.",
+      "Other findings named here: R1-U02-004 = task SS-QB-C04-A02 (After the app was closed, the watch folder no longer updates changed songs that already have results); R1-C02-001 = task SS-QB-C02-A01 (\"Skip same music\" leaves out a song although the song it is compared with was never saved); R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved); R1-C02-012 = task SS-QB-C17-C07 (The watch folder forgets new songs when the disk is nearly full).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -171,7 +176,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-S06-002 no longer happens. How to see it: Without a Preview, start Process on a folder with a preset for 1-bar riffs that makes more than 2,000 files, go to the Editor and press Esc again and again. At 2,000 files the run stops without a question that you could read. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R16-VT16-001 no longer happens. How to see it: All settings, Library: Skip same music on. Start Watch folder, copy Riff.gp in and wait, then copy the same song in with another title inside and the name Band - Riff.gp: it is skipped. Change some notes of Riff.gp in the Editor and save. The save folder holds the new Riff only; the row of Band - Riff.gp still says that its music is saved there. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -183,7 +188,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RunSizeGuardTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

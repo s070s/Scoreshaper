@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C18-C02",
+  "task_id": "SS-QB14-C18-C05",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1772878863335,
-    "status": "todo",
+    "execution_order": 1229.1648433301666,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:31:15Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:57Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R16-T14-001: The second press of a double click on a button reaches whatever stands there afterwards: the gear closes All settings again, Find the notes st…",
-    "objective": "R16-T14-001: One rule for the whole app instead of a guard on each button. A class handler for PreviewMouseLeftButtonDown and PreviewMouseLeftButtonUp of Window, registered once at the start, remembers the last press that hit a button (the button, the time, the place on the screen). A press within the double click time of Windows and a few pixels of that place, which lands on anything other than the same button, is marked as handled, together with its release (the lines of the preset list act on the release). The question itself is a small function in Core with these inputs and tests: the same button passes (bar steps, + and -, zoom), another button or the music is swallowed, a press after the double click time passes, a press far away passes, a first press that hit no button passes. Two buttons stay the same button while the note under them changes: 'Keep note' and 'Delete note' in the Editor get a three-line handler that ignores a press with ClickCount above 1; Next unsure note keeps taking every click. On the Audio page a stopped search says 'Stopped. No notes were saved.' in the quiet line under the buttons. Live check with a double click on each: gear, Find the notes, Start over and Check the notes, a quick choice, Stop watching, OK of a save notice, Accept all unsure notes, OK of Quantize and of Strum over the full piano roll, Off scale, track changes (also Up and Down), the x of a chord row, Keep and Delete note; and that fast clicks on Next bar, + and zoom all count.",
+    "title": "Fix R14-Q15-001: On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text windows, the tool windows and the lists; only tab…",
+    "objective": "R14-Q15-001: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T14-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q15-001)"
     }
   },
   "context": {
@@ -61,7 +61,31 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
         "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TextWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ShortcutsWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ExportWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PrintWindow.xaml",
         "purpose": "named in the finding"
       },
       {
@@ -69,15 +93,11 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": ".claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/LazyArea.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       }
     ],
@@ -87,7 +107,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-T14-001 (low, ux): Many people double-click on buttons. Where a button makes something else appear or move under the mouse, the second press goes there. The gear opens All settings, and Done, which lies over nearly the whole gear, closes it at once. On the Audio page 'Find the notes' starts the search and Stop ends it without a word. On the Start page a quick choice such as 'Key and tuning' opens the list of presets over itself, and the second click picks a preset of that group. OK of a tool window closes it, and the second press lands in the piano roll: on a side button such as Strum or Quantize, which then changes the selected notes, or on the grid, where the Pencil writes a note. 'Stop watching' brings 'Open folder' under the mouse. OK of a save notice and 'Accept all unsure notes' let the song strip move up, so the music jumps to a far bar. In the lists of off scale notes, track changes and the chord row the next line is taken too, and Keep note or Delete note also decides the next unsure note. Fix: One rule for the whole app instead of a guard on each button. A class handler for PreviewMouseLeftButtonDown and PreviewMouseLeftButtonUp of Window, registered once at the start, remembers the last press that hit a button (the button, the time, the place on the screen). A press within the double click time of Windows and a few pixels of that place, which lands on anything other than the same button, is marked as handled, together with its release (the lines of the preset list act on the release). The question itself is a small function in Core with these inputs and tests: the same button passes (bar steps, + and -, zoom), another button or the music is swallowed, a press after the double click time passes, a press far away passes, a first press that hit no button passes. Two buttons stay the same button while the note under them changes: 'Keep note' and 'Delete note' in the Editor get a three-line handler that ignores a press with ClickCount above 1; Next unsure note keeps taking every click. On the Audio page a stopped search says 'Stopped. No notes were saved.' in the quiet line under the buttons. Live check with a double click on each: gear, Find the notes, Start over and Check the notes, a quick choice, Stop watching, OK of a save notice, Accept all unsure notes, OK of Quantize and of Strum over the full piano roll, Off scale, track changes (also Up and Down), the x of a chord row, Keep and Delete note; and that fast clicks on Next bar, + and zoom all count."
+        "description": "R14-Q15-001 (low, ux): On a laptop or tablet with a touchscreen you push a page up with a finger to read on. Most programs do that. In ScoreShaper nothing moves on the pages of All settings, on the three steps of the Start page, in the text windows, in the tool windows, in the Details panel of the Editor, in the lists of tracks in Export and Print, and in lists such as the presets, the songs at the left of the Editor and the fingerings of the Chord library. You must hit the narrow scroll bar at the side with the finger, or use the touchpad or a mouse. Tables, such as the results, and text boxes do scroll with a finger, so the program does it in one place and not in the next. Fix: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up."
       }
     ],
     "non_functional": [],
@@ -96,7 +116,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-T14-001: One rule for the whole app instead of a guard on each button. A class handler for PreviewMouseLeftButtonDown and PreviewMouseLeftButtonUp of Window, registered once at the start, remembers the last press that hit a button (the button, the time, the place on the screen). A press within the double click time of Windows and a few pixels of that place, which lands on anything other than the same button, is marked as handled, together with its release (the lines of the preset list act on the release). The question itself is a small function in Core with these inputs and tests: the same button passes (bar steps, + and -, zoom), another button or the music is swallowed, a press after the double click time passes, a press far away passes, a first press that hit no button passes. Two buttons stay the same button while the note under them changes: 'Keep note' and 'Delete note' in the Editor get a three-line handler that ignores a press with ClickCount above 1; Next unsure note keeps taking every click. On the Audio page a stopped search says 'Stopped. No notes were saved.' in the quiet line under the buttons. Live check with a double click on each: gear, Find the notes, Start over and Check the notes, a quick choice, Stop watching, OK of a save notice, Accept all unsure notes, OK of Quantize and of Strum over the full piano roll, Off scale, track changes (also Up and Down), the x of a chord row, Keep and Delete note; and that fast clicks on Next bar, + and zoom all count."
+        "R14-Q15-001: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up."
       ],
       "out_of_scope": []
     },
@@ -144,12 +164,9 @@
   },
   "implementation": {
     "guidance": [
-      "R16-T14-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R16-T14-001: A second press that belongs to a double click is treated as a new click on whatever has come to that place in the meantime.",
-      "Proof R16-T14-001: src/GuitarProWizard.App/MainWindow.xaml:74-77 (SettingsButton) is the last button of the header, at the right edge of the window's grid and 36 pixels wide (style IconButton, src/GuitarProWizard.App/App.xaml:302); src/GuitarProWizard.App/MainWindow.xaml:1175 lays SettingsArea over the same grid from the same top edge. In src/GuitarProWizard.App/SettingsPage.xaml:37-42 Done is the last button of the first row, at the same right edge and at least 88 pixels wide, so it covers the whole place of the gear. Both work on the first complete click: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:211 (ToggleSettings) and :214 (CloseSettings); neither looks at the time or at a double click. The page is built inside the first click (src/GuitarProWizard.App/LazyArea.cs, OnVisibleChanged), so a second click made meanwhile waits and then lands on the finished page.",
-      "The same fault, seen at another place (R16-T14-002); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Audio: a double click on 'Find the notes' starts the search and stops it at once, without a word, because Stop appears under the mouse. The three pages lie in one grid cell. src/GuitarProWizard.App/AudioView.xaml:149-151 puts Find the notes at the right end of the bottom line, :229 puts Stop there (DockPanel.Dock Bottom, HorizontalAlignment Right) and :251 puts Check the notes there. Stop is about half as wide, so it lies under the right half of Find the notes. src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:151 (FindNotesAsync) shows the working page inside the first click; :207 (Stop) cancels without a question; :174 goes back to the first page and sets no sentence. src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:197 (CheckNotes) saves the song and opens it. Its older plan: Use the small property of R16-T14-001 on Stop and on Check the notes: a press that is the second half of a double click does nothing. For the last moment of the job also keep Check the notes from taking a press in the first half second after the result page has come. After Stop show a line on the first page, for example 'Stopped. No notes were saved.' (ChoiceProblem is red, so use the quiet line SavedNotice). Tests: the text after a stopped job in the view model's rule in Core; the property over the XAML text. Live check: double click on Find the notes: the job goes on. Checker: True: Find the notes src/GuitarProWizard.App/AudioView.xaml:149-151 and Stop :229 lie on each other (the right half of the button), and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:172-175 goes back to the first page without a sentence. Same cause as R16-T14-001, whose fix now covers it, with the line after a stop.",
-      "The same fault, seen at another place (R16-T14-003); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: A double click on Delete or Keep takes the next one too: the next unsure note, the next line of the Off scale list, the next track change. Unsure notes: src/GuitarProWizard.App/EditorView.xaml:727 and :729 stay in place as long as notes are left; src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs:98 (RunReview) runs the action and calls MoveToCurrentUnsure in the same click, and src/GuitarProWizard.Core/Audio/AudioReview.cs:70 (Resolve) has made the next note the current one. Off scale: src/GuitarProWizard.App/PianoRollView.xaml:99-104 are buttons of one width on every line, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:241 (RefreshOutOfScale) hands over a list without the changed note, so the next line takes its place. Track changes: src/GuitarProWizard.App/SettingsPage.xaml:542-545 and src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:314 (RemoveOperation), which asks nothing; two changes of the same kind have the same height. The x of a chord row in the tool windows is the same (src/GuitarProWizard.App/ToolDialog.Chords.cs:36-42), but there Cancel helps. No click counter anywhere. The Kit map, My scales and Parts are safe: they ask or need a new choice. R10-L16-004 is about lines that look alike, R1-U08-009 and R13-P11-001 are about other faults of Delete note. Its older plan: Use the small property of R16-T14-001 on Keep note, Delete note, the Delete and Snap of the Off scale lines, Delete of a track change and the x of a chord row: the second press of a double click does nothing. Two slow clicks and the keys work as before. Do not put it on buttons that people press quickly on purpose, such as Next unsure note, the bar steps, zoom, + and -. Test over the XAML text that the named buttons carry the property. Live check: double click takes one note, two clicks a second apart take two. Checker: True: src/GuitarProWizard.App/EditorView.xaml:726-731 (Keep and Delete note stay the same buttons for the next note), src/GuitarProWizard.App/PianoRollView.xaml:99-104 (Off scale), src/GuitarProWizard.App/SettingsPage.xaml:534-545 (track changes). Same cause as R16-T14-001; the lists are covered by its one rule, the two note buttons by its small handler.",
-      "Other findings named here: R10-L16-004 = task SS-QB10-C13-C01 (The Off scale list of the piano roll gives several notes the same line, so nobody can tell which one Snap or Delete will change); R1-U08-009 = task SS-QB-C12-B12 (Delete note refuses every unsure note that is written with a tie); R13-P11-001 = task SS-QB13-C12-B01 (Delete note takes away the right note and leaves the wrong one when both stand on the same string at the same place).",
+      "R14-Q15-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R14-Q15-001: The scroll areas keep the default of WPF, which does not answer to touch, and touch was never tried outside the piano roll.",
+      "Proof R14-Q15-001: The scroll areas are plain ScrollViewer elements: src/GuitarProWizard.App/SettingsPage.xaml:105, :198, :364, :447, :603, :664, :763, :830, :891, :925, :969 and :1024 (all pages of All settings), src/GuitarProWizard.App/MainWindow.xaml:115 (StepsScroll, the three steps) and :1041 (details of a row), src/GuitarProWizard.App/TextWindow.xaml:21 (PageScroll), src/GuitarProWizard.App/ShortcutsWindow.xaml:27, src/GuitarProWizard.App/ToolDialog.xaml:19, src/GuitarProWizard.App/ExportWindow.xaml:30, src/GuitarProWizard.App/PrintWindow.xaml:18. In WPF such an area answers a finger only when its PanningMode is set; the default is None. PanningMode is written nowhere in src, and src/GuitarProWizard.App/App.xaml has no style of its own for scroll areas. The style the app gets from the Windows 11 look of .NET 10 (DefaultScrollViewerStyle in PresentationFramework.Fluent.dll 10.0.16, read from the file) sets the frame, the template and two drawing switches, not PanningMode. The decision: D-touch in the handoffs file .claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md, 'Work with a finger or pen like the mouse'. No earlier finding speaks of touchscreens.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
@@ -171,7 +188,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-T14-001 no longer happens. How to see it: Start page: double-click the gear. All settings appears for a moment and the Start page is back. Open it with one click and double-click Done: All settings is open again. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-Q15-001 no longer happens. How to see it: On a PC with a touchscreen open All settings, page Split, make the window low enough that the page is longer than the window, and push the page up with a finger. It stays where it is. The same with the Quick start and What's new windows. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],

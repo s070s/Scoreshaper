@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C13-C03",
+  "task_id": "SS-QB9-C18-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.130159735,
-    "status": "todo",
+    "execution_order": 1229.115806101,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C13-B02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -25,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:35:40Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:22Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R10-VU02-002: When the first song of the folder cannot be read, the Tracks page shows no tracks to tick for the whole folder",
-    "objective": "R10-VU02-002: Move the choice into Core, beside FoundValuesReader.OpenSong: a method that gets the files in folder order and gives the first one that can be read together with its song. LoadFirstSong scans for at most 10 files and calls it; the token is looked at between the files. The line is 'Tracks of B.gp' as today, or 'Tracks of B.gp (A.gp could not be read)' when files were left out ('2 files before it could not be read' for more). Only when none of them can be read the present sentence stays, with 'Type a rule instead.' at its end. The rule itself does not change, because the ticks count by name for every song. Tests in Core: a damaged first file and a good second one give the second and the name of the first; only damaged files give none; a good first file opens nothing else. Do it with SS-QB-C13-B02 (R1-C13-002), which changes the same reading.",
+    "title": "Fix 2 small ui issues: Preview strip on the Start page: the notes that sound hardly light up, and the test checks a colour the strip does not use; With a grey…",
+    "objective": "R9-K08-007: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note. R9-K08-008: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-VU02-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K08-007, R9-K08-008)"
     }
   },
   "context": {
@@ -63,15 +61,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "src/GuitarProWizard.App/AppLook.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Library/FoundValues.cs",
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ContrastColours.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/ContrastTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/LookSettings.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -81,7 +91,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R10-VU02-002 (low, ux): The Tracks page shows the tracks of the first song in the folder, so that the user can tick the ones he wants to keep. When just this one file is damaged or empty, the page only says '01 Intro.gp5 could not be read, so its tracks are not shown.' There is nothing to tick, although the other 1,161 songs are fine. The page does not say that another first song would help, so the user must type a rule by hand or find out by himself that he has to move the file away. A run does not mind such a file: it marks it Failed and goes on. Fix: Move the choice into Core, beside FoundValuesReader.OpenSong: a method that gets the files in folder order and gives the first one that can be read together with its song. LoadFirstSong scans for at most 10 files and calls it; the token is looked at between the files. The line is 'Tracks of B.gp' as today, or 'Tracks of B.gp (A.gp could not be read)' when files were left out ('2 files before it could not be read' for more). Only when none of them can be read the present sentence stays, with 'Type a rule instead.' at its end. The rule itself does not change, because the ticks count by name for every song. Tests in Core: a damaged first file and a good second one give the second and the name of the first; only damaged files give none; a good first file opens nothing else. Do it with SS-QB-C13-B02 (R1-C13-002), which changes the same reading."
+        "description": "R9-K08-007 (low, ui): While a part plays, the notes under the line should light up. In the strip they change only from blue to a slightly paler or darker blue: 1.8 to 1 in both looks, although the program aims at 3. The notes of the other tracks are not looked at at all; green notes, for example, light up in a blue of exactly the same brightness, so somebody who sees colours badly notices nothing. Fix: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K08-008 (low, ui): When Main colour is set to the Windows colour and Windows uses a grey (it offers several), every track in the strip on the Start page is drawn in the same grey. The list in the tip, 'track name with its colour', then shows equal squares, so the tracks cannot be told apart. Fix: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours."
       }
     ],
     "non_functional": [],
@@ -90,7 +104,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R10-VU02-002: Move the choice into Core, beside FoundValuesReader.OpenSong: a method that gets the files in folder order and gives the first one that can be read together with its song. LoadFirstSong scans for at most 10 files and calls it; the token is looked at between the files. The line is 'Tracks of B.gp' as today, or 'Tracks of B.gp (A.gp could not be read)' when files were left out ('2 files before it could not be read' for more). Only when none of them can be read the present sentence stays, with 'Type a rule instead.' at its end. The rule itself does not change, because the ticks count by name for every song. Tests in Core: a damaged first file and a good second one give the second and the name of the first; only damaged files give none; a good first file opens nothing else. Do it with SS-QB-C13-B02 (R1-C13-002), which changes the same reading."
+        "R9-K08-007: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note. R9-K08-008: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours."
       ],
       "out_of_scope": []
     },
@@ -138,13 +152,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C13-B02: this fix stands on it.",
-      "Root cause R10-VU02-002: The page takes the first file by name in place of the first song that can be read.",
-      "Proof R10-VU02-002: src/GuitarProWizard.App/ViewModels/SongLookups.cs:236-254 (LoadFirstSong) scans with the limit of one file and opens only files[0]; an error gives (files[0], null). src/GuitarProWizard.App/ViewModels/SongLookups.cs:214-218 (ReadFirstSongAsync) then clears the list and shows the sentence. The guide (docs/manual/guide.md:2211) says 'tick the tracks of the first song, or type a rule' and nothing about this case. The lists of tunings and keys on the other page simply leave out a song that cannot be read (src/GuitarProWizard.Core/Library/FoundValues.cs:101, AddSong). Real first files that cannot be read: an empty or cut-off download, and the hidden companion files of a Mac, which begin with '._' and so stand near the top (R3-U10-001). R1-C13-002 is about a reading that was stopped, R2-U02-004 about songs added later.",
-      "Other findings named here: R1-C13-002 = task SS-QB-C13-B02 (All settings: once the reading of tunings, keys or tracks was stopped, it never starts again); R2-U02-004 = task SS-QB-C13-C03 (The lists of tunings, keys and tracks in All settings do not see songs added to the folder until the app is started again).",
+      "Root cause R9-K08-007: The rule for the lit colour was made for black and white notes, but the strip draws its notes in the main colour and turns it for each track.",
+      "Root cause R9-K08-008: The track colours need a coloured main colour, and the case of a grey one was left open.",
+      "Proof R9-K08-007: The notes are drawn in AccentFillColorDefaultBrush and light up in AccentTextFillColorPrimaryBrush (src/GuitarProWizard.App/MainWindow.xaml:1099 and :1102); both are the same main colour (src/GuitarProWizard.App/AppLook.cs:27 and :33). ReadableLitBrush (src/GuitarProWizard.App/PartPreview.cs:517-531) moves the lit colour away from the note colour through ContrastColours.LitNote, which stops as soon as the next step would fall under 3 to 1 against the strip (src/GuitarProWizard.Core/Settings/ContrastColours.cs:47-50). With the main colour on both sides it stops at 4F97D4 in the light look (1.81 against the note) and at 378EBB in the dark one (1.82). Of 6,642 main colours tried, 5,706 end under 3. The one lit colour is used for all tracks (PartPreview.cs:500-508), while each track has its own colour (PartPreview.cs:629-642): light look, tracks 5 to 8: 1.18, 1.03, 1.00, 1.05. The tests pass because their note colour is the black or white of the score (tests/GuitarProWizard.Tests/Settings/ContrastTests.cs:21-40, 72 and 183), not the main colour that the strip has used since it was made.",
+      "Proof R9-K08-008: src/GuitarProWizard.App/PartPreview.cs:637-638 makes the track colours only by turning the hue of the main colour by 47 degrees each. Rotate gives a grey back unchanged (lines 723-727; its comment promises 'lighter and darker greys', but none are made). A nearly grey accent changes by a few steps: 4C4A48 gives 4C4A48, 4B4C48, 484C48, 484C4B; 767676 gives itself for all tracks. The main colour comes from Windows with LookColour.Windows (src/GuitarProWizard.Core/Settings/LookSettings.cs:65-66, src/GuitarProWizard.App/AppLook.cs:75-77). The list in the tip uses the same colours (src/GuitarProWizard.App/PartPreview.cs:596-605).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K08-007: (R13-U09-002) With a contrast theme the notes have the highlight colour, and a frame in the text colour right at the note is only 1.4 to 1.9 to 1 against it. In that case paint first a box three pixels bigger than the sounding note on every side in the ground of the strip, then the note one pixel bigger, wholly in the text colour. The gap makes it stand out whatever the colours are. Drop LitBrush there too."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -160,9 +175,19 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "R10-VU02-002 no longer happens. How to see it: Put an empty file '00.gp' into a songs folder with other songs and open All settings, Tracks. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R9-K08-007 no longer happens. How to see it: Start page, play a part with one track and watch the notes under the line; then a part with eight tracks. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K08-008 no longer happens. How to see it: Windows Settings > Personalisation > Colours: a grey accent. ScoreShaper: All settings > Look > Main colour: the Windows one. Preview a song with several tracks and rest the mouse on the strip. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -174,7 +199,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FoundValuesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ContrastTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

@@ -1,16 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C02-C04",
+  "task_id": "SS-QB15-C18-C07",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.165098955,
-    "status": "todo",
+    "execution_order": 1229.1673249247501,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C02-B05",
-      "SS-QB-C02-B09",
-      "SS-QB-C17-C07"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -27,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:16Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:43Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R15-U10-002: Watch folder: a new song that cannot be read at its turn, for example because OneDrive has not fetched it yet and the connection is away, is m…",
-    "objective": "R15-U10-002: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on.",
+    "title": "Fix R15-VU09-003: Start page: with the keyboard on the notes strip a screen reader gets a bare number for every second of the music, and is never told the bar…",
+    "objective": "R15-VU09-003: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U10-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VU09-003)"
     }
   },
   "context": {
@@ -65,35 +61,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Watching/WatchedFiles.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
         "purpose": "named in the finding"
       },
       {
         "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Watching/WatchTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -103,7 +79,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-U10-002 (low, reliability): A song saved on the other PC appears in the watched OneDrive folder first as a name; its content comes only when a program reads it. If the connection is away at that moment, the song gets a red row with '... then press Process again', but Process is grey while the folder is watched. When the connection is back nothing happens: the song is not made, although the guide says that every new or changed song is processed as soon as it is complete. The same happens without OneDrive when another program holds the song just when its turn comes, or when the drive is away for a moment. Each such song has to be found in the table and made by hand after watching is stopped. Fix: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on."
+        "description": "R15-VU09-003 (low, accessibility): The guide says that the notes strip can be used with the keyboard: Left and Right move one beat, Shift with an arrow marks bars for the loop, Space plays. A screen reader is given only a slider whose value is the place in seconds, such as 12.5. While a part plays, this value is reported anew every second, so the reader may count seconds into the music. The bar and the beat stand in a text beside the strip that is not linked to it. Marking bars with Shift and an arrow reports nothing at all, so a blind musician cannot know which bars Loop will repeat. Fix: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays."
       }
     ],
     "non_functional": [],
@@ -112,7 +88,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-U10-002: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on."
+        "R15-VU09-003: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays."
       ],
       "out_of_scope": []
     },
@@ -160,12 +136,12 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C02-B05, SS-QB-C02-B09, SS-QB-C17-C07: this fix stands on it.",
-      "R15-U10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R15-U10-002: A song the watcher has handed over once is forgotten whatever came of it; nothing tells apart a song that is bad and a song that could only not be read at that moment.",
-      "Proof R15-U10-002: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:174-185 (CanOpen) only opens the file and closes it again; Windows allows that for a file that is only in the cloud, because the content is fetched at the first read. The size and the time of such a file are already the final ones, so src/GuitarProWizard.Core/Watching/WatchedFiles.cs:44-49 (TakeSettled) reports it as complete and removes it from the waiting files. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:153-156 (ProcessWaitingSongsAsync) empties the list and starts the run; the reading fails and src/GuitarProWizard.Core/Batch/SongProcessor.cs:301-303 marks the song Failed with the sentence of src/GuitarProWizard.Core/Loading/ReadFailures.cs:42. Nothing puts it back, and when the content arrives neither the size nor the last-write time changes, the only two things about a file's content the watcher listens to (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:42). Process is grey while watching: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun). The promise: docs/manual/guide.md, chapter 'Watch folder', step 2. The rule for a locked file is the opposite: it waits until it can be opened (tests/GuitarProWizard.Tests/Watching/WatchTests.cs:46). How many songs: it does not depend on the music, so each of the 1,162 can be hit when it arrives this way. Known neighbours whose repairs do not reach this: R7-H01-002 (files with size 0), R1-C02-012 (disk full), R1-U10-006 (the words of the message), R1-C02-009 (the watcher itself stops).",
-      "Other findings named here: R7-H01-002 = task SS-QB7-C15-C02 (Watch folder can take the empty placeholder of a running download for a finished song and mark it Failed); R1-C02-009 = task SS-QB-C02-B05 (The watch folder can stop noticing songs while the window still says it is watching); R2-B07-001 = task SS-QB-C02-B09 (A Guitar Pro song that another program holds open is skipped as 'needs checking' instead of failing with the true reason); R1-C02-012 = task SS-QB-C17-C07 (The watch folder forgets new songs when the disk is nearly full); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is).",
+      "R15-VU09-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-VU09-003: The strip was given to screen readers as a plain slider in seconds, although what counts for the user is the bar and the marked bars.",
+      "Proof R15-VU09-003: src/GuitarProWizard.App/PartPreview.cs:471-485 (ShowLineAt) raises the change of the value whenever the full second changes, and it is called for the playing line too (:428, the change of Position). The peer at :750 on (PartPreviewAutomationPeer) gives Value = ShownSeconds and nothing else. src/GuitarProWizard.App/MainWindow.xaml:1096-1108 (PartStrip) binds the time as ItemStatus, not the bar; BarCounterText (:1142) with 'Bar 12, beat 3' is a separate text. PartPreview.cs:330-338 (OnKeyDown) sets MarkedBars for Shift and an arrow, and OnMarkedBarsChanged (:384) only draws; no text in the app names the marked bars. docs/manual/guide.md:98-111 and :2417 promise the keys. R11-U09-002 stops the same talk over the music in the Editor only, R3-U09-005 is the bare number of the pan slider, R4-E05-003 is the line that stands still.",
+      "Other findings named here: R11-U09-002 = task SS-QB11-C13-B02 (While the song plays, the screen reader is told to read out every beat, so it talks over the music); R3-U09-005 = task SS-QB-C14-C07 (The pan slider is read as a bare number, without left, right or centre); R4-E05-003 = task SS-QB-C18-C16 (The line in the preview strip stays still while the part plays, after the strip lost the keyboard with an arrow key held down).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -185,7 +161,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-U10-002 no longer happens. How to see it: Watch a folder in OneDrive. Save a new song into it on another PC, wait until its name shows with the cloud sign, then switch the network off before the song is made (or free up its space and rename it while the network is off). The song fails; switch the network on: it stays Failed. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-VU09-003 no longer happens. How to see it: Turn Narrator on, choose a part in the results, press Tab to the notes strip, press Right (a number of seconds instead of a bar), press Shift+Right (nothing about the marked bars), then Space and listen to what is read while the music plays. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -197,7 +173,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

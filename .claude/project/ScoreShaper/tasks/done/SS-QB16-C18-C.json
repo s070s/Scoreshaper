@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB10-C17-C02",
+  "task_id": "SS-QB16-C18-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1331332935001,
-    "status": "todo",
+    "execution_order": 1229.177499479,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C12-C02"
+      "SS-QB16-C18-C01",
+      "SS-QB16-C18-C02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -17,31 +18,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 1,
+      "attempt_count": 0,
       "max_attempts": 3,
-      "last_attempt_at": "2026-12-27T17:58:31Z",
+      "last_attempt_at": null,
       "last_error": null,
       "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T13:35:44Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:30:20Z",
+      "updated_at": "2027-01-01T00:58:07Z",
+      "completed_at": "2027-01-01T00:58:07Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R10-L19-001: In 6/8, 9/8 and 12/8 the Now playing bar counts six, nine or twelve beats, while the Editor counts two, three or four",
-    "objective": "R10-L19-001: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before.",
+    "title": "Audit 2 fixes: Main window, settings page, other windows, styles, look, app start and shutdown (Low)",
+    "objective": "Fix the 2 findings of SS-QB16-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L19-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,47 +62,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Sheets/MeterGrid.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/PartPreview.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "docs/manual/guide.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R10-L19-001 (low, functional): The Now playing bar on the Start page shows the place in a part, for example 'Bar 3, beat 4'. In 6/8 it counts every eighth note. The Editor calls the same place 'Bar 3 beat 2', in the counter, in the status line and in the spoken place, and the guide says that 6/8 has two beats to a bar. So a place you hear in the results cannot be found by its number in the Editor. The arrow keys on the notes strip move 'one beat', which is an eighth there too. 188 of the 1,162 songs have such bars (6,489 bars), and 15 are written almost only in them. Fix: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before."
+        "description": "Every subtask of SS-QB16-C18-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -110,7 +78,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R10-L19-001: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before."
+        "Fix the 2 findings of SS-QB16-C18-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -157,15 +125,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB9-C12-C02: this fix stands on it.",
-      "Root cause R10-L19-001: The beat of a time signature is worked out twice; only the Editor's rule knows the dotted beat.",
-      "Proof R10-L19-001: src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:288 (BarText) shows NotePreview.BarBeatAt; src/GuitarProWizard.Core/Midi/NotePreview.cs:76 (BarBeatAtTick) divides by BeatTicks (:101), which is a whole note divided by the lower number. The Editor divides by src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), three of the written unit when IsCompound: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber) and src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:77 (BarBeatText). Worked through for 6/8: the fourth eighth is 1,440 ticks after the bar line; 1440 / 480 + 1 = beat 4 in the Now playing bar, 1440 / 1440 + 1 = beat 2 in the Editor. The step of the arrow keys is src/GuitarProWizard.Core/Midi/NotePreview.cs:126 (BeatSecondsAt), used by src/GuitarProWizard.App/PartPreview.cs:206. Guide: 'in 6/8 two beats to a bar' (docs/manual/guide.md:426), 'move one beat' (docs/manual/guide.md:102). tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:352 holds the eighths. R1-U05-006 is about the metronome against the counter of the Editor; its repair keeps the clicks, changes only the guide and does not name the Now playing bar.",
-      "Other findings named here: R1-U05-006 = task SS-QB-C12-C13 (In 6/8 the metronome clicks six times a bar while the screen counts two beats).",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -182,7 +142,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R10-L19-001 no longer happens. How to see it: Process 'Accept-Teutonic Terror-06-08-2025.gp' (every bar in a dotted time), choose a part, press Play and watch the text 'Bar, beat' in the Now playing bar. Open the part in the Editor, press Play and compare the counter beside the play row. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -191,11 +151,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePreviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

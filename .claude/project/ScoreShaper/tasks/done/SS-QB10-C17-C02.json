@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C18-C07",
+  "task_id": "SS-QB10-C17-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1673249247501,
-    "status": "todo",
+    "execution_order": 1229.1331332935001,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB9-C12-C02"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:34:43Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-23T13:35:44Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R15-VU09-003: Start page: with the keyboard on the notes strip a screen reader gets a bare number for every second of the music, and is never told the bar…",
-    "objective": "R15-VU09-003: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays.",
+    "title": "Fix R10-L19-001: In 6/8, 9/8 and 12/8 the Now playing bar counts six, nine or twelve beats, while the Editor counts two, three or four",
+    "objective": "R10-L19-001: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VU09-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L19-001)"
     }
   },
   "context": {
@@ -61,15 +63,35 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/MeterGrid.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
         "path": "src/GuitarProWizard.App/PartPreview.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       },
       {
-        "path": "docs/manual/guide.md",
+        "path": "tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -79,7 +101,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R15-VU09-003 (low, accessibility): The guide says that the notes strip can be used with the keyboard: Left and Right move one beat, Shift with an arrow marks bars for the loop, Space plays. A screen reader is given only a slider whose value is the place in seconds, such as 12.5. While a part plays, this value is reported anew every second, so the reader may count seconds into the music. The bar and the beat stand in a text beside the strip that is not linked to it. Marking bars with Shift and an arrow reports nothing at all, so a blind musician cannot know which bars Loop will repeat. Fix: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays."
+        "description": "R10-L19-001 (low, functional): The Now playing bar on the Start page shows the place in a part, for example 'Bar 3, beat 4'. In 6/8 it counts every eighth note. The Editor calls the same place 'Bar 3 beat 2', in the counter, in the status line and in the spoken place, and the guide says that 6/8 has two beats to a bar. So a place you hear in the results cannot be found by its number in the Editor. The arrow keys on the notes strip move 'one beat', which is an eighth there too. 188 of the 1,162 songs have such bars (6,489 bars), and 15 are written almost only in them. Fix: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before."
       }
     ],
     "non_functional": [],
@@ -88,7 +110,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R15-VU09-003: Report the place only when the user moved it: raise nothing for a change that comes from Position (the playing line). After Left, Right, Shift with an arrow and Esc on the strip, tell the reader one short text with RaiseNotificationEvent on the strip's own peer, newest only: 'Bar 12, beat 3', 'Bars 5 to 8 marked' or 'No bars marked'. Keep the value event only for SetValue, which the reader itself calls, so that a move is not read twice. Put the bar in front of the time in the ItemStatus: 'Bar 12, beat 3, 0:12 / 1:45'. The two texts for the mark come from a small function in Core beside BarRange. Tests: one bar, several bars, no mark. Live check with Narrator and NVDA: each key gives one sentence, and nothing is read while the part plays."
+        "R10-L19-001: Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before."
       ],
       "out_of_scope": []
     },
@@ -136,12 +158,11 @@
   },
   "implementation": {
     "guidance": [
-      "R15-VU09-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R15-VU09-003: The strip was given to screen readers as a plain slider in seconds, although what counts for the user is the bar and the marked bars.",
-      "Proof R15-VU09-003: src/GuitarProWizard.App/PartPreview.cs:471-485 (ShowLineAt) raises the change of the value whenever the full second changes, and it is called for the playing line too (:428, the change of Position). The peer at :750 on (PartPreviewAutomationPeer) gives Value = ShownSeconds and nothing else. src/GuitarProWizard.App/MainWindow.xaml:1096-1108 (PartStrip) binds the time as ItemStatus, not the bar; BarCounterText (:1142) with 'Bar 12, beat 3' is a separate text. PartPreview.cs:330-338 (OnKeyDown) sets MarkedBars for Shift and an arrow, and OnMarkedBarsChanged (:384) only draws; no text in the app names the marked bars. docs/manual/guide.md:98-111 and :2417 promise the keys. R11-U09-002 stops the same talk over the music in the Editor only, R3-U09-005 is the bare number of the pan slider, R4-E05-003 is the line that stands still.",
-      "Other findings named here: R11-U09-002 = task SS-QB11-C13-B02 (While the song plays, the screen reader is told to read out every beat, so it talks over the music); R3-U09-005 = task SS-QB-C14-C07 (The pan slider is read as a bare number, without left, right or centre); R4-E05-003 = task SS-QB-C18-C16 (The line in the preview strip stays still while the part plays, after the strip lost the keyboard with an arrow key held down).",
+      "Do this after SS-QB9-C12-C02: this fix stands on it.",
+      "Root cause R10-L19-001: The beat of a time signature is worked out twice; only the Editor's rule knows the dotted beat.",
+      "Proof R10-L19-001: src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:288 (BarText) shows NotePreview.BarBeatAt; src/GuitarProWizard.Core/Midi/NotePreview.cs:76 (BarBeatAtTick) divides by BeatTicks (:101), which is a whole note divided by the lower number. The Editor divides by src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), three of the written unit when IsCompound: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber) and src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:77 (BarBeatText). Worked through for 6/8: the fourth eighth is 1,440 ticks after the bar line; 1440 / 480 + 1 = beat 4 in the Now playing bar, 1440 / 1440 + 1 = beat 2 in the Editor. The step of the arrow keys is src/GuitarProWizard.Core/Midi/NotePreview.cs:126 (BeatSecondsAt), used by src/GuitarProWizard.App/PartPreview.cs:206. Guide: 'in 6/8 two beats to a bar' (docs/manual/guide.md:426), 'move one beat' (docs/manual/guide.md:102). tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:352 holds the eighths. R1-U05-006 is about the metronome against the counter of the Editor; its repair keeps the clicks, changes only the guide and does not name the Now playing bar.",
+      "Other findings named here: R1-U05-006 = task SS-QB-C12-C13 (In 6/8 the metronome clicks six times a bar while the screen counts two beats).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -161,7 +182,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R15-VU09-003 no longer happens. How to see it: Turn Narrator on, choose a part in the results, press Tab to the notes strip, press Right (a number of seconds instead of a bar), press Shift+Right (nothing about the marked bars), then Space and listen to what is read while the music plays. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R10-L19-001 no longer happens. How to see it: Process 'Accept-Teutonic Terror-06-08-2025.gp' (every bar in a dotted time), choose a part, press Play and watch the text 'Bar, beat' in the Now playing bar. Open the part in the Editor, press Play and compare the counter beside the play row. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -173,7 +194,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePreviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

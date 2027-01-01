@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C18-C05",
+  "task_id": "SS-QB15-C17-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1648433301666,
-    "status": "todo",
+    "execution_order": 1229.16716204925,
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,23 +23,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:57Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:41Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R14-Q15-001: On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text windows, the tool windows and the lists; only tab…",
-    "objective": "R14-Q15-001: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up.",
+    "title": "Fix R15-S06-002: The question that comes up in the middle of a big run is answered by the key you just press in the Editor: Esc or Enter stops the whole run",
+    "objective": "R15-S06-002: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q15-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S06-002)"
     }
   },
   "context": {
@@ -61,43 +61,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/TextWindow.xaml",
+        "path": "src/GuitarProWizard.App/DialogWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ShortcutsWindow.xaml",
+        "path": "src/GuitarProWizard.Core/Batch/RunSizeGuard.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ExportWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/PrintWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/App.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": ".claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -107,7 +91,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q15-001 (low, ux): On a laptop or tablet with a touchscreen you push a page up with a finger to read on. Most programs do that. In ScoreShaper nothing moves on the pages of All settings, on the three steps of the Start page, in the text windows, in the tool windows, in the Details panel of the Editor, in the lists of tracks in Export and Print, and in lists such as the presets, the songs at the left of the Editor and the fingerings of the Chord library. You must hit the narrow scroll bar at the side with the finger, or use the touchpad or a mouse. Tables, such as the results, and text boxes do scroll with a finger, so the program does it in one place and not in the next. Fix: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up."
+        "description": "R15-S06-002 (low, ux): During a long run you can go on working in the Editor. When the run has written about 2,000 files without a Preview before it, a window comes up over whatever you do and asks whether to continue. If you press Esc at that moment (to take a selection away) or Enter (to confirm a value in the side panel or a tool window), this key goes to the question and means no. The window is gone before you have read it, and the run stops for good. The only sign is a line on the Start page that says 'You stopped the run'. Fix: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored."
       }
     ],
     "non_functional": [],
@@ -116,7 +100,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q15-001: One style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. ScrollViewer is a control, so this style also reaches the scroll areas inside the templates of lists, the song tree and drop-down lists: they then scroll with a finger too, which is wanted. Tables change from Both to VerticalFirst, so a finger moves them sideways only after it has started up or down. The look stays, because the Windows 11 look has a keyless style with the same base already. Three places need their own word, because an area with PanningMode takes the finger before the mouse handlers see it, also when there is nothing to scroll: 1) PanningMode None on ContentScroll (src/GuitarProWizard.App/MainWindow.xaml:94) and on the two rows of the Editor that scroll only sideways (src/GuitarProWizard.App/EditorView.xaml:563 and :581). 2) In src/GuitarProWizard.App/BendGraphControl.cs set IsManipulationEnabled and call Cancel in OnManipulationStarting, so that a finger that pulls a point of the bend up still works as the mouse; without it the tool window would take that drag. 3) The score and the piano roll lie in no scroll area and need nothing. No unit test can show it. Look at it once on a touchscreen: a page, a list and the results scroll; a slider and a drop-down list inside a page work; a short tap presses a button; a point of the bend graph can be pulled up."
+        "R15-S06-002: Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored."
       ],
       "out_of_scope": []
     },
@@ -164,11 +148,10 @@
   },
   "implementation": {
     "guidance": [
-      "R14-Q15-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R14-Q15-001: The scroll areas keep the default of WPF, which does not answer to touch, and touch was never tried outside the piano roll.",
-      "Proof R14-Q15-001: The scroll areas are plain ScrollViewer elements: src/GuitarProWizard.App/SettingsPage.xaml:105, :198, :364, :447, :603, :664, :763, :830, :891, :925, :969 and :1024 (all pages of All settings), src/GuitarProWizard.App/MainWindow.xaml:115 (StepsScroll, the three steps) and :1041 (details of a row), src/GuitarProWizard.App/TextWindow.xaml:21 (PageScroll), src/GuitarProWizard.App/ShortcutsWindow.xaml:27, src/GuitarProWizard.App/ToolDialog.xaml:19, src/GuitarProWizard.App/ExportWindow.xaml:30, src/GuitarProWizard.App/PrintWindow.xaml:18. In WPF such an area answers a finger only when its PanningMode is set; the default is None. PanningMode is written nowhere in src, and src/GuitarProWizard.App/App.xaml has no style of its own for scroll areas. The style the app gets from the Windows 11 look of .NET 10 (DefaultScrollViewerStyle in PresentationFramework.Fluent.dll 10.0.16, read from the file) sets the frame, the template and two drawing switches, not PanningMode. The decision: D-touch in the handoffs file .claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md, 'Work with a finger or pen like the mouse'. No earlier finding speaks of touchscreens.",
+      "R15-S06-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S06-002: A question that a job asks by itself uses the same window as a question that answers a click. There Enter and Esc are safe, because the user has just asked for it; here they can belong to something else.",
+      "Proof R15-S06-002: src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:61 (NewSizeGuard) shows Dialogs.Ask from the run, at any time and over any page. src/GuitarProWizard.App/Dialogs.cs:347 (Ask) gives the window the buttons Continue and Cancel. src/GuitarProWizard.App/DialogWindow.xaml.cs:64 and :72 make Cancel the button that Enter presses, and lines 113-117 close the window at Esc; both give false. src/GuitarProWizard.Core/Batch/RunSizeGuard.cs:55-59 (MayWrite) then sets WasStopped and calls stopRun, which cancels the run (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:64); hasAsked is set, so it is not asked again. The Editor uses these keys all the time: Esc clears the selection (src/GuitarProWizard.Core/Editing/EditorKeys.cs:470) or cancels in the piano roll (:556), Enter and Esc end typing in the side panel (src/GuitarProWizard.App/EditorView.xaml.cs:263-270). The owner of the question is the window in front (src/GuitarProWizard.App/Dialogs.cs:577, CurrentOwner), so it also comes up over an open tool window in which Enter means OK. Nothing in the window waits for a moment or for a mouse click. The other question of a run, about moving copies (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:76), comes up in the same way; there a stray key only leaves the copies where they are.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -188,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q15-001 no longer happens. How to see it: On a PC with a touchscreen open All settings, page Split, make the window low enough that the page is longer than the window, and push the page up with a finger. It stays where it is. The same with the Quick start and What's new windows. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S06-002 no longer happens. How to see it: Without a Preview, start Process on a folder with a preset for 1-bar riffs that makes more than 2,000 files, go to the Editor and press Esc again and again. At 2,000 files the run stops without a question that you could read. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -200,7 +183,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RunSizeGuardTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

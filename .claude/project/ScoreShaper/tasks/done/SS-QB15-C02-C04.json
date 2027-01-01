@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C17-C02",
+  "task_id": "SS-QB15-C02-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.176653108,
-    "status": "todo",
+    "execution_order": 1229.165098955,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C02-A01",
-      "SS-QB-C02-A02",
+      "SS-QB-C02-B05",
+      "SS-QB-C02-B09",
       "SS-QB-C17-C07"
     ],
     "blocked_by": [],
@@ -27,23 +27,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:31:13Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:16Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R16-VT16-001: Watch folder: when a song is changed, songs and riffs that were left out as the same music as its old version are never made, and the table g…",
-    "objective": "R16-VT16-001: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none.",
+    "title": "Fix R15-U10-002: Watch folder: a new song that cannot be read at its turn, for example because OneDrive has not fetched it yet and the connection is away, is m…",
+    "objective": "R15-U10-002: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT16-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U10-002)"
     }
   },
   "context": {
@@ -65,19 +65,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
+        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Watching/WatchedFiles.cs",
+        "purpose": "named in the finding"
+      },
+      {
         "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
         "purpose": "named in the finding"
       },
       {
@@ -85,7 +89,11 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Watching/WatchTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -95,7 +103,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-VT16-001 (low, functional): While a folder is watched, 'Riff.gp' is made. Then 'Band - Riff.gp' with the same music comes in and is left out: 'Same music as Riff.gp, saved as Riff - 01.gp'. Now you change Riff.gp in the Editor and save it. Its parts are made again and written over. The music of 'Band - Riff.gp' is now in no file of the save folder, but its row still names Riff - 01.gp, which holds something else. The same happens in a riff library: a riff that was left out of song B because song A had it is gone when A is changed. Only a normal Process, for which watching must be stopped, makes them. Fix: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none."
+        "description": "R15-U10-002 (low, reliability): A song saved on the other PC appears in the watched OneDrive folder first as a name; its content comes only when a program reads it. If the connection is away at that moment, the song gets a red row with '... then press Process again', but Process is grey while the folder is watched. When the connection is back nothing happens: the song is not made, although the guide says that every new or changed song is processed as soon as it is complete. The same happens without OneDrive when another program holds the song just when its turn comes, or when the drive is away for a moment. Each such song has to be found in the table and made by hand after watching is stopped. Fix: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on."
       }
     ],
     "non_functional": [],
@@ -104,7 +112,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-VT16-001: After a watch group let WatchSession name the songs of the session that were left out, as a whole or in parts, because of a song that wrote over its files in this group (ReplacedFiles): same music, exact copy, or a part with the same music. Songs whose file is gone are not named. The window puts them into the waiting list, so the next group makes them in the usual way. Only songs that the watcher itself reported can call others in, never songs that were called in this way, so two songs cannot call each other for ever. Edited parts stay safe through R1-U02-004. Keep the source of a left-out part as the path of its song in PartReport, not only in the sentence. Build it after R1-C02-001, R1-C02-002 and R1-C02-012 (the small Core class with the waiting list). Tests in WatchBatchTests: A, then B with the same music, then A changed: B is named once and its next run writes it; the same for one riff with Also across songs; a changed song nobody was compared with names none; a song that was called in names none."
+        "R15-U10-002: 1) FileReport gets a yes/no 'could not be read now'. SongProcessor.LoadSong sets it in its catch when the error is an IOException other than EndOfStreamException, or an UnauthorizedAccessException, the same two questions ReadFailures.Describe asks first; put them into one small function there, used by both. All other errors leave it off. 2) After a watch run the window hands the paths of such songs to a new method of FolderWatcher, TryAgain(paths). It keeps them in a list of its own. One background task goes through this list, one file after the other, starting 30 seconds after the run and then 30 seconds after the end of each pass; it never holds watchLock while it reads. It reads the file to its end into nothing: gone means take it off the list; readable means take it off and call Notice(path), so the song goes the usual way (quiet time, one normal run, no second handling when it changed meanwhile); not readable means it stays. A Deleted or Renamed event takes the old name off the list. Dispose cancels the task and does not wait for it, so Stop watching and closing the window are not held up by a slow download. 3) In a watch run the row says at the end of its reason 'It is made by itself as soon as it can be read.' in place of 'then press Process again'. The look, WatchedFiles and R7-H01-002 stay as they are. Build it after R1-C02-009, R2-B07-001 (SS-QB-C02-B09, otherwise an unreadable .gp file is taken for one that needs checking) and R1-C02-012 (SS-QB-C17-C07), which change the same places. Tests: a song in use and one with a read error set the mark, a damaged, empty, cut-short or password-protected one does not; with a handed-in reader a file that fails twice and then works is reported once; a file that is gone is forgotten; while one file is still being read a new song is reported as usual; Dispose ends the task during a read that hangs. Look at it once with a real OneDrive file and the network switched off and on."
       ],
       "out_of_scope": []
     },
@@ -152,10 +160,11 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C02-A01, SS-QB-C02-A02, SS-QB-C17-C07: this fix stands on it.",
-      "Root cause R16-VT16-001: A song that was left out because of another song is not tied to it, so nobody asks again when the other one changes.",
-      "Proof R16-VT16-001: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151-157 runs only the songs that the watcher reported, here Riff.gp. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:112 takes only earlier songs with the status Success for the comparison, so the song that was left out is not looked at again. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:328 with src/GuitarProWizard.Core/Export/FileNamer.cs:276 lets Riff.gp write over its own files. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:415-435 (AddWatchLines) speaks only of the songs of the group, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 keeps the old row with the old reason. The same for an exact copy with Exact copies = Skip (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:51) and for parts with Also across songs (src/GuitarProWizard.Core/Batch/SongProcessor.cs:658-662). The planned second pass of R1-C02-001 and R1-C02-002 processes again only what was left out in the same run, not in an earlier group of the watch session.",
-      "Other findings named here: R1-U02-004 = task SS-QB-C04-A02 (After the app was closed, the watch folder no longer updates changed songs that already have results); R1-C02-001 = task SS-QB-C02-A01 (\"Skip same music\" leaves out a song although the song it is compared with was never saved); R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved); R1-C02-012 = task SS-QB-C17-C07 (The watch folder forgets new songs when the disk is nearly full).",
+      "Do this after SS-QB-C02-B05, SS-QB-C02-B09, SS-QB-C17-C07: this fix stands on it.",
+      "R15-U10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-U10-002: A song the watcher has handed over once is forgotten whatever came of it; nothing tells apart a song that is bad and a song that could only not be read at that moment.",
+      "Proof R15-U10-002: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:174-185 (CanOpen) only opens the file and closes it again; Windows allows that for a file that is only in the cloud, because the content is fetched at the first read. The size and the time of such a file are already the final ones, so src/GuitarProWizard.Core/Watching/WatchedFiles.cs:44-49 (TakeSettled) reports it as complete and removes it from the waiting files. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:153-156 (ProcessWaitingSongsAsync) empties the list and starts the run; the reading fails and src/GuitarProWizard.Core/Batch/SongProcessor.cs:301-303 marks the song Failed with the sentence of src/GuitarProWizard.Core/Loading/ReadFailures.cs:42. Nothing puts it back, and when the content arrives neither the size nor the last-write time changes, the only two things about a file's content the watcher listens to (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:42). Process is grey while watching: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun). The promise: docs/manual/guide.md, chapter 'Watch folder', step 2. The rule for a locked file is the opposite: it waits until it can be opened (tests/GuitarProWizard.Tests/Watching/WatchTests.cs:46). How many songs: it does not depend on the music, so each of the 1,162 can be hit when it arrives this way. Known neighbours whose repairs do not reach this: R7-H01-002 (files with size 0), R1-C02-012 (disk full), R1-U10-006 (the words of the message), R1-C02-009 (the watcher itself stops).",
+      "Other findings named here: R7-H01-002 = task SS-QB7-C15-C02 (Watch folder can take the empty placeholder of a running download for a finished song and mark it Failed); R1-C02-009 = task SS-QB-C02-B05 (The watch folder can stop noticing songs while the window still says it is watching); R2-B07-001 = task SS-QB-C02-B09 (A Guitar Pro song that another program holds open is skipped as 'needs checking' instead of failing with the true reason); R1-C02-012 = task SS-QB-C17-C07 (The watch folder forgets new songs when the disk is nearly full); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -176,7 +185,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-VT16-001 no longer happens. How to see it: All settings, Library: Skip same music on. Start Watch folder, copy Riff.gp in and wait, then copy the same song in with another title inside and the name Band - Riff.gp: it is skipped. Change some notes of Riff.gp in the Editor and save. The save folder holds the new Riff only; the row of Band - Riff.gp still says that its music is saved there. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-U10-002 no longer happens. How to see it: Watch a folder in OneDrive. Save a new song into it on another PC, wait until its name shows with the cloud sign, then switch the network off before the song is made (or free up its space and rename it while the network is off). The song fails; switch the network on: it stays Failed. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -188,7 +197,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

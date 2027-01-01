@@ -24516,7 +24516,7 @@
     {
       "task_id": "SS-QB9-C18-C03",
       "execution_order": 1229.115806101,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 2 small ui issues: Preview strip on the Start page: the notes that sound hardly light up, and the test checks a colour the strip does not use; With a grey…"
@@ -25226,7 +25226,7 @@
     {
       "task_id": "SS-QB10-C13-C03",
       "execution_order": 1229.130159735,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-B02"
@@ -25361,7 +25361,7 @@
     {
       "task_id": "SS-QB10-C17-C02",
       "execution_order": 1229.1331332935001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C12-C02"
@@ -25379,7 +25379,7 @@
     {
       "task_id": "SS-QB10-C17-C",
       "execution_order": 1229.133717356,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C17-C01",
@@ -28252,7 +28252,7 @@
     {
       "task_id": "SS-QB14-C12-C11",
       "execution_order": 1229.1637088545833,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R14-VQ13-001: A part that plays on the Start page goes on when you open All settings, where no Pause or Stop can be seen"
@@ -28515,7 +28515,7 @@
     {
       "task_id": "SS-QB14-C18-C04",
       "execution_order": 1229.1648048733334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C17-C03"
@@ -28525,7 +28525,7 @@
     {
       "task_id": "SS-QB14-C18-C05",
       "execution_order": 1229.1648433301666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R14-Q15-001: On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text windows, the tool windows and the lists; only tab…"
@@ -28625,7 +28625,7 @@
     {
       "task_id": "SS-QB15-C02-C04",
       "execution_order": 1229.165098955,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C02-B05",
@@ -29348,7 +29348,7 @@
     {
       "task_id": "SS-QB15-C17-C03",
       "execution_order": 1229.16716204925,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R15-S06-002: The question that comes up in the middle of a big run is answered by the key you just press in the Editor: Esc or Enter stops the whole run"
@@ -29368,7 +29368,7 @@
     {
       "task_id": "SS-QB15-C18-C01",
       "execution_order": 1229.16721634125,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C18-B09",
@@ -29428,7 +29428,7 @@
     {
       "task_id": "SS-QB15-C18-C07",
       "execution_order": 1229.1673249247501,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R15-VU09-003: Start page: with the keyboard on the notes strip a screen reader gets a bare number for every second of the music, and is never told the bar…"
@@ -29497,7 +29497,7 @@
     {
       "task_id": "SS-QB16-C02-C01",
       "execution_order": 1229.1681047566,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C04-A02"
@@ -30147,7 +30147,7 @@
     {
       "task_id": "SS-QB16-C17-C02",
       "execution_order": 1229.176653108,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C02-A01",
@@ -30159,7 +30159,7 @@
     {
       "task_id": "SS-QB16-C17-C",
       "execution_order": 1229.176864701,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C17-C01",
@@ -30180,7 +30180,7 @@
     {
       "task_id": "SS-QB16-C18-C02",
       "execution_order": 1229.1772878863335,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R16-T14-001: The second press of a double click on a button reaches whatever stands there afterwards: the gear closes All settings again, Find the notes st…"
@@ -30188,7 +30188,7 @@
     {
       "task_id": "SS-QB16-C18-C",
       "execution_order": 1229.177499479,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB16-C18-C01",

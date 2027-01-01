@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C18-C04",
+  "task_id": "SS-QB16-C02-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1648048733334,
-    "status": "todo",
+    "execution_order": 1229.1681047566,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB9-C17-C03"
+      "SS-QB-C04-A02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -17,31 +17,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 2,
+      "attempt_count": 1,
       "max_attempts": 3,
       "last_attempt_at": "2026-12-27T17:58:31Z",
       "last_error": null,
-      "resume_note": "Built with lane f group 4: All settings and the guide say tick for ticking a box. Still open: three texts in Core/Editing/KeyswitchTool.cs and one in App/MyScalesWindow.xaml, with KeyswitchTests and SavedToolItemsTests."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:57Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:30:48Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R14-Q14-003: Four places say 'check' for ticking a box, although 'check' means 'look or listen whether it is right' in the rest of the program",
-    "objective": "R14-Q14-003: Write 'tick' at all of these: src/GuitarProWizard.App/SettingsPage.xaml:463 'Tick the tracks that go into the new files.'; src/GuitarProWizard.Core/Loading/SourceScanner.cs:175 '(tick .xml under File types to read them)'; src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52 'Tick a technique and pick its keyswitch note. With no technique ticked the track's own map is used.' and the two messages at :126 and :164 ('Tick a technique under Map first …'); src/GuitarProWizard.App/MyScalesWindow.xaml:32 'Pick a saved scale to change it: tick its notes, then press Save; …'; and in docs/manual/guide.md:1177 'tick it and pick its keyswitch note' and 'none ticked'. The nouns 'check box' and 'check mark' in the guide (lines 346, 515, 528, 827) stay: nobody misreads them. Do the .xml sentence together with SS-QB9-C17-C03 (R9-K18-002). Change the three tests with it: tests/GuitarProWizard.Tests/RobustnessTests.cs:165, tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:209 and tests/GuitarProWizard.Tests/Editing/SavedToolItemsTests.cs:58.",
+    "title": "Fix R16-T16-003: Watch folder: after a song or its folder is renamed or moved, all its parts are made again and the old ones stay beside them without a word",
+    "objective": "R16-T16-003: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q14-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T16-003)"
     }
   },
   "context": {
@@ -63,11 +63,11 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "path": "src/GuitarProWizard.Core/Watching/WatchSession.cs",
         "purpose": "named in the finding"
       },
       {
@@ -75,31 +75,15 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/KeyswitchTool.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ToolDialog.Pairs.cs",
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/PartsWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/MyScalesWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs",
+        "path": "docs/manual/guide.md",
         "purpose": "named in the finding"
       }
     ],
@@ -109,7 +93,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q14-003 (low, language): In ScoreShaper 'check' means to look something over: Check the notes, Check song…, the status 'Done, check'. For a box the program says 'tick'. Three places mix this up. The Tracks page says 'Check the tracks that go into the new files', which reads like an order to look through the tracks. The line after a run says '2 .xml files (check .xml under File types to read them)'. The Keyswitch window says 'Check a technique'. A reader whose first language is not English can take all three the wrong way. Fix: Write 'tick' at all of these: src/GuitarProWizard.App/SettingsPage.xaml:463 'Tick the tracks that go into the new files.'; src/GuitarProWizard.Core/Loading/SourceScanner.cs:175 '(tick .xml under File types to read them)'; src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52 'Tick a technique and pick its keyswitch note. With no technique ticked the track's own map is used.' and the two messages at :126 and :164 ('Tick a technique under Map first …'); src/GuitarProWizard.App/MyScalesWindow.xaml:32 'Pick a saved scale to change it: tick its notes, then press Save; …'; and in docs/manual/guide.md:1177 'tick it and pick its keyswitch note' and 'none ticked'. The nouns 'check box' and 'check mark' in the guide (lines 346, 515, 528, 827) stay: nobody misreads them. Do the .xml sentence together with SS-QB9-C17-C03 (R9-K18-002). Change the three tests with it: tests/GuitarProWizard.Tests/RobustnessTests.cs:165, tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:209 and tests/GuitarProWizard.Tests/Editing/SavedToolItemsTests.cs:58."
+        "description": "R16-T16-003 (low, ux): While the folder is watched you tidy up: you rename 'Riff.gp' to 'Band - Riff.gp', or a folder with 40 songs from 'New' to 'Metallica'. ScoreShaper makes every one of these songs again under the new name. The parts under the old name stay in the save folder, the results table and report.csv go on listing the old song as Done, and nothing says that the save folder now holds the songs twice. For a changed song that has fewer parts the program does say 'Old files of ... kept: 3'. With Skip same music on there is a second effect: a later file with the same music can be made as well, because it is compared with the song file that is gone. Fix: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none."
       }
     ],
     "non_functional": [],
@@ -118,7 +102,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q14-003: Write 'tick' at all of these: src/GuitarProWizard.App/SettingsPage.xaml:463 'Tick the tracks that go into the new files.'; src/GuitarProWizard.Core/Loading/SourceScanner.cs:175 '(tick .xml under File types to read them)'; src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52 'Tick a technique and pick its keyswitch note. With no technique ticked the track's own map is used.' and the two messages at :126 and :164 ('Tick a technique under Map first …'); src/GuitarProWizard.App/MyScalesWindow.xaml:32 'Pick a saved scale to change it: tick its notes, then press Save; …'; and in docs/manual/guide.md:1177 'tick it and pick its keyswitch note' and 'none ticked'. The nouns 'check box' and 'check mark' in the guide (lines 346, 515, 528, 827) stay: nobody misreads them. Do the .xml sentence together with SS-QB9-C17-C03 (R9-K18-002). Change the three tests with it: tests/GuitarProWizard.Tests/RobustnessTests.cs:165, tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:209 and tests/GuitarProWizard.Tests/Editing/SavedToolItemsTests.cs:58."
+        "R16-T16-003: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none."
       ],
       "out_of_scope": []
     },
@@ -166,14 +150,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB9-C17-C03: this fix stands on it.",
-      "Root cause R14-Q14-003: There is no written word for ticking a box, so each text was written on its own.",
-      "Proof R14-Q14-003: Wrong word: src/GuitarProWizard.App/SettingsPage.xaml:463 (the lines right below it say 'Ticking writes the rule below …', :477); src/GuitarProWizard.Core/Loading/SourceScanner.cs:175 (Describe, a notice above the results through src/GuitarProWizard.Core/Batch/BatchProcessor.cs:392 and :540-543); src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52, :126 and :164 (the rows are tick boxes, src/GuitarProWizard.App/ToolDialog.Pairs.cs:74). The usual word 'tick': src/GuitarProWizard.App/PartsWindow.xaml:22, src/GuitarProWizard.App/MyScalesWindow.xaml:20, src/GuitarProWizard.Core/Editing/EditorExport.cs:142, src/GuitarProWizard.Core/Editing/EditorPrint.cs:45, src/GuitarProWizard.Core/Editing/RollTrackTools.cs:18 and src/GuitarProWizard.Core/Editing/TempoTool.cs:48. The other meaning of 'check': src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:271-272 and :525, src/GuitarProWizard.App/AudioView.xaml:251. The wrong words are pinned by tests/GuitarProWizard.Tests/RobustnessTests.cs:165, tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:209 and tests/GuitarProWizard.Tests/Editing/SavedToolItemsTests.cs:58. R9-K18-002 moves the .xml sentence to the Start page too, but keeps the word.",
-      "Other findings named here: R9-K18-002 = task SS-QB9-C17-C03 (A folder of MusicXML songs saved as .xml is answered with 'export them as MusicXML first' instead of the tick box that reads them).",
+      "Do this after SS-QB-C04-A02: this fix stands on it.",
+      "Root cause R16-T16-003: The watch session never looks whether the file of a song it made still exists.",
+      "Proof R16-T16-003: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:117-121 (Renamed) forgets the old path only in the list of files that are not ready yet and notices the new path; for a folder line 70-73 notices every song in it. A move inside the folder comes as deleted and created (lines 44 and 47). src/GuitarProWizard.Core/Watching/WatchSession.cs:63-72 (OldFilesNotWritten) finds old files only under the same song path, so src/GuitarProWizard.Core/Batch/BatchProcessor.cs:422-435 (AddWatchLines) says nothing. The old report stays in the session (src/GuitarProWizard.Core/Watching/WatchSession.cs:42) and in the table (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863). Second effect: src/GuitarProWizard.Core/Watching/WatchSession.cs:22 still offers the old song for comparison; src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120-122 takes only the first song by name as the original, reads its file, gets null because the file is gone (line 321-332), and line 127 then leaves every new song alone, although the renamed song has the same music. Example: 'Fade.gp' renamed to 'Metallica - Fade.gp', later 'Zeta.gp' with the same music: 'Fade.gp' is asked, is not there, and Zeta is made. No test renames a song.",
+      "Other findings named here: R1-U02-004 = task SS-QB-C04-A02 (After the app was closed, the watch folder no longer updates changed songs that already have results).",
+      "Settled (R16-T16-003): What shall happen with the parts under the old name after a song was renamed while the folder is watched? -> Keep them and say so (Nobody may be at the screen while a folder is watched, the parts may have been edited, and the program already does the same for a changed song with fewer parts.)",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R14-Q14-003: (R15-S26-007; goes before the plan where the two differ) Leave SourceScanner.cs:175 and RobustnessTests.cs:165 out: SS-QB9-C17-C03 has written that sentence with tick and with the name of the box already."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -191,8 +175,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R14-Q14-003 no longer happens. How to see it: Open All settings, Tracks, and read the line above the list of tracks. In the Editor open Tools, Keyswitch, and read the line under Map. (text checked against the code)",
-      "verification_method": "source_inspection"
+      "description": "R16-T16-003 no longer happens. How to see it: Start Watch folder, copy a song in and wait for its parts. Rename the song file in Explorer. The save folder then has a second song folder, the table has both songs, and no notice speaks of the first one. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -203,7 +187,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RobustnessTests|FullyQualifiedName~KeyswitchTests|FullyQualifiedName~SavedToolItemsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

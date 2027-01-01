@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C02-C01",
+  "task_id": "SS-QB15-C18-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1681047566,
-    "status": "todo",
+    "execution_order": 1229.16721634125,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C04-A02"
+      "SS-QB-C18-B09",
+      "SS-QB-C14-C07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "d5f82998",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:30:48Z",
-      "updated_at": "2026-12-27T17:59:59Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:43Z",
+      "updated_at": "2027-01-01T00:58:00Z",
+      "completed_at": "2027-01-01T00:58:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "d5f82998"
   },
   "task": {
-    "title": "Fix R16-T16-003: Watch folder: after a song or its folder is renamed or moved, all its parts are made again and the old ones stay beside them without a word",
-    "objective": "R16-T16-003: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none.",
+    "title": "Fix R15-S01-001 + R15-S01-002 + R15-S04-005: In 'Choose keys' the Delete key takes a song out of the list without a question, and it is then not moved with the…",
+    "objective": "R15-S01-001: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table. R15-S01-002: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip. R15-S04-005: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T16-003)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S01-001, R15-S01-002, R15-S04-005)"
     }
   },
   "context": {
@@ -63,15 +64,7 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Watching/WatchSession.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
         "purpose": "named in the finding"
       },
       {
@@ -79,11 +72,23 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TempoChangesWindow.xaml",
         "purpose": "named in the finding"
       },
       {
         "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App",
         "purpose": "named in the finding"
       }
     ],
@@ -93,7 +98,15 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-T16-003 (low, ux): While the folder is watched you tidy up: you rename 'Riff.gp' to 'Band - Riff.gp', or a folder with 40 songs from 'New' to 'Metallica'. ScoreShaper makes every one of these songs again under the new name. The parts under the old name stay in the save folder, the results table and report.csv go on listing the old song as Done, and nothing says that the save folder now holds the songs twice. For a changed song that has fewer parts the program does say 'Old files of ... kept: 3'. With Skip same music on there is a second effect: a later file with the same music can be made as well, because it is compared with the song file that is gone. Fix: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none."
+        "description": "R15-S01-001 (low, functional): After a run with 'Move to key' you open 'Choose keys', where the songs with an unclear key wait. Click a row, or pick a key and want to clear the pick again, and press Delete: the whole song disappears from the list. No question, no message, and Ctrl+Z does not bring it back. 'Move chosen songs' then leaves the song out without a word, while the notice above the results still counts it. The song file and its results are not touched, and the row is back after the next 'Move chosen songs' with another song, or after a new Preview or run. When the last picked song was taken out like this, 'Move chosen songs' still looks usable but does nothing. Fix: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S01-002 (low, ui): The list of songs with an unclear key shows the file with its folders in a column that never gets wider than 360. A long name is cut at its end, and the end is the part that tells two versions apart, such as '(ver 2 by Shadowsong66).gp5'. With songs in subfolders the folder names take the place and the song's own name is cut. Resting the mouse on the name shows nothing, and the column cannot be pulled wider. So you may give the key to a song without being sure which one it is. Fix: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip."
+      },
+      {
+        "id": "FR-003",
+        "description": "R15-S04-005 (low, ui): If you grab the heading 'Section' or 'Song / part' a little beside its edge to make the column wider, you move the whole column to another place instead. The narrow first column with the arrow and the play button can be moved to the end of the table too. Nothing in the program or the guide speaks of it, there is no way to put the order back except closing the program, and an order you wanted is forgotten at the next start. In the tables of Kit map, Song check and Tempo changes this is switched off. Fix: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'."
       }
     ],
     "non_functional": [],
@@ -102,7 +115,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-T16-003: In BatchProcessor, for a watch group, let WatchSession name its songs whose song file was there earlier in this session and is not there any more, and whose made files still are, each song once: 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 files are kept in the save folder.', above three songs one sentence with the number and the names in log.txt. A song that WatchSession.Seed takes over (the run before, and after R1-U02-004 also old reports) and whose song file is missing already at that moment is not named, or the first song of the day would bring a list of everything ever tidied up. Do not ask while the songs folder itself cannot be reached. Ask in the background step of the run, not on the thread of the window. No file is deleted. Add one sentence to docs/manual/guide.md, Watch folder: 'When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.' Build it after R1-U02-004. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; a name changed only in capital letters gives none; a song missing before the start gives none; a songs folder that is away gives none."
+        "R15-S01-001: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table. R15-S01-002: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip. R15-S04-005: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'."
       ],
       "out_of_scope": []
     },
@@ -150,12 +163,17 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C04-A02: this fix stands on it.",
-      "Root cause R16-T16-003: The watch session never looks whether the file of a song it made still exists.",
-      "Proof R16-T16-003: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:117-121 (Renamed) forgets the old path only in the list of files that are not ready yet and notices the new path; for a folder line 70-73 notices every song in it. A move inside the folder comes as deleted and created (lines 44 and 47). src/GuitarProWizard.Core/Watching/WatchSession.cs:63-72 (OldFilesNotWritten) finds old files only under the same song path, so src/GuitarProWizard.Core/Batch/BatchProcessor.cs:422-435 (AddWatchLines) says nothing. The old report stays in the session (src/GuitarProWizard.Core/Watching/WatchSession.cs:42) and in the table (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863). Second effect: src/GuitarProWizard.Core/Watching/WatchSession.cs:22 still offers the old song for comparison; src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120-122 takes only the first song by name as the original, reads its file, gets null because the file is gone (line 321-332), and line 127 then leaves every new song alone, although the renamed song has the same music. Example: 'Fade.gp' renamed to 'Metallica - Fade.gp', later 'Zeta.gp' with the same music: 'Fade.gp' is asked, is not there, and Zeta is made. No test renames a song.",
-      "Other findings named here: R1-U02-004 = task SS-QB-C04-A02 (After the app was closed, the watch folder no longer updates changed songs that already have results).",
-      "Settled (R16-T16-003): What shall happen with the parts under the old name after a song was renamed while the folder is watched? -> Keep them and say so (Nobody may be at the screen while a folder is watched, the parts may have been edited, and the program already does the same for a changed song with fewer parts.)",
+      "Do this after SS-QB-C18-B09, SS-QB-C14-C07: this fix stands on it.",
+      "R15-S01-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S01-001: The table was made without switching off the row delete that every WPF table has by itself; the other tables have it switched off.",
+      "Root cause R15-S01-002: The tooltip rule of the results table was not used in the second table.",
+      "Root cause R15-S04-005: The default of the Windows table was left on in the two tables of the main window.",
+      "Proof R15-S01-001: src/GuitarProWizard.App/MainWindow.xaml:986: the table of KeyChoiceRows sets AutoGenerateColumns and CanUserAddRows to False, but neither IsReadOnly nor CanUserDeleteRows. In WPF CanUserDeleteRows is True unless it is set (DataGrid.CanUserDeleteRowsProperty), and the Delete key then removes every selected row from a source that can be changed (DataGrid.OnExecutedDelete). The source can be changed: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:210 is an ObservableCollection. A click anywhere in a row, also on its key box, selects the row, and a drop-down that is not editable leaves Delete to the table. The other four tables all switch this off: src/GuitarProWizard.App/KitMapWindow.xaml:20, src/GuitarProWizard.App/SongCheckWindow.xaml:20 and src/GuitarProWizard.App/TempoChangesWindow.xaml:20 have CanUserDeleteRows False, src/GuitarProWizard.App/MainWindow.xaml:692 (results) has IsReadOnly True. What follows: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:612 (MoveChosenSongsAsync) takes the songs from the rows that are left; :685 (RunBatchAsync) keeps only those rows for the next pass, so the song does not come back; the notice keeps the number written at :956 (NoticeItemsOf); nobody listens to the removal, so MoveChosenSongsCommand and HasKeyChoices are not told (only ShowKeyChoices does it, :1069-1071). Nothing in the comments, the guide (docs/manual/guide.md:217-218), known.tsv or HANDOFF.md speaks of taking songs out of this list. Only the behaviour of the WPF table itself was not tried, therefore likely.",
+      "Proof R15-S01-002: src/GuitarProWizard.App/MainWindow.xaml:989 gives the column Song MaxWidth 360, and :993 shows File with TextTrimming and no ToolTip. File is the path inside the songs folder (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1092, WaitingKeyRow, file.RelativePath). MaxWidth also limits what the user can pull. The results table beside it has the tooltip for this: src/GuitarProWizard.App/MainWindow.xaml:834 (ToolTip File, with the comment at :830). About 50 letters fit into 360. Of the 1,162 songs in the input folder 167 have a file name of more than 55 letters, without any folder. R1-C18-017 is about the column of the results table only.",
+      "Proof R15-S04-005: src/GuitarProWizard.App/MainWindow.xaml:692 (ResultsGrid) switches off only sorting (CanUserSortColumns='False'), and src/GuitarProWizard.App/MainWindow.xaml:986 (the table of KeyChoiceRows) switches off neither. CanUserReorderColumns is true in WPF when nothing is set, and no style in the app sets it. The other three tables set it to False: src/GuitarProWizard.App/KitMapWindow.xaml:20, src/GuitarProWizard.App/SongCheckWindow.xaml:20, src/GuitarProWizard.App/TempoChangesWindow.xaml:20. No code reads or saves the order of the columns (no DisplayIndex in src). The faint example row before the first run is drawn with the fixed order (src/GuitarProWizard.App/MainWindow.xaml, GettingStartedPanel).",
+      "Other findings named here: R1-C18-008 = task SS-QB-C18-B09 (The key list in 'Choose keys' and the buttons of the track changes have the same name on every row); R1-U09-020 = task SS-QB-C14-C07 (In the Kit map, Song check, Tempo changes and unclear-key tables, Tab stops at every cell); R1-C18-017 = task SS-QB-C18-C06 (Song names in the results are cut off although most of the table is empty, and Key and Level touch each other).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
@@ -173,9 +191,31 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003"
       ],
-      "description": "R16-T16-003 no longer happens. How to see it: Start Watch folder, copy a song in and wait for its parts. Rename the song file in Explorer. The save folder then has a second song folder, the table has both songs, and no notice speaks of the first one. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S01-001 no longer happens. How to see it: Run the preset that moves songs to a key over a folder with a song whose key is unclear. Press Choose keys, click the row and press Delete. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R15-S01-002 no longer happens. How to see it: Put a song with a long name and an unclear key into a subfolder, run a preset that moves songs to a key and open Choose keys. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R15-S04-005 no longer happens. How to see it: On the Start page drag the heading 'Bars' to the left of 'Song / part' and let go: the columns change places and stay so until the program is closed. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -187,7 +227,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
