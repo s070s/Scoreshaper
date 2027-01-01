@@ -1,19 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB15-C02-C",
+  "task_id": "SS-QB14-C04-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.165171344,
-    "status": "todo",
+    "execution_order": 1229.1620206006,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB15-C02-C01",
-      "SS-QB15-C02-C02",
-      "SS-QB15-C02-C03",
-      "SS-QB15-C02-C04",
-      "SS-QB15-C02-C05",
-      "SS-QB15-C02-C06",
-      "SS-QB15-C02-C07"
+      "SS-QB14-C04-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -31,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T04:33:55Z",
-      "updated_at": "2026-12-24T04:34:16Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:33Z",
+      "updated_at": "2027-01-01T02:33:46Z",
+      "completed_at": "2027-01-01T02:33:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Low)",
-    "objective": "Fix the 7 findings of SS-QB15-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R14-VQ22-001: Printed sheets: a bar whose second voice holds only rests is never tidied, because hiding that voice switches the tidying off",
+    "objective": "R14-VQ22-001: In SheetCleaner ask the beats and not the stored value: a small helper HasMusic(voice) = voice.Beats.Any(beat => !beat.IsEmpty), used in CanRewrite and in the loop of Clean in place of !voice.IsEmpty. Build it together with R14-Q22-001, which changes the same method. Test in SheetTests: a bar with sixteenth rests in voice 1 and quarter rests in voice 2 gets the same tidy rests with Hide extra voice on and off.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-VQ22-001)"
     }
   },
   "context": {
@@ -67,14 +61,27 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetCleaner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BarPool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB15-C02-C is done and its findings no longer happen."
+        "description": "R14-VQ22-001 (low, functional): Sheets have two settings that are on from the start: one hides a second voice that holds only rests, the other writes strings of tiny rests as few larger ones. In a bar where the first does something, the second no longer works: the empty voice is gone, but the first voice keeps all its tiny rests. With the first setting off the same bar is tidied. In the input folder this hits 1,937 bars in 14 songs, for example track 1, bar 119 of 'Racer X - Technical Difficulties.gp5'. Fix: In SheetCleaner ask the beats and not the stored value: a small helper HasMusic(voice) = voice.Beats.Any(beat => !beat.IsEmpty), used in CanRewrite and in the loop of Clean in place of !voice.IsEmpty. Build it together with R14-Q22-001, which changes the same method. Test in SheetTests: a bar with sixteenth rests in voice 1 and quarter rests in voice 2 gets the same tidy rests with Hide extra voice on and off."
       }
     ],
     "non_functional": [],
@@ -83,7 +90,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 7 findings of SS-QB15-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R14-VQ22-001: In SheetCleaner ask the beats and not the stored value: a small helper HasMusic(voice) = voice.Beats.Any(beat => !beat.IsEmpty), used in CanRewrite and in the loop of Clean in place of !voice.IsEmpty. Build it together with R14-Q22-001, which changes the same method. Test in SheetTests: a bar with sixteenth rests in voice 1 and quarter rests in voice 2 gets the same tidy rests with Hide extra voice on and off."
       ],
       "out_of_scope": []
     },
@@ -130,7 +137,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB14-C04-C01: this fix stands on it.",
+      "Root cause R14-VQ22-001: The code asks alphaTab's stored value for an empty voice after it has changed the voice itself.",
+      "Proof R14-VQ22-001: src/GuitarProWizard.Core/Sheets/SheetCleaner.cs:56-66 (HideRestOnlyVoices) clears the voice and puts an empty beat into it (src/GuitarProWizard.Core/Building/BarPool.cs:126, AddEmptyBeat), whose length is 0. alphaTab keeps 'is this voice empty' as a stored value: AlphaTab.Model/Voice.cs:77-91 (AddBeat) can only set it to not empty, and only Finish (:146) sets it back, which is not called here. So voice.IsEmpty stays false, CanRewrite (SheetCleaner.cs:78-81) still counts the voice, its length 0 is not the length of the bar, and the bar is refused. Both settings (Hide extra voice, Simplify rests) are on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs). Counted with an own script: 11,884 bars in 31 songs have such a hidden voice, 1,937 in 14 songs would get fewer rests. R7-H20-001 and R14-Q18-003 are other faults of empty voices.",
+      "Other findings named here: R14-Q22-001 = task SS-QB14-C04-C01 (Printed sheets: a bar is not tidied when the next bar begins with a grace note, so its strings of tiny rests stay); R7-H20-001 = task SS-QB7-C09-B05 (Saving an old Guitar Pro song in the Editor fills its unused second voice with rests, in 30 songs in every bar of every track); R14-Q18-003 = task SS-QB14-C06-C04 (Delete empty rests also takes out second voices that hold texts, chord names, sound changes or slapped strings, without a word).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -147,7 +162,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R14-VQ22-001 no longer happens. How to see it: Make a PDF sheet of 'Nevermore - The River Dragon Has Come.gp5' and look at track 2, bar 27; then switch 'Hide extra voice' off in the sheet settings and make it again: now the rests are tidy. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -156,6 +171,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C02-C04",
+  "task_id": "SS-QB14-C02-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1684856233999,
-    "status": "todo",
+    "execution_order": 1229.1615591196,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C02-C12",
-      "SS-QB15-C02-C06"
+      "SS-QB14-C18-C03",
+      "SS-QB-C02-C12"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:30:48Z",
-      "updated_at": "2026-12-24T07:30:48Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:29Z",
+      "updated_at": "2027-01-01T02:33:46Z",
+      "completed_at": "2027-01-01T02:33:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Fix R16-VT22-001: Split at empty bars: when the silence itself is left out as part of a repeat, the music before and after it becomes one part",
-    "objective": "R16-VT22-001: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today.",
+    "title": "Fix R14-Q20-003: Split 'Between repeat signs' (today 'By repeats'): a song that is one repeated block from start to end is told 'No repeat signs found' and mar…",
+    "objective": "R14-Q20-003: Do it in the same change as R4-E03-002 (SS-QB-C02-C12). In AddNothingFoundNote, for the repeat method, ask context.Boundaries.SharedRepeatBlock for the first and the last kept bar. When one block holds them all, add no note at all: a song that stays in one part is what was asked for, and one that was cut by the length limit already gets the sentence of SplitRules.WarnIfRepeatBlockIsCut ('Bars 1-70 (between repeat signs) were cut, because a part may have at most 32 bars.') while repeat blocks are to be kept whole; with that setting off the cut is what the user chose. When there is a start sign and no block, say 'The repeat start has no repeat end' with today's ending. A song without any sign keeps today's sentence. In the guide and in comments use the new name of the choice from R14-Q14-001, 'Between repeat signs'. Tests in SplitMethodTests: one block over 8 bars gives one part and no note, also with only an end sign in the last bar; over 70 bars only the sentence about the cut block; a start sign alone the other sentence; the two existing tests stay.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT22-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q20-003)"
     }
   },
   "context": {
@@ -64,11 +64,31 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+        "path": "src/GuitarProWizard.Core/Splitting/ByRepeatsSplit.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs",
+        "path": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchTypes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitRunTests.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -78,7 +98,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-VT22-001 (low, functional): With 'At 2 empty bars in a row' the song should be cut where the music stops. When Remove is on 'Repeated bars' or 'Both' and the silence is part of a passage that is left out as a repeat, the cut goes with it: the music before the silence runs straight into the music after it. In 'After The Burial-Lost in The Static.gp5' bars 25 and 26 are silent. Bars 26 to 28 are left out as a repeat, and one part then goes on from bar 25 straight to bar 29, where the song without this setting has a cut. The other way round, two short silences can come together after a repeat between them was left out, and are then taken for one long silence. No message says so. It is rare: with 2 empty bars 3 of the 1,162 songs are joined and 1 gets a cut too many, with 1 empty bar 14 and 2. Fix: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today."
+        "description": "R14-Q20-003 (low, language): When the repeat signs stand at the very beginning and the very end, as in a short riff or exercise that is played round and round, 'By repeats' has nothing to cut and makes one part, which is right. But the results say 'No repeat signs found: the song stays in one part.' and mark the song 'Done, check', although the signs are there and nothing is wrong. The same sentence comes for a song with a start sign whose end sign is missing. In the input folder three songs of the second kind were found and none of the first; it is common in small practice files, not in whole songs. Fix: Do it in the same change as R4-E03-002 (SS-QB-C02-C12). In AddNothingFoundNote, for the repeat method, ask context.Boundaries.SharedRepeatBlock for the first and the last kept bar. When one block holds them all, add no note at all: a song that stays in one part is what was asked for, and one that was cut by the length limit already gets the sentence of SplitRules.WarnIfRepeatBlockIsCut ('Bars 1-70 (between repeat signs) were cut, because a part may have at most 32 bars.') while repeat blocks are to be kept whole; with that setting off the cut is what the user chose. When there is a start sign and no block, say 'The repeat start has no repeat end' with today's ending. A song without any sign keeps today's sentence. In the guide and in comments use the new name of the choice from R14-Q14-001, 'Between repeat signs'. Tests in SplitMethodTests: one block over 8 bars gives one part and no note, also with only an end sign in the last bar; over 70 bars only the sentence about the cut block; a start sign alone the other sentence; the two existing tests stay."
       }
     ],
     "non_functional": [],
@@ -87,7 +107,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-VT22-001: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today."
+        "R14-Q20-003: Do it in the same change as R4-E03-002 (SS-QB-C02-C12). In AddNothingFoundNote, for the repeat method, ask context.Boundaries.SharedRepeatBlock for the first and the last kept bar. When one block holds them all, add no note at all: a song that stays in one part is what was asked for, and one that was cut by the length limit already gets the sentence of SplitRules.WarnIfRepeatBlockIsCut ('Bars 1-70 (between repeat signs) were cut, because a part may have at most 32 bars.') while repeat blocks are to be kept whole; with that setting off the cut is what the user chose. When there is a start sign and no block, say 'The repeat start has no repeat end' with today's ending. A song without any sign keeps today's sentence. In the guide and in comments use the new name of the choice from R14-Q14-001, 'Between repeat signs'. Tests in SplitMethodTests: one block over 8 bars gives one part and no note, also with only an end sign in the last bar; over 70 bars only the sentence about the cut block; a start sign alone the other sentence; the two existing tests stay."
       ],
       "out_of_scope": []
     },
@@ -135,10 +155,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C02-C12, SS-QB15-C02-C06: this fix stands on it.",
-      "Root cause R16-VT22-001: The silence is looked for after the repeats were left out, in a list in which bars stand side by side that are apart in the song.",
-      "Proof R16-VT22-001: src/GuitarProWizard.Core/Batch/SongPlanner.cs:43-51 (Plan) leaves the repeats out before the splitter runs. src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs:51-75 (FindLongEmptyRuns) looks for silence only in context.AllBars, the list that is left, and counts neighbours in that list as neighbours in the song; :21-25 (FindParts) closes a part only where a long run starts in that list. The comment at :8-9 thinks of 'Trim empty bars' but not of the repeats. Own script over all songs (Remove = Repeated bars, shortest part 1): After The Burial - Lost in The Static (bars 25 and 26 silent, 26 to 28 left out, one part from bar 1 to 34), Fates Warning - One (46 and 47 silent, 45 to 47 left out) and Kingdom Of Giants - Damaged Goods (99 and 100). R15-VS21-001 is about short phrases joined after the cut and R4-E03-002 about the sentence for silence at the edges; neither changes where silence is looked for. Same kind of fault as R16-T22-001.",
-      "Other findings named here: R4-E03-002 = task SS-QB-C02-C12 (Split at empty bars: a song that is silent only at its start or end is told 'No stretch of 2 empty bars found' and marked 'Done, check'); R15-VS21-001 = task SS-QB15-C02-C06 (Split at empty bars glues a short phrase to the one before it and drops the long silence between them, so music that is many bars apart runs together without a pause); R16-T22-001 = task SS-QB16-C02-B01 (By repeats: when a block between repeat signs is left out as a repeat, the music before it and the music after it are joined into one part).",
+      "Do this after SS-QB14-C18-C03, SS-QB-C02-C12: this fix stands on it.",
+      "Root cause R14-Q20-003: The number of parts stands in for the question whether the song has the signs.",
+      "Proof R14-Q20-003: Brother of R4-E03-002 (the same note for empty bars that stand only at the edges); its repair asks ByEmptyBarsSplit only. src/GuitarProWizard.Core/Splitting/ByRepeatsSplit.cs:12-17 cuts only between two bars of different repeat blocks. For 8 bars with a start sign in bar 1 and an end sign in bar 8, src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:39 gives one block from bar 0 to bar 7, so src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:25-26 (StartsRepeatBoundary) is false everywhere and FindParts gives one part. src/GuitarProWizard.Core/Splitting/Splitter.cs:134 (AddNothingFoundNote) takes one part for 'nothing found', and :129 has the words 'No repeat signs found'. src/GuitarProWizard.Core/Batch/BatchTypes.cs:104 makes any such note 'check'. The tests of the sentence use songs without any sign (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:288 and :297, tests/GuitarProWizard.Tests/Splitting/SplitRunTests.cs:86). Counted in the 1,162 songs: 299 have repeat signs, none is one block as a whole, and 3 have start signs without an end ('Arch Enemy - War Eternal', 'Obscura - Emergent Evolution', 'Obscura-Akroasis').",
+      "Other findings named here: R4-E03-002 = task SS-QB-C02-C12 (Split at empty bars: a song that is silent only at its start or end is told 'No stretch of 2 empty bars found' and marked 'Done, check'); R14-Q14-001 = task SS-QB14-C18-C03 (On the Split page 'By repeats' means repeat signs, while the Repeats page and the results call music that comes back a repeat).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -159,8 +179,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-VT22-001 no longer happens. How to see it: All settings, Split: At empty bars, 2 in a row; Repeats: Repeated bars. Preview 'After The Burial-Lost in The Static.gp5': the first part goes up to bar 34 over the silence of bars 25 and 26. With Remove on Off the first part ends with bar 24 and the next begins with bar 27. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R14-Q20-003 no longer happens. How to see it: Process a song of 8 bars with a repeat start in bar 1 and a repeat end in bar 8 with the preset 'Practice parts between repeat signs': one part, 'Done, check', and the note 'No repeat signs found: the song stays in one part.' (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {

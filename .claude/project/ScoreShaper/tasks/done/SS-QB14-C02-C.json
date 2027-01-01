@@ -1,13 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB18-C02-B01",
+  "task_id": "SS-QB14-C02-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.534982448,
-    "status": "todo",
+    "execution_order": 1229.161651416,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C13-C01"
+      "SS-QB14-C02-C01",
+      "SS-QB14-C02-C02",
+      "SS-QB14-C02-C03",
+      "SS-QB14-C02-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T12:42:37Z",
-      "updated_at": "2026-12-24T12:42:37Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:06Z",
+      "updated_at": "2027-01-01T02:33:49Z",
+      "completed_at": "2027-01-01T02:33:49Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Fix R18-VU02-001: A MusicXML file that was not copied or downloaded completely often opens and runs as a whole song: bars and whole instruments are missing, an…",
-    "objective": "R18-VU02-001: Treat it as a cut MIDI file is treated: read what is there and say so. In SongProcessor.ReadScore, after a plain XML file was read, look whether the text holds the closing tag of its main element (score-partwise or score-timewise). When it does not, add the warning 'This MusicXML file ends early: the end of the song and whole instruments may be missing. Download or export it again.' Run and Editor then show it in the place where the warning of a cut MIDI file stands. Read the text with the encoding the import uses, so that a UTF-16 file is not accused. Tests: a two-part score cut between two tags of the first part gives the warning in a run and in EditorSongs.Open; the whole file, one with blanks or a comment after the last tag and a UTF-16 file give none; a file cut inside a tag still fails with 'This file ends too early'.",
+    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Low)",
+    "objective": "Fix the 4 findings of SS-QB14-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-VU02-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -61,31 +64,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R18-VU02-001 (medium, data-loss): You clean up old folders in which some song files are cut off. For a Guitar Pro file ScoreShaper says that it ends too early, and for a MIDI file it warns that the end of the song may be missing. A cut MusicXML file (.musicxml or .xml) gets no word in about half of all cases. Such a file holds one instrument after the other, so more than the end is missing: a file cut at a third of its length has half of the guitar and no bass at all. The song opens in the Editor, a run makes parts from it and counts it as done, and the empty instruments look as if they had nothing to play. Fix: Treat it as a cut MIDI file is treated: read what is there and say so. In SongProcessor.ReadScore, after a plain XML file was read, look whether the text holds the closing tag of its main element (score-partwise or score-timewise). When it does not, add the warning 'This MusicXML file ends early: the end of the song and whole instruments may be missing. Download or export it again.' Run and Editor then show it in the place where the warning of a cut MIDI file stands. Read the text with the encoding the import uses, so that a UTF-16 file is not accused. Tests: a two-part score cut between two tags of the first part gives the warning in a run and in EditorSongs.Open; the whole file, one with blanks or a comment after the last tag and a UTF-16 file give none; a file cut inside a tag still fails with 'This file ends too early'."
+        "description": "Every subtask of SS-QB14-C02-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -94,7 +80,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R18-VU02-001: Treat it as a cut MIDI file is treated: read what is there and say so. In SongProcessor.ReadScore, after a plain XML file was read, look whether the text holds the closing tag of its main element (score-partwise or score-timewise). When it does not, add the warning 'This MusicXML file ends early: the end of the song and whole instruments may be missing. Download or export it again.' Run and Editor then show it in the place where the warning of a cut MIDI file stands. Read the text with the encoding the import uses, so that a UTF-16 file is not accused. Tests: a two-part score cut between two tags of the first part gives the warning in a run and in EditorSongs.Open; the whole file, one with blanks or a comment after the last tag and a UTF-16 file give none; a file cut inside a tag still fails with 'This file ends too early'."
+        "Fix the 4 findings of SS-QB14-C02-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -141,14 +127,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB12-C13-C01: this fix stands on it.",
-      "Root cause R18-VU02-001: Whether the file is complete is asked only after the reader has failed, and the reader does not fail when a MusicXML text simply stops.",
-      "Proof R18-VU02-001: src/GuitarProWizard.Core/Batch/SongProcessor.cs:526-531 (ReadScore), which the run and the Editor share, warns only about broken tempos and about notes out of range. alphaTab's XmlParser returns without an error when the text ends between two tags or inside a text, also when the tags around it were never closed; only an end inside a tag throws. MusicXmlImporter then reads the parts that are there, and ModelUtils.Consolidate fills the missing bars with empty ones. src/GuitarProWizard.Core/Loading/NestingGuard.cs:72 (CheckXmlText) counts the open tags and never looks whether all of them were closed. The sentence for a cut file at src/GuitarProWizard.Core/Loading/ReadFailures.cs:129 comes only after a reading that failed. The MIDI reader has the warning: src/GuitarProWizard.Core/Midi/MidiFileReader.cs:143. Tried with a copy of the XmlParser steps: a real .musicxml file from ScoreShaper cut at each of 7,389 places after bar 1 begins opens without an error at 3,641 of them (49 percent). A made score with a guitar and a bass of 80 bars each, cut at 30, 60 and 80 percent, gives 48 and 0, 80 and 16, 80 and 48 bars. A cut .mxl file is a zip without its end and gets the right sentence.",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -165,7 +144,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R18-VU02-001 no longer happens. How to see it: Export a song with two tracks as .musicxml, open the file in a text editor, delete everything behind the middle of the first part up to the end of a line, save it and open it in the Editor: the song opens without a message, and the second track is empty. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -174,11 +153,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

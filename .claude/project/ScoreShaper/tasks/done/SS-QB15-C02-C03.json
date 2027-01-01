@@ -1,16 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C04-C",
+  "task_id": "SS-QB15-C02-C03",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.162112897,
-    "status": "todo",
+    "execution_order": 1229.1650808577501,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB14-C04-C01",
-      "SS-QB14-C04-C02",
-      "SS-QB14-C04-C03",
-      "SS-QB14-C04-C04"
+      "SS-QB-C03-A01",
+      "SS-QB13-C02-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:06Z",
-      "updated_at": "2026-12-24T01:39:33Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:16Z",
+      "updated_at": "2027-01-01T02:33:46Z",
+      "completed_at": "2027-01-01T02:33:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Audit 2 fixes: Sheets, layout, exports (PDF, MusicXML, text tab, audio) (Low)",
-    "objective": "Fix the 4 findings of SS-QB14-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Fix R15-U02-004: Riff library: after a change of Match by, Match transposed or Match octaves no saved riff is recognised any more, and nothing says so",
+    "objective": "R15-U02-004: Put a short mark of the compare settings into the first column, between the version and the instrument, for example '2|exact,any key|Guitars'. It has two parts: how notes are compared (Exact, or Notes and rhythm), and the pitch rule that really applies: any key when Match transposed is on, else any octave when Match octaves is on, else same pitch. Match octaves does not count while Match transposed is on. The four columns stay, so 2.10.0 still reads and keeps the lines. The register looks up only lines with the mark of this run; all other lines are written back unchanged, so going back to the old settings finds the old riffs again. A line whose file was written over with other music in this run is taken out whatever its mark is (R1-C02-002, SS-QB-C02-A02). When the list holds lines of this version with another mark, the run and Preview give one notice: 'The riffs saved before were compared with other settings (Match by, Match transposed, Match octaves), so they can be saved again.' One sentence after docs/manual/guide.md:159 says the same. Build it after SS-QB-C03-A01 and SS-QB13-C02-C04. Tests in AcrossSongsTests: Exact, then Notes and rhythm gives the notice and keeps the old lines; back to Exact finds the first riffs again; Match octaves switched while Match transposed is on gives no notice and finds the riffs; the same settings twice give no notice; a line without a mark is treated as a line of the older version.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U02-004)"
     }
   },
   "context": {
@@ -64,14 +62,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB14-C04-C is done and its findings no longer happen."
+        "description": "R15-U02-004 (low, functional): After the first month the player finds riffs that differ only in loudness or in one palm mute. The guide tells him how to change the recipe: Match by = Notes and rhythm, or Match transposed off. He does it and adds the songs of the next month to the same save folder. From then on ScoreShaper does not know a single riff of the first month: riffs that he has already learned are saved again from the new songs, although the page says that Also across songs works with earlier runs too. No notice tells him. With the four songs of this walk none of the 380 saved riffs keeps its sign in the list after either change. Fix: Put a short mark of the compare settings into the first column, between the version and the instrument, for example '2|exact,any key|Guitars'. It has two parts: how notes are compared (Exact, or Notes and rhythm), and the pitch rule that really applies: any key when Match transposed is on, else any octave when Match octaves is on, else same pitch. Match octaves does not count while Match transposed is on. The four columns stay, so 2.10.0 still reads and keeps the lines. The register looks up only lines with the mark of this run; all other lines are written back unchanged, so going back to the old settings finds the old riffs again. A line whose file was written over with other music in this run is taken out whatever its mark is (R1-C02-002, SS-QB-C02-A02). When the list holds lines of this version with another mark, the run and Preview give one notice: 'The riffs saved before were compared with other settings (Match by, Match transposed, Match octaves), so they can be saved again.' One sentence after docs/manual/guide.md:159 says the same. Build it after SS-QB-C03-A01 and SS-QB13-C02-C04. Tests in AcrossSongsTests: Exact, then Notes and rhythm gives the notice and keeps the old lines; back to Exact finds the first riffs again; Match octaves switched while Match transposed is on gives no notice and finds the riffs; the same settings twice give no notice; a line without a mark is treated as a line of the older version."
       }
     ],
     "non_functional": [],
@@ -80,7 +99,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 4 findings of SS-QB14-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "R15-U02-004: Put a short mark of the compare settings into the first column, between the version and the instrument, for example '2|exact,any key|Guitars'. It has two parts: how notes are compared (Exact, or Notes and rhythm), and the pitch rule that really applies: any key when Match transposed is on, else any octave when Match octaves is on, else same pitch. Match octaves does not count while Match transposed is on. The four columns stay, so 2.10.0 still reads and keeps the lines. The register looks up only lines with the mark of this run; all other lines are written back unchanged, so going back to the old settings finds the old riffs again. A line whose file was written over with other music in this run is taken out whatever its mark is (R1-C02-002, SS-QB-C02-A02). When the list holds lines of this version with another mark, the run and Preview give one notice: 'The riffs saved before were compared with other settings (Match by, Match transposed, Match octaves), so they can be saved again.' One sentence after docs/manual/guide.md:159 says the same. Build it after SS-QB-C03-A01 and SS-QB13-C02-C04. Tests in AcrossSongsTests: Exact, then Notes and rhythm gives the notice and keeps the old lines; back to Exact finds the first riffs again; Match octaves switched while Match transposed is on gives no notice and finds the riffs; the same settings twice give no notice; a line without a mark is treated as a line of the older version."
       ],
       "out_of_scope": []
     },
@@ -127,7 +146,15 @@
     ]
   },
   "implementation": {
-    "guidance": [],
+    "guidance": [
+      "Do this after SS-QB-C03-A01, SS-QB13-C02-C04: this fix stands on it.",
+      "Root cause R15-U02-004: The list of saved riffs does not say with which compare settings its signs were made.",
+      "Proof R15-U02-004: The list holds only a finished hash for each riff, not the settings it was made with: src/GuitarProWizard.Core/Batch/PartRegister.cs:32 (IndexEntry) and :104 (Save). The text behind the hash depends on the settings: src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:65 writes the technique of every note, which is empty with Notes and rhythm (src/GuitarProWizard.Core/Music/MusicReader.cs:69) and always holds at least the loudness with Exact (:134); :36-53 (PitchBase) counts the pitches from the lowest note, from its octave or from 0. src/GuitarProWizard.Core/Batch/PartRegister.cs:67-71 (EarlierRunOwner) compares hashes only, so no old riff is found; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:140 loads the list without looking at the settings. The guide advises the change at docs/manual/guide.md:157-159, right after it says that later runs remember the saved riffs (:148), and docs/manual/guide.md:2208 says that Also across songs works with an earlier run. Worked out for songs 189, 478, 769 and 1060: 380 riffs with Exact and Match transposed, 356 with Notes and rhythm, 406 without Match transposed, and no text in common with the first set. R1-U02-003 is about old and new files of the same song side by side, not about the list; R1-C02-003 plans a version number for the list, which does not name the settings.",
+      "Other findings named here: R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved); R1-U02-003 = task SS-QB-C04-A02 (A second run into the same save folder with other settings mixes old and new parts, and nothing says so); R1-C02-003 = task SS-QB-C03-A01 (Held notes and struck notes, and small and big bends, count as \"the same music\", so different riffs and songs are left out).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -144,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
+      "description": "R15-U02-004 no longer happens. How to see it: Run the preset '1-bar riffs from all songs, repeats left out' on one song. Set Match by to Notes and rhythm on the Repeats page, put a second song that holds one of the same riffs into the songs folder in place of the first, and press Process with the same save folder: the riff is saved again, and no notice appears. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -153,6 +180,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AcrossSongsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C02-C03",
+  "task_id": "SS-QB16-C02-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1683586678,
-    "status": "todo",
+    "execution_order": 1229.1684856233999,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB12-C02-C04",
-      "SS-QB-C04-A02"
+      "SS-QB-C02-C12",
+      "SS-QB15-C02-C06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-24T07:30:48Z",
-      "updated_at": "2026-12-24T07:30:48Z",
-      "completed_at": null
+      "updated_at": "2027-01-01T02:33:46Z",
+      "completed_at": "2027-01-01T02:33:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Fix R16-VT17-001: Two runs that start in the same second in one save folder share one report folder, so the report of one of them is lost",
-    "objective": "R16-VT17-001: In CreateReportFolder claim the folder: make it, then create an empty log.txt in it with FileMode.CreateNew and close it. When that fails because the file is already there, the folder belongs to another run: try the same name with ' (2)', ' (3)' and so on. Any other error goes out as today. The log of the run later replaces the empty file. Build it together with R12-U02-002 (SS-QB12-C02-C04) and after SS-QB-C04-A02, which puts the list of files into this folder. Tests: two calls with the same time give two folders, the second with ' (2)'; a file in place of the _reports folder still gives the notice as today; two watch sessions with the same start time keep a report each.",
+    "title": "Fix R16-VT22-001: Split at empty bars: when the silence itself is left out as part of a repeat, the music before and after it becomes one part",
+    "objective": "R16-VT22-001: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT17-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT22-001)"
     }
   },
   "context": {
@@ -64,27 +64,11 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Batch/ReportWriter.cs",
+        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Library/CatalogWriter.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Export/SafeFile.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Watching/WatchSession.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+        "path": "src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -94,7 +78,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-VT17-001 (low, reliability): Two PCs watch the same shared songs folder and save into the same folder, or two command line runs are started together. The folder for the report is named only after the date and time with seconds. When both runs begin in the same second, both write into the same folder: the report, the log and the catalogue that are written last replace the others, or one PC says that its report could not be saved. For a watch folder this holds for the whole sitting, because all its reports go into the folder of its first song, so the two PCs go on replacing each other's report after every new song. The song files themselves are not touched. After the planned repairs it matters more: the list of the files a run has made will lie in that folder, and Delete results, the watch folder and the notice about old files trust only that list. Fix: In CreateReportFolder claim the folder: make it, then create an empty log.txt in it with FileMode.CreateNew and close it. When that fails because the file is already there, the folder belongs to another run: try the same name with ' (2)', ' (3)' and so on. Any other error goes out as today. The log of the run later replaces the empty file. Build it together with R12-U02-002 (SS-QB12-C02-C04) and after SS-QB-C04-A02, which puts the list of files into this folder. Tests: two calls with the same time give two folders, the second with ' (2)'; a file in place of the _reports folder still gives the notice as today; two watch sessions with the same start time keep a report each."
+        "description": "R16-VT22-001 (low, functional): With 'At 2 empty bars in a row' the song should be cut where the music stops. When Remove is on 'Repeated bars' or 'Both' and the silence is part of a passage that is left out as a repeat, the cut goes with it: the music before the silence runs straight into the music after it. In 'After The Burial-Lost in The Static.gp5' bars 25 and 26 are silent. Bars 26 to 28 are left out as a repeat, and one part then goes on from bar 25 straight to bar 29, where the song without this setting has a cut. The other way round, two short silences can come together after a repeat between them was left out, and are then taken for one long silence. No message says so. It is rare: with 2 empty bars 3 of the 1,162 songs are joined and 1 gets a cut too many, with 1 empty bar 14 and 2. Fix: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today."
       }
     ],
     "non_functional": [],
@@ -103,7 +87,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-VT17-001: In CreateReportFolder claim the folder: make it, then create an empty log.txt in it with FileMode.CreateNew and close it. When that fails because the file is already there, the folder belongs to another run: try the same name with ' (2)', ' (3)' and so on. Any other error goes out as today. The log of the run later replaces the empty file. Build it together with R12-U02-002 (SS-QB12-C02-C04) and after SS-QB-C04-A02, which puts the list of files into this folder. Tests: two calls with the same time give two folders, the second with ' (2)'; a file in place of the _reports folder still gives the notice as today; two watch sessions with the same start time keep a report each."
+        "R16-VT22-001: In ByEmptyBarsSplit find the long runs over all bars of the song (SongAnalysis.EmptyBars), not over context.AllBars. Start a new part when a long run begins anywhere after the bar before in the list, up to and including this bar. The rule which bars are left out stays as it is, now with the runs of the song. Nothing changes for a list without holes. Build it after R4-E03-002 (SS-QB-C02-C12) and R15-VS21-001 (SS-QB15-C02-C06), which use the same search, so that all three ask the same runs. Tests in SplitMethodTests: twelve bars with bars 5 and 6 silent and left out give the parts 1-4 and 7-12; one silent bar, a left-out bar with music and one more silent bar give no cut at 2 empty bars; a song without left-out bars is as today."
       ],
       "out_of_scope": []
     },
@@ -151,10 +135,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB12-C02-C04, SS-QB-C04-A02: this fix stands on it.",
-      "Root cause R16-VT17-001: The name of the report folder is taken to belong to one run, but nothing claims it.",
-      "Proof R16-VT17-001: src/GuitarProWizard.Core/Batch/ReportWriter.cs:23-28 (CreateReportFolder) makes the name from startedAt with yyyy-MM-dd_HH-mm-ss and calls Directory.CreateDirectory, which is content with a folder that is already there. src/GuitarProWizard.Core/Batch/ReportWriter.cs:34-38 (Write) and src/GuitarProWizard.Core/Library/CatalogWriter.cs:33-34 replace report.csv, log.txt and the catalogue through src/GuitarProWizard.Core/Export/SafeFile.cs:16-23, whose temporary name is the same for both programs too; when both write at once, one gets an IOException and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:492-497 gives the notice 'The report could not be saved'. A watch session keeps the folder of its first batch: src/GuitarProWizard.Core/Watching/WatchSession.cs:27-35 (EnsureReportFolder). Both PCs look every second and wait for two quiet seconds (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:13-14); counted with a small script, two PCs that notice the same new song fall into the same second in 67 of 100 cases when their clocks agree and in 35 of 100 when they differ by 0.7 seconds. R12-U02-002 is the same meeting for the temporary names of the parts, R5-U02-005 for the list of saved riffs; neither repair touches the report folder. The other files were followed as well: the command line never writes settings, and the settings file is swapped in whole, so it reads either the old or the new one; problem logs have milliseconds in the name and a failure there is swallowed; a riff list that the other run is just writing is in R5-U02-005 and R1-C02-008.",
-      "Other findings named here: R12-U02-002 = task SS-QB12-C02-C04 (When two PCs make the same song into one save folder at the same time, for example both with Watch folder on, they use the same temporary file: a part then says Failed with 'unexpected problem', or one of its files is missing); R5-U02-005 = task SS-QB5-C02-C02 (When two computers run into the same save folder at the same time, the riffs saved by one of them are missing from the list of saved riffs); R1-C02-008 = task SS-QB-C02-B04 (A disk that gets full during a run is called an \"unexpected problem\", leaves broken leftovers, and can lose the whole report).",
+      "Do this after SS-QB-C02-C12, SS-QB15-C02-C06: this fix stands on it.",
+      "Root cause R16-VT22-001: The silence is looked for after the repeats were left out, in a list in which bars stand side by side that are apart in the song.",
+      "Proof R16-VT22-001: src/GuitarProWizard.Core/Batch/SongPlanner.cs:43-51 (Plan) leaves the repeats out before the splitter runs. src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs:51-75 (FindLongEmptyRuns) looks for silence only in context.AllBars, the list that is left, and counts neighbours in that list as neighbours in the song; :21-25 (FindParts) closes a part only where a long run starts in that list. The comment at :8-9 thinks of 'Trim empty bars' but not of the repeats. Own script over all songs (Remove = Repeated bars, shortest part 1): After The Burial - Lost in The Static (bars 25 and 26 silent, 26 to 28 left out, one part from bar 1 to 34), Fates Warning - One (46 and 47 silent, 45 to 47 left out) and Kingdom Of Giants - Damaged Goods (99 and 100). R15-VS21-001 is about short phrases joined after the cut and R4-E03-002 about the sentence for silence at the edges; neither changes where silence is looked for. Same kind of fault as R16-T22-001.",
+      "Other findings named here: R4-E03-002 = task SS-QB-C02-C12 (Split at empty bars: a song that is silent only at its start or end is told 'No stretch of 2 empty bars found' and marked 'Done, check'); R15-VS21-001 = task SS-QB15-C02-C06 (Split at empty bars glues a short phrase to the one before it and drops the long silence between them, so music that is many bars apart runs together without a pause); R16-T22-001 = task SS-QB16-C02-B01 (By repeats: when a block between repeat signs is left out as a repeat, the music before it and the music after it are joined into one part).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -175,7 +159,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-VT17-001 no longer happens. How to see it: Two PCs with Watch folder on, the same songs folder and the same save folder: copy one song into the songs folder and look into _reports: often there is one folder, with the report of only one PC. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R16-VT22-001 no longer happens. How to see it: All settings, Split: At empty bars, 2 in a row; Repeats: Repeated bars. Preview 'After The Burial-Lost in The Static.gp5': the first part goes up to bar 34 over the silence of bars 25 and 26. With Remove on Off the first part ends with bar 24 and the next begins with bar 27. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -187,7 +171,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitMethodTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

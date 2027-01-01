@@ -1,14 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C01-C02",
+  "task_id": "SS-QB14-C04-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1676604115,
-    "status": "todo",
+    "execution_order": 1229.162112897,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB14-C04-C04",
-      "SS-QB11-C01-C02"
+      "SS-QB14-C04-C01",
+      "SS-QB14-C04-C02",
+      "SS-QB14-C04-C03",
+      "SS-QB14-C04-C04"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "274ea797",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:30:46Z",
-      "updated_at": "2026-12-24T07:30:46Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:06Z",
+      "updated_at": "2027-01-01T02:33:49Z",
+      "completed_at": "2027-01-01T02:33:49Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-01",
+    "done_commit": "274ea797"
   },
   "task": {
-    "title": "Fix R16-U06-001: Guitars tuned below B in old Guitar Pro songs always open in the bass clef, so lead parts hang far above the staff on the screen and in the PDF",
-    "objective": "R16-U06-001: One small step of its own in src/GuitarProWizard.Core/Loading, called from ScoreReader.Import, only for .gp3, .gp4 and .gp5 bytes (no zip, no .gpx, no other format). It stands in block (K) of the order in SS-QB11-C01-C02, beside the staff view settings: after every step that changes strings, notes or the written octave, and after the step of SS-QB14-C04-C04. For each staff with strings that is no drum staff, whose track is not of the bass family (InstrumentFamilies.Of) and where every bar has the bass clef: count the extra lines that all notes with a tone (no dead notes) need in the bass clef and in the treble clef, at the height alphaTab draws them (Note.DisplayValueWithoutBend, which knows the written octave and the 8va marks). Give every bar the treble clef when it needs fewer, or when the track has no notes; else leave the bass clef. The octave sign of the clef stays plain and DisplayTranspositionPitch stays as it is, so the treble clef is the same as in a new guitar track. Nothing is said on the screen. .gp and .gpx songs are never touched, so a clef that the musician chose and saved stays. One sentence in the guide beside 'bass reads the bass clef'. Tests with a small .gp5 song: a lead guitar in A#1 F2 A#2 D#3 G3 C4 with notes around D#5 gets the treble clef in every bar; a riff on the lowest string of a guitar in F1 keeps the bass clef; a bass keeps the bass clef however high it plays; an empty low tuned guitar gets the treble clef; a .gp song with a guitar in the bass clef stays as it is; tab, frets, tones and the written octave are the same before and after.",
+    "title": "Audit 2 fixes: Sheets, layout, exports (PDF, MusicXML, text tab, audio) (Low)",
+    "objective": "Fix the 4 findings of SS-QB14-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-U06-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
     }
   },
   "context": {
@@ -62,27 +64,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
-        "purpose": "named in the finding"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-U06-001 (low, functional): You open an old Guitar Pro song (.gp3, .gp4 or .gp5) with a guitar whose lowest string is below B, such as a 7-string in B flat or a 6-string in Drop A sharp, and show the normal notes above the tab. Every such guitar has the bass clef, also the lead guitar, so its solo stands on five to ten extra lines above the staff. In the folder this is so for all 404 guitar tracks with such a tuning, in 134 songs. On 133 of these tracks, in 74 songs, more than half of all notes need four extra lines or more. The treble clef would need fewer extra lines on 190 tracks in 94 songs; on the other 214, mostly low riffs, the bass clef is the better one. The same kind of guitar in a newer .gp song always has the treble clef (82 of 82 tracks), and a guitar that you tune down in ScoreShaper keeps it too. The sound and the tab are right, and Track clef in the Bar menu repairs one track at a time. Fix: One small step of its own in src/GuitarProWizard.Core/Loading, called from ScoreReader.Import, only for .gp3, .gp4 and .gp5 bytes (no zip, no .gpx, no other format). It stands in block (K) of the order in SS-QB11-C01-C02, beside the staff view settings: after every step that changes strings, notes or the written octave, and after the step of SS-QB14-C04-C04. For each staff with strings that is no drum staff, whose track is not of the bass family (InstrumentFamilies.Of) and where every bar has the bass clef: count the extra lines that all notes with a tone (no dead notes) need in the bass clef and in the treble clef, at the height alphaTab draws them (Note.DisplayValueWithoutBend, which knows the written octave and the 8va marks). Give every bar the treble clef when it needs fewer, or when the track has no notes; else leave the bass clef. The octave sign of the clef stays plain and DisplayTranspositionPitch stays as it is, so the treble clef is the same as in a new guitar track. Nothing is said on the screen. .gp and .gpx songs are never touched, so a clef that the musician chose and saved stays. One sentence in the guide beside 'bass reads the bass clef'. Tests with a small .gp5 song: a lead guitar in A#1 F2 A#2 D#3 G3 C4 with notes around D#5 gets the treble clef in every bar; a riff on the lowest string of a guitar in F1 keeps the bass clef; a bass keeps the bass clef however high it plays; an empty low tuned guitar gets the treble clef; a .gp song with a guitar in the bass clef stays as it is; tab, frets, tones and the written octave are the same before and after."
+        "description": "Every subtask of SS-QB14-C04-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -91,7 +80,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-U06-001: One small step of its own in src/GuitarProWizard.Core/Loading, called from ScoreReader.Import, only for .gp3, .gp4 and .gp5 bytes (no zip, no .gpx, no other format). It stands in block (K) of the order in SS-QB11-C01-C02, beside the staff view settings: after every step that changes strings, notes or the written octave, and after the step of SS-QB14-C04-C04. For each staff with strings that is no drum staff, whose track is not of the bass family (InstrumentFamilies.Of) and where every bar has the bass clef: count the extra lines that all notes with a tone (no dead notes) need in the bass clef and in the treble clef, at the height alphaTab draws them (Note.DisplayValueWithoutBend, which knows the written octave and the 8va marks). Give every bar the treble clef when it needs fewer, or when the track has no notes; else leave the bass clef. The octave sign of the clef stays plain and DisplayTranspositionPitch stays as it is, so the treble clef is the same as in a new guitar track. Nothing is said on the screen. .gp and .gpx songs are never touched, so a clef that the musician chose and saved stays. One sentence in the guide beside 'bass reads the bass clef'. Tests with a small .gp5 song: a lead guitar in A#1 F2 A#2 D#3 G3 C4 with notes around D#5 gets the treble clef in every bar; a riff on the lowest string of a guitar in F1 keeps the bass clef; a bass keeps the bass clef however high it plays; an empty low tuned guitar gets the treble clef; a .gp song with a guitar in the bass clef stays as it is; tab, frets, tones and the written octave are the same before and after."
+        "Fix the 4 findings of SS-QB14-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
@@ -138,15 +127,7 @@
     ]
   },
   "implementation": {
-    "guidance": [
-      "Do this after SS-QB14-C04-C04, SS-QB11-C01-C02: this fix stands on it.",
-      "Root cause R16-U06-001: The notation library picks the clef of old songs from the lowest string alone, for the whole track, and ScoreShaper takes that clef over without looking at the instrument or at its notes.",
-      "Proof R16-U06-001: alphaTab 1.8.4, Gp3To5Importer.cs:471 (ReadTrack): the clef becomes F4 when the number in the file is 12 or the lowest string is below B1 (35, :67); for .gp3 and .gp4 only the string counts (:492). :517-523 puts that clef on every bar. A guitar sound also gets a written octave up (:449, DisplayTranspositionPitch -12), so its notes stand still higher over the bass staff. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) repairs drum kits, bends and the concert key after loading, and no clef. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:286-306 (UseBassClefForBass) changes only basses, and only from treble to bass, so a guitar is printed as it was loaded. The app's own rule for new guitar tracks is treble: src/GuitarProWizard.Core/Editing/TrackCommands.cs:149-168 (NewBar) and the settled answer E3-0117. Counted again with an own script over all songs: 404 guitar tracks in 134 songs, all in the bass clef; 133 in 74 songs with more than half of the notes on four or more extra lines; fewer extra lines in the treble clef on 190, in the bass clef on 214, none equal. The number in the .gp5 file (12 on 262 tracks, 0 on 99) is no sign of what the musician wanted: 12 stands practically only on tracks with a low string, so Guitar Pro set it by itself, and in files of version 5.00 also 20 of 104 low basses hold 0. Example: song 212, 'Breaking Benjamin-Diary of Jane.gp5', track 4 'Aaron Fink (Lead)', strings C4 G3 D#3 A#2 F2 A#1: 897 of 940 notes on four or more extra lines, on average more than six in the bass clef and one in the treble clef.",
-      "Settled (R16-U06-001): Which clef should a low tuned guitar of an old song get? -> The one with fewer extra lines for its notes: lead parts treble, low riffs bass (No track becomes harder to read than today, and it is the same reason why the sheets already move basses to the bass clef.)",
-      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
-    ],
+    "guidance": [],
     "rules": [
       "Inspect the existing implementation before modifying files.",
       "Prefer existing abstractions, components, and dependencies.",
@@ -163,7 +144,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-U06-001 no longer happens. How to see it: Open 'Breaking Benjamin-Diary of Jane.gp5', click the track 'Aaron Fink (Lead)' and show the normal notes with the tab: the staff has the bass clef and the melody hangs high above it. Print the track or make its PDF sheet: the same. Open a newer .gp song with a guitar in the same tuning: treble clef. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "All subtasks done; the build has no warnings; their scoped tests pass.",
       "verification_method": "automated_test"
     }
   ],
@@ -172,11 +153,6 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],
