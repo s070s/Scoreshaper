@@ -93,6 +93,8 @@ public static class EditorExport
     public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver, AudioCheck? check = null,
         Action<string>? show = null, Func<Score, byte[]>? writeSong = null, CancellationToken cancel = default)
     {
+        // A folder pasted with Copy as path has quotation marks around it.
+        request = request with { Folder = FolderPaths.Clean(request.Folder) };
         string problem = CheckRequest(score, selection, request, saver.IsDemo, out var bars);
         if (problem.Length > 0)
         {

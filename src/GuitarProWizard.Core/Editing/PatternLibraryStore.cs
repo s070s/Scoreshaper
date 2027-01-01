@@ -34,15 +34,15 @@ public sealed class PatternLibraryStore
     }
 
     /// <summary>Every pattern, built-in ones included, by folder and then name.</summary>
-    public IReadOnlyList<LibraryPattern> All => [.. Everything.OrderBy(pattern => pattern.Folder, StringComparer.OrdinalIgnoreCase).ThenBy(pattern => pattern.Name, StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<LibraryPattern> All => [.. Everything.OrderBy(pattern => pattern.Folder, Library.ShownText.Order).ThenBy(pattern => pattern.Name, Library.ShownText.Order)];
 
     private IEnumerable<LibraryPattern> Everything => builtIn.Concat(patterns);
 
     /// <summary>The folders in use, in alphabetical order ("" is not listed).</summary>
-    public IReadOnlyList<string> Folders => [.. Everything.Select(pattern => pattern.Folder).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Folders => [.. Everything.Select(pattern => pattern.Folder).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(Library.ShownText.Order)];
 
     /// <summary>The names of the saved patterns of one kind, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names(string kind) => [.. Everything.Where(pattern => IsKind(pattern, kind)).Select(pattern => pattern.Name).Order(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Names(string kind) => [.. Everything.Where(pattern => IsKind(pattern, kind)).Select(pattern => pattern.Name).Order(Library.ShownText.Order)];
 
     /// <summary>The pattern of this kind and name (any letter case), or null.</summary>
     public LibraryPattern? Find(string kind, string name) => FindIn(patterns, kind, name);

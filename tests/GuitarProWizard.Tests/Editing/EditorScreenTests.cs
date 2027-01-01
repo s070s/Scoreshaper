@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Budgets;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Music;
 using SkiaSharp;
@@ -408,7 +409,8 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     /// <summary>The probe for the speed target: an edit applied (changed line drawn again) and the whole area as pixels, 6 tracks, 300 bars, on 4 cores. Numbers go to the test output; no timing is asserted.</summary>
-    [Fact]
+    [BudgetFact]
+    [Trait("Category", "Budget")]
     [SupportedOSPlatform("windows")]
     public void Probe_EditToChangedPixelsOnFourCores()
     {

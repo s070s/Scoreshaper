@@ -30,7 +30,7 @@ public sealed class TuningStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. tunings.Keys];
+    public IReadOnlyList<string> Names => [.. tunings.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The pitches saved under the name (any letter case), lowest string first, or null.</summary>
     public int[]? Find(string name) => tunings.GetValueOrDefault(name.Trim());

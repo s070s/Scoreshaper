@@ -124,9 +124,11 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
    heading with the month, e.g. `1.2.2 (2026-11)`.
 2. Run `pwsh release/make-release.ps1` (tests, publish, the full and the demo zip with checksums in `release/out`),
    Upload both: the demo as the free demo file.
+   Before the upload, try both zips: unzip each and start `ScoreShaper.exe`; the Demo says "ScoreShaper Demo" in its
+   window title and the full version does not.
 3. For new store pictures run `pwsh release/make-images.ps1`.
 4. For the Audio Add-on run `pwsh release/make-addon.ps1` (first the accuracy gate: it renders the generated test set into
-   `%TEMP%\claude\ss-audio-set` when missing, downloading FluidSynth and a sound bank into temp and deleting them again, runs the add-on
+   `%TEMP%\claude\ss-audio-set` when missing or when its two scripts changed (`set.sha256`), downloading FluidSynth and a sound bank into temp and deleting them again, runs the add-on
    on it and compares with `tests/GuitarProWizard.AudioAccuracy/baseline.json`; a drop of more than 2 points or a changed tempo
    verdict stops the build before any zip. Then it publishes `src/GuitarProWizard.AudioAddon`, writes `files.sha256` and
    its `THIRD-PARTY-NOTICES.txt` (from `release/ADDON-NOTICES.txt` plus Basic Pitch's licence and NOTICE), packs `ScoreShaper-Audio-Addon-<version>-win-x64.zip`

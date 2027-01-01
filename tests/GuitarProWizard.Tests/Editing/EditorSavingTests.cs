@@ -443,7 +443,7 @@ public class EditorSavingTests
 
         Assert.Contains("Editor.ConfirmLeave(EditorLeaving.PageChange)", AppSource.File("ViewModels", "MainViewModel.FrontPage.cs"));
         Assert.Contains("!EditorSaving.AsksBeforeLeaving(leaving) ||", editor);
-        Assert.Contains("viewModel.Editor.ConfirmLeave() || !ConfirmLeaveAudio()", AppSource.File("MainWindow.xaml.cs"));
+        Assert.Contains("viewModel.Editor.ConfirmLeaveAtSessionEnd() || !ConfirmLeaveAudio()", AppSource.File("MainWindow.xaml.cs"));
         Assert.Contains("SaveTo(EditorSaving.PlainSavePath(openSong), isCopy: false)", editor);
         Assert.Contains("SongPlace.TemporaryCopy => \"Temporary copy\"", editor);
         Assert.Contains("result.Song.Place != SongPlace.TemporaryCopy", editor);

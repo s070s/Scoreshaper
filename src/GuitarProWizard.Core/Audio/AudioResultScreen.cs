@@ -140,6 +140,9 @@ public sealed class AudioResultScreen
         }
     }
 
+    /// <summary>The line that says how a file with more than two channels was read, or "" for one or two.</summary>
+    public string ManyChannelsNotice => AudioChoice.ManyChannelsSentence(job.SourceChannels);
+
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 
     /// <summary>The tempo the song starts with as it is now chosen, such as "96 bpm": the number the Editor shows for bar 1 (the song's tempos follow the beats, so it can differ from the tempo found).</summary>

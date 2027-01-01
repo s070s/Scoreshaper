@@ -348,7 +348,7 @@ public sealed partial class MainViewModel : ObservableObject
         return true;
     }
 
-    private List<string> SavedPresetNames() => [.. userPresets.Keys.Order().Where(name => !BuiltInPresets.IsReservedName(name))];
+    private List<string> SavedPresetNames() => [.. userPresets.Keys.Order(Core.Library.ShownText.Order).Where(name => !BuiltInPresets.IsReservedName(name))];
 
     /// <summary>Rename for the "Save as preset" window. Returns "" when it worked, otherwise the problem in plain words.</summary>
     private string RenameSavedPreset(string oldName, string newName)
@@ -428,7 +428,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         isChangingQuietly = true;
         var names = new List<string>(BuiltInPresets.Names);
-        names.AddRange(userPresets.Keys.Order().Where(name => !BuiltInPresets.IsReservedName(name)));
+        names.AddRange(userPresets.Keys.Order(Core.Library.ShownText.Order).Where(name => !BuiltInPresets.IsReservedName(name)));
         PresetItems.Clear();
         foreach (string name in names)
         {

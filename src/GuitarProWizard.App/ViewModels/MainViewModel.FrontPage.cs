@@ -689,7 +689,7 @@ public sealed partial class MainViewModel
         }
 
         string found = songs == 1 ? "1 song found" : $"{songs} songs found";
-        long[] sizes = files.Order(StringComparer.OrdinalIgnoreCase).Select(SizeOf).ToArray();
+        long[] sizes = files.Order(Core.Library.ShownText.Order).Select(SizeOf).ToArray();
         string countText = NoSongsNotice.WithUnopenedFolders(found, unopened.Count);
         if (notRead.MadeByScoreShaperText.Length > 0)
         {

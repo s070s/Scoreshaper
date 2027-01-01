@@ -1271,7 +1271,9 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnSessionEnding(object sender, SessionEndingCancelEventArgs eventArgs)
     {
-        if (!viewModel.Editor.ConfirmLeave() || !ConfirmLeaveAudio())
+        // First, because Windows may restart while a question below still waits for its answer.
+        viewModel.SaveLastSettings();
+        if (!viewModel.Editor.ConfirmLeaveAtSessionEnd() || !ConfirmLeaveAudio())
         {
             eventArgs.Cancel = true;
             return;

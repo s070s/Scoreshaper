@@ -518,6 +518,7 @@ SOFTWARE.
 SkiaSharp 4.153.1 (draws the printed PDF sheets)
 Copyright (c) 2015-2016 Xamarin, Inc.; Copyright (c) 2017-2018 Microsoft Corporation
 License: MIT. Source code: https://github.com/mono/SkiaSharp
+The parts inside its native library (libSkiaSharp) and their notices: SkiaSharp-ThirdPartyNotices.txt beside ScoreShaper.exe.
 ==============================================================================
 MIT License
 
@@ -776,8 +777,8 @@ END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 .NET runtime and Windows Presentation Foundation (WPF), included in ScoreShaper.exe
 Copyright (c) .NET Foundation and Contributors
 License: MIT. Source code: https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
-Their own third-party notices: https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT
-                               https://github.com/dotnet/wpf/blob/main/THIRD-PARTY-NOTICES.TXT
+Their own third-party notices: for the .NET runtime, DotNet-ThirdPartyNotices.txt beside ScoreShaper.exe;
+                               for WPF, https://github.com/dotnet/wpf/blob/main/THIRD-PARTY-NOTICES.TXT
 ==============================================================================
 MIT License
 

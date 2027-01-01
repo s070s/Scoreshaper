@@ -28,7 +28,7 @@ public sealed class LibraryFactAttribute : FactAttribute
 public class Stage2LibrarySaveCompareTests
 {
     private static readonly string[] SongExtensions = [".gp", ".gpx", ".gp3", ".gp4", ".gp5", ".mid", ".midi", ".musicxml", ".xml", ".mxl"];
-    private const string SummaryPath = @"C:\Users\GS\AppData\Local\Temp\claude\ss-ed2-library-compare.md";
+    private static readonly string SummaryPath = Path.Combine(Path.GetTempPath(), "claude", "ss-ed2-library-compare.md");
 
     [LibraryFact]
     public void EverySongThatOpens_IsSaved()

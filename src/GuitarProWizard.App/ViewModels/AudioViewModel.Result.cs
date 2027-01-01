@@ -59,6 +59,11 @@ public sealed partial class AudioViewModel
 
     public bool HasLowSampleRateNotice => LowSampleRateNotice.Length > 0;
 
+    /// <summary>The line about a file with more than two channels; "" for one or two.</summary>
+    public string ManyChannelsNotice => Result?.ManyChannelsNotice ?? "";
+
+    public bool HasManyChannelsNotice => ManyChannelsNotice.Length > 0;
+
     public string TempoLine => $"Tempo: {Result?.TempoText}";
 
     public string FoundTempoNumber => Result?.FoundTempoNumber ?? "";
@@ -211,6 +216,8 @@ public sealed partial class AudioViewModel
         OnPropertyChanged(nameof(HasLeftOutNotice));
         OnPropertyChanged(nameof(LowSampleRateNotice));
         OnPropertyChanged(nameof(HasLowSampleRateNotice));
+        OnPropertyChanged(nameof(ManyChannelsNotice));
+        OnPropertyChanged(nameof(HasManyChannelsNotice));
     }
 
     /// <summary>Writes the song and opens it in the Editor to check the unsure notes.</summary>

@@ -554,7 +554,7 @@ public sealed partial class BatchProcessor
                 return;
             }
 
-            var byName = toProcess.OrderBy(index => reports[index].RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            var byName = toProcess.OrderBy(index => reports[index].RelativePath, Library.ShownText.Order).ToList();
             if (previewOnly)
             {
                 ProcessAll(files, sizes, byName);

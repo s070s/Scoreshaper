@@ -30,7 +30,7 @@ public sealed class BendPresetStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. presets.Keys];
+    public IReadOnlyList<string> Names => [.. presets.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The settings saved under the name (any letter case), or null.</summary>
     public BendSettings? Find(string name) => presets.GetValueOrDefault(name.Trim());

@@ -11,6 +11,9 @@ public sealed partial class EditorViewModel
     private readonly EditorBackups backups = new(EditorBackups.DefaultFolder);
     private readonly DispatcherTimer backupTimer = new();
 
+    /// <summary>True while the question of a Windows session that ends is about to be asked.</summary>
+    private bool isWindowsEnding;
+
     /// <summary>The minutes the timer was last set to.</summary>
     private int timedMinutes;
 
@@ -100,6 +103,30 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        _ = MakeBackup(screen, CurrentBackupInfo, backupRound);
+    }
+
+    private bool AskWithCopyFirst(Func<bool> ask)
+    {
+        // A value still being typed belongs in the copy.
+        if (isWindowsEnding)
+        {
+            TakeTypedValue();
+        }
+
+        bool hasUnsavedChanges = screen?.History.IsModified == true;
+        return EditorBackups.AskWithCopyFirst(isWindowsEnding, ProductInfo.IsDemo, hasUnsavedChanges, changedSinceBackup, StartBackupBesideTheQuestion, ask);
+    }
+
+    // Never on the window's thread: a long song takes seconds, and the question must show at once.
+    private void StartBackupBesideTheQuestion()
+    {
+        if (isMakingBackup || isMakingFiles || screen is null || openSong is null)
+        {
+            return;
+        }
+
+        changedSinceBackup = false;
         _ = MakeBackup(screen, CurrentBackupInfo, backupRound);
     }
 

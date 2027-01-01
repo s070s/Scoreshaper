@@ -88,10 +88,13 @@ public static class AudioChoice
         return NoticeNames.WithName(NoticeNames.WithName($"{named} {staying} {stayingEnd}", name), staying);
     }
 
+    /// <summary>What became of a file with more than two channels; "" for one or two.</summary>
+    public static string ManyChannelsSentence(int channels) => channels <= 2
+        ? ""
+        : $"This file has {channels.ToString(CultureInfo.InvariantCulture)} channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.";
+
     /// <summary>The reading line, with what became of a file with more than two channels.</summary>
-    public static string WithChannelsNote(string line, int channels) => channels <= 2
-        ? line
-        : $"{line}. This file has {channels.ToString(CultureInfo.InvariantCulture)} channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.";
+    public static string WithChannelsNote(string line, int channels) => channels <= 2 ? line : $"{line}. {ManyChannelsSentence(channels)}";
 
     /// <summary>The length as a musician reads it: 0:38, 4:05 or 1:02:03.</summary>
     public static string LengthText(TimeSpan length)

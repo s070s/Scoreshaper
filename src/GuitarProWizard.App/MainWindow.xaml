@@ -588,7 +588,7 @@
                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Grid.Column="1" x:Name="PlanText" Text="{Binding PlanLine}" TextWrapping="Wrap" VerticalAlignment="Center" app:LiveText.Announces="True" />
                 <Button Grid.Column="2" Content="Process" MinWidth="64" Margin="12,0,0,0" Command="{Binding ProcessCommand}" AutomationProperties.Name="Process now"
-                        ToolTip="Make the files now." />
+                        ToolTip="Make the files now." Visibility="{Binding ShowPlanButton, Converter={StaticResource ShowWhenTrue}}" />
               </Grid>
               <!-- The size lines (file count, held notes, stopped early) are never red: only failed songs are. -->
               <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"

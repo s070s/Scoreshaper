@@ -27,6 +27,32 @@ public class Stage3WriterProbeTests
     private const int ExpectedRowCount = 182;
     private const int MostGapsShownPerRow = 3;
     private const string ReportName = "ss-ed3-writer-probe.md";
+
+    // How the writer keeps each row; a row in none of the three lists is not stored at all. BAR-025 (pickup) is in none: the probe
+    // marks a full bar as a pickup, and the reader takes that mark away (FullPickupFixer).
+    private static readonly string[] RowsStored =
+    [
+        "FIL-024", "TRK-029", "NOT-025", "EDT-023", "RHY-007", "RHY-009",
+        "RHY-011", "RHY-012", "RHY-015", "RHY-020", "BAR-021", "BAR-026",
+        "REP-003", "REP-004", "VOI-001", "VOI-004", "VOI-005", "VOI-007",
+        "VOI-011", "EXP-007", "TXT-028", "LAY-013", "LAY-018", "LAY-033",
+        "LAY-040", "LAY-066",
+    ];
+
+    private static readonly string[] RowsRounded =
+    [
+        "TRK-011", "EDT-024", "EDT-032", "RHY-021", "EXP-001",
+    ];
+
+    private static readonly string[] RowsStoredInPart =
+    [
+        "SET-012", "TRK-012", "TRK-016", "TRK-023", "TRK-032", "TRK-033",
+        "NOT-026", "BAR-007", "BAR-010", "BAR-012", "BAR-019", "BAR-020",
+        "BAR-022", "BAR-030", "BAR-032", "REP-002", "REP-006", "REP-010",
+        "EXP-010", "EXP-011", "EXP-013", "EXP-015", "EXP-016", "EXP-019",
+        "EXP-024", "LAY-019", "LAY-025", "LAY-037", "LAY-041", "LAY-042",
+        "LAY-051", "LAY-061", "VIE-023",
+    ];
     private const string NoFieldReason = "alphaTab 1.8.4 has no field for it (Score, Staff, Bar, Beat, Note and RenderStylesheet were checked)";
     private const string SkipOrAppOnly = "Skip the row (settled E3-0473), or build it as an app-only look kept in a ScoreShaper settings file beside the song; the .gp keeps nothing";
     private const string PrintOnly = "Keep it only for ScoreShaper's own sheet and PDF (setting saved beside the song); the .gp has no place, or skip the row";
@@ -1053,5 +1079,10 @@ public class Stage3WriterProbeTests
         File.WriteAllText(Path.Combine(reportFolder, ReportName), Report(rows, results), new UTF8Encoding(false));
 
         Assert.Equal(ExpectedRowCount, rows.Count);
+        Assert.Equal(RowsStored, IdsStoredAs("yes"));
+        Assert.Equal(RowsRounded, IdsStoredAs("rounded"));
+        Assert.Equal(RowsStoredInPart, IdsStoredAs("part"));
+
+        IEnumerable<string> IdsStoredAs(string stored) => rows.Where(row => row.Stored == stored).Select(row => row.Plan.Id);
     }
 }

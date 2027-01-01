@@ -81,6 +81,22 @@ public class ThirdPartyNoticesTests
     }
 
     [Fact]
+    public void TheReleaseScript_ShipsTheNoticesThatThePackagesBring()
+    {
+        string script = File.ReadAllText(RepositoryFile.Path("release", "make-release.ps1"));
+        string notices = Notices();
+
+        Assert.Contains("Copy-PackageNotice 'skiasharp.nativeassets.win32' $skiaVersion 'THIRD-PARTY-NOTICES.txt'", script, StringComparison.Ordinal);
+        Assert.Contains("Copy-PackageNotice 'microsoft.netcore.app.runtime.win-x64' $runtimeVersion 'THIRD-PARTY-NOTICES.TXT'", script, StringComparison.Ordinal);
+        Assert.Contains("nothing was packed", script[script.IndexOf("function Copy-PackageNotice", StringComparison.Ordinal)..], StringComparison.Ordinal);
+        foreach (string file in new[] { "SkiaSharp-ThirdPartyNotices.txt", "DotNet-ThirdPartyNotices.txt" })
+        {
+            Assert.Contains($"(Join-Path $packageFolder '{file}')", script, StringComparison.Ordinal);
+            Assert.Contains(file, notices, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void TheBuiltInBank_IsInTheRepository_AndTheReleaseScriptShipsItWithItsLicence()
     {
         var bank = new FileInfo(RepositoryFile.Path("release", "Sounds", "GeneralUser-GS.sf2"));

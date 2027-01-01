@@ -301,6 +301,8 @@
                      Visibility="{Binding Audio.HasLeftOutNotice, Converter={StaticResource ShowWhenTrue}}" />
           <TextBlock Text="{Binding Audio.LowSampleRateNotice}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasLowSampleRateNotice, Converter={StaticResource ShowWhenTrue}}" />
+          <TextBlock Text="{Binding Audio.ManyChannelsNotice}" app:LiveText.Announces="True" TextWrapping="Wrap" Margin="0,12,0,0"
+                     Visibility="{Binding Audio.HasManyChannelsNotice, Converter={StaticResource ShowWhenTrue}}" />
 
           <Border Style="{StaticResource Card}" Margin="0,16,0,0">
             <DockPanel>
