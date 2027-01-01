@@ -190,7 +190,7 @@ public static class ScoreReader
     // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MusicXML written octave (StaffLines), MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
-    //    RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
+    //    FullPickup (all notes and rests are there), RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
     private static Score Import(byte[] bytes, int pcCodePage, List<string>? warnings)
     {
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
@@ -438,6 +438,8 @@ public static class ScoreReader
                 OldRestLoudnessFixer.Fix(score);
             }
 
+            // After every step that moves or takes out notes, and before the sync points are laid on the bars.
+            FullPickupFixer.Fix(score);
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
             // A mark of the recording for a round that is never played would stop every save.

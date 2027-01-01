@@ -41,6 +41,7 @@ public sealed partial class SongProcessor
     private readonly Func<string, bool>? isOtherSongs;
     private readonly EarlierSongNames? earlierNames;
     private bool isDiskGone;
+    private readonly Lazy<PartMidiTwins> partMidiTwins;
     private readonly int sameMusicOrder;
     private OutputName? songSheetName;
     private bool isFromMidi;
@@ -51,12 +52,15 @@ public sealed partial class SongProcessor
     /// <param name="sameMusicOrder">The song's place among whole songs with the same music; null = <paramref name="songOrder"/>.</param>
     /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
     /// <param name="isOtherSongs">True for a file that a report names for another song, so its name is taken (see FileNamer).</param>
+    /// <param name="partMidiTwins">The run's own, so the reports of a results folder are read once and not for each song.</param>
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
         IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
         Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null,
-        Func<string, bool>? isOtherSongs = null, EarlierSongNames? earlierNames = null, int? sameMusicOrder = null)
+        Func<string, bool>? isOtherSongs = null, EarlierSongNames? earlierNames = null, int? sameMusicOrder = null,
+        Lazy<PartMidiTwins>? partMidiTwins = null)
     {
+        this.partMidiTwins = partMidiTwins ?? new Lazy<PartMidiTwins>(() => PartMidiTwins.Of(settings.Input));
         this.sameMusicOrder = sameMusicOrder ?? songOrder;
         this.earlierNames = earlierNames;
         this.isOtherSongs = isOtherSongs;
@@ -1259,6 +1263,7 @@ public sealed partial class SongProcessor
         string nameWithType = $"{name} ({extension.TrimStart('.')})";
         var twinTypes = InputFileTypes.All
             .Where(type => !type.Equals(extension, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(sourcePath, type)))
+            .Where(type => !IsPartMidiTwin(Path.ChangeExtension(sourcePath, type)))
             .ToList();
         if (earlierNames?.Of(relativePath, name, nameWithType) is not { } earlier)
         {
@@ -1270,6 +1275,10 @@ public sealed partial class SongProcessor
             relativePath, Path.ChangeExtension(relativePath, type), name, $"{name} ({type.TrimStart('.')})"));
         return twinKeepsIt ? nameWithType : earlier;
     }
+
+    /// <summary>The MIDI file of a part in a results folder is not read, so the Guitar Pro file beside it needs no file type in its name.</summary>
+    private bool IsPartMidiTwin(string path) =>
+        path.EndsWith(InputFileTypes.Midi, StringComparison.OrdinalIgnoreCase) && partMidiTwins.Value.Holds(path);
 
     /// <param name="instrument">The instrument families of the part's tracks, for example "Guitars".</param>
     private string OutputFolderFor(string relativePath, string songName, string groupName, string instrument)

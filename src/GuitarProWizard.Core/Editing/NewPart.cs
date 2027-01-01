@@ -84,6 +84,8 @@ public static class NewPart
         EditorExtras.CopyAll(source, part);
         // Before notes and bars are taken out: the MIDI of a selection goes on with a crescendo where the song is.
         Export.HairpinSwell.RememberShares(part);
+        // Before the tracks are taken out: a fermata holds as long as it does with the whole band.
+        Export.FermataHold.KeepLengths(part);
         // An unused voice of empty beats is not written, so the copy need not have the place of an empty beat.
         bool hasLostABeat = items.Any(item => !IsEmptySpace(source, item) && Selection.Find(part, item.Position) is null);
         problem = hasLostABeat ? "A selected beat is no longer in the song." : "";

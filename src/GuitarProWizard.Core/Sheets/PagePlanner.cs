@@ -11,7 +11,7 @@ public sealed record PiecePlacement(int Piece, double Top, double Scale);
 public static class PagePlanner
 {
     /// <summary>The most a line is shrunk, beyond what a fresh page would need, to stay on a mostly empty page.</summary>
-    private const double SmallestExtraShrink = 0.75;
+    internal const double SmallestExtraShrink = 0.75;
 
     /// <param name="heights">Each piece's height on the page.</param>
     /// <param name="firstPageSpace">Height for music on page 1 (below the heading).</param>

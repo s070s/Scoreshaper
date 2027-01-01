@@ -172,7 +172,9 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored. So
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
-   folder. A riff whose file was written over with other music no longer counts as saved, so it is written again.
+   folder. Leave the riff files in their folders and keep their names. A riff whose file was moved, renamed or deleted
+   is saved again when it comes up. To sort riffs you have learned, copy them to another folder.
+   A riff whose file was written over with other music no longer counts as saved, so it is written again.
    Riffs saved by another version of ScoreShaper may be compared in another way: they can be saved once more, and no
    existing file is changed while **If file exists** is Skip.
    A song you corrected does not lose to its own old self: after a track got another name, or after you saved a
@@ -215,7 +217,8 @@ and ScoreShaper waits a few seconds for them to be written.
    - **Bars per line**: 0 lets the layout choose and is best for most songs; 1 to 8 fixes the number (a busy line is drawn smaller, and when that is not enough it gets fewer bars).
    - **Fit at least 2 bars per line** (on by default): with Note size Normal and bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars (busy songs: 2 bars per line instead of 1, fewer pages). The notes never get smaller than about two thirds of the
-     Normal size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
+     Normal size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size. The sheet of a very large band can get smaller than two
+     thirds so that a line fits the page; a sheet for each instrument is the better choice then.
    - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 1/16 rests on a beat become
      one 1/8 rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.

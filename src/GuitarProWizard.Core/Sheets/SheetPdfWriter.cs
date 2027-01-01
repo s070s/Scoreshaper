@@ -259,8 +259,18 @@ public static class SheetPdfWriter
         float firstHeadingHeight = FirstPageHeadingHeight(heading, size.Width - 2 * SideMargin);
         float otherHeadingHeight = SmallSize * LineSpacing + GapBelowHeading;
         float pageSpace = size.Height - TopMargin - BottomMargin - FooterHeight;
-        var heights = drawing.Pieces.Select(piece => piece.Height * PieceScale(piece, drawingScale) + BandHeight(piece)).ToList();
+        var heights = drawing.Pieces.Select(piece => LineHeight(piece, drawingScale)).ToList();
         return PagePlanner.Plan(heights, pageSpace - firstHeadingHeight, pageSpace - otherHeadingHeight, MostExtraGap);
+    }
+
+    /// <summary>The height of a piece on the page, with the band for its names and numbers.</summary>
+    internal static double LineHeight(SheetPiece piece, double drawingScale) => piece.Height * PieceScale(piece, drawingScale) + BandHeight(piece);
+
+    /// <summary>The height for music on page 1, below the heading.</summary>
+    public static double FirstPageMusicRoom(SheetHeading heading, PaperSize paper)
+    {
+        var size = PageSize(paper);
+        return size.Height - TopMargin - BottomMargin - FooterHeight - FirstPageHeadingHeight(heading, size.Width - 2 * SideMargin);
     }
 
     private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale, string footer,

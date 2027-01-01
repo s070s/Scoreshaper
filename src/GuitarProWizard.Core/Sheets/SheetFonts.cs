@@ -35,9 +35,11 @@ internal static class SheetFonts
     public static IReadOnlyList<(string Text, SKTypeface Typeface)> Runs(string text, SKTypeface typeface)
     {
         using var font = new SKFont(typeface);
-        if (font.ContainsGlyphs(text))
+        // Hebrew is drawn from left to right like everything here, so its letters are put in that order first.
+        string shown = RightToLeftOrder.ForTheEye(text);
+        if (font.ContainsGlyphs(shown))
         {
-            return [(text, typeface)];
+            return [(shown, typeface)];
         }
 
         if (StoredRuns.Count > MostStoredTexts)
@@ -45,7 +47,7 @@ internal static class SheetFonts
             StoredRuns.Clear();
         }
 
-        return StoredRuns.GetOrAdd((typeface, text), _ => CutIntoRuns(text, typeface, font));
+        return StoredRuns.GetOrAdd((typeface, text), _ => CutIntoRuns(shown, typeface, font));
     }
 
     /// <summary>The width of the text drawn run by run.</summary>
@@ -82,7 +84,7 @@ internal static class SheetFonts
         var runs = Runs(text, font.Typeface);
         if (runs.Count == 1 && runs[0].Typeface == font.Typeface)
         {
-            return font.GetTextPath(text, new SKPoint(0, 0));
+            return font.GetTextPath(runs[0].Text, new SKPoint(0, 0));
         }
 
         using var builder = new SKPathBuilder();

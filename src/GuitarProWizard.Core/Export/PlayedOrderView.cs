@@ -19,7 +19,9 @@ internal static class PlayedOrderView
 
         foreach (int index in order)
         {
-            view.AddMasterBar(CopyOf(song.MasterBars[index]));
+            var barCopy = CopyOf(song.MasterBars[index]);
+            FermataHold.Carry(song.MasterBars[index], barCopy);
+            view.AddMasterBar(barCopy);
         }
 
         return view;

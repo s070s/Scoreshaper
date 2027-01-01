@@ -279,6 +279,12 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats, isSpeedUp: speeds.Count > 1, songBars: songBars);
         // Only the rounds can bring up a new warning, for example a pickup bar that now comes again.
         report.Warnings.AddRange(built.Warnings.Except(report.Warnings).ToList());
+        // The part was read again for the rounds: the fermata lengths of the whole band go along.
+        for (int index = 0; index < bars.Count && index < built.Score.MasterBars.Count; index++)
+        {
+            Export.FermataHold.Carry(part.MasterBars[bars[index]], built.Score.MasterBars[index]);
+        }
+
         TempoScaler.ApplyRounds(built.Score, barCount, speeds);
         return built.Score;
     }

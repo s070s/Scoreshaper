@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -12,6 +13,7 @@ public sealed partial class BatchProcessor
         /// <summary>What the reports of the save folder said before this run wrote anything.</summary>
         private SavedResults? earlierResults;
         private EarlierSongNames? earlierNames;
+        private Lazy<PartMidiTwins>? partMidiTwins;
         private readonly Dictionary<string, HashSet<string>> ownFilesBefore = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<string>> changedFilesBefore = new(StringComparer.OrdinalIgnoreCase);
 

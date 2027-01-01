@@ -26,6 +26,22 @@ public sealed class ModelFilesTests
     }
 
     [Fact]
+    public void TheConvertScript_WritesTheShippedModelOnlyAfterItsChecks()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "release", "convert-beat-this.py")))
+        {
+            folder = folder.Parent;
+        }
+
+        Assert.NotNull(folder);
+        string script = File.ReadAllText(Path.Combine(folder.FullName, "release", "convert-beat-this.py"));
+        Assert.DoesNotContain("export(fresh_model(), arguments.output)", script, StringComparison.Ordinal);
+        int check = script.IndexOf("check_against_torch(fresh_model(), first_copy)", StringComparison.Ordinal);
+        Assert.True(check > 0 && script.IndexOf("shutil.copyfile(first_copy, arguments.output)", StringComparison.Ordinal) > check);
+    }
+
+    [Fact]
     public void TheAddonsConstants_MatchThePinnedHashes()
     {
         Assert.Equal(BasicPitchSha256, ModelFiles.BasicPitchSha256.ToLowerInvariant());

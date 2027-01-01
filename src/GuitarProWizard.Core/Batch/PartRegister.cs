@@ -48,15 +48,19 @@ public sealed class PartRegister
     private readonly string outputFolder;
     private readonly string inputFolder;
     private readonly List<string[]> otherVersionLines;
+    private readonly Func<string, bool> fileExists;
+    private readonly Func<string, bool> folderExists;
     private readonly object addLock = new();
 
     private PartRegister(
-        string outputFolder, string inputFolder, Dictionary<(string Instrument, string Music), IndexEntry> earlierRuns, List<string[]> otherVersionLines)
+        string outputFolder, string inputFolder, ListContents list, Func<string, bool> fileExists, Func<string, bool> folderExists)
     {
         this.outputFolder = outputFolder;
         this.inputFolder = inputFolder;
-        this.otherVersionLines = otherVersionLines;
-        this.earlierRuns = earlierRuns;
+        this.fileExists = fileExists;
+        this.folderExists = folderExists;
+        otherVersionLines = list.OtherVersionLines;
+        earlierRuns = list.Entries;
         earlierRunsByFile = earlierRuns.Values.ToLookup(entry => FullPath(entry.RelativeFile), StringComparer.OrdinalIgnoreCase);
     }
 
@@ -64,6 +68,16 @@ public sealed class PartRegister
 
     /// <summary>One line of the part index: a kept part, how to name it, and its first file (relative to the save folder).</summary>
     private sealed record IndexEntry(string Instrument, string Music, string Description, string RelativeFile);
+
+    /// <summary>The list of another PC that OneDrive kept beside the list, for example part-index-LAPTOP.tsv.</summary>
+    private const string ExtraListPattern = "part-index-*.tsv";
+
+    /// <summary>
+    /// What the list files hold. Entries count; missing lines name a file that is not in the save folder: they do not count, but stay in the list,
+    /// because the folder may only be missing on this PC.
+    /// </summary>
+    private sealed record ListContents(
+        Dictionary<(string Instrument, string Music), IndexEntry> Entries, List<string[]> OtherVersionLines, List<string[]> MissingLines, string[] ExtraFiles);
 
     public static string IndexPath(string outputFolder) => Path.Combine(outputFolder, ReportWriter.ReportsFolderName, IndexFileName);
 
@@ -102,22 +116,40 @@ public sealed class PartRegister
     public bool StartsNewList => earlierRuns.Count == 0 && otherVersionLines.Any(columns => File.Exists(FullPath(columns[3])));
 
     /// <summary>A list with no lines, for a run that could not read the real one.</summary>
-    public static PartRegister Empty(string outputFolder, string inputFolder) => new(outputFolder, inputFolder, [], []);
+    public static PartRegister Empty(string outputFolder, string inputFolder) =>
+        new(outputFolder, inputFolder, new ListContents([], [], [], []), File.Exists, Directory.Exists);
 
-    /// <summary>Reads the parts kept by earlier runs; entries whose file was deleted since are forgotten.</summary>
+    /// <summary>Reads the parts kept by earlier runs; entries whose file was deleted since do not count.</summary>
     /// <param name="inputFolder">The songs folder, to see which songs are gone ("" when only the list is rewritten).</param>
-    public static PartRegister Load(string outputFolder, string inputFolder = "")
+    /// <param name="fileExists">Asks for a riff file; tests hand in their own answer.</param>
+    /// <param name="folderExists">Asks for the save folder, only for a file that was not found.</param>
+    public static PartRegister Load(string outputFolder, string inputFolder = "", Func<string, bool>? fileExists = null, Func<string, bool>? folderExists = null)
     {
-        var (entries, otherVersionLines) = ReadList(outputFolder);
-        return new PartRegister(outputFolder, inputFolder, entries, otherVersionLines);
+        var askFile = fileExists ?? File.Exists;
+        var askFolder = folderExists ?? Directory.Exists;
+        return new PartRegister(outputFolder, inputFolder, ReadList(outputFolder, askFile, askFolder), askFile, askFolder);
     }
 
-    private static (Dictionary<(string Instrument, string Music), IndexEntry> Entries, List<string[]> OtherVersionLines) ReadList(string outputFolder)
+    /// <summary>A file that is not found still counts while the save folder cannot be reached: nobody knows then that it was deleted.</summary>
+    private static bool StillCounts(string outputFolder, string file, Func<string, bool> fileExists, Func<string, bool> folderExists) =>
+        fileExists(Path.Combine(outputFolder, file)) || !folderExists(outputFolder);
+
+    private static string[] ExtraListFiles(string outputFolder)
+    {
+        string reports = Path.GetDirectoryName(IndexPath(outputFolder))!;
+        return Directory.Exists(reports) ? Directory.GetFiles(reports, ExtraListPattern) : [];
+    }
+
+    private static ListContents ReadList(string outputFolder, Func<string, bool> fileExists, Func<string, bool> folderExists)
     {
         var entries = new Dictionary<(string Instrument, string Music), IndexEntry>();
         var otherVersionLines = new List<string[]>();
+        var missingLines = new List<string[]>();
         string path = IndexPath(outputFolder);
-        string[] lines = File.Exists(path) ? WhenFree(() => File.ReadAllLines(path)) : [];
+        string[] extraFiles = ExtraListFiles(outputFolder);
+        // The list itself comes last, so its line wins over one of another PC with the same music.
+        string[] listFiles = File.Exists(path) ? [.. extraFiles, path] : extraFiles;
+        var lines = listFiles.SelectMany(file => WhenFree(() => File.ReadAllLines(file)));
         var listed = lines.Select(line => line.Split(Separator))
             .Where(columns => columns.Length == ColumnsPerLine && IsInside(outputFolder, columns[3]));
         foreach (string[] columns in listed)
@@ -127,13 +159,17 @@ public sealed class PartRegister
             {
                 otherVersionLines.Add(columns);
             }
-            else if (File.Exists(Path.Combine(outputFolder, columns[3])))
+            else if (StillCounts(outputFolder, columns[3], fileExists, folderExists))
             {
                 entries[(instrument, columns[1])] = new IndexEntry(instrument, columns[1], columns[2], columns[3]);
             }
+            else
+            {
+                missingLines.Add(columns);
+            }
         }
 
-        return (entries, otherVersionLines);
+        return new ListContents(entries, otherVersionLines, missingLines, extraFiles);
     }
 
     /// <summary>
@@ -321,10 +357,12 @@ public sealed class PartRegister
         // Read again while no other run can write: a run on another PC may have added lines since this one started.
         using var listLock = LockList(outputFolder);
         string path = IndexPath(outputFolder);
-        var (listed, otherLines) = File.Exists(path) ? ReadList(outputFolder) : (earlierRuns, otherVersionLines);
-        var entries = listed.Values
+        bool isListThere = File.Exists(path) || ExtraListFiles(outputFolder).Length > 0;
+        // A list that was cleared meanwhile does not get its missing lines back.
+        var list = isListThere ? ReadList(outputFolder, fileExists, folderExists) : new ListContents(earlierRuns, otherVersionLines, [], []);
+        var entries = list.Entries.Values
             .Where(entry => musicByFile[FullPath(entry.RelativeFile)].All(music => music == (entry.Instrument, entry.Music)))
-            .Where(entry => File.Exists(FullPath(entry.RelativeFile)))
+            .Where(entry => StillCounts(outputFolder, entry.RelativeFile, fileExists, folderExists))
             .ToDictionary(entry => (entry.Instrument, entry.Music));
         var keptNow = new Dictionary<(string Instrument, string Music), IndexEntry>();
         foreach (var (report, part) in written.Where(entry => entry.Part.MusicKey.Length > 0))
@@ -347,10 +385,29 @@ public sealed class PartRegister
 
         var lines = entries.Values.OrderBy(entry => entry.RelativeFile, StringComparer.OrdinalIgnoreCase)
             .Select(entry => string.Join(Separator, FirstColumn(entry.Instrument), entry.Music, entry.Description, entry.RelativeFile));
-        var untouchedLines = otherLines.Where(columns => !musicByFile.Contains(FullPath(columns[3])))
+        // A missing riff that this run saved again, or whose file name it used, has no use any more.
+        var stillMissing = list.MissingLines.Where(columns => !entries.ContainsKey((ReadFirstColumn(columns[0]).Instrument, columns[1])));
+        var untouchedLines = list.OtherVersionLines.Concat(stillMissing).Where(columns => !musicByFile.Contains(FullPath(columns[3])))
             .Select(columns => string.Join(Separator, columns));
         // Swapped in whole, so a full disk never leaves half a list. A name with half an emoji is written too.
-        string text = string.Concat(lines.Concat(untouchedLines).Select(line => line + Environment.NewLine));
+        string text = string.Concat(lines.Concat(untouchedLines).Distinct().Select(line => line + Environment.NewLine));
         SafeFile.WriteAllText(path, text, new UTF8Encoding(false));
+        // Only now: their lines are in the one list, and lines taken out on purpose must not come back from them.
+        DeleteExtraLists(list.ExtraFiles);
+    }
+
+    private static void DeleteExtraLists(string[] files)
+    {
+        foreach (string file in files)
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The file is read again by the next run, which tries once more.
+            }
+        }
     }
 }
