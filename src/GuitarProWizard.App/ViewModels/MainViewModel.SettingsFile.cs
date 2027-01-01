@@ -1,5 +1,6 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -11,8 +12,8 @@ public sealed partial class MainViewModel
     private const string ResetQuestion =
         "Put every setting back to its first-start value?\n\n" +
         "The songs folder, the save folder, the key chosen for each song and the recent songs stay. " +
-        "Your saved presets, track colours, templates and backup copies are not touched, and no song is changed. " +
-        "The look, the Editor's own keys and every other choice go back to what a new install has.";
+        "Your saved presets, patterns, tunings, bends, tables, kits, maps, track colours, templates and backup copies are not touched, and no song is changed. " +
+        "The look, the Editor's own keys, the values typed last in the tool windows and every other choice go back to what a new install has.";
 
     private const string SettingsFolderMissingText = "The settings folder is not there yet. ScoreShaper makes it when it saves its settings.";
 
@@ -43,6 +44,9 @@ public sealed partial class MainViewModel
         lastSongsFolder = fresh.Input.InputFolder;
         lastGoodSongsFolder = fresh.Input.InputFolder;
         CheckSettings();
+        Editor.ForgetToolValues();
+        Editor.PianoRoll.ForgetKeyboardVelocity();
+        MidiInputHub.StartAgain();
         ShowReplacedSettings();
         SaveLastSettings();
     }

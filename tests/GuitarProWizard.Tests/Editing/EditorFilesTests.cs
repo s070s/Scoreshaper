@@ -13,6 +13,24 @@ public class EditorFilesTests
         return path;
     }
 
+    [Theory]
+    [InlineData("From audio", "")]
+    [InlineData("from AUDIO", "\\")]
+    public void Scan_ASongsFolderThatIsFromAudio_ShowsItsSongsAsMadeFromAudio(string name, string end)
+    {
+        using var temp = new TempFolder("files-audio");
+        string folder = Path.Combine(temp.Path, name);
+        string take = Touch(folder, "Take.gp");
+        string deeper = Touch(Path.Combine(folder, EditorFiles.FromAudioFolder), "Old.gp");
+
+        var lists = EditorFiles.Scan(folder + end, "");
+
+        Assert.Empty(lists.YourSongs);
+        Assert.Equal([deeper, take], lists.FromAudio);
+        Assert.Equal(folder + end, EditorFiles.AudioFolderOf(folder + end));
+        Assert.Equal(Path.Combine(temp.Path, EditorFiles.FromAudioFolder), EditorFiles.AudioFolderOf(temp.Path));
+    }
+
     [Fact]
     public void Scan_SplitsYourSongsFromAudioAndTheSaveFolder_AndSkipsOtherFiles()
     {

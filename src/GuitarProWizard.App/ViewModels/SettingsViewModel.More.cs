@@ -174,6 +174,8 @@ public sealed partial class SettingsViewModel
 
     public bool UsesPlayingTechniques => Uses(KeepSwitch.PlayingTechniques);
 
+    public bool UsesTexts => Uses(KeepSwitch.Texts);
+
     private bool Uses(KeepSwitch keepSwitch) => SettingRules.NotationReason(keepSwitch, Format, MakeSheets).Length == 0;
 
     private void OnNotationRulesChanged()
@@ -183,6 +185,7 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(UsesSectionMarkers));
         OnPropertyChanged(nameof(UsesDynamics));
         OnPropertyChanged(nameof(UsesPlayingTechniques));
+        OnPropertyChanged(nameof(UsesTexts));
     }
 
     public bool KeepLyrics
@@ -213,6 +216,12 @@ public sealed partial class SettingsViewModel
     {
         get => settings.Keep.PlayingTechniques;
         set => SetProperty(settings.Keep.PlayingTechniques, value, settings.Keep, (keep, newValue) => keep.PlayingTechniques = newValue);
+    }
+
+    public bool KeepTexts
+    {
+        get => settings.Keep.Texts;
+        set => SetProperty(settings.Keep.Texts, value, settings.Keep, (keep, newValue) => keep.Texts = newValue);
     }
 
     // ----- Output -----

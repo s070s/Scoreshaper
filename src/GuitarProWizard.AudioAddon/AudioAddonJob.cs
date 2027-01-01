@@ -201,7 +201,7 @@ public sealed class AudioAddonJob : IAudioAddon
     private static string DescribeReading(AudioSamples sound, bool isDrums)
     {
         string length = $"{Math.Round(sound.Seconds)} s of sound";
-        return AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
+        return AudioChoice.WithChannelsNote(AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length, sound.SourceChannels);
     }
 
     /// <summary>"96 BPM, 4/4": the tempo in quarter notes (as the Editor counts it) and the time signature, as the progress list shows them.</summary>

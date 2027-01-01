@@ -91,6 +91,25 @@ public static class SongTemplates
     public static string RememberedName(string remembered, string oldName, string newName) =>
         remembered.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? newName : remembered;
 
+    /// <summary>
+    /// The name to choose after a saved template was renamed (<paramref name="newName"/>) or deleted (no new name): the chosen one stays,
+    /// it follows its own rename, and "" (the first ready one) when it was the deleted one. A change that did not work leaves the choice.
+    /// </summary>
+    public static string ChosenAfter(string chosen, string changed, string? newName, bool hasWorked)
+    {
+        if (!hasWorked)
+        {
+            return chosen;
+        }
+
+        if (newName is not null)
+        {
+            return RememberedName(chosen, changed, newName);
+        }
+
+        return chosen.Equals(changed, StringComparison.OrdinalIgnoreCase) ? "" : chosen;
+    }
+
     /// <summary>Whether a name belongs to a ready template (a saved template may not take it).</summary>
     public static bool IsBuiltInName(string name) => BuiltIn.Any(template => template.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 }

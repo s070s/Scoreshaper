@@ -24,6 +24,33 @@ public class OptionalContentFilterTests
         Assert.Null(notes[1].BendOrigin);
     }
 
+    [Theory]
+    [InlineData(true, "Play softly")]
+    [InlineData(false, null)]
+    public void Texts_AreTakenFromNotesAndRests_OnlyWhenSwitchedOff(bool keepsTexts, string? expected)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.3 5.3 r r |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[0].Text = "Play softly";
+        beats[2].Text = "Play softly";
+
+        OptionalContentFilter.Apply(score, new KeepSettings { Texts = keepsTexts });
+
+        Assert.Equal((expected, expected), (beats[0].Text, beats[2].Text));
+    }
+
+    [Fact]
+    public void ThePlainNotesPreset_LeavesTheTextsOut_AndSaysSo()
+    {
+        var settings = BuiltInPresets.Create("Whole songs, plain notes only");
+
+        Assert.False(settings.Keep.Texts);
+        Assert.Contains("markers, texts,", PresetGuide.Describe("Whole songs, plain notes only").Description, StringComparison.Ordinal);
+        Assert.Contains("keep the notes only", ResultSentences.Notation(settings.Keep, settings.Sheets, settings.Output.Format), StringComparison.Ordinal);
+        settings.Keep.Texts = true;
+        Assert.Contains("the notes and texts.", ResultSentences.Notation(settings.Keep, settings.Sheets, settings.Output.Format), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RemovingTechniques_KeepsAMutedNoteMuted()
     {

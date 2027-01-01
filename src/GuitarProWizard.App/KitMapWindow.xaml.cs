@@ -156,9 +156,11 @@ public partial class KitMapWindow : Window
             return;
         }
 
+        object? chosenBefore = SavedBox.SelectedItem;
         var result = state.SaveAs(name);
         // The list first: filling it again empties the lines.
         SavedBox.ItemsSource = KitMapWindowState.SavedKits;
+        SavedBox.SelectedItem = result.Success ? name : chosenBefore;
         ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {

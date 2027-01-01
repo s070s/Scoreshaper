@@ -245,7 +245,7 @@ public class ResultSentencesTests
         var keep = new KeepSettings { Lyrics = false, PlayingTechniques = false };
 
         Assert.Equal(
-            "the new files keep the notes and chords, section markers and dynamics. PDF sheets are made.",
+            "the new files keep the notes and chords, section markers, texts and dynamics. PDF sheets are made.",
             ResultSentences.Notation(keep, new SheetSettings { MakeSheets = true }, OutputFormat.GuitarProAndMidi));
         Assert.EndsWith("No PDF sheets are made.", ResultSentences.Notation(keep, new SheetSettings { MakeSheets = true }, OutputFormat.CatalogOnly));
     }

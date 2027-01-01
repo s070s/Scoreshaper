@@ -695,6 +695,10 @@
                               IsEnabled="{Binding Settings.UsesSectionMarkers}" Reason="{Binding Settings.Texts.SectionMarkersReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepSectionMarkers}" />
               </app:SettingRow>
+              <app:SettingRow Title="Texts" Description="Keep the texts above the notes."
+                              IsEnabled="{Binding Settings.UsesTexts}" Reason="{Binding Settings.Texts.TextsReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepTexts}" />
+              </app:SettingRow>
               <app:SettingRow Title="Dynamics" Description="Keep loudness marks such as p, mf and ff."
                               IsEnabled="{Binding Settings.UsesDynamics}" Reason="{Binding Settings.Texts.DynamicsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepDynamics}" />

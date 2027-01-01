@@ -215,6 +215,7 @@ public static class ResultSentences
         AddIf(kept, keep.Lyrics, "lyrics");
         AddIf(kept, keep.ChordNames, "chords");
         AddIf(kept, keep.SectionMarkers, "section markers");
+        AddIf(kept, keep.Texts, "texts");
         AddIf(kept, keep.Dynamics, "dynamics");
         AddIf(kept, keep.PlayingTechniques, "playing techniques");
         string keeps = kept.Count == 0

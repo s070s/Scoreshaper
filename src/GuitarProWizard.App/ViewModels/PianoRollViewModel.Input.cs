@@ -22,6 +22,9 @@ public sealed partial class PianoRollViewModel
     private bool isKeyboardPiano;
     private bool isKeyboardVelocityLoaded;
 
+    /// <summary>Reset all settings: the next letter key takes the loudness of the velocity tool again.</summary>
+    public void ForgetKeyboardVelocity() => isKeyboardVelocityLoaded = false;
+
     /// <summary>True while the letter keys of the roll play notes (the roll's own letter keys then wait).</summary>
     public bool IsKeyboardPiano => isKeyboardPiano;
 

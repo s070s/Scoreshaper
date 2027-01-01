@@ -62,6 +62,16 @@ public sealed class AudioSongSaverTests : IDisposable
         Assert.True(File.Exists(result.Path));
     }
 
+    [Fact]
+    public void Save_ASongsFolderThatIsFromAudio_WritesDirectlyIntoIt()
+    {
+        string folder = Path.Combine(temp.Path, "From audio");
+
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", folder + "\\");
+
+        Assert.Equal(Path.Combine(folder, "riff.gp"), result.Path);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

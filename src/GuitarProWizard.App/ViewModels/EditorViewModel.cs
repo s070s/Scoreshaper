@@ -646,6 +646,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FitsWidth));
     }
 
+    /// <summary>Reset all settings: the tool windows open with their first values again.</summary>
+    public void ForgetToolValues() => toolRunner.Settings.Clear();
+
     /// <summary>
     /// All settings were put back: everything here that is shown from them is read again. The open song is drawn with the new view choices and plays with
     /// the new play choices, the piano roll shows or hides, and the tool windows take the new "show the change in the music" switch.

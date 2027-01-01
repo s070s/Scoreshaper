@@ -25,9 +25,9 @@ public class SettingRulesTests
     [Theory]
     [InlineData(OutputFormat.GuitarProAndMidi, "")]
     [InlineData(OutputFormat.GuitarPro, "")]
-    [InlineData(OutputFormat.Midi, "Lyrics,ChordNames,SectionMarkers")]
-    [InlineData(OutputFormat.MusicXml, "Lyrics,ChordNames,SectionMarkers,Dynamics")]
-    [InlineData(OutputFormat.TextTab, "Lyrics,SectionMarkers,Dynamics")]
+    [InlineData(OutputFormat.Midi, "Lyrics,ChordNames,SectionMarkers,Texts")]
+    [InlineData(OutputFormat.MusicXml, "Lyrics,ChordNames,SectionMarkers,Dynamics,Texts")]
+    [InlineData(OutputFormat.TextTab, "Lyrics,SectionMarkers,Dynamics,Texts")]
     public void Notation_ASwitchThatReachesNoFileHasAReason(OutputFormat format, string withoutEffect)
     {
         KeepSwitch[] all = Enum.GetValues<KeepSwitch>();

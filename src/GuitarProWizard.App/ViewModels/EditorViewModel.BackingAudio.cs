@@ -241,7 +241,7 @@ public sealed partial class EditorViewModel
         Message = read.LineAfter(Message);
         if (data is null)
         {
-            Message = problem;
+            Message = AudioChoice.Refused(path, problem, backingEntry?.Path ?? "", AudioChoice.StillPlays);
             if (read.AfterFailure(backingEntry, backingAudioStore.Load(SongFilePath), File.Exists) is { } again)
             {
                 _ = LoadBackingAudioAsync(again.Path, again.OffsetSeconds, again.IsNew);

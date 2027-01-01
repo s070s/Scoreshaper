@@ -134,7 +134,7 @@ public sealed class WindowStateFixTests
     {
         string run = ViewModel("MainViewModel.Run.cs");
 
-        Assert.Contains("await Task.Run(() => RowsOf(tableFiles, isWatchBatch))", run);
+        Assert.Contains("await Task.Run(() => RowsOf(tableFiles))", run);
         Assert.Contains("ResultFilter.CountAfter(ChipCounts, [], SongLinesOf(waitingRows))", AppSource.Method(run, "private void ShowFinishedSongs("));
         Assert.Contains("await Task.Delay(ResultSearchPause);", AppSource.Method(run, "private async Task FilterAfterPauseAsync("));
     }

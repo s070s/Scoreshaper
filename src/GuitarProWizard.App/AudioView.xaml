@@ -141,7 +141,6 @@
           <Button Style="{StaticResource AccentButtonStyle}" Content="{x:Static audio:AudioAddonScreen.DownloadButton}" Command="{Binding Audio.OpenDownloadPageCommand}" Margin="0,0,8,0" />
           <Button Content="{x:Static audio:AudioAddonScreen.CheckAgainButton}" Command="{Binding Audio.CheckAgainCommand}" />
         </StackPanel>
-        <TextBlock Style="{StaticResource Caption}" Text="{x:Static audio:AudioAddonScreen.WindowsWarning}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,0" />
       </StackPanel>
 
       <!-- Screen 08: choose the sound file and what is in it. A sound file can be dropped anywhere on it. -->

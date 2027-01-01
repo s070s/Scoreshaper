@@ -52,7 +52,9 @@ public static class PersonalSettings
     {
         WizardSettings copy = settings.Clone();
         copy.Input.KeyChoices.Clear();
-        return RunKey(copy) + (copy.Run.ValidateOutputs ? " verified" : "");
+        // Concert pitch is kept with the Editor's settings, which a run reads only for the sheets it makes.
+        bool hasSheetsAtConcertPitch = copy.Editor.ConcertPitch && copy.Sheets.MakeSheets && SettingRules.WritesSongFiles(copy.Output.Format);
+        return RunKey(copy) + (copy.Run.ValidateOutputs ? " verified" : "") + (hasSheetsAtConcertPitch ? " concert pitch" : "");
     }
 
     /// <summary>
