@@ -1263,6 +1263,9 @@ Files
 - A results folder used as songs folder gives each part once.
 - A new part of a song is named after its file.
 - The folder From audio works as the songs folder.
+- Sheets tidy the rests in bars with a hidden voice of rests.
+- Low tuned guitars in Guitar Pro 3 to 5 songs open in the treble clef when that needs fewer extra lines.
+- A MusicXML file that was cut off says that it ends early.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1486,6 +1489,7 @@ Sound
 - The add-on texts no longer ask you to click Run anyway.
 - Export as audio with a file for each track asks only about the files it will make, and names tracks without notes and older files left in the folder.
 - Play line later, Metronome volume, Metronome sound and Count-in length are also in the Play menu and in Find a tool.
+- Notes of Guitar Pro 3 to 5 songs with a sounding length of their own sound that long.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1647,6 +1651,10 @@ Results
 - Hebrew reads the right way on sheets and the page.
 - The results table lists songs by name as the other lists do.
 - Changing Concert pitch marks made sheets as out of date.
+- Two runs that start in the same second keep a report each.
+- "At empty bars" cuts correctly when repeats were left out.
+- A song that is one repeated block is no longer marked "check".
+- After a change of Match by, Match transposed or Match octaves a note says that saved riffs can be saved again; the old ones count again when you change back.
 
 Windows
 - Windows contrast themes keep their colours in the app.
