@@ -1293,6 +1293,8 @@ public partial class MainWindow : Window
         viewModel.SaveLastSettings();
         LeaveFullScreen();
         WindowPlacementKeeper.Save(this, windowStore);
+        // Last, after everything is saved: the stopped run still writes its report and riff list.
+        viewModel.WaitForRunningBatch();
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)

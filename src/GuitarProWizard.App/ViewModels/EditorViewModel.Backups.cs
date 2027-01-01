@@ -210,8 +210,8 @@ public sealed partial class EditorViewModel
         CutSaveLine = CutSaves.Finish(editorSettings(), new SongSaver(), backups);
         SayCutSaves();
         var offers = backups.LeftOver(out var unreadableNames, out var damagedMessages);
-        string unreadableNotice = string.Join(" ", unreadableNames.Select(backups.UnreadableMessage).Concat(damagedMessages));
-        Message = unreadableNotice;
+        // A window of its own: the Editor's line is emptied by the song that is opened next, and is not seen on the start page.
+        ShowUnreadableCopies(unreadableNames.Select(backups.UnreadableMessage).Concat(damagedMessages));
         foreach (var backup in offers)
         {
             var answer = AskRestore(backup);
@@ -228,8 +228,6 @@ public sealed partial class EditorViewModel
 
             if (Restore(backup))
             {
-                // The restored song may have said something itself, such as an audio file that is not found.
-                Message = StatusLines.WithNotice(Message, unreadableNotice);
                 SayCutSaves();
                 return true;
             }
@@ -263,7 +261,8 @@ public sealed partial class EditorViewModel
     /// <summary>A song that cannot be read: when it has a backup copy, asks to restore it. True when the question was answered with Restore and the copy opened.</summary>
     private bool OfferBackupFor(string path)
     {
-        var backup = backups.For(path);
+        var backup = backups.For(path, out var unreadableNames);
+        ShowUnreadableCopies(unreadableNames.Select(backups.UnreadableMessage));
         if (backup is null)
         {
             return false;
@@ -276,6 +275,15 @@ public sealed partial class EditorViewModel
         }
 
         return answer == ThreeWayChoice.First && Restore(backup);
+    }
+
+    private static void ShowUnreadableCopies(IEnumerable<string> sentences)
+    {
+        string text = string.Join(" ", sentences);
+        if (text.Length > 0)
+        {
+            Dialogs.ShowMessage(text);
+        }
     }
 
     private static ThreeWayChoice AskRestore(Backup backup) =>

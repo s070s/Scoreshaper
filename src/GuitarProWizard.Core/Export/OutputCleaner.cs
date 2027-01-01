@@ -458,7 +458,7 @@ public static class OutputCleaner
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ErrorText.Reason(error);
+            return ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
         }
     }
 

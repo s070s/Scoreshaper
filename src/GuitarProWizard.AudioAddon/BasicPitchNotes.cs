@@ -53,7 +53,7 @@ public static class BasicPitchNotes
             .ToList();
     }
 
-    /// <summary>The notes as the cross-check reads them: Basic Pitch alone is never sure of a note.</summary>
+    /// <summary>The notes as the cross-check reads them: Basic Pitch alone is never sure of a note. It does not notice bends and slides, so the notes around them are not marked for it.</summary>
     public static IReadOnlyList<FoundNote> ToFoundNotes(IReadOnlyList<BasicPitchNote> notes) =>
         notes.Select(note => new FoundNote(note.Pitch, note.StartSeconds, note.EndSeconds, Sure: false, HeardAsPitch: note.Pitch, AfterBend: false, note.Velocity)).ToList();
 

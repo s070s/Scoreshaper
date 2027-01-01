@@ -137,7 +137,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
         catch (Exception error)
         {
-            return ErrorText.Describe(error, "The song could not be written");
+            return ErrorText.Describe(error, "The song could not be written", ErrorText.TryAgainOrSupport);
         }
         finally
         {
@@ -336,7 +336,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         string name = Path.GetFileName(targetPath);
         return error is UnauthorizedAccessException
             ? $"The file \"{name}\" cannot be written: the folder or the file is read-only or open in another program. Nothing was saved."
-            : ErrorText.Describe(error, $"The file \"{name}\" could not be saved");
+            : ErrorText.Describe(error, $"The file \"{name}\" could not be saved", ErrorText.TryAgainOrChooseFolder);
     }
 
     private static void RemoveQuietly(string path)

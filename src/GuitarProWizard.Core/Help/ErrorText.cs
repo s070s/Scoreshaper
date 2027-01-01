@@ -11,10 +11,12 @@ public static class ErrorText
     /// <summary>The next step for a problem that is not a file or folder problem (a reader or writer failure).</summary>
     public const string TryAgainOrSupport = "Try again; if it happens again, write to me through Help > Support and say what you did.";
 
+    /// <summary>The next step for a failed write into a folder the person chose.</summary>
+    public const string TryAgainOrChooseFolder = "Try again or choose another folder.";
+
     /// <summary>The key of <see cref="Exception.Data"/> where a writer leaves the path of the file it could not write, so the sentence can name the file.</summary>
     public const string PathKey = "Path";
 
-    private const string TryAgainOrChooseFolder = "Try again or choose another folder.";
     private const string InUse = "it is read-only or open in another program. Close it in the other program, then try again.";
     private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
     private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
@@ -26,14 +28,14 @@ public static class ErrorText
     private const int WindowsErrorMask = 0xFFFF;
 
     /// <summary>"The song could not be written: it is read-only or open in another program. Close it in the other program, then try again."</summary>
-    public static string Describe(Exception error, string whatFailed, string nextStepWhenUnknown = TryAgainOrChooseFolder) =>
+    public static string Describe(Exception error, string whatFailed, string nextStepWhenUnknown) =>
         $"{whatFailed}{NamedFile(error)}: {Reason(error, nextStepWhenUnknown)}";
 
     /// <summary>
     /// The reason and the next step, for a message that has its own start. A plain sentence of our own checks
     /// (an InvalidDataException thrown by ScoreShaper) is kept as it is; anything unknown becomes a general sentence.
     /// </summary>
-    public static string Reason(Exception error, string nextStepWhenUnknown = TryAgainOrChooseFolder)
+    public static string Reason(Exception error, string nextStepWhenUnknown)
     {
         int code = error.HResult & WindowsErrorMask;
         return error switch

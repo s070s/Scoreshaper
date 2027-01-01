@@ -38,7 +38,7 @@ public static class RepeatWriter
         var song = new WrittenOutSong { Score = built.Score, Source = ScoreSource.SnapshotOf(built.Score), OriginalBars = order };
         if (pool.HasJumps)
         {
-            song.Warnings.Add("D.C./D.S./Coda jumps are not written out.");
+            song.Warnings.Add(WrittenOutJumps.Warning(pool.Template, order));
         }
 
         return song;

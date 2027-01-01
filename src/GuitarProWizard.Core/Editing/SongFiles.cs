@@ -194,7 +194,7 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ErrorText.Describe(error, $"The file \"{Path.GetFileName(path)}\" could not be deleted");
+            return ErrorText.Describe(error, $"The file \"{Path.GetFileName(path)}\" could not be deleted", ErrorText.TryAgainOrSupport);
         }
     }
 }

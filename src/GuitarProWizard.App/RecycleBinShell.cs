@@ -88,7 +88,7 @@ public static class RecycleBinShell
             }
             catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException)
             {
-                return ErrorText.Reason(error);
+                return ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             }
         }
 

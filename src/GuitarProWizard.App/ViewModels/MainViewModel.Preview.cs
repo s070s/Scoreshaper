@@ -243,14 +243,14 @@ public sealed partial class MainViewModel
 
     private static (NotePreview? Notes, IReadOnlyList<PreviewTrack> Tracks, string Problem, bool IsMissing) ReadPreview(IReadOnlyList<string> outputs)
     {
-        if (!PartPlayback.TryReadSong(outputs, out MidiSong? song, out string problem))
+        if (!PartPlayback.TryReadSong(outputs, out MidiSong? song, out var playedBars, out string problem))
         {
             // The row has a music file on its list (WhyNotPlayable was ""), so no chosen file means it is gone from the disk.
             bool isMissing = PartPlayback.ChooseFile(outputs) == null;
             return (null, [], problem, isMissing);
         }
 
-        var notes = NotePreview.From(song!);
+        var notes = NotePreview.From(song!, playedBars);
         if (!notes.HasNotes)
         {
             return (null, [], "This part has no notes to show.", false);
@@ -336,7 +336,7 @@ public sealed partial class MainViewModel
             return "";
         }
 
-        return StripWords.Place(Preview.BarBeatAt(seconds));
+        return Preview.PlaceText(seconds);
     }
 
     private static string Clock(double seconds)

@@ -472,7 +472,7 @@ public static class LibraryChecks
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            warnings.Add($"A repeat could not be removed, so it stays: {path} ({ErrorText.Reason(error)})");
+            warnings.Add($"A repeat could not be removed, so it stays: {path} ({ErrorText.Reason(error, ErrorText.TryAgainOrChooseFolder)})");
         }
     }
 

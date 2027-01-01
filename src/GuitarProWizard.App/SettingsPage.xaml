@@ -889,10 +889,10 @@
               <app:SettingRow Title="Highest tempo (BPM)" Description="Highest tempo to process (the tempo the song plays the longest)." Error="{Binding Errors[Library.MaximumTempo]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumTempo" Text="{Binding Settings.MaximumTempo, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <app:SettingRow Title="Lowest level" Description="Lowest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MinimumLevel]}">
+              <app:SettingRow Title="Lowest level" Description="Lowest level to process: 1 is easy, 10 is hard (from the speed of the fastest track and the number of playing techniques)." Error="{Binding Errors[Library.MinimumLevel]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MinimumLevel" Text="{Binding Settings.MinimumLevel, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <app:SettingRow Title="Highest level" Description="Highest level to process: 1 is easy, 10 is hard (from the speed and variety of the busiest track)." Error="{Binding Errors[Library.MaximumLevel]}">
+              <app:SettingRow Title="Highest level" Description="Highest level to process: 1 is easy, 10 is hard (from the speed of the fastest track and the number of playing techniques)." Error="{Binding Errors[Library.MaximumLevel]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Library.MaximumLevel" Text="{Binding Settings.MaximumLevel, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
               </StackPanel>

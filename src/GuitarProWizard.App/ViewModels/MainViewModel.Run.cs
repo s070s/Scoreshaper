@@ -524,7 +524,10 @@ public sealed partial class MainViewModel
 
     /// <summary>What the stop label says: Delete results stops after its current group of files, a run after its current part.</summary>
     public string StoppingText => IsPuttingBack ? "Stopping after the current file…"
-        : IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
+        : IsMovingResults ? "Stopping after the current group of files…" : RunInfoTexts.StoppingText(ResultsAreCatalogOnly);
+
+    /// <summary>The run that made the page, or goes on now, writes only the catalogue.</summary>
+    private bool ResultsAreCatalogOnly => resultsSettings.Output.Format == OutputFormat.CatalogOnly;
 
     /// <summary>True while Undo puts deleted files back; it locks the page as Delete results does.</summary>
     public bool IsPuttingBack { get; private set; }
@@ -534,7 +537,7 @@ public sealed partial class MainViewModel
         ? "Stop after the current file; files not put back stay in the Recycle Bin."
         : IsMovingResults
         ? "Stop after the current group of files; files already moved stay in the Recycle Bin."
-        : $"Stop {AfterThePartBeingWritten}{(IsWatching ? " and stop watching" : "")}; files already written stay.";
+        : RunInfoTexts.StopRunHint(ResultsAreCatalogOnly, IsWatching);
 
     /// <summary>When a stopped run ends: the Stop run tooltip and the closing question say it in these words.</summary>
     public const string AfterThePartBeingWritten = "after the part being written";
@@ -689,13 +692,15 @@ public sealed partial class MainViewModel
         {
             CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, null, progress, cancellationToken: stopMoving.Token));
             CurrentFile = "";
-            if (result.Removed == 0 || result.FolderGone)
+            bool clearsTheTable = FolderPaths.ClearsResults(plan.Folder, resultsSaveFolder, Results.Count);
+            if (result.Removed == 0 || result.FolderGone || !clearsTheTable)
             {
                 FilesText = cardTextBefore;
                 ProgressPercent = percentBefore;
             }
 
-            ShowCleanResult(result);
+            lastMovedFolder = plan.Folder;
+            ShowCleanResult(result, plan.Folder);
         }
         finally
         {
@@ -707,7 +712,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The window's answer to Delete results: the card goes back to "No run yet", and files that could not be moved are named.</summary>
-    private void ShowCleanResult(CleanResult result)
+    private void ShowCleanResult(CleanResult result, string cleanedFolder)
     {
         if (result.FolderGone)
         {
@@ -726,8 +731,14 @@ public sealed partial class MainViewModel
         string stopped = result.WasStopped ? " (you stopped it, so some files are still in the save folder)" : "";
         if (result.Removed > 0)
         {
-            ShowNoRunYet($"The results were {where}{stopped}. Press Preview or Process to make them again.");
-            AddLog($"The results were {where}: {ResultWords.Files(result.Removed)}{stopped}.");
+            bool clearsTheTable = FolderPaths.ClearsResults(cleanedFolder, resultsSaveFolder, Results.Count);
+            if (clearsTheTable)
+            {
+                ShowNoRunYet($"The results were {where}{stopped}. Press Preview or Process to make them again.");
+            }
+
+            string whichResults = clearsTheTable ? "The results" : $"The results in {cleanedFolder}";
+            AddLog($"{whichResults} were {where}: {ResultWords.Files(result.Removed)}{stopped}.");
             lastMoved = result.Moved;
             ToastRequested?.Invoke($"{ResultWords.Files(result.Removed)} {(result.DeletedForGood ? "deleted for good" : "moved to the Recycle Bin")}.", !result.DeletedForGood);
         }
@@ -784,6 +795,9 @@ public sealed partial class MainViewModel
     /// <summary>The files the last Delete results put in the Recycle Bin, for Undo.</summary>
     private List<MovedFile> lastMoved = [];
 
+    /// <summary>The save folder those files came from.</summary>
+    private string lastMovedFolder = "";
+
     /// <summary>The toast's Undo: puts the files of the last Delete results back, then the table says so. Files that cannot come back are named.</summary>
     [RelayCommand]
     private async Task UndoDeleteAsync()
@@ -802,7 +816,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception error)
         {
-            SetRunNotices([new NoticeItem($"{ErrorText.Describe(error, "The files could not be put back from the Recycle Bin")} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
+            SetRunNotices([new NoticeItem($"{ErrorText.Describe(error, "The files could not be put back from the Recycle Bin", ErrorText.TryAgainOrSupport)} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
             AddLog($"Undo failed: {ErrorText.Details(error)}");
             return;
         }
@@ -814,9 +828,15 @@ public sealed partial class MainViewModel
         if (result.Restored > 0)
         {
             string stopped = result.WasStopped ? " You stopped it, so the rest is still in the Recycle Bin." : "";
-            ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder.{stopped} Press Preview or Process to see the results again.");
+            bool clearsTheTable = FolderPaths.ClearsResults(lastMovedFolder, resultsSaveFolder, Results.Count);
+            if (clearsTheTable)
+            {
+                ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder.{stopped} Press Preview or Process to see the results again.");
+            }
+
             _ = FindLastReportAsync();
-            AddLog($"Undo: {ResultWords.Files(result.Restored)} put back from the Recycle Bin.");
+            string whichFolder = clearsTheTable ? "" : $" to {lastMovedFolder}";
+            AddLog($"Undo: {ResultWords.Files(result.Restored)} put back from the Recycle Bin{whichFolder}.");
             ToastRequested?.Invoke($"{ResultWords.Files(result.Restored)} put back.", false);
         }
 
@@ -1014,7 +1034,10 @@ public sealed partial class MainViewModel
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
-            BatchResult result = await Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles, watchSession), token);
+            Task<BatchResult> batch = Task.Run(() => processor.RunAsync(runSettings, previewOnly, progress, token, onlyFiles, watchSession), token);
+            // Only a run that saves has a report worth waiting for when Windows ends the session.
+            runningBatch = previewOnly ? null : batch;
+            BatchResult result = await batch;
             if (isWatchBatch)
             {
                 result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
@@ -1184,6 +1207,12 @@ public sealed partial class MainViewModel
         cleanUpTimer.Start();
     }
 
+    /// <summary>The run on its pool thread; null before the first one and for a Preview.</summary>
+    private Task? runningBatch;
+
+    /// <summary>Holds the window's thread until the stopped run has written its report, but not longer than Windows waits.</summary>
+    public void WaitForRunningBatch() => ShutdownWait.ForRun(runningBatch, ShutdownWait.Limit);
+
     private void PrepareForRun(bool previewOnly, bool isWatchBatch)
     {
         // The table of a watch session grows: its rows, their open state, the selection, the chip and the search stay.
@@ -1193,7 +1222,10 @@ public sealed partial class MainViewModel
             ShowAllRows();
         }
 
-        RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit);
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit, ResultsAreCatalogOnly);
+        // The stop words follow what this run makes.
+        OnPropertyChanged(nameof(StoppingText));
+        OnPropertyChanged(nameof(StopRunHint));
         if (!isWatchBatch)
         {
             LogLines.Clear();
@@ -1225,7 +1257,7 @@ public sealed partial class MainViewModel
     {
         FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
         bool previewOnly = DoneLabel == ReadyWord;
-        RunningTitle = RunInfoTexts.MakingLine(previewOnly, progress.FilesDone, progress.FilesTotal, progress.Successful, ProductInfo.SongsPerRunLimit);
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, progress.FilesDone, progress.FilesTotal, progress.Successful, ProductInfo.SongsPerRunLimit, ResultsAreCatalogOnly);
         ShowDemoCount(previewOnly, progress.Successful);
         ShowFinishedSongs(finishedRows);
         CurrentFile = progress.CurrentFile;
@@ -1314,7 +1346,10 @@ public sealed partial class MainViewModel
         int partsMade = SecondPass.PartsMade(result, countPlanned: !isSecondPass || DoneLabel == ReadyWord);
         // A run stopped while the folder was still read has found no songs yet, which says nothing about the folder.
         FoundNoSongs = result.Files.Count == 0 && !result.WasCancelled;
-        FilesText = FoundNoSongs ? NoSongsFoundText : ResultWords.PartsFromSongs(partsMade, finished, result.Files.Count, result.Skipped);
+        string madeText = ResultsAreCatalogOnly
+            ? ResultWords.SongsInCatalogue(finished, result.Files.Count, result.Skipped)
+            : ResultWords.PartsFromSongs(partsMade, finished, result.Files.Count, result.Skipped);
+        FilesText = FoundNoSongs ? NoSongsFoundText : madeText;
         int songsPlanned = result.Files.Count(SecondPass.IsOnlyPlanned);
         if (isSecondPass && songsPlanned > 0)
         {
@@ -1323,7 +1358,7 @@ public sealed partial class MainViewModel
 
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
-        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? RunSizeNotices.PlanNotice(result.WasCancelled) : "";
+        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly) : "";
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = result.Files.Count == 0 ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
@@ -1352,7 +1387,7 @@ public sealed partial class MainViewModel
     private List<NoticeItem> NoticeItemsOf(BatchResult result, bool isCatalogRun)
     {
         var items = new List<NoticeItem>();
-        foreach (string text in NoticesOf(result).Where(text => text != RunSizeNotices.PlanNotice(result.WasCancelled)))
+        foreach (string text in NoticesOf(result).Where(text => text != RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly)))
         {
             items.Add(NoticeItemFor(text, result.ActionOf(text)));
         }
@@ -1503,7 +1538,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The run's notices; a Preview of some songs starts with the sentence that says nothing was written.</summary>
     private IEnumerable<string> NoticesOf(BatchResult result) =>
-        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(RunSizeNotices.PlanNotice(result.WasCancelled)) : result.Notices;
+        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly)) : result.Notices;
 
     private void ShowKeyChoices(BatchResult result)
     {

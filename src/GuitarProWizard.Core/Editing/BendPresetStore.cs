@@ -56,6 +56,9 @@ public sealed class BendPresetStore
     /// <summary>Gives a preset another name; the new name must not belong to another preset. "" or the sentence that says why not.</summary>
     public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
 
+    /// <summary>Why <see cref="Rename"/> would refuse, tried on a copy of the list; nothing is saved.</summary>
+    public string RenameProblem(string name, string newName) => RenameIn(new(presets, StringComparer.OrdinalIgnoreCase), name, newName);
+
     private static string RenameIn(SortedDictionary<string, BendSettings> saved, string name, string newName)
     {
         if (saved.GetValueOrDefault(name.Trim()) is not { } settings)

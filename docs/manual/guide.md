@@ -124,7 +124,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored. So
   at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
   hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
-- **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
+- **Practise a part.** The bar shown while a part plays is the bar as it is written, as in the Editor and on the sheet, with the time through for a bar that is played more than once; a part saved only as MIDI counts the repeats as bars of their own, and so do the marked bars and the loop. Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
   line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (the same list as the Editor: 50 to 150% in tens, and 85%) is heard at once: a part that
   plays starts again at the same place. **Count-in** (one or two bars of clicks before every **Play**, from the place where it starts, also after **Pause** and once before a loop; a
   new speed starts the part again without them) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says, in the sound and for the length that the Editor's **Metronome sound** and **Count-in length** (under **More**) say. A part that starts with a very short bar
@@ -168,7 +168,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored. So
    are repeats that will not be written. Then press **Process**.
 5. You get one Guitar Pro file per unique riff, in a folder per family holding the riffs of all songs
    (`Guitars/Song - Guitar 1 - bar 012.gp`, `Bass/…`, `Drums/…`). The **Bars** column says where the riff is in the
-   song; the **Same as** column of a skipped row says which riff it repeats (in the same song, another song or an
+   song; select a skipped row: **Same as** in its details says which riff it repeats (in the same song, another song or an
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
@@ -195,7 +195,8 @@ techniques, or untick **Match transposed** to keep the same riff in another key;
 
 A large folder takes time and space: a test library of 1,162 songs took 41 minutes on an ordinary PC and gave
 215,530 riff files (1 GB). Try a few songs with **Preview** first. **Stop run** stops cleanly and
-still writes the report and the riff list for the songs already done.
+still writes the report and the riff list for the songs already done. A restart or sign-out of Windows stops the run in the same way,
+and ScoreShaper waits a few seconds for them to be written.
 
 ### Printable practice sheets (PDF)
 
@@ -384,10 +385,10 @@ Nothing changes in a song file until you save.
 ![The Editor with a song open: the files button, the toolbar, the overview strip, the music on its sheet, the Details panel and the track strip under the music](images/guide-2.10.0-editor.png)
 
 - The main window always opens maximized, on the screen it was last on. The size you had is kept for when you make it smaller.
-- The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
+- The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Voice**, **Track**, **View**, **Play** and **Check**, and
   **Tools** for the score tools (see **Score tools** below).
   Every action of the Editor is in one of them, with its key beside it; a line that cannot work now is greyed, and its tooltip says why (keys skip such a line; **Find a tool**, **Ctrl+Q**, says the reason). **Play** also
-  holds the three switches that are under **More** (a tick shows what is on), and **Check** has the Song check (below) and the lines for songs made from audio.
+  holds the four switches that are under **More** (a tick shows what is on), and **Check** has the Song check (below) and the lines for songs made from audio.
   After a menu closes the keys go back to the music.
 - **Song check** (the **Check** menu) finds the faults of the open song and only reads it until you press **Fix all**. **Check bar lengths** (**F4**, Guitar Pro's key) puts a **+** (too long) or a **-**
   (too short) above the number of every bar that does not fill its time signature and opens the list; **F4** again takes the marks away. **Check song…** (no key) opens the same list with more kinds,
@@ -408,7 +409,7 @@ Nothing changes in a song file until you save.
   **Fit width** (page view only) makes the page fill the width of the music area and follow the window's size; zooming ends it.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars. A click on a section name, above the rows, keeps the track you are on.
-- **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
+- **Tracks** in the toolbar holds **Hide empty staves** and **+ Add track…**; which tracks are shown and which one edits go to is chosen in the track strip (below).
   **Hide empty staves** leaves a track out of a line where all its bars are empty; the marks of the song stay, written above the line (the Editor remembers it for the next song, apart from the sheets' setting of the same name; it is also a line of the **View** menu). The keyboard moves into the box when it opens, and **Esc** closes it. **+ Add track…** opens **Add track**
   (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any of the 128 General MIDI sounds, listed in their 16 families, or **Drums**; type in
   **Find a sound** to narrow the list, and click a line to hear a short chord with that sound), the
@@ -778,7 +779,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   in a Guitar Pro file. In **All settings** > **Songs and files**, **Transcriber** and **Copyright** are written into every new song you start in the Editor (songs you
   open keep their own). After you set a tuning in the **Tuning** window or with **Retune**, its name is printed above the tab. A song you have not retuned keeps the name from its file, or the usual name of its strings, such as Guitar Dropped D Tuning; some tunings show only their strings. The strings are always written with flats (Db for C#).
 - **Section…** (**Bar** menu) opens the window of the **section marker** of a bar: the **Bar** (another number moves the marker there; when that bar already has a marker, nothing is changed and the message says so), the **Letter** (the rehearsal mark, up
-  to 4 characters), the **Name** (such as Verse; **By sections** and **Each section once** read the names) and the signs **Segno**, **Coda**, **Fine** and **Double Coda** (one of each
+  to 4 characters), the **Name** (such as Verse; **By sections** and the preset **Practice parts by section, repeats left out** read the names) and the signs **Segno**, **Coda**, **Fine** and **Double Coda** (one of each
   kind on a bar). **Delete marker** takes the marker off. A bar has one marker. Using a letter twice only gives a warning on a save. The marker of the bar under the cursor
   is shown in the **Details** panel, under **Bar**. A marker with a letter and a name is called by both (**A Verse**) on the sheet and in the parts.
 - The **overview strip** shows each marker's letter and name in a band under its marks. A double-click on the strip opens **Section…** for that bar.
@@ -1445,7 +1446,7 @@ preview. **Follow** scrolls with the play line again after you scrolled away; wh
 
 **Speed trainer…** (the **Play** menu, no key) opens a small window for the top speed (100 at first, 50 to 150, remembered). **Start** then loops the loop (or the selection of more than one beat, in the piano roll also the time selection, or the whole song) from its start at the speed shown in the speed list, and each time round is 5% faster, up to the top speed, where the loop goes on. The top speed must be above the speed in the speed list. The status line says each new speed. The count-in comes only before the first time round. Choosing a speed by hand, or any other play, ends the trainer.
 
-Right of the play row a small text reads the place of the play line, for example **Bar 12 beat 3  1:42**: the bar, the beat and the time that has gone at the speed you chose (at 50% the time runs twice as long as the song's own time). While nothing plays it shows the cursor's bar and beat. In the score the tempo of that bar (**120 BPM**) shows next to it. Both follow the speed list.
+Right of the play row a small text reads the place of the play line, for example **Bar 12 beat 3  1:42**: the bar, the beat and the time that has gone at the speed you chose (at 50% the time runs twice as long as the song's own time). While nothing plays it shows the cursor's bar and beat. In the score the tempo of that bar (**120 BPM**) shows next to it. The time follows the speed list; the tempo is the song's own, as written, also when you play slower or faster.
 
 **Record** (the **Play** menu, no key) plays from the cursor and records what you play on a MIDI keyboard into the active track; the notes appear after **Stop** (see **MIDI keyboard in the score**).
 
@@ -1901,7 +1902,7 @@ and then the track strip under the music, are hidden in the split view to make r
 
 ### Draw, move, resize and erase notes
 
-The tool bar has seven tools. The key of each is shown on its button.
+The tool bar has seven tools. The key of each is in its tooltip: rest the mouse on the button.
 
 - **Pencil** (**V**): click an empty place to put a note there, with the length of the grid step. Drag to the right to make
   it longer. Drag a note to move it up, down, earlier or later; drag the start or the end of a note to change its length.
@@ -2500,7 +2501,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 - **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but not all checks heard it at this moment". Keep it, move it, change it
-  or delete it: any of these makes the note sure. A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.
+  or delete it: any of these makes the note sure. With one instrument, a note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on. With chords ScoreShaper does not notice bends and slides, so check the notes around them yourself.
 - Changing means a new string, fret, pitch or length, by typing, by a key or in the piano roll, and **Undo** brings the note back
   to the list. What only carries the music along leaves a note unsure, wherever it lands: a new time signature, the bar
   tools, moving, copying or deleting a track, a new tuning with **Keep the sound** (also by **Change instrument**), and the
@@ -2536,7 +2537,7 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
   chords can be refused with a sentence when a bar would hold too many notes; try it again with half of the recording.
 - **Very low notes:** with **Bass**, notes are found down to the low B string of a five-string bass; with **Guitar** and **Voice**, down
   to the low E string of a bass. A lower note is missed or can come out an octave too high.
-- **Bends, slides and vibrato** become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
+- **Bends, slides and vibrato** become extra notes; in chords they are not noticed. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
   are not found.
 - **Very short notes** such as ornaments, with **One instrument**, are written one after the other. A note that has no room
   beside its neighbour is left out and counted on the result page.
@@ -2569,18 +2570,18 @@ notes, you need the full version.
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
-**Custom** (**Reset to the preset** at the top of the window puts the settings back to the preset), except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (under the three-dot button next to Process) keeps your own mix under **My presets**. The ready presets also leave **Paper** as it is; a preset of your own brings the paper you saved with it. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
+**Custom** (**Reset to the preset** at the top of the window puts the settings back to the preset), except the save folder, **Reopen last song**, the texts for new songs, **Velocity step**, the **Look** page, the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (under the three-dot button next to Process) keeps your own mix under **My presets**. The ready presets also leave **Paper** as it is; a preset of your own brings the paper you saved with it. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
-Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
+Every page that changes the result starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.
 
-**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, the save folder, how often the Editor keeps backup copies, **Reopen last song** (off at first), and at the end **Reset all settings** and **Show settings folder**. **Reset all settings** asks first, then puts every setting back to what a new install has; your songs, the songs and save folders, the key chosen for each song, the recent songs, your saved presets, track colours, templates and backup copies stay. **Show settings folder** opens the folder where ScoreShaper keeps its settings.
+**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, the save folder, how often the Editor keeps backup copies, **Transcriber** and **Copyright** (written into every new song in the Editor), **Reopen last song** (off at first), **Velocity step** (how many points **Shift+Up** and **Shift+Down** change the selected notes by), and at the end **Reset all settings** and **Show settings folder**. **Reset all settings** asks first, then puts every setting back to what a new install has; your songs, the songs and save folders, the key chosen for each song, the recent songs, your saved presets, track colours, templates and backup copies stay. **Show settings folder** opens the folder where ScoreShaper keeps its settings.
 
 **Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
 By sections (markers in the file or found from the music), Between repeat signs, Into [N] equal parts, At [N] empty bars in a row.
 Also on this page: trim empty bars at the start and end, leave out silent parts (a part in which the saved tracks play
 no note, or a single bar in which a note only rings on, is not written), and write out repeats as plain bars, in the order in which the song plays them (a song that would get longer than 10,000 bars this way fails and says so). A pickup bar that comes again this way, or in a speed-up file, stays as short as it is: it is written as a bar with its own time signature (for example 1/4). When no time signature can show its length, it plays as a full bar and the part says so. The closed group **Fine tuning** holds the rules for the length of parts:
-shortest and longest part, keep repeats whole and allow a shorter last part.
+**Shortest part (bars)**, **Longest part (bars)**, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars the
 shortest part is never more than the number in **Every [N] bars**. With At empty bars a phrase between two silences stays a part of its own. A part longer than the longest part is cut at the best place inside it; a 4-bar place is passed over when the rest after it could no longer be cut into parts within both limits.
 The preset **Practice parts between repeat signs** sets the shortest part to 1 bar, so every repeated block gets its own part.
@@ -2592,7 +2593,7 @@ found from the music are used by By sections and to choose where a long part is 
 **Repeats** – music that comes back inside a song is a repeat (P1, P2 … in the results). Words do not count, except when PDF sheets are made: then a verse with other words stays. **Match by** compares notes
 and rhythm (pitch and timing only; a muted hit (x) has no pitch and matches only another muted hit) or exact (also playing techniques and dynamics); **Match transposed** and
 **Match octaves** also count the same music moved up or down; **How alike** (50–100%) is how many of the notes of each bar must
-match, and 100% means exactly the same notes. Leaving out repeats always compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
+match, and 100% means exactly the same notes. Leaving out repeats always compares all tracks of a part together. **Shortest repeat (bars)** and **Longest repeat (bars)** set how many bars in a row count as a
 repeat: 2 means repeats of 2 bars or more count, and to give every one-bar riff its own number, set this and Longest repeat to 1. **Remove** chooses what is left out:
 **Off**, **Repeated bars** (repeated bars in the whole song, before cutting), **Repeated parts** (whole parts that sound like
 an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
@@ -2601,7 +2602,7 @@ the last stays. **Also across songs** does not write a part whose music is the s
 another track of the same kind of instrument); **Which repeats** says whether the first or the last is kept. With **Off**, a part that comes back in the same song and track is written again. It works in this run or in an earlier run into
 the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
-**Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,
+**Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule under **Keep tracks** (All, families such as Guitars, Bass,
 Drums, Keys, Vocals, track numbers like `#1, #2-4`, or names in quotes); the boxes and the typed rule always match. Ticking
 writes the rule with the track names in quotes, so it applies by name to every song (with track numbers when the names cannot say exactly the ticked tracks). A name in quotes takes every track whose name contains it: "Guitar" also takes Rhythm Guitar. A number is never cut in two ("Guitar 1" does not take Guitar 10). When your songs name their tracks differently, type the families instead, for example Bass, Drums. A song in which a quoted name finds no track, while tracks are left out, gets a note that names what was saved and what was left out. Without a songs folder the page says
 "Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. A name in quotes that version 2.10.0 or older saved with broken
@@ -2616,31 +2617,33 @@ is one too), but a track counts as Vocals when its name says so (Vocals, Voice, 
 or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the "voice"
 synth sound.
 
-**Pitch** – **Mode** moves every pitched note (drums stay) by semitones, or each song from its own key to the chosen key;
+**Pitch** – **Mode** moves every pitched note (drums stay) by semitones, or each song from its own key to the chosen key (**Target key**);
 **Direction** Nearest takes the shorter way (up to 6 semitones) and the other way when a note does not fit, Up and Down
-always go that way. **New tuning** changes strings and frets, not the sound; with Same frets the strings follow a
+always go that way. **New tuning** changes strings and frets, not the sound (**Custom tuning** takes the notes you type); with Same frets the strings follow a
 transposed song, so the fret numbers stay. **Retune tracks** says which tracks are retuned (not used with Same frets).
-The **Speed** group holds the practice speeds. See also the tutorials.
+The **Speed** group holds the practice speeds (**Speeds (%)**). See also the tutorials.
 
 **Notation** – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
-and the **Printed sheets** settings (paper, what to show, note size, bars per line); five rarely used sheet settings are in the
-closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page. Without playing techniques a natural harmonic
+and the **Printed sheets** settings (paper, what to show, note size, bars per line, **Fit at least 2 bars per line**); five rarely used sheet settings are in the
+closed group **Advanced**: **Simplify rests**, **Hide extra voice**, **Multi-bar rests**, **Hide empty staves** and **Join tiny rests (MIDI files)**. Whether PDF sheets are made is set on the **Output** page. Without playing techniques a natural harmonic
 is written as the plain note of the same pitch; where the strings have no place for it, it stays a harmonic and the results say how many did.
 
-**Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, MusicXML, Text tab, Catalogue only), PDF sheets, One PDF per song (all parts), folder per song and per
-track, family folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
-`{level}` …, where `{key}` is the key of the song, `{bpm}` the tempo of the part and `{level}` the level of the song; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number; parts or songs that get the same name in one run are told apart by a number such as "(2)", given in the order of the songs, and the choice applies to that numbered name, so without {song} and without a folder per song the songs of one folder are made one after another; Skip makes a file again that is empty or holds only zeros, as a power cut can leave one; a save folder so deep that a path would be longer than 259 characters fails the song with that reason), and under **Dragging** and **Processing**: **Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once; with more than two cores it leaves one free for Windows. On a PC with two cores both are used: switch it off when you want to do something else during a run; **Verify files** opens every new file again (also each PDF) and checks it: bars, tracks and notes in Guitar Pro files, readable and complete in the others; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run. With **Catalogue only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed, and **Write catalogue** is greyed and on: the catalogue is always written. The practice speeds are on the **Pitch** page.
+**Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, MusicXML, Text tab, Catalogue only), PDF sheets, One PDF per song (all parts), folder per song and
+**Folder per track**, family folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
+`{level}` …, where `{key}` is the key of the song, `{bpm}` the tempo of the part and `{level}` the level of the song; a misspelled name is marked in red and a grey line shows an example), and **If file exists**, what to do then (skip, overwrite, add a number; parts or songs that get the same name in one run are told apart by a number such as "(2)", given in the order of the songs, and the choice applies to that numbered name, so without {song} and without a folder per song the songs of one folder are made one after another; Skip makes a file again that is empty or holds only zeros, as a power cut can leave one; a save folder so deep that a path would be longer than 259 characters fails the song with that reason), and under **Dragging** and **Processing**: **Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once; with more than two cores it leaves one free for Windows. On a PC with two cores both are used: switch it off when you want to do something else during a run; **Verify files** opens every new file again (also each PDF) and checks it: bars, tracks and notes in Guitar Pro files, readable and complete in the others; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run. With **Catalogue only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed, and **Write catalogue** is greyed and on: the catalogue is always written. The practice speeds are on the **Pitch** page.
 
-**Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
+**Library** – **Identical files**, **Exact copies** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: a song that is already saved, else the shortest name, then the oldest, then the first by path), **Skip same music**, catalogue and filters.
-The tuning and key filters are drop-downs of the values found in your songs, read in the background when the page opens
-("Reading songs…", with a **Stop** button); a typed value still works, and keys are written like C/Am. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
-out from the speed and variety of the busiest track.
+The **Tunings** and **Keys** filters are drop-downs of the values found in your songs, read in the background when the page opens
+("Reading songs…", with a **Stop** button); a typed value still works, and keys are written like C/Am. **Lowest tempo (BPM)** and **Highest tempo (BPM)** use the tempo a song plays the longest; **Lowest level** and **Highest level** use the level from 1 (easy) to 10 (hard), worked
+out from the speed of the fastest track and the number of playing techniques (bends, slides, harmonics and so on) in the whole song; drums do not count, and a short solo on a track of its own counts too.
 
 **Look** – the **Theme** (light or dark window, or as Windows has it), the **Main colour** (of Process, the play line and selected notes) and **Motion** (whether notices fade in).
 
 **MIDI input** – the MIDI keyboards that are connected, each with a switch to use it in the piano roll and the score, and **Recording**
 (**Timing offset** and **Tidy takes**).
+
+**Editor keys** – your own key for any action of the Editor: find the action, press **Change**, then the key; **Reset** and **Reset all** give the standard keys back.
 
 **Sound** – which sound plays: **Windows (simple)**, the sound that comes with Windows, or **ScoreShaper (fuller)**, fuller instruments that ScoreShaper plays itself. ScoreShaper's sound is the one used until you choose otherwise; it loads at the first **Play** (a short note says "Loading sounds…"), so the Editor opens as fast as before. It plays through your speakers like any other program, so nothing else loses its sound. **Sound bank in use** names the instruments that are played: ScoreShaper's own bank comes with the program (the **Sounds** folder next to ScoreShaper.exe; keep it there). **Choose a sound bank…** lets you pick another bank file (a file that ends in .sf2); a file that is not a sound bank, or is damaged, is refused with a sentence and the bank in use stays. **Use the built-in bank** puts ScoreShaper's own bank back. If the bank is missing or your speakers cannot be used, Windows' sound plays instead and a sentence says so. Speakers that failed (pulled out, or busy) are tried again at the next **Play**, and a **Play** also follows the speakers or headphones you have chosen in Windows meanwhile. The bank is also the one of **Export as audio…**, with either sound. The choice belongs to you, not to a preset, and is the same for the Editor, the piano roll, a MIDI keyboard and the other players; **Stop all sound** stops it as well. The play line follows the delay of the sound by itself, so **Play line later** keeps its meaning. Each line of sound.log ends with the sound that played (Windows or ScoreShaper).
 
@@ -2813,11 +2816,29 @@ complete. Write to me through **Help → Support** and say which song it was.
 file: in Excel choose Data, Get Data, Query Options, Regional Settings and set the language to English (United States), then
 Data, From Text/CSV with comma as delimiter. Without the first step an Excel that writes 3,5 can turn 3.5 into a date or into 35.
 
-**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). Delete one to start that part again from nothing. Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. The same goes for `settings.json` and `presets.json`: the copies are named like `settings.damaged-2026-01-31_18-00-00.json` or `presets.from-newer-version-…json`, a notice at the start says when one was made (with **Show settings folder**), and content that is kept already is not copied again. Problem logs:
+**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). There are also `custom-scales.json` (your scales), `kits.json` (your drum kits), `song-parts.json` (the parts of songs), `track-colours.json`, `backing-audio.json` (the audio file added to a song), `window.json`, `chord-box-window.json` and `kit-map-window.json` (where windows were) and the folder `templates` (your song templates). Delete one to start that part again from nothing. To move everything to another PC, close ScoreShaper on both computers first. Then copy the whole folder `%AppData%\ScoreShaper` to the same place on the new PC and start ScoreShaper there. If ScoreShaper is open while you copy, it writes its own settings over yours when it closes. After a crash, start the old ScoreShaper once and save the restored song before you copy, because backup copies are in another folder (`%LocalAppData%\ScoreShaper`). Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. The same goes for `settings.json` and `presets.json`: the copies are named like `settings.damaged-2026-01-31_18-00-00.json` or `presets.from-newer-version-…json`, a notice at the start says when one was made (with **Show settings folder**), and content that is kept already is not copied again. Problem logs:
 `%LocalAppData%\ScoreShaper\logs` (Help → Support → Open problem logs).
 
 **Can I use it for teaching or paid work?** Yes. The licence allows private and commercial work, for example
 preparing practice material for your pupils. See Help → Licence agreement.
+
+### In the Editor
+
+**I press Play and hear no sound.** In the track strip look whether **M** is on, or **S** on another track, whether the volume is 0, and whether the track is hidden while **Mute hidden tracks** is on; when no track with notes can be heard, the Editor says "Every track with notes is muted, so you hear no notes. Press M or S in the track strip to hear them again." Then check that Windows does not send the sound to other speakers, and look under **All settings**, **Sound**. See [The screen](#the-screen) and [Settings reference](#settings-reference).
+
+**The line on the page runs ahead of the sound.** Choose a delay under **More** (the button with the three dots), **Play line later**. See [Play](#play).
+
+**Why is a note red?** It is outside the range of the instrument of its track; **Tools**, **Strings and tuning**, **Pitch range** sets that range. See [Strings and tuning](#strings-and-tuning).
+
+**What do + and - over a bar mean?** The bar is too long (**+**) or too short (**-**). **Fix all** in the list corrects the bars it can and names the others; **F4** only takes the signs away. See [The screen](#the-screen).
+
+**Notes from a MIDI file are on strings I would not use.** Select them, then **Tools**, **Refret selected notes…**, or use **String** in **Details** for one note. See [Strings and tuning](#strings-and-tuning).
+
+**A track is gone from the page.** Tick it in the track strip, or choose **All tracks** in the **View** menu under **Part**. When it is missing only on some lines, switch off **Hide empty staves**. See [The screen](#the-screen).
+
+**My MIDI keyboard does nothing.** Open **All settings**, **MIDI input**, and switch the keyboard on; when its line says **In use by another program**, close that program. To write notes with it, switch on **MIDI keyboard** in the **Note** menu. See [MIDI keyboard in the score](#midi-keyboard-in-the-score).
+
+**A song made from a recording is left out of a run, or counts twice as fast.** Check the notes in the Editor first (**F8** goes to the next one) and save the song; on the result page of the Audio area press **Half** or **Double**. See [The run rule](#the-run-rule) and [Checking the notes](#checking-the-notes).
 
 ## Support
 

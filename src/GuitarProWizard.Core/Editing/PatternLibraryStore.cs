@@ -93,6 +93,9 @@ public sealed class PatternLibraryStore
     /// <summary>Gives a pattern another name; the new name must not belong to another pattern of the kind. "" or the sentence that says why not.</summary>
     public string Rename(string kind, string name, string newName) => Change(saved => RenameIn(saved, kind, name, newName));
 
+    /// <summary>Why <see cref="Rename"/> would refuse, tried on a copy of the list; nothing is saved.</summary>
+    public string RenameProblem(string kind, string name, string newName) => RenameIn([.. patterns], kind, name, newName);
+
     private string RenameIn(List<LibraryPattern> saved, string kind, string name, string newName)
     {
         if (FindIn(saved, kind, name) is not { } pattern)

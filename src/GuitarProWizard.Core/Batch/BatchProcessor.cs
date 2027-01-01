@@ -484,7 +484,7 @@ public sealed partial class BatchProcessor
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 isRegisterUnread = true;
-                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be read, so riffs saved before can be saved once more");
+                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be read, so riffs saved before can be saved once more", ErrorText.TryAgainOrChooseFolder);
                 return PartRegister.Empty(settings.Output.OutputFolder, settings.Input.InputFolder);
             }
         }
@@ -504,7 +504,7 @@ public sealed partial class BatchProcessor
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be saved");
+                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be saved", ErrorText.TryAgainOrChooseFolder);
             }
         }
 
@@ -514,7 +514,7 @@ public sealed partial class BatchProcessor
             {
                 if (stoppedBecause.Length == 0)
                 {
-                    stoppedBecause = ErrorText.Reason(error);
+                    stoppedBecause = ErrorText.Reason(error, ErrorText.TryAgainOrChooseFolder);
                 }
             }
 
@@ -1009,7 +1009,7 @@ public sealed partial class BatchProcessor
                 // The new files are already saved; a report that cannot be written must not hide the results.
                 result.ReportFolder = "";
                 result.IsReportUnsaved = true;
-                result.Notices.Add(ErrorText.Describe(error, "The report could not be saved"));
+                result.Notices.Add(ErrorText.Describe(error, "The report could not be saved", ErrorText.TryAgainOrChooseFolder));
             }
         }
 

@@ -120,7 +120,7 @@ internal sealed class SampledSound : IDisposable
     {
         string path = key.Length == 0 ? BuiltInBankPath : key;
         SampledOutput? opened = null;
-        string sentence = key.Length == 0 ? BuiltInMissingSentence : SampledSynth.ChosenUnreadableSentence;
+        string sentence = key.Length == 0 ? BuiltInMissingSentence : SoundBankFile.ChosenNotUsedSentence(path, SampledSynth.ChosenUnreadableSentence);
         bool isBankRead = false;
         if (SoundBankFile.Problem(path).Length == 0 && TryLoadBank(path) is { } bank)
         {

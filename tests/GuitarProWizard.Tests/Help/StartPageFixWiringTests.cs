@@ -45,7 +45,7 @@ public class StartPageFixWiringTests
         Assert.DoesNotContain("RaiseValueChanged", strip);
         Assert.Contains("RaisePropertyChangedEvent(", AppSource.Method(strip, "        public void SetValue("));
         Assert.Contains("Tell(StripWords.Marked(MarkedBars));", strip);
-        Assert.Contains("Tell(StripWords.Place(", strip);
+        Assert.Contains("Tell(Preview.PlaceText(shownSeconds));", strip);
         Assert.Contains("AutomationProperties.ItemStatus=\"{Binding PreviewStatusText}\"", AppSource.File("MainWindow.xaml"));
     }
 

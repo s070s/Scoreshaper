@@ -179,9 +179,9 @@ public static class Dialogs
     /// with Rename and Delete; "checkName" is run when Save is pressed and "rename" and "delete" do the change; each returns "" or the problem in plain words.
     /// </summary>
     public static string? AskPresetName(
-        Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete)
+        Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete, Func<string, bool> mayReplace)
     {
-        var window = new PresetNameWindow(savedNames, checkName, rename, delete) { Owner = Application.Current.MainWindow };
+        var window = new PresetNameWindow(savedNames, checkName, rename, delete, mayReplace) { Owner = Application.Current.MainWindow };
         return window.ShowDialog() == true ? window.PresetName : null;
     }
 

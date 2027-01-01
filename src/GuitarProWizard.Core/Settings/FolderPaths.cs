@@ -46,6 +46,13 @@ public static class FolderPaths
     public static bool IsSameFolder(string first, string second) =>
         string.Equals(Trimmed(first), Trimmed(second), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True when deleting or putting back results in <paramref name="changedFolder"/> takes the table of results with it: it is the folder
+    /// those results are in, or the page shows none.
+    /// </summary>
+    public static bool ClearsResults(string changedFolder, string resultsFolder, int resultRows) =>
+        resultRows == 0 || IsSameFolder(changedFolder, resultsFolder);
+
     private static string Trimmed(string typedPath) =>
         Clean(typedPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 

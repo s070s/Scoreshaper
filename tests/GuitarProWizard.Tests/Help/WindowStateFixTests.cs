@@ -204,7 +204,8 @@ public sealed class WindowStateFixTests
         string run = ViewModel("MainViewModel.Run.cs");
 
         Assert.Contains("StopWatching();", AppSource.Method(run, "private void Cancel("));
-        Assert.Contains("and stop watching", run);
+        Assert.Contains("RunInfoTexts.StopRunHint(ResultsAreCatalogOnly, IsWatching)", run);
+        Assert.Contains("and stop watching", GuitarProWizard.Core.Batch.RunInfoTexts.StopRunHint(false, true), StringComparison.Ordinal);
     }
 
     [Fact]

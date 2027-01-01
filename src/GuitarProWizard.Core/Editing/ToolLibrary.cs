@@ -38,7 +38,8 @@ internal static class ToolLibrary
         (name, newName) => PatternLibraryTool.Store.Rename(kind, name, newName),
         name => PatternLibraryTool.Store.Delete(kind, name),
         name => PatternLibraryTool.Store.ProblemOfChange(kind, name),
-        name => LoadedSentence(kind, fields, settingKeys, name));
+        name => LoadedSentence(kind, fields, settingKeys, name),
+        (name, newName) => PatternLibraryTool.Store.RenameProblem(kind, name, newName));
 
     /// <summary>The settings as a pattern keeps them: a choice with fixed keys as its key.</summary>
     private static Dictionary<string, string> SettingsOf(IReadOnlyList<ToolField> fields, IReadOnlyList<string> settingKeys, ToolValues values)

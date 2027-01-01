@@ -84,22 +84,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
             return new FileOutcome(FileOutcomeKind.Failed, SongFiles.MissingFileMessage);
         }
 
-        string? typedName = questions.AskName(RenameQuestion(path), Path.GetFileNameWithoutExtension(path), SongFiles.NameProblem);
-        if (typedName is null)
-        {
-            return new FileOutcome(FileOutcomeKind.Unchanged);
-        }
-
-        string newPath = SongFiles.NewPathFor(path, typedName);
-        if (Path.GetFullPath(path) == newPath)
-        {
-            return new FileOutcome(FileOutcomeKind.Unchanged);
-        }
-
-        bool replaces = !SongFiles.SamePath(path, newPath) && File.Exists(newPath);
-        bool hasBin = !replaces || driveHasRecycleBin(newPath);
-        bool losesChanges = replaces && IsOpenSong(openSongPath(), newPath) && questions.OpenSongHasChanges();
-        if (replaces && !questions.Confirm(ReplaceQuestion(newPath, hasBin, HasWaitingCopy(newPath), losesChanges), "Replace"))
+        if (AskNewName(path, openSongPath) is not var (typedName, newPath, replaces, hasBin))
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
@@ -124,6 +109,34 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         backups?.MoveTo(path, change.Path);
         return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: openSongRenamed);
+    }
+
+    /// <summary>What was agreed about the new name of a renamed song.</summary>
+    private sealed record NewName(string TypedName, string NewPath, bool Replaces, bool HasBin);
+
+    // Cancel at "Replace?" brings the name box back with what was typed; Cancel in the name box (or the old name) ends it.
+    private NewName? AskNewName(string path, Func<string> openSongPath)
+    {
+        string shownName = Path.GetFileNameWithoutExtension(path);
+        while (true)
+        {
+            string? typedName = questions.AskName(RenameQuestion(path), shownName, SongFiles.NameProblem);
+            if (typedName is null || Path.GetFullPath(path) == SongFiles.NewPathFor(path, typedName))
+            {
+                return null;
+            }
+
+            string newPath = SongFiles.NewPathFor(path, typedName);
+            bool replaces = !SongFiles.SamePath(path, newPath) && File.Exists(newPath);
+            bool hasBin = !replaces || driveHasRecycleBin(newPath);
+            bool losesChanges = replaces && IsOpenSong(openSongPath(), newPath) && questions.OpenSongHasChanges();
+            if (!replaces || questions.Confirm(ReplaceQuestion(newPath, hasBin, HasWaitingCopy(newPath), losesChanges), "Replace"))
+            {
+                return new NewName(typedName, newPath, replaces, hasBin);
+            }
+
+            shownName = typedName;
+        }
     }
 
     /// <summary>Delete: asks once (the question names the unsaved changes of the open song), then moves the file to the Recycle Bin (for good only on a drive without one).</summary>

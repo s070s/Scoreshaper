@@ -54,19 +54,9 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     public string Save(string name, Score song)
     {
         name = PlainName(name);
-        string problem = NameProblem(name);
-        if (problem.Length == 0 && demo)
-        {
-            problem = DemoMessage;
-        }
-
+        string problem = demo && NameProblem(name).Length == 0 ? DemoMessage : SaveProblem(name);
         var tracks = song.Tracks.Select(TemplateTrack.Of).ToList();
         string path = PathOf(name);
-        if (problem.Length == 0 && File.Exists(path))
-        {
-            problem = TakenNameProblem(name.Trim(), path);
-        }
-
         if (problem.Length > 0)
         {
             return problem;
@@ -80,9 +70,30 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     public string Rename(SongTemplate template, string newName)
     {
         newName = PlainName(newName);
-        string problem = SongFiles.SamePath(template.FilePath, PathOf(newName)) ? "" : NameProblem(newName);
-        problem = problem.Length > 0 ? problem : Settings.TemplateRenameRules.TakenProblem(template.FilePath, newName, TakenNameProblem);
+        string problem = RenameProblem(template, newName);
         return problem.Length > 0 ? problem : files.Rename(template.FilePath, newName.Trim()).Problem;
+    }
+
+    /// <summary>Why a new template cannot have this name (the name itself, or one that is taken), else "". The name window checks with it.</summary>
+    public string SaveProblem(string name)
+    {
+        name = PlainName(name);
+        string problem = NameProblem(name);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        string path = PathOf(name);
+        return File.Exists(path) ? TakenNameProblem(name, path) : "";
+    }
+
+    /// <summary>Why the template cannot be renamed to this name, else "". A change of upper and lower case stays allowed.</summary>
+    public string RenameProblem(SongTemplate template, string newName)
+    {
+        newName = PlainName(newName);
+        string problem = SongFiles.SamePath(template.FilePath, PathOf(newName)) ? "" : NameProblem(newName);
+        return problem.Length > 0 ? problem : Settings.TemplateRenameRules.TakenProblem(template.FilePath, newName, TakenNameProblem);
     }
 
     /// <summary>Moves a saved template to the Recycle Bin. "" when it worked, else why not.</summary>
@@ -129,7 +140,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ErrorText.Describe(error, "The template could not be saved");
+            return ErrorText.Describe(error, "The template could not be saved", ErrorText.TryAgainOrChooseFolder);
         }
     }
 

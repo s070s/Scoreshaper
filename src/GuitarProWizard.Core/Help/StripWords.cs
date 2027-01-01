@@ -8,6 +8,20 @@ public static class StripWords
 {
     public static string Place(BarBeat place) => $"Bar {place.Bar}, beat {place.Beat}";
 
+    /// <summary>"1st", "2nd", "3rd", "4th" … "11th", "21st".</summary>
+    public static string Ordinal(int number)
+    {
+        bool isTeen = number % 100 is >= 11 and <= 13;
+        string ending = (number % 10) switch
+        {
+            1 when !isTeen => "st",
+            2 when !isTeen => "nd",
+            3 when !isTeen => "rd",
+            _ => "th",
+        };
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{number}{ending}");
+    }
+
     /// <summary>The marked bars; null when nothing is marked.</summary>
     public static string Marked(BarRange? range)
     {

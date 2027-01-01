@@ -23,8 +23,8 @@ public static partial class RunSizeNotices
     public static int CountFilesToWrite(BatchResult preview) => preview.Files.Sum(PlannedFilesOf);
 
     /// <summary>The first sentence of the card after a Preview; a stopped Preview has planned only some of the songs.</summary>
-    public static string PlanNotice(bool wasStopped) =>
-        $"This is {(wasStopped ? "only a part of the plan" : "the plan")}. Nothing was written. Press Process to make the files.";
+    public static string PlanNotice(bool wasStopped, bool isCatalogOnly = false) =>
+        $"This is {(wasStopped ? "only a part of the plan" : "the plan")}. Nothing was written. Press Process to make the {(isCatalogOnly ? "catalogue" : "files")}.";
 
     /// <summary>The notice of a run or Preview the person stopped.</summary>
     public static string StoppedNotice(BatchResult result, bool previewOnly) => previewOnly

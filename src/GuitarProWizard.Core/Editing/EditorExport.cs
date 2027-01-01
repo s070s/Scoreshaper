@@ -119,7 +119,7 @@ public static class EditorExport
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} {NothingExported}");
+            return Failed($"{ErrorText.Describe(error, "The sheet could not be made", ErrorText.TryAgainOrSupport)} {NothingExported}");
         }
 
         string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
@@ -190,7 +190,7 @@ public static class EditorExport
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 RemoveAll(written);
-                return Failed($"{ErrorText.Describe(error, $"The {what} could not be written to {folder}")} {NothingExported}");
+                return Failed($"{ErrorText.Describe(error, $"The {what} could not be written to {folder}", ErrorText.TryAgainOrChooseFolder)} {NothingExported}");
             }
         }
 
@@ -368,7 +368,7 @@ public static class EditorExport
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             warning = "";
-            return ErrorText.Describe(error, "The part could not be made");
+            return ErrorText.Describe(error, "The part could not be made", ErrorText.TryAgainOrSupport);
         }
     }
 

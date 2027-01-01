@@ -58,7 +58,7 @@ public static class HelpTexts
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return ErrorText.Describe(error, "The user guide could not be opened");
+            return ErrorText.Describe(error, "The user guide could not be opened", ErrorText.TryAgainOrSupport);
         }
     }
 

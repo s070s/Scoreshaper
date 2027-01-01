@@ -190,7 +190,8 @@ public class PlayAndLineFixTests
     {
         Assert.Contains("continues: true, keepsMessage: true", AppSource.File("ViewModels", "EditorViewModel.PianoRoll.cs"));
         Assert.Contains("StatusLines.PlayWrites(problem, keepsMessage)", AppSource.File("ViewModels", "EditorViewModel.cs"));
-        Assert.Contains("Message = StatusLines.WithNotice(Message, unreadableNotice);", AppSource.File("ViewModels", "EditorViewModel.Backups.cs"));
+        // The notice about copies that cannot be read is a window of its own, so no later line can take its place.
+        Assert.Contains("ShowUnreadableCopies(unreadableNames", AppSource.File("ViewModels", "EditorViewModel.Backups.cs"));
     }
 
     // ----- The save notice at the first change -----

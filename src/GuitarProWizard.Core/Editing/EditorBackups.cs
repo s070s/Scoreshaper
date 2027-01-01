@@ -486,8 +486,14 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     private static bool CanRead(string copyFile) => EditorSongs.Open(copyFile, "", "").Song is not null;
 
     /// <summary>The copy of the song with this file, or null. Used when the song cannot be read.</summary>
-    public Backup? For(string songPath) =>
-        LeftOver().FirstOrDefault(backup => backup.Info.SongPath.Length > 0 && SongFiles.SamePath(backup.Info.SongPath, songPath));
+    public Backup? For(string songPath) => For(songPath, out _);
+
+    /// <summary>
+    /// Like <see cref="For(string)"/>, and the names of the songs (any song) whose copies could all not be read: looking for one song sets
+    /// those aside too, so this is the only time they can be told.
+    /// </summary>
+    public Backup? For(string songPath, out List<string> unreadableNames) =>
+        LeftOver(out unreadableNames).FirstOrDefault(backup => backup.Info.SongPath.Length > 0 && SongFiles.SamePath(backup.Info.SongPath, songPath));
 
     /// <summary>Opens the backup copy as the song it belongs to: its file and place are the song's own, so a save goes there.</summary>
     public static EditorSongResult Restore(Backup backup, string songsFolder, string saveFolder)

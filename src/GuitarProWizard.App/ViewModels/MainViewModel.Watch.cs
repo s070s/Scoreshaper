@@ -106,7 +106,7 @@ public sealed partial class MainViewModel : IDisposable
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            Dialogs.ShowProblem(ErrorText.Describe(error, "The songs folder cannot be watched"));
+            Dialogs.ShowProblem(ErrorText.Describe(error, "The songs folder cannot be watched", ErrorText.TryAgainOrChooseFolder));
             return;
         }
 
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel : IDisposable
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            AddLog(ErrorText.Describe(error, "The report could not be saved"));
+            AddLog(ErrorText.Describe(error, "The report could not be saved", ErrorText.TryAgainOrChooseFolder));
         }
 
         watchSession = null;

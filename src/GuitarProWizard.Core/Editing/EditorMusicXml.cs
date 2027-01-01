@@ -44,7 +44,7 @@ public static class EditorMusicXml
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return new ExportResult(ErrorText.Describe(error, $"The MusicXML file could not be written to {path}"), []);
+            return new ExportResult(ErrorText.Describe(error, $"The MusicXML file could not be written to {path}", ErrorText.TryAgainOrChooseFolder), []);
         }
     }
 }

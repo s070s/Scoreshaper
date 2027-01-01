@@ -50,7 +50,8 @@ public static class TuningTool
             : (values, $"There is no saved tuning called {name.Trim()}."),
         SaveTyped,
         (name, newName) => Store.Rename(name, newName),
-        name => Store.Delete(name));
+        name => Store.Delete(name),
+        renameProblem: (name, newName) => Store.RenameProblem(name, newName));
 
     /// <summary>The string count: "As now" or 3 to 10; the saved key of each choice is its number (0 for "As now"), as before it was a drop-down.</summary>
     private static ToolField StringsField { get; } = ToolField.Choice(StringsKey, "Strings", AsNowWords,

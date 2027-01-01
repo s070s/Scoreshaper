@@ -13,7 +13,7 @@ public sealed class ErrorTextTests
     [Fact]
     public void Describe_NoRightToWrite_SaysReadOnlyOrOpenAndWhatToDo()
     {
-        Assert.Equal(InUseSentence, ErrorText.Describe(new UnauthorizedAccessException("Access to the path 'C:\\x' is denied."), "The song could not be written"));
+        Assert.Equal(InUseSentence, ErrorText.Describe(new UnauthorizedAccessException("Access to the path 'C:\\x' is denied."), "The song could not be written", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class ErrorTextTests
     {
         var error = new IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
 
-        Assert.Equal(InUseSentence, ErrorText.Describe(error, "The song could not be written"));
+        Assert.Equal(InUseSentence, ErrorText.Describe(error, "The song could not be written", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class ErrorTextTests
     {
         var error = new IOException("There is not enough space on the disk.", unchecked((int)0x80070070));
 
-        Assert.Equal("The song could not be written: the disk is full. Free up some space, then try again.", ErrorText.Describe(error, "The song could not be written"));
+        Assert.Equal("The song could not be written: the disk is full. Free up some space, then try again.", ErrorText.Describe(error, "The song could not be written", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
@@ -37,9 +37,9 @@ public sealed class ErrorTextTests
     {
         const string FolderSentence = "the folder or drive is not there any more. Check that it is connected, or choose another folder.";
 
-        Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DirectoryNotFoundException("Could not find a part of the path."), "Saving failed"));
-        Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DriveNotFoundException("The drive Z was not found."), "Saving failed"));
-        Assert.Equal("Saving failed: the file is not there any more. Check that it was not moved or deleted, then try again.", ErrorText.Describe(new FileNotFoundException("Could not find file."), "Saving failed"));
+        Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DirectoryNotFoundException("Could not find a part of the path."), "Saving failed", ErrorText.TryAgainOrChooseFolder));
+        Assert.Equal("Saving failed: " + FolderSentence, ErrorText.Describe(new DriveNotFoundException("The drive Z was not found."), "Saving failed", ErrorText.TryAgainOrChooseFolder));
+        Assert.Equal("Saving failed: the file is not there any more. Check that it was not moved or deleted, then try again.", ErrorText.Describe(new FileNotFoundException("Could not find file."), "Saving failed", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
@@ -47,13 +47,13 @@ public sealed class ErrorTextTests
     {
         var error = SafeFile.Denied(@"C:\songs\a - 01.gp", new UnauthorizedAccessException("Access to the path is denied."));
 
-        Assert.Equal("This part could not be saved (a - 01.gp): it is read-only or open in another program. Close it in the other program, then try again.", ErrorText.Describe(error, "This part could not be saved"));
+        Assert.Equal("This part could not be saved (a - 01.gp): it is read-only or open in another program. Close it in the other program, then try again.", ErrorText.Describe(error, "This part could not be saved", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
     public void Describe_PathTooLong_SaysChooseAShorterPath()
     {
-        Assert.Equal("Saving failed: the path is too long. Choose a folder with a shorter path.", ErrorText.Describe(new PathTooLongException("The path is too long."), "Saving failed"));
+        Assert.Equal("Saving failed: the path is too long. Choose a folder with a shorter path.", ErrorText.Describe(new PathTooLongException("The path is too long."), "Saving failed", ErrorText.TryAgainOrChooseFolder));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class ErrorTextTests
     {
         var error = new InvalidOperationException("Sequence contains no elements");
 
-        string sentence = ErrorText.Describe(error, "Saving failed");
+        string sentence = ErrorText.Describe(error, "Saving failed", ErrorText.TryAgainOrChooseFolder);
 
         Assert.Equal("Saving failed: an unexpected problem. Try again or choose another folder.", sentence);
         Assert.DoesNotContain("Sequence", sentence, StringComparison.Ordinal);
@@ -106,6 +106,6 @@ public sealed class ErrorTextTests
         var error = Assert.Throws<InvalidDataException>(() => MidiFileReader.Read("MThd"u8.ToArray()));
 
         Assert.True(ReadFailures.IsFromScoreShaper(error));
-        Assert.Equal($"The song could not be written: {error.Message}", ErrorText.Describe(error, "The song could not be written"));
+        Assert.Equal($"The song could not be written: {error.Message}", ErrorText.Describe(error, "The song could not be written", ErrorText.TryAgainOrChooseFolder));
     }
 }

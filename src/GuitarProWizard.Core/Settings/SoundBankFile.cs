@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -55,7 +56,8 @@ public static class SoundBankFile
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return NotABankSentence;
+            // The file may be a fine bank that another program holds, so this is not said to be the wrong kind of file.
+            return ErrorText.Describe(error, "The sound bank could not be opened", ErrorText.TryAgainOrSupport);
         }
     }
 
@@ -130,6 +132,22 @@ public static class SoundBankFile
 
         string fault = File.Exists(bankPath) ? "cannot be used" : "is not there any more";
         return $"The sound bank {Path.GetFileName(bankPath)} {fault}. {ChooseAnotherBank}";
+    }
+
+    /// <summary>
+    /// Why Windows' sound plays although another bank is chosen: the file is gone or cannot be opened. <paramref name="unreadableSentence"/> is
+    /// said for a file that can be opened and does not load.
+    /// </summary>
+    public static string ChosenNotUsedSentence(string bankPath, string unreadableSentence)
+    {
+        string problem = Problem(bankPath);
+        if (problem == MissingSentence)
+        {
+            return $"The sound bank {Path.GetFileName(bankPath)} is not there any more, so Windows' sound plays. {ChooseAnotherBank}";
+        }
+
+        bool cannotBeOpened = problem.Length > 0 && problem != NotABankSentence;
+        return cannotBeOpened ? $"{problem} Windows' sound plays. {ChooseAnotherBank}" : unreadableSentence;
     }
 
     /// <summary>The line of the Export as audio window: with Windows' sound chosen the file sounds unlike Play. "" otherwise.</summary>

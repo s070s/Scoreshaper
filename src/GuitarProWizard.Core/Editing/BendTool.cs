@@ -70,7 +70,8 @@ public static class BendTool
         (name, values) => Store.Find(name) is { } preset ? (WithSettings(values, preset), "") : (values, $"There is no saved preset called {name.Trim()}."),
         (name, values) => Typed(values) is var typed && typed.Problem() is { Length: > 0 } problem ? problem : Store.Save(name, typed),
         (name, newName) => Store.Rename(name, newName),
-        name => Store.Delete(name));
+        name => Store.Delete(name),
+        renameProblem: (name, newName) => Store.RenameProblem(name, newName));
 
     /// <summary>The settings of the Bend and vibrato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =

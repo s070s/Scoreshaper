@@ -331,7 +331,7 @@ public sealed class PartPreview : FrameworkElement
 
         double step = e.Key == Key.Right ? BeatSeconds : -BeatSeconds;
         MoveTo(shownSeconds + step, force: !e.IsRepeat);
-        Tell(StripWords.Place(Preview.BarBeatAt(shownSeconds)));
+        Tell(Preview.PlaceText(shownSeconds));
     }
 
     /// <summary>One short sentence for a screen reader after a key on the strip; a newer one replaces an unread one.</summary>

@@ -235,7 +235,7 @@ public sealed partial class EditorViewModel
         }
 
         string? name = Dialogs.AskName("Save as template?\n\nType a name. The template keeps the tracks of this song with their sounds and tunings, not the music, and is listed under Start from in New song.",
-            "", TemplateStore.NameProblem, "Save");
+            "", templateStore.SaveProblem, "Save");
         if (name is null)
         {
             return;

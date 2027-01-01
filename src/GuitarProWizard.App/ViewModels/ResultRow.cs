@@ -225,7 +225,15 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         }.Where(line => line.Value.Length > 0).ToList();
 
     /// <summary>The name a screen reader reads for the row; a song row also says whether its parts are shown.</summary>
-    public string RowName => HasParts ? $"{this}, {(IsExpanded ? "open" : "closed")}" : ToString();
+    public string RowName
+    {
+        get
+        {
+            // The Key and Level columns cannot be reached with the arrow keys, so a song row says them in its name.
+            string name = IsSongRow ? ToString() + SpokenRows.KeyAndLevel(Key, Level) : ToString();
+            return HasParts ? $"{name}, {(IsExpanded ? "open" : "closed")}" : name;
+        }
+    }
 
     /// <summary>The name a screen reader reads for the row (without the open or closed word).</summary>
     public override string ToString()
@@ -237,8 +245,8 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
             return $"{SongName}{parts}{status}";
         }
 
-        string bars = OriginalBars.Length > 0 ? $", {GuitarProWizard.Core.Music.BarRanges.InWords(OriginalBars)}" : "";
-        return $"{PlayName}{bars}, {Status}";
+        string bars = OriginalBars.Length > 0 ? GuitarProWizard.Core.Music.BarRanges.InWords(OriginalBars) : "";
+        return SpokenRows.Part(PlayName, Section, bars, Status);
     }
 
     /// <summary>The song row of each song, then its part rows, in the order of report.csv (see ReportRows), so warnings and failures show in the app too.</summary>
