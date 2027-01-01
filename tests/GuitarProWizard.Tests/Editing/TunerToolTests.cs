@@ -125,6 +125,16 @@ public class TunerToolTests
         Assert.True(reading.IsInTune);
     }
 
+    [Theory]
+    [InlineData(1, "+1 cent, in tune")]
+    [InlineData(-1, "-1 cent, in tune")]
+    public void AStringOneCentOff_IsSaidInTheSingular(int cents, string words)
+    {
+        var reading = TunerTool.Open(Open(Standard)).Read(Detuned(TunerState.HertzOf(40), cents));
+
+        Assert.Equal(words, reading.Words);
+    }
+
     [Fact]
     public void AStringAFewCentsOff_ReadsAsBefore()
     {

@@ -324,7 +324,7 @@ public partial class ToolDialog : Window
     /// Runs the action when the box is ticked or unticked in any way. Click alone misses a tick set through UI Automation (the Toggle that voice
     /// control and other assistive tools use), so the rows and the preview did not follow such a tick.
     /// </summary>
-    private static void WhenTicked(CheckBox box, Action changed)
+    private static void WhenTicked(System.Windows.Controls.Primitives.ToggleButton box, Action changed)
     {
         box.Checked += (sender, eventArgs) => changed();
         box.Unchecked += (sender, eventArgs) => changed();

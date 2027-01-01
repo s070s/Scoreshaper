@@ -86,7 +86,7 @@ public sealed class PatternLibraryStore
         string wanted = text.Trim();
         bool Matches(LibraryPattern pattern) =>
             (kind is null || IsKind(pattern, kind))
-            && (pattern.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase) || pattern.Folder.Contains(wanted, StringComparison.OrdinalIgnoreCase));
+            && Library.ShownText.Matches(wanted, pattern.Name, pattern.Folder, 0);
         return [.. All.Where(Matches)];
     }
 

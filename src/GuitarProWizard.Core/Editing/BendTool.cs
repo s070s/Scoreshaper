@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -147,7 +149,7 @@ public static class BendTool
             _ => "bend up",
         };
         string article = "aeiou".Contains(shape[0]) ? "an" : "a";
-        return $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} {article} {shape} {what} of {settings.DepthCents} cents.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} {article} {shape} {what} of {Counts.Of(settings.DepthCents, "cent")}.";
     }
 
     /// <summary>The dialog settings, or the saved preset when the action loads one; "" or the sentence that says what is wrong.</summary>

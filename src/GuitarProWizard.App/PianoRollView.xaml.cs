@@ -359,6 +359,21 @@ public partial class PianoRollView : UserControl
 
     private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
 
+    /// <summary>
+    /// An eye was switched by a click or through UI Automation (which gives no click). It then reads the track's value again: the button flips
+    /// itself, and the active track always stays shown.
+    /// </summary>
+    private void OnTrackEyeToggled(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not ToggleButton { DataContext: RollTrackItem item } eye || eye.IsChecked == item.IsShown)
+        {
+            return;
+        }
+
+        Model?.ToggleTrackEyeCommand.Execute(item);
+        eye.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
+    }
+
     private void SendSize() => Model?.SetSize(Surface.ActualWidth, Surface.ActualHeight, VisualTreeHelper.GetDpi(this).DpiScaleX);
 
     /// <summary>The window went to a screen with another scaling: the picture is made again for it, also when the size stays.</summary>
@@ -575,7 +590,13 @@ public partial class PianoRollView : UserControl
 
     private MenuItem MenuItemOf(RollMenuLine line)
     {
-        var item = new MenuItem { Header = line.Label, InputGestureText = line.Shortcut, IsChecked = line.IsChecked, IsEnabled = line.IsEnabled, Style = (Style)FindResource("IconMenuItem") };
+        var item = new MenuItem { Header = line.Label, InputGestureText = line.Shortcut, IsChecked = line.IsChecked == true, IsEnabled = line.IsEnabled, Style = (Style)FindResource("IconMenuItem") };
+        // Only a line that can be on or off says so to a screen reader.
+        if (line.IsChecked is { } isOn)
+        {
+            System.Windows.Automation.AutomationProperties.SetItemStatus(item, MenuTicks.StatusOf(isOn));
+        }
+
         if (line.Children is null)
         {
             item.Click += (sender, eventArgs) => Model?.RunMenuLine(line);

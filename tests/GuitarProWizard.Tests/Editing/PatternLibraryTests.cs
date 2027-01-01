@@ -15,6 +15,17 @@ public class PatternLibraryTests
         new(name, folder, kind, new Dictionary<string, string> { ["rhythm"] = "D-DU-UDU", ["order"] = "6 5 4 3 2 1" });
 
     [Fact]
+    public void Search_TakesTheWordsInAnyOrder_EachInTheNameOrTheFolder()
+    {
+        using var folder = new TempFolder("patternwords");
+        var store = new PatternLibraryStore(folder.Path, false);
+        store.Save(Riff("Slow groove", "Funk"));
+
+        Assert.Equal(["Slow groove"], store.Search("funk groove").Select(pattern => pattern.Name));
+        Assert.Empty(store.Search("funk waltz"));
+    }
+
+    [Fact]
     public void SaveAndLoad_SurviveANewStore_NotesAndSettingsAndFoldersIncluded()
     {
         using var folder = new TempFolder("patternlib");

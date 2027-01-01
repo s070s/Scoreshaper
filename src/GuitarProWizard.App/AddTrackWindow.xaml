@@ -31,7 +31,7 @@
       </Grid>
       <ListBox x:Name="SoundList" Height="300" Margin="0,8,0,0" SelectionChanged="OnSoundChanged" AutomationProperties.Name="Sound"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               ToolTip="Click a sound to hear a short chord with it.">
+               ToolTip="Click a sound, or press Space on it, to hear a short chord with it.">
         <ListBox.GroupStyle>
           <GroupStyle>
             <GroupStyle.HeaderTemplate>
@@ -44,6 +44,7 @@
         <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
             <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnLineClick" />
+            <EventSetter Event="PreviewKeyDown" Handler="OnLineKeyDown" />
           </Style>
         </ListBox.ItemContainerStyle>
       </ListBox>

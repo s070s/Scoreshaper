@@ -297,13 +297,21 @@
           <ToggleButton x:Name="FilesFolderToggle" DockPanel.Dock="Left" Style="{StaticResource ToolbarToggle}" Content="&#xE8B7;" IsChecked="{Binding IsFilesPanelShown}"
                         Visibility="Collapsed" Margin="0,0,8,0" AutomationProperties.Name="Files folder" ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
           <Button DockPanel.Dock="Left" x:Name="OpenSongButton" Content="{x:Static edit:EditorMenuBar.OpenSongLine}" Command="{Binding OpenSongCommand}" Margin="0,0,16,0" AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
-          <TextBlock DockPanel.Dock="Left" Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" />
-          <TextBlock DockPanel.Dock="Left" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
+          <!-- Left aligned, the star column is only as wide as the title, and a long title is cut short instead of pushing the dot and the folder out of sight. -->
+          <Grid HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding SongTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding SongTitle}" />
+          <TextBlock Grid.Column="1" Text="●" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="Not saved"
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
-          <Border HorizontalAlignment="Left" BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+          <Border Grid.Column="2" MaxWidth="240" HorizontalAlignment="Left" BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                   Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
             <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLocation}" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Where the song lives: {0}'}" />
           </Border>
+          </Grid>
         </DockPanel>
       </DockPanel>
 

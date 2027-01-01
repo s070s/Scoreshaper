@@ -85,15 +85,16 @@ public sealed class EditorOverview : FrameworkElement
         }
 
         drawingContext.Pop();
-        drawingContext.PushOpacity(FilledCellOpacity);
         for (int track = 0; track < model.TrackCount; track++)
         {
-            // A track the person gave a colour (track menu, Colour) shows its row in it.
-            Brush rowBrush = TrackColourBrushes.Of(model.ColourOf(track)) ?? note;
+            // A track the person gave a colour (track menu, Colour) shows its row in it, at full strength so that the colour stands out from the empty cells.
+            Brush? ownColour = TrackColourBrushes.Of(model.ColourOf(track));
+            drawingContext.PushOpacity(ownColour is null ? FilledCellOpacity : 1);
+            Brush rowBrush = ownColour ?? note;
             model.FilledRuns(track).ToList().ForEach(run => drawingContext.DrawRectangle(rowBrush, null, RunRectangle(run, unit, model.RowTop(track), cellHeight)));
+            drawingContext.Pop();
         }
 
-        drawingContext.Pop();
         var outline = new Pen(box, 1);
         for (int track = 0; track < model.TrackCount; track++)
         {

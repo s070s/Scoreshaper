@@ -121,13 +121,18 @@ public static class AudioRender
     /// True when the file would hold at least one sound (a song or a track with no notes in the stretch makes no file). The metronome's clicks
     /// count for the file of the whole mix, not for the file of one track; the count-in's clicks never do (they are not in the song's sound).
     /// </summary>
-    public static bool HasNotes(PlayStart start, bool isOneTrack)
+    public static bool HasNotes(PlayStart start, bool isOneTrack) =>
+        ChunksWithNotes(start).Any(chunk => !(isOneTrack && chunk == ClickTrack.ClickChunk));
+
+    /// <summary>The MIDI tracks with a note in the stretch, without the silent ones: one pass over the events for all tracks.</summary>
+    public static HashSet<int> ChunksWithNotes(PlayStart start)
     {
         var silent = start.SilentChunks.ToHashSet();
         double stretchStart = start.Milliseconds - PlaybackEngine.EdgeToleranceMilliseconds;
         double noteOnsBefore = (start.Until ?? double.PositiveInfinity) - PlaybackEngine.EdgeToleranceMilliseconds;
-        return start.Sound.Events.Any(message => message.IsNoteOn && message.Milliseconds >= stretchStart && message.Milliseconds < noteOnsBefore
-            && !silent.Contains(message.Chunk) && !(isOneTrack && message.Chunk == ClickTrack.ClickChunk));
+        return [.. start.Sound.Events
+            .Where(message => message.IsNoteOn && message.Milliseconds >= stretchStart && message.Milliseconds < noteOnsBefore && !silent.Contains(message.Chunk))
+            .Select(message => message.Chunk)];
     }
 
     /// <summary>
