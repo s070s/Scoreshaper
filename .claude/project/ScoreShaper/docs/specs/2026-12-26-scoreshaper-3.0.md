@@ -1,6 +1,6 @@
-# ScoreShaper 3.0: dashboard, song maps, lanes, Analyzer, Generator, instrument views, more features
+# ScoreShaper 3.0: dashboard, song maps, lanes, Analyzer, Generator, instrument views, more features, command line
 
-Owner decisions of 2026-12-26 (planning session, 30 + 14 + 11 questions answered), 2026-12-27 (section 11, 39 questions answered), 2026-12-29 (pedal points 7.10, Generate menu, ticks for the maps, shortcuts in section 12; 4 questions answered) and 2026-12-31 (section 13, 21 feature notes, 3 questions answered). Tasks: `SS-30-*` (138 tasks with 690 subtasks `-a`, `-b`, …), after all other work. Everything ships together as version 3.0.
+Owner decisions of 2026-12-26 (planning session, 30 + 14 + 11 questions answered), 2026-12-27 (section 11, 39 questions answered), 2026-12-29 (pedal points 7.10, Generate menu, ticks for the maps, shortcuts in section 12; 4 questions answered), 2026-12-31 (section 13, 21 feature notes, 3 questions answered) and 2027-01-01 (section 14, command line). Tasks: `SS-30-*` (139 tasks with 713 subtasks `-a`, `-b`, …), after all other work. Everything ships together as version 3.0.
 
 Lines marked **(agent)** were not decided by the owner: they are defaults chosen while planning, and may change when the code or a measurement says so. Everything else is the owner's word.
 
@@ -682,3 +682,20 @@ Already there or planned: Dragging parts out and Copy as MIDI, MIDI keyboards as
 - (agent) Off at first; nothing is sent before the user turns it on. Only on this PC, no network.
 - (agent) A driver or package the test finds necessary is a question to the owner before anything is installed.
 - (agent) Demo: Play, stop and tempo; no exchange of notes.
+
+## 14. Command line for everything
+
+Owner 2027-01-01: "fills in all missing functionality for the command line part of Scoreshaper so that work with it can be completely done with the command line and an ai like Claude using the tool". Task: `SS-30-CLI` with 23 subtasks, after the features of section 13, before shortcuts, Demo limits and guide, so that it covers them too.
+
+Already there: one batch run of a folder (--input, --output, --preset, --settings, --key, --only-chosen-keys, --dry-run, --move-copies). It is not part of the download. The Editor's tools are registered in the core with their fields, checks and previews and run without a window.
+
+- Every function of the app has a command. One list names them all; a function without a command needs a reason (it only moves the view, the mouse or the window), and a test turns red when a new function is missing.
+- Commands with words of their own (process, info, read, edit, write, run, sheet, sound, compare, audio, analyze, generate and so on), each with help and one example. The present calls keep working.
+- An AI can find out by itself what there is: all commands, all tools with their fields, ranges and choices, all lists.
+- An AI can look before and after: facts and problems of a song, the notes of chosen bars with an address for each, a picture of the page, a sound file, a comparison of two songs.
+- Music is chosen by words (tracks, bars, voices, addresses, rules), every Editor tool runs on that choice, notes can be written, and several steps run as one: all of them or none.
+- (agent) `--json`: one answer with fixed fields and error codes; messages for people go to the error output. Nothing ever waits for a key; a question is an error that names the option.
+- (agent) The result is a new file. The song itself is changed only with `--in-place`, after a backup; copies move to the Recycle Bin only when the command says so; a song open in the app with unsaved changes is never overwritten.
+- (agent) In the download of both editions. Demo: the same limits as the app in every command.
+- (agent) `guide` prints a short instruction for an AI with ten whole examples; a file for use as a Claude skill goes with it.
+- (agent) No AI, no network and no server inside ScoreShaper: the AI is the user's own program that calls the commands.

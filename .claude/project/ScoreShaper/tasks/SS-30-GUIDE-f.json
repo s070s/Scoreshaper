@@ -63,7 +63,8 @@
       "SS-30-FT-SOLO-BAND",
       "SS-30-FT-REUSE",
       "SS-30-FT-DIFF",
-      "SS-30-FT-DAW"
+      "SS-30-FT-DAW",
+      "SS-30-CLI"
     ],
     "blocked_by": [],
     "human_intervention": {
