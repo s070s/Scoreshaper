@@ -173,10 +173,13 @@ public sealed partial class MainViewModel
 
     /// <summary>After a Preview: "This is the plan. Nothing was written. ..." in the card header, with its Process button; "" otherwise.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPlanText), nameof(PlanLine), nameof(ShowSizeLine))]
+    [NotifyPropertyChangedFor(nameof(HasPlanText), nameof(PlanLine), nameof(ShowSizeLine), nameof(ShowPlanButton))]
     private string planText = "";
 
     public bool HasPlanText => PlanText.Length > 0;
+
+    /// <summary>The card's Process button: not when the plan holds no new file.</summary>
+    public bool ShowPlanButton => RunSizeNotices.OffersProcess(PlanText);
 
     /// <summary>The plan sentence with the file count after it ("Process will write 120 files ..."), in one line of the card header.</summary>
     public string PlanLine => PlanText.Length == 0 ? "" : RunSizeNotice.Length == 0 ? PlanText : $"{PlanText} {RunSizeNotice}";
@@ -1368,7 +1371,7 @@ public sealed partial class MainViewModel
 
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
-        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly) : "";
+        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? PlanSentenceOf(result) : "";
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = result.Files.Count == 0 ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
@@ -1397,7 +1400,7 @@ public sealed partial class MainViewModel
     private List<NoticeItem> NoticeItemsOf(BatchResult result, bool isCatalogRun)
     {
         var items = new List<NoticeItem>();
-        foreach (string text in NoticesOf(result).Where(text => text != RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly)))
+        foreach (string text in NoticesOf(result).Where(text => text != PlanSentenceOf(result)))
         {
             items.Add(NoticeItemFor(text, result.ActionOf(text)));
         }
@@ -1548,7 +1551,9 @@ public sealed partial class MainViewModel
 
     /// <summary>The run's notices; a Preview of some songs starts with the sentence that says nothing was written.</summary>
     private IEnumerable<string> NoticesOf(BatchResult result) =>
-        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(RunSizeNotices.PlanNotice(result.WasCancelled, ResultsAreCatalogOnly)) : result.Notices;
+        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(PlanSentenceOf(result)) : result.Notices;
+
+    private string PlanSentenceOf(BatchResult result) => RunSizeNotices.PlanLine(result, ResultsAreCatalogOnly);
 
     private void ShowKeyChoices(BatchResult result)
     {

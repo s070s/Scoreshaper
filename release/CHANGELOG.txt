@@ -644,6 +644,9 @@ Editing
 - Track colours show clearly in the overview strip, and the files list stays open when a song is closed.
 - Searching scales and patterns finds the words in any order.
 - Sentences about one cent, one point, one beat or one bar read correctly.
+- Merge tracks as voices keeps the texts, chord names and lyrics written on rests.
+- A selection box stays on the music while scrolling, and Esc cancels a drag on the score.
+- Section names no longer lie on chord names in the Editor.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1263,6 +1266,15 @@ Files
 - A results folder used as songs folder gives each part once.
 - A new part of a song is named after its file.
 - The folder From audio works as the songs folder.
+- Sheets tidy the rests in bars with a hidden voice of rests.
+- Low tuned guitars in Guitar Pro 3 to 5 songs open in the treble clef when that needs fewer extra lines.
+- A MusicXML file that was cut off says that it ends early.
+- Saved lists put accented names and numbers in the usual order, and the Demo takes the first songs as the table shows them.
+- The Export window accepts a folder pasted with quotation marks.
+- Show settings folder says to close ScoreShaper before copying or changing files there.
+- A MusicXML song is laid out like every other song, so Bars per line works for it.
+- Selection to new song and Export selection MIDI name the file with its bars.
+- Chord names of clarinet, trumpet and saxophone parts in MusicXML files are read at their sounding pitch and shown as written.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1486,6 +1498,8 @@ Sound
 - The add-on texts no longer ask you to click Run anyway.
 - Export as audio with a file for each track asks only about the files it will make, and names tracks without notes and older files left in the folder.
 - Play line later, Metronome volume, Metronome sound and Count-in length are also in the Play menu and in Find a tool.
+- Notes of Guitar Pro 3 to 5 songs with a sounding length of their own sound that long.
+- The result page says when a recording's channels were mixed into one.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1647,6 +1661,11 @@ Results
 - Hebrew reads the right way on sheets and the page.
 - The results table lists songs by name as the other lists do.
 - Changing Concert pitch marks made sheets as out of date.
+- Two runs that start in the same second keep a report each.
+- "At empty bars" cuts correctly when repeats were left out.
+- A song that is one repeated block is no longer marked "check".
+- After a change of Match by, Match transposed or Match octaves a note says that saved riffs can be saved again; the old ones count again when you change back.
+- A Preview that would make no new files says so and no longer asks you to press Process.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1808,6 +1827,8 @@ Windows
 - New song and Kit map keep your choice when a template or a kit is changed.
 - A long song title no longer hides the not-saved dot and the folder name.
 - Screen readers say which menu lines are on, voice control ticks update tool previews, and Space plays a sound in Add track.
+- If Windows restarts while the Save question is open, your settings and a backup copy are already kept.
+- The download includes the third-party notices of SkiaSharp and .NET.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.

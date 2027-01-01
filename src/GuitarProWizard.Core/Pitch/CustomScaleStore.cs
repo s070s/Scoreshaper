@@ -33,7 +33,7 @@ public sealed class CustomScaleStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. scales.Keys];
+    public IReadOnlyList<string> Names => [.. scales.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The scale saved under the name (any letter case), or null.</summary>
     public Scale? Find(string? name) =>

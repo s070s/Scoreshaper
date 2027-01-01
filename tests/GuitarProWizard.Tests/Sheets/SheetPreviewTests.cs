@@ -5,18 +5,31 @@ using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Tests.Sheets;
 
+/// <summary>The preview runs only with a folder of songs to draw; else the run lists it as skipped.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class SheetPreviewFactAttribute : FactAttribute
+{
+    public SheetPreviewFactAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(SheetPreviewTests.SongsVariable)))
+        {
+            Skip = $"A look by eye: set {SheetPreviewTests.SongsVariable} to a folder of songs to run it.";
+        }
+    }
+}
+
 /// <summary>
 /// Draws real songs to page pictures and PDFs for checking the look by eye. Runs only when the environment variable
 /// SCORESHAPER_SHEET_PREVIEW names a folder of songs; the pictures go to %TEMP%\ScoreShaper sheet previews.
 /// </summary>
 public class SheetPreviewTests
 {
-    private const string SongsVariable = "SCORESHAPER_SHEET_PREVIEW";
+    internal const string SongsVariable = "SCORESHAPER_SHEET_PREVIEW";
     private const int MostBars = 24;
     private const float PreviewDotsPerInch = 110;
     private const int PreviewPages = 3;
 
-    [Fact]
+    [SheetPreviewFact]
     [Trait("Category", "Visual")]
     public void Preview_SongsInFolder_WritesPagePictures()
     {

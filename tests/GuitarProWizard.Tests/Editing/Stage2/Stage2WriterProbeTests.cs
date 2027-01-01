@@ -29,6 +29,17 @@ public class Stage2WriterProbeTests
     private const string LostAdvice = "skip it, tell the owner";
 
     private static readonly string[] Verdicts = ["kept", "rounded", "lost"];
+
+    // Every mark that is not named here must be kept by the writer.
+    private static readonly string[] ExpectedNotKept =
+    [
+        "bend: fast style: rounded",
+        "bend: grace-note bend: lost",
+        "drum: roll (buzz roll style, 3 marks): rounded",
+        "chord: barre and first fret: rounded",
+        "drum: sticking R and L: lost",
+        "pick scrape (up or down): lost",
+    ];
     private static readonly int[] HighToLowDropD = [64, 59, 55, 50, 45, 38];
 
     private enum Where
@@ -621,6 +632,7 @@ public class Stage2WriterProbeTests
         File.WriteAllText(Path.Combine(reportFolder, ReportName), Report(rows), new UTF8Encoding(false));
 
         Assert.Equal(probes.Count + MarksWithoutField.Length, rows.Count);
+        Assert.Equal(ExpectedNotKept, rows.Where(row => row.Verdict != "kept").Select(row => $"{row.Mark}: {row.Verdict}"));
         Assert.All(rows, row => Assert.Contains(row.Verdict, Verdicts));
         Assert.All(before, text => Assert.NotEqual(Absent, text));
         foreach (string group in RequiredGroups)

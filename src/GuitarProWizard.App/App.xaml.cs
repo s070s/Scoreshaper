@@ -15,6 +15,11 @@ using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using Microsoft.Win32;
 
+#if DEMO
+// The file details of the exe say which edition was built (release/make-release.ps1 checks them).
+[assembly: System.Reflection.AssemblyDescription(ProductInfo.DemoFileNote)]
+#endif
+
 namespace GuitarProWizard.App;
 
 public partial class App : Application

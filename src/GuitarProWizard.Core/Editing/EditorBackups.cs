@@ -120,6 +120,19 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     public static bool IsDue(bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup) => !demoEdition && hasUnsavedChanges && changedSinceBackup;
 
     /// <summary>
+    /// Asks about unsaved changes. When Windows is ending, a copy that is due is started first, because the question may never be answered.
+    /// </summary>
+    public static bool AskWithCopyFirst(bool isWindowsEnding, bool demoEdition, bool hasUnsavedChanges, bool changedSinceBackup, Action startCopy, Func<bool> ask)
+    {
+        if (isWindowsEnding && IsDue(demoEdition, hasUnsavedChanges, changedSinceBackup))
+        {
+            startCopy();
+        }
+
+        return ask();
+    }
+
+    /// <summary>
     /// What a tick of the backup timer does. A change that a window only shows over a saved song is not kept. A song that is clean again after a change (saved,
     /// or undone by hand) needs no copy of this session any more.
     /// </summary>

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
@@ -13,7 +12,7 @@ public class HitTestTests(ITestOutputHelper output)
     private const double PageWidth = 1200;
 
     // Guitar (chords and single notes), and with threeTracks also bass and drums, like a small band; barCount bars each.
-    private static string Band(int barCount, bool threeTracks)
+    internal static string Band(int barCount, bool threeTracks)
     {
         var text = new StringBuilder("\\title \"Hit\" . \\track \"Guitar\" ");
         for (int bar = 0; bar < barCount; bar++)
@@ -360,32 +359,6 @@ public class HitTestTests(ITestOutputHelper output)
         Assert.True(tempo.Box.Contains(minX, minY) && tempo.Box.Contains(maxX, maxY), $"the drawn mark ({minX},{minY})-({maxX},{maxY}) is not inside the box {tempo.Box}");
         Assert.True(maxX - minX > tempo.Box.Width / 2, "the box is much wider than the drawn mark");
         Assert.Equal(new FieldHit(FieldKind.Tempo, 0), HitTest.FindField(line, (minX + maxX) / 2.0, (minY + maxY) / 2.0));
-    }
-
-    [Fact]
-    public void Find_TimingProbeOnA400BarSong()
-    {
-        var score = TestSongs.FromAlphaTex(Band(400, threeTracks: false));
-        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
-        var clicks = new List<(IReadOnlyList<EditorLine> Lines, double X, double Y)>();
-        for (int first = 0; first < score.MasterBars.Count; first += page.BarsPerStep)
-        {
-            var lines = page.DrawWindow(first);
-            clicks.AddRange(lines.SelectMany(line => line.Notes.Select(note => (lines, line.Left + note.Box.X + (note.Box.Width / 2), line.Top + note.Box.Y + (note.Box.Height / 2)))));
-        }
-
-        // Only the lookups are timed (target 0.01 ms each); no assert, the number is printed.
-        const int Rounds = 5;
-        clicks.ForEach(click => HitTest.Find(click.Lines, click.X, click.Y, 1));
-        var watch = Stopwatch.StartNew();
-        for (int round = 0; round < Rounds; round++)
-        {
-            clicks.ForEach(click => HitTest.Find(click.Lines, click.X, click.Y, 1));
-        }
-
-        watch.Stop();
-        output.WriteLine($"{score.MasterBars.Count} bars: {clicks.Count * Rounds} lookups in {watch.Elapsed.TotalMilliseconds:0.0} ms = {watch.Elapsed.TotalMilliseconds / (clicks.Count * Rounds):0.0000} ms each");
-        Assert.NotEmpty(clicks);
     }
 
     // Drop D over several lines of one bar each.

@@ -36,6 +36,7 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// <param name="BarsShiftSeconds">The first strong beat from which four bars or more stand off the bar lines counted from the first one, as after a single shorter bar; null when none do.</param>
 /// <param name="SecondsRead">How much sound was read from the file; 0 when not known.</param>
 /// <param name="ClaimedSeconds">The length the head of the file claims, which may be wrong; 0 when it claims none.</param>
+/// <param name="SourceChannels">The number of channels the sound file had; 0 when not known.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -51,7 +52,8 @@ public sealed record AudioJobResult(
     int SourceSampleRate = 0,
     double? BarsShiftSeconds = null,
     double SecondsRead = 0,
-    double ClaimedSeconds = 0);
+    double ClaimedSeconds = 0,
+    int SourceChannels = 0);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames

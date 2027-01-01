@@ -60,6 +60,12 @@ internal sealed record OldFileNote(Note Note, int StringLine)
     /// <summary>Bit 0x40, a normal accent. alphaTab drops it beside the bit 0x02.</summary>
     public bool HasAccentBit { get; init; }
 
+    /// <summary>Versions 3 and 4: the sounding length of the note's own, as note value (-2 whole, 0 quarter, 1 eighth) and tuplet; else null.</summary>
+    public (int Value, int Tuplet)? OwnLength { get; init; }
+
+    /// <summary>Version 5: the sounding length of the note's own as a share of the written one; else null.</summary>
+    public double? OwnShare { get; init; }
+
     public OldFileGrace? Grace { get; init; }
 
     public OldFileHarmonic? Harmonic { get; init; }

@@ -22,7 +22,42 @@ public sealed class AddonLocatorTests : IDisposable
     private readonly string appFolder = Path.Combine(Path.GetTempPath(), "claude", "addon-locator-tests-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> hashedFiles = [];
 
-    public AddonLocatorTests() => Directory.CreateDirectory(appFolder);
+    public AddonLocatorTests()
+    {
+        DeleteFoldersOfEarlierRuns();
+        Directory.CreateDirectory(appFolder);
+    }
+
+    // A loaded native file stays locked until its run ends, so a later run removes the folder.
+    private static void DeleteFoldersOfEarlierRuns()
+    {
+        string temporaryFolder = Path.Combine(Path.GetTempPath(), "claude");
+        if (!Directory.Exists(temporaryFolder))
+        {
+            return;
+        }
+
+        DateTime oldest = DateTime.UtcNow.AddHours(-1);
+        foreach (string folder in Directory.GetDirectories(temporaryFolder, "addon-locator-tests-*"))
+        {
+            DeleteIfOlder(folder, oldest);
+        }
+    }
+
+    private static void DeleteIfOlder(string folder, DateTime oldest)
+    {
+        try
+        {
+            if (Directory.GetCreationTimeUtc(folder) < oldest)
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Still in use by a run that goes on; a later run tries again.
+        }
+    }
 
     public void Dispose()
     {

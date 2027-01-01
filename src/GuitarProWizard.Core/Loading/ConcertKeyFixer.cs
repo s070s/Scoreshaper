@@ -22,6 +22,7 @@ public static class ConcertKeyFixer
         {
             // Not FixMovedKeys: the key of the first part may be the written key of a clarinet.
             MusicXmlConcertKeys.Fix(score, musicXml);
+            MoveChordNamesToSound(score);
             return;
         }
 
@@ -46,6 +47,13 @@ public static class ConcertKeyFixer
         }
 
         GiveFileKeys(score, scoreText);
+    }
+
+    /// <summary>The file names the chords of a transposing part as its player reads them; the song keeps the sounding names, as it does with the notes.</summary>
+    private static void MoveChordNamesToSound(Score score)
+    {
+        var bars = score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).SelectMany(staff => staff.Bars);
+        Editing.WrittenKeySignature.MoveChordNames(bars, bar => (int)bar.Staff.DisplayTranspositionPitch, bar => bar.KeySignature);
     }
 
     /// <summary>alphaTab's reader gives the written pitch of a track only to the staves it has made by then, which is the first one.</summary>

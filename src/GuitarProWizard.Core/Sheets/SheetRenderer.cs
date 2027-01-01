@@ -99,6 +99,12 @@ public static class SheetRenderer
         var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
         var storedNames = Editing.StaffNameStyle.Of(score); // the print's own name look must not be read back as a choice of the song
         var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers, shortNames);
+        var writtenNames = new List<(Chord Chord, string Name)>();
+        if (!sheet.ConcertPitch)
+        {
+            writtenNames = Editing.WrittenKeySignature.ShowChordNames(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
+        }
+
         var settings = PrintSettings(sheet);
         settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
         Editing.ShowDynamicsCommand.ApplyToDrawing(score, settings);
@@ -155,6 +161,7 @@ public static class SheetRenderer
             Editing.TempoMarkRoom.Restore(hiddenMarks);
             Editing.MultiBarRestRuns.Rejoin(apartBars);
             Editing.WrittenKeySignature.Restore(writtenKeys);
+            Editing.WrittenKeySignature.RestoreChordNames(writtenNames);
             BeatTextWrap.Restore(wrappedTexts);
             showTranscriber();
             countRepeatsAsRests();
@@ -403,11 +410,7 @@ public static class SheetRenderer
             return piece;
         }
 
-        var sectionNames = system.Bars
-            .Where(bar => score.MasterBars[(int)bar.Index].Section != null)
-            .Select(bar => new SectionLabel(bar.VisualBounds.X - pieceLeft, Editing.SectionMarker.TitleOf(score.MasterBars[(int)bar.Index].Section)))
-            .Where(label => label.Text.Length > 0)
-            .ToList();
+        var sectionNames = SectionNames(score, system.Bars, pieceLeft);
         var lostMarks = LostMarks(piece.FirstBar, system, score, renderer, pieceLeft);
         // The lost marks hold the section names too.
         var labels = lostMarks.Count > 0 ? lostMarks : sectionNames;
@@ -418,6 +421,13 @@ public static class SheetRenderer
             .ToList();
         return piece with { Labels = labels, BarNumbers = barNumbers };
     }
+
+    /// <summary>The section names that start in these bars, each at its bar's place from the line's left edge; the Editor's page uses them too.</summary>
+    internal static List<SectionLabel> SectionNames(Score score, IEnumerable<MasterBarBounds> bars, double left) => bars
+        .Where(bar => score.MasterBars[(int)bar.Index].Section != null)
+        .Select(bar => new SectionLabel(bar.VisualBounds.X - left, Editing.SectionMarker.TitleOf(score.MasterBars[(int)bar.Index].Section)))
+        .Where(label => label.Text.Length > 0)
+        .ToList();
 
     /// <summary>The marks alphaTab leaves out with the first track; the first line of a sheet keeps every staff.</summary>
     private static List<SectionLabel> LostMarks(int firstBar, StaffSystemBounds system, Score score, ScoreRenderer renderer, double pieceLeft)

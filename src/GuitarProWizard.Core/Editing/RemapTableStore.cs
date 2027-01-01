@@ -26,7 +26,7 @@ public sealed class RemapTableStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. tables.Keys];
+    public IReadOnlyList<string> Names => [.. tables.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The rules text saved under the name (any letter case), or null.</summary>
     public string? Find(string name) => tables.GetValueOrDefault(name.Trim());

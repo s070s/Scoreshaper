@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Budgets;
 using SkiaSharp;
 using Xunit.Abstractions;
 
@@ -177,7 +178,8 @@ public class EditorPageTests(ITestOutputHelper output)
     }
 
     /// <summary>The probe for the speed target: after one edit, redraw the changed line and turn it into pixels. Reported in the test output.</summary>
-    [Fact]
+    [BudgetFact]
+    [Trait("Category", "Budget")]
     public void Probe_ChangedLineRedrawAndPixelTimes()
     {
         var score = TestSongs.FromAlphaTex(Band(ProbeBars));

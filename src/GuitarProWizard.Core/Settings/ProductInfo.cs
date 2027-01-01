@@ -20,6 +20,9 @@ public static class ProductInfo
     /// </summary>
     public const string PriceText = "one payment, free updates, 14-day refund";
 
+    /// <summary>Written into the file details of the Demo's exe; release/make-release.ps1 looks for these words.</summary>
+    public const string DemoFileNote = "Demo edition";
+
     /// <summary>What the Demo does not do, in one sentence: the About window and the Buy button's tooltip both start with it.</summary>
     public static string DemoLimitsLine { get; } = $"This is the free Demo: Process saves {DemoSongsPerRun} songs per run, and the Editor does not save, export or print.";
 

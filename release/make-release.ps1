@@ -46,6 +46,14 @@ if (-not $SkipTests) {
 pwsh (Join-Path $PSScriptRoot 'make-manual.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Building the user guide failed.' }
 
+# SkiaSharp's native library and the .NET runtime carry other people's code; their packages bring the list of it.
+$packagesFolder = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget\packages' }
+function Copy-PackageNotice([string]$package, [string]$version, [string]$file, [string]$destination) {
+    $source = Join-Path $packagesFolder "$package\$version\$file"
+    if (-not (Test-Path $source)) { throw "The third-party notices were not found at $source; nothing was packed." }
+    Copy-Item $source $destination
+}
+
 # Publishes one edition ('Full' or 'Demo') and packs its zip with its checksum.
 function New-ReleaseZip([string]$edition, [string]$name, [string]$folderName) {
     $stagingFolder = Join-Path $outFolder $name
@@ -61,8 +69,21 @@ function New-ReleaseZip([string]$edition, [string]$name, [string]$folderName) {
         -p:Edition=$edition -o $packageFolder
     if ($LASTEXITCODE -ne 0) { throw "Publishing the $edition edition failed." }
 
+    # The edition is a build switch, so the built program itself is asked which one it is.
+    $builtNote = (Get-Item (Join-Path $packageFolder 'ScoreShaper.exe')).VersionInfo.Comments
+    if (($builtNote -eq 'Demo edition') -ne ($edition -eq 'Demo')) { throw "The $edition publish built the other edition; nothing was packed." }
+
     # Only the program and the texts a buyer needs go into the zip.
     Get-ChildItem $packageFolder -File | Where-Object { $_.Name -ne 'ScoreShaper.exe' } | Remove-Item -Force
+
+    $skiaVersion = $lock.dependencies.PSObject.Properties.Value.'SkiaSharp.NativeAssets.Win32'.resolved | Select-Object -First 1
+    Copy-PackageNotice 'skiasharp.nativeassets.win32' $skiaVersion 'THIRD-PARTY-NOTICES.txt' (Join-Path $packageFolder 'SkiaSharp-ThirdPartyNotices.txt')
+    # The publish wrote which .NET runtime went into the exe.
+    $assets = Get-Content "$repository\src\GuitarProWizard.App\obj\project.assets.json" -Raw | ConvertFrom-Json
+    $runtime = $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies |
+        Where-Object { $_.name -eq 'Microsoft.NETCore.App.Runtime.win-x64' } | Select-Object -First 1
+    $runtimeVersion = $runtime.version -replace '^\[|,.*$', ''
+    Copy-PackageNotice 'microsoft.netcore.app.runtime.win-x64' $runtimeVersion 'THIRD-PARTY-NOTICES.TXT' (Join-Path $packageFolder 'DotNet-ThirdPartyNotices.txt')
     foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt') {
         Copy-Item (Join-Path $PSScriptRoot $text) $packageFolder
     }

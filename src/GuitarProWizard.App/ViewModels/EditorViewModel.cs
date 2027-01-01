@@ -784,6 +784,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
+    /// <summary>Esc during a drag on the score: false when none is under way.</summary>
+    public bool CancelClick()
+    {
+        if (mouse?.Cancel() != true)
+        {
+            return false;
+        }
+
+        UpdateOverlay();
+        return true;
+    }
+
     public void ReleaseClick()
     {
         mouse?.Release();
@@ -2124,6 +2136,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (ShowsScore)
         {
             DrawPicture();
+            mouse?.FollowLines();
         }
         else
         {
@@ -2521,8 +2534,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
-        return !EditorSaving.AsksBeforeLeaving(leaving) || SaveFlow().ConfirmLeave(
-            () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, EditorSaving.PlainSavePath(openSong), SongTitle);
+        return !EditorSaving.AsksBeforeLeaving(leaving) || AskWithCopyFirst(() => SaveFlow().ConfirmLeave(
+            () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, EditorSaving.PlainSavePath(openSong), SongTitle));
+    }
+
+    /// <summary>Windows ends the session: the same question, with a backup copy started before it, as it may never be answered.</summary>
+    public bool ConfirmLeaveAtSessionEnd()
+    {
+        isWindowsEnding = true;
+        try
+        {
+            return ConfirmLeave();
+        }
+        finally
+        {
+            isWindowsEnding = false;
+        }
     }
 
     /// <summary>Windows ends the session and every question about leaving was answered with yes: this session's backup copies go, as at a close.</summary>

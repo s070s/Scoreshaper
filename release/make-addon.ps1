@@ -20,7 +20,12 @@ $casesFolder = Join-Path $temporaryFolder 'ss-audio-set'
 $scoresFolder = Join-Path $temporaryFolder 'ss-audio-scores'
 $caseNames = 'mono-clean', 'mono-distorted', 'fast-run', 'bends-slides', 'bass-line', 'sung-lead', 'drums', 'two-note', 'chords-clean', 'chords-distorted', 'piano'
 $renderedCases = $caseNames | Where-Object { Test-Path (Join-Path $casesFolder "$_\mix.wav") }
-if ($renderedCases.Count -ne $caseNames.Count) {
+# The set is marked with the two scripts that made it, so a changed case is rendered again.
+$setMark = Join-Path $casesFolder 'set.sha256'
+$setScripts = "$repository\tests\audio-set\make-test-set.mjs", "$repository\tests\audio-set\render-test-set.mjs"
+$setHashes = (Get-FileHash $setScripts -Algorithm SHA256).Hash -join ' '
+$isSetCurrent = (Test-Path $setMark) -and (Get-Content $setMark -Raw).Trim() -eq $setHashes
+if ($renderedCases.Count -ne $caseNames.Count -or -not $isSetCurrent) {
     # Render the set. FluidSynth and the sound bank are downloaded into the temp folder only, never shipped, and deleted after use.
     $toolsFolder = Join-Path $temporaryFolder 'ss-audio-tools'
     $fluidSynthZipUrl = 'https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.3/fluidsynth-v2.6.3-win10-x64-cpp11.zip'
@@ -43,10 +48,13 @@ if ($renderedCases.Count -ne $caseNames.Count) {
         Expand-Archive $fluidSynthZip -DestinationPath $fluidSynthFolder -Force
         $fluidSynth = Get-ChildItem $fluidSynthFolder -Filter fluidsynth.exe -Recurse | Select-Object -First 1
         if (-not $fluidSynth) { throw 'The FluidSynth download has no fluidsynth.exe.' }
+        # Gone before the files change, so a render that is cut off is made again.
+        if (Test-Path $setMark) { Remove-Item $setMark -Force }
         node "$repository\tests\audio-set\make-test-set.mjs" $casesFolder
         if ($LASTEXITCODE -ne 0) { throw 'Writing the test set failed.' }
         node "$repository\tests\audio-set\render-test-set.mjs" $casesFolder $fluidSynth.FullName $soundBank
         if ($LASTEXITCODE -ne 0) { throw 'Rendering the test set failed.' }
+        Set-Content $setMark $setHashes
     }
     finally {
         Remove-Item $toolsFolder -Recurse -Force -ErrorAction SilentlyContinue

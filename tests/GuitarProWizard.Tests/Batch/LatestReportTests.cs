@@ -42,6 +42,41 @@ public sealed class LatestReportTests
     }
 
     [Fact]
+    public void TwoRunsInTheSameSecond_GetAFolderEach()
+    {
+        using var temp = new TempFolder("same-second");
+        var started = new DateTime(2026, 12, 1, 10, 0, 0);
+
+        string first = ReportWriter.CreateReportFolder(temp.Path, started);
+        string second = ReportWriter.CreateReportFolder(temp.Path, started);
+        string third = ReportWriter.CreateReportFolder(temp.Path, started);
+
+        Assert.Equal("2026-12-01_10-00-00", Path.GetFileName(first));
+        Assert.Equal("2026-12-01_10-00-00 (2)", Path.GetFileName(second));
+        Assert.Equal("2026-12-01_10-00-00 (3)", Path.GetFileName(third));
+    }
+
+    [Fact]
+    public void TheNumberedFolderOfASecondRun_IsAReportToo()
+    {
+        using var temp = new TempFolder("numbered-report");
+        Report(temp.Path, "2026-12-01_10-00-00");
+        string second = Report(temp.Path, "2026-12-01_10-00-00 (2)");
+        Report(temp.Path, "2026-12-01_10-00-00 (old)");
+
+        Assert.Equal(second, ReportWriter.NewestReportFolder(temp.Path));
+    }
+
+    [Fact]
+    public void AFileInPlaceOfTheReportsFolder_IsAnErrorAsBefore()
+    {
+        using var temp = new TempFolder("reports-file");
+        File.WriteAllText(Path.Combine(temp.Path, ReportWriter.ReportsFolderName), "x");
+
+        Assert.Throws<IOException>(() => ReportWriter.CreateReportFolder(temp.Path, new DateTime(2026, 12, 1, 10, 0, 0)));
+    }
+
+    [Fact]
     public void TheWindow_LooksWhenTheLogOpens_AndAfterUndo()
     {
         string run = AppSource.File("ViewModels", "MainViewModel.Run.cs");

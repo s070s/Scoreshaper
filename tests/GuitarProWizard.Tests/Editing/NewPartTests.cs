@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -56,7 +57,7 @@ public class NewPartTests
 
         Assert.Equal("", problem);
         Assert.Equal("", warning);
-        Assert.Equal(Path.Combine(folder.Path, "Tune part.gp"), path);
+        Assert.Equal(Path.Combine(folder.Path, "Tune - bar 2.gp"), path);
         var part = ScoreReader.LoadFile(path);
         Assert.Equal(["Lead"], part.Tracks.Select(track => track.Name));
         Assert.Single(part.MasterBars);
@@ -208,7 +209,7 @@ public class NewPartTests
         Assert.Equal("", NewPart.Write(score, Beats(0, 2, 0), folder.Path, saver, out string second, out _));
         Assert.Equal("", NewPart.Write(score, Beats(0, 2, 1), folder.Path, saver, out string third, out _));
 
-        Assert.Equal(["Tune part.gp", "Tune part 2.gp", "Tune part 3.gp"], new[] { first, second, third }.Select(Path.GetFileName));
+        Assert.Equal(["Tune - bar 1.gp", "Tune - bar 3.gp", "Tune - bar 3 2.gp"], new[] { first, second, third }.Select(Path.GetFileName));
         Assert.Equal(firstBytes, File.ReadAllBytes(first));
     }
 
@@ -336,6 +337,49 @@ public class NewPartTests
         Assert.True(TrackTools.RunNewPart(screen, ToolValues.Defaults([])).Success);
         Assert.True(TrackTools.RunNewPart(screen, ToolValues.Defaults([])).Success);
 
-        Assert.Equal(["Lesson 3 part.gp", "Lesson 3 part 2.gp"], opened.Select(path => Path.GetFileName(path)));
+        Assert.Equal(["Lesson 3 - bar 1.gp", "Lesson 3 - bar 1 2.gp"], opened.Select(path => Path.GetFileName(path)));
+    }
+
+    [Theory]
+    [InlineData("\\title \"Tune\" ", "Tune - bars 1-2.gp")]
+    [InlineData("", "Untitled - bars 1-2.gp")]
+    public void ASongWithoutAFile_IsNamedAfterItsTitle_WithTheBarsFromTheFirstToTheLast(string title, string expected)
+    {
+        using var folder = new TempFolder("newparttitle");
+        var score = TestSongs.FromAlphaTex(title + ". \\track \"Lead\" :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |");
+
+        Assert.Equal("", NewPart.Write(score, [.. Beats(0, 0, 3), .. Beats(0, 1, 0)], folder.Path, new SongSaver(isDemo: false), out string path, out _));
+
+        Assert.Equal(expected, Path.GetFileName(path));
+    }
+
+    [Fact]
+    public void AVeryLongFileName_IsShortened_AndKeepsItsBars()
+    {
+        using var folder = new TempFolder("newpartlong");
+        var score = TestSongs.FromAlphaTex(Song);
+        string openPath = Path.Combine(folder.Path, new string('a', 200) + ".gp");
+
+        string problem = NewPart.Write(score, Beats(0, 1, 0), folder.Path, new SongSaver(isDemo: false), out string path, out _, openPath: openPath);
+
+        Assert.Equal("", problem);
+        Assert.StartsWith("aaaaaaaaaa", Path.GetFileName(path), StringComparison.Ordinal);
+        Assert.EndsWith("a - bar 2.gp", path, StringComparison.Ordinal);
+        Assert.True(Path.GetFullPath(path).Length <= FileNamer.MaxPathLength, path);
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void ATimeSelectionOfTheRoll_NamesItsOwnBars()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        const long BarTicks = 3840;
+        var options = new RollMidiExportOptions(RollMidiExportRange.TimeSelection);
+
+        var part = RollMidiExport.Build(score, [], new RollTimeRange(BarTicks, 3 * BarTicks), 0, options, out string problem, out var bars);
+
+        Assert.NotNull(part);
+        Assert.Equal("", problem);
+        Assert.Equal("Tune - bars 2-3.mid", RollMidiExport.SuggestedName("Tune", bars));
     }
 }

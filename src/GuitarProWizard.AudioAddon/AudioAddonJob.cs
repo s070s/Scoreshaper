@@ -111,7 +111,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
         TempoChoice found = tempo.Tempos.Found;
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate, tempo.BarsShiftSeconds, audio.Seconds, audio.ClaimedSeconds);
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate, tempo.BarsShiftSeconds, audio.Seconds, audio.ClaimedSeconds, audio.SourceChannels);
     }
 
     // The expected seconds of each step for a sound of this length.

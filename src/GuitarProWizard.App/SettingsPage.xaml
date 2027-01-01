@@ -190,7 +190,7 @@
               <app:SettingRow Title="Reset all settings" Description="Puts every setting back to what a new install has, after asking. Your songs, the songs and save folders, the key chosen for each song, your saved presets, track colours, templates and backups stay.">
                 <Button Content="Reset all settings" Command="{Binding ResetAllSettingsCommand}" />
               </app:SettingRow>
-              <app:SettingRow Title="Show settings folder" Description="Opens the folder where ScoreShaper keeps its settings and saved presets.">
+              <app:SettingRow Title="Show settings folder" Description="Opens the folder where ScoreShaper keeps its settings and saved presets. Close ScoreShaper before you copy or change files there.">
                 <Button Content="Show folder" Command="{Binding ShowSettingsFolderCommand}" />
               </app:SettingRow>
               </StackPanel>

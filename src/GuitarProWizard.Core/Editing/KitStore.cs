@@ -35,7 +35,7 @@ public sealed class KitStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. kits.Keys];
+    public IReadOnlyList<string> Names => [.. kits.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The pieces saved under the name (any letter case), or null.</summary>
     public IReadOnlyList<KitPiece>? Find(string name) => kits.GetValueOrDefault(name.Trim());

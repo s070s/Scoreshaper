@@ -66,6 +66,88 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void ByEmptyBars_SilenceThatWasLeftOutAsARepeat_StillCuts()
+    {
+        var analysis = Analysis(12);
+        foreach (int bar in new[] { 4, 5 })
+        {
+            analysis.EmptyBars[bar] = true;
+            analysis.EmptyInOutputTracks[bar] = true;
+        }
+
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 2;
+
+        var result = Splitter.Split(analysis, [0, 1, 2, 3, 6, 7, 8, 9, 10, 11], settings);
+
+        Assert.Equal(2, result.Parts.Count);
+        Assert.Equal([0, 1, 2, 3], result.Parts[0].Bars);
+        Assert.Equal([6, 7, 8, 9, 10, 11], result.Parts[1].Bars);
+    }
+
+    [Fact]
+    public void ByEmptyBars_TwoSilentBarsThatAreApartInTheSong_DoNotCut()
+    {
+        var analysis = Analysis(6);
+        foreach (int bar in new[] { 1, 3 })
+        {
+            analysis.EmptyBars[bar] = true;
+            analysis.EmptyInOutputTracks[bar] = true;
+        }
+
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 2;
+
+        // Bar 3, with music, was left out as a repeat.
+        var result = Splitter.Split(analysis, [0, 1, 3, 4, 5], settings);
+
+        Assert.Equal([0, 1, 3, 4, 5], Assert.Single(result.Parts).Bars);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ByRepeats_ASongThatIsOneRepeatedBlock_HasNoNote(bool hasStartSign)
+    {
+        var bars = PlainBars(8);
+        bars[0] = Bar(0, repeatStart: hasStartSign);
+        bars[7] = Bar(7, repeatEnd: true);
+        var analysis = Analysis(bars);
+        analysis.RepeatBlocks = RepeatBlockFinder.Find(bars);
+
+        var result = Split(analysis, Settings(SplitMethod.ByRepeats));
+
+        Assert.Single(result.Parts);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void ByRepeats_ALongBlockThatIsCut_SaysOnlyThat()
+    {
+        var analysis = Analysis(70);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 69, 2)];
+        var settings = Settings(SplitMethod.ByRepeats);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(["Bars 1-70 (between repeat signs) were cut, because a part may have at most 32 bars."], result.Warnings);
+    }
+
+    [Fact]
+    public void ByRepeats_AStartSignWithoutAnEnd_IsNamed()
+    {
+        var bars = PlainBars(8);
+        bars[2] = Bar(2, repeatStart: true);
+        var analysis = Analysis(bars);
+        analysis.RepeatBlocks = RepeatBlockFinder.Find(bars);
+
+        var result = Split(analysis, Settings(SplitMethod.ByRepeats));
+
+        Assert.Equal(["The repeat start has no repeat end: the song stays in one part."], result.Warnings);
+    }
+
+    [Fact]
     public void TrimEmptyBars_ARepeatLongerThanAPart_GivesNoSilentPart()
     {
         var analysis = RepeatWithSilentBars(40, new RepeatBlock(0, 39, 2), [.. Enumerable.Range(0, 34)]);

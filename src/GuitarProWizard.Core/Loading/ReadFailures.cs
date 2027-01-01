@@ -16,6 +16,10 @@ public static class ReadFailures
     public const string OnlyZeros = "This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.";
     public const string OnlyBlanks = "This file is empty. Download or export it again.";
     public const string CutShort = "This file ends too early; it was probably not downloaded completely. Download or export it again.";
+
+    /// <summary>The warning for a MusicXML file that opens although its end is missing.</summary>
+    public const string MusicXmlEndsEarly =
+        "This MusicXML file ends early: the end of the song and whole instruments may be missing. Download or export it again.";
     public const string Damaged = "The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
     public const string OldFileTooLong =
         "This older Guitar Pro file has more than 1,000 bars, 100 tracks or 100 beats in one bar, which ScoreShaper cannot read, " +

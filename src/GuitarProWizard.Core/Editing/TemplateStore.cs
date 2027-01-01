@@ -38,7 +38,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         }
 
         var found = new List<SongTemplate>();
-        foreach (string path in Directory.EnumerateFiles(folder, "*" + Ending).Order(StringComparer.OrdinalIgnoreCase))
+        foreach (string path in Directory.EnumerateFiles(folder, "*" + Ending).Order(Library.ShownText.Order))
         {
             var tracks = ReadTracks(path);
             if (tracks.Count > 0)

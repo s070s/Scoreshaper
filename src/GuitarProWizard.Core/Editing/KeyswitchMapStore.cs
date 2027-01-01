@@ -27,7 +27,7 @@ public sealed class KeyswitchMapStore
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
-    public IReadOnlyList<string> Names => [.. maps.Keys];
+    public IReadOnlyList<string> Names => [.. maps.Keys.Order(Library.ShownText.Order)];
 
     /// <summary>The map saved under the name (any letter case), or null.</summary>
     public KeyswitchMap? Find(string name) => maps.GetValueOrDefault(name.Trim());

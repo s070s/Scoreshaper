@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Splitting;
 /// <summary>
 /// Runs of at least N empty bars (analysis tracks) cut the song; the run itself is left out, except bars where an
 /// output track still plays (they start the next part, so no music is lost).
-/// Runs are found on all given bars, because "Trim empty bars" may already have dropped them from the kept bars.
+/// Runs are found on all bars of the song, because "Trim empty bars" and left-out repeats may already have dropped bars from the given ones:
+/// bars that are apart in the song are no neighbours here.
 /// </summary>
 public sealed class ByEmptyBarsSplit : ISplitMethod
 {
@@ -17,24 +18,29 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
         var keptBars = context.KeptBars.ToHashSet();
         var parts = new List<PartDraft>();
         var current = new PartDraft([], BoundaryReason.SongStart);
-        for (int position = 0; position < allBars.Count; position++)
+        int previousBar = -1;
+        foreach (int bar in allBars)
         {
-            bool runStarts = inLongRun[position] && (position == 0 || !inLongRun[position - 1]);
-            if (runStarts)
+            // A silence that begins in bars the repeats took out cuts here as well.
+            var sincePrevious = Enumerable.Range(previousBar + 1, bar - previousBar);
+            if (sincePrevious.Any(songBar => inLongRun[songBar] && (songBar == 0 || !inLongRun[songBar - 1])))
             {
                 current = CloseIfNotEmpty(parts, current);
             }
 
-            bool leaveOut = inLongRun[position] && IsEmptyInOutput(context.Analysis, allBars[position]);
-            if (leaveOut && current.Bars.Count == 0)
+            bool leaveOut = inLongRun[bar] && IsEmptyInOutput(context.Analysis, bar);
+            bool isSilenceLeftOut = leaveOut || sincePrevious.SkipLast(1).Any(songBar => inLongRun[songBar]);
+            if (isSilenceLeftOut && current.Bars.Count == 0)
             {
                 current.FollowsLeftOutBars = true;
             }
 
-            if (!leaveOut && keptBars.Contains(allBars[position]))
+            if (!leaveOut && keptBars.Contains(bar))
             {
-                current.Bars.Add(allBars[position]);
+                current.Bars.Add(bar);
             }
+
+            previousBar = bar;
         }
 
         CloseIfNotEmpty(parts, current);
@@ -62,27 +68,29 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
         var allBars = context.AllBars;
         foreach (var block in context.Analysis.RepeatBlocks.Where(block => SplitRules.IsKeptWhole(block, context)))
         {
-            var positions = Enumerable.Range(0, allBars.Count).Where(position => block.Contains(allBars[position])).ToList();
-            if (positions.All(position => IsEmptyInOutput(context.Analysis, allBars[position])))
+            if (allBars.Where(block.Contains).All(bar => IsEmptyInOutput(context.Analysis, bar)))
             {
                 continue;
             }
 
-            positions.ForEach(position => inLongRun[position] = false);
+            for (int bar = block.StartBar; bar <= block.EndBar && bar < inLongRun.Length; bar++)
+            {
+                inLongRun[bar] = false;
+            }
         }
     }
 
-    /// <summary>result[position] = the bar is part of a run of at least "Empty bars" empty bars.</summary>
+    /// <summary>result[bar] = the bar of the song is part of a run of at least "Empty bars" empty bars.</summary>
     private static bool[] FindLongEmptyRuns(SplitContext context)
     {
-        var allBars = context.AllBars;
+        int barCount = context.Analysis.BarCount;
         int runLength = Math.Max(1, context.Settings.EmptyBarsInRow);
-        var inLongRun = new bool[allBars.Count];
+        var inLongRun = new bool[barCount];
         int position = 0;
-        while (position < allBars.Count)
+        while (position < barCount)
         {
             int runEnd = position;
-            while (runEnd < allBars.Count && IsEmpty(context.Analysis, allBars[runEnd]))
+            while (runEnd < barCount && IsEmpty(context.Analysis, runEnd))
             {
                 runEnd++;
             }

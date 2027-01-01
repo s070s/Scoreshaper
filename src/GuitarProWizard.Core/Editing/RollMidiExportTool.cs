@@ -60,13 +60,13 @@ public static class RollMidiExportTool
         }
 
         var options = OptionsOf(values);
-        var part = RollMidiExport.Build(screen.Score, screen.Selection.Items, screen.RollView?.TimeSelection, screen.ActiveTrack, options, out string problem);
+        var part = RollMidiExport.Build(screen.Score, screen.Selection.Items, screen.RollView?.TimeSelection, screen.ActiveTrack, options, out string problem, out var bars);
         if (part is null)
         {
             return EditResult.Refused(problem);
         }
 
-        string? path = target.PickPath(RollMidiExport.SuggestedName(EditorAudioExport.ExportName(screen.SongPath(), screen.Score.Title)));
+        string? path = target.PickPath(RollMidiExport.SuggestedName(EditorAudioExport.ExportName(screen.SongPath(), screen.Score.Title), bars));
         if (path is null)
         {
             return EditResult.Done([]);

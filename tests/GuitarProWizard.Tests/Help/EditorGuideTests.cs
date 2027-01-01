@@ -54,6 +54,21 @@ public sealed class EditorGuideTests
         Assert.All(labels, label => Assert.Contains($"**{label}**", part, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void CopyingTheSettings_SaysToCloseScoreShaperFirst()
+    {
+        const string sentence = "keeps its settings and saved presets. Close ScoreShaper before you copy or change files there.";
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))).ReplaceLineEndings("\n");
+        int start = guide.IndexOf("**Where are my settings and logs?**", StringComparison.Ordinal);
+        string answer = guide[start..guide.IndexOf("\n\n**", start + 10, StringComparison.Ordinal)];
+
+        Assert.Contains(sentence, Regex.Replace(guide, @"\s+", " "), StringComparison.Ordinal);
+        Assert.Contains(sentence, File.ReadAllText(FindRepositoryFile(Path.Combine("src", "GuitarProWizard.App", "SettingsPage.xaml"))), StringComparison.Ordinal);
+        Assert.Contains("close ScoreShaper", answer, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"%AppData%\ScoreShaper", answer, StringComparison.Ordinal);
+        Assert.Contains(@"%LocalAppData%\ScoreShaper", answer, StringComparison.Ordinal);
+    }
+
     /// <summary>The lines of a menu and of its submenus. The guide gives Technique, Tools and Colour in a few words.</summary>
     private static IEnumerable<string> LabelsOf(IReadOnlyList<MenuEntry> items) => items.SelectMany(item =>
     {

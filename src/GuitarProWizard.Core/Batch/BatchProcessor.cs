@@ -478,7 +478,7 @@ public sealed partial class BatchProcessor
         {
             try
             {
-                var loaded = PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder);
+                var loaded = PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder, match: settings.Match);
                 loaded.KeepsRepeatsInSongs = settings.Duplicates.Mode == DuplicateRemovalMode.Off;
                 return loaded;
             }
@@ -486,7 +486,7 @@ public sealed partial class BatchProcessor
             {
                 isRegisterUnread = true;
                 registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be read, so riffs saved before can be saved once more", ErrorText.TryAgainOrChooseFolder);
-                return PartRegister.Empty(settings.Output.OutputFolder, settings.Input.InputFolder);
+                return PartRegister.Empty(settings.Output.OutputFolder, settings.Input.InputFolder, settings.Match);
             }
         }
 
@@ -554,7 +554,7 @@ public sealed partial class BatchProcessor
                 return;
             }
 
-            var byName = toProcess.OrderBy(index => reports[index].RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+            var byName = toProcess.OrderBy(index => reports[index].RelativePath, Library.ShownText.Order).ToList();
             if (previewOnly)
             {
                 ProcessAll(files, sizes, byName);
@@ -879,6 +879,11 @@ public sealed partial class BatchProcessor
             if (registerNotice.Length > 0)
             {
                 result.Notices.Add(registerNotice);
+            }
+
+            if (register is { HasLinesOfOtherSettings: true })
+            {
+                result.Notices.Add(PartRegister.OtherSettingsNotice);
             }
 
             AddWatchLines(result);

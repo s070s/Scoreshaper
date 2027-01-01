@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -23,7 +24,7 @@ public partial class ExportWindow : Window
     public ExportResult Result { get; private set; } = new("", []);
 
     /// <summary>The folder the files went to.</summary>
-    public string Folder => FolderBox.Text.Trim();
+    public string Folder => FolderPaths.Clean(FolderBox.Text);
 
     public ExportWindow(Score score, string songName, string folder, bool hasSelection, SongPart? onScreen, string hiddenTracksLine,
         Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
