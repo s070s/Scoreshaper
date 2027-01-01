@@ -58,7 +58,7 @@ public sealed partial class MainViewModel
         Dispatcher dispatcher = Application.Current.Dispatcher;
         return new RunSizeGuard(
             RunSizeNotices.AskAboveFiles,
-            filesWritten => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(RunSizeNotices.MidRunAskText(filesWritten, saveFolder), "Continue"))),
+            filesWritten => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(RunSizeNotices.MidRunAskText(filesWritten, saveFolder), "Continue", isAskedByJob: true))),
             () =>
             {
                 runCancellation.Cancel();
@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
     private static RecycleBinQuestion NewRecycleBinQuestion()
     {
         Dispatcher dispatcher = Application.Current.Dispatcher;
-        return new RecycleBinQuestion(question => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(question, "Move copies", removesFiles: true))));
+        return new RecycleBinQuestion(question => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(question, "Move copies", removesFiles: true, isAskedByJob: true))));
     }
 
     /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>

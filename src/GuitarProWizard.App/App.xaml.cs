@@ -78,6 +78,7 @@ public partial class App : Application
         ScaleCatalog.UseCustomScales(new CustomScaleStore());
         // The size change, not Loaded: a class handler for Loaded is never called (measured), and a part button is sized when it is drawn.
         EventManager.RegisterClassHandler(typeof(RepeatButton), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(NamePartButton));
+        SecondPressGuard.Register();
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);
         // A sign key is shown with its character, not with the name of its place.
         KeyCharacters.OfKeyboard = KeyboardCharacters.Of;

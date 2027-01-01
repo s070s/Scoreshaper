@@ -49,7 +49,7 @@ public static class KeyswitchTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Action", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly).WithKeys("add", "remove", "set-map-only"),
-        ToolField.NamedNotes(MapKey, "Map", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap).Explained("Check a technique and pick its keyswitch note. With no technique checked the track's own map is used. Tick Normal too, so that the instrument goes back to its usual sound.").ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
+        ToolField.NamedNotes(MapKey, "Map", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap).Explained("Tick a technique and pick its keyswitch note. With no technique ticked the track's own map is used. Tick Normal too, so that the instrument goes back to its usual sound.").ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
         ToolField.Number(LeadKey, "Lead time (ticks)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks).Explained("The number of ticks before the note; " + RollEditTools.TickScale + ".").ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
         ToolField.Text(NameKey, "Saved map name", ""),
         ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),
@@ -135,7 +135,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         if (typed.Length == 0)
         {
-            return "Check a technique under Map first, then save.";
+            return "Tick a technique under Map first, then save.";
         }
 
         return KeyswitchMap.TryParse(typed, values.Int(LeadKey), out var map, out string error) ? Store.Save(name, map) : error;
@@ -173,7 +173,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         string text = typed.Length > 0 ? typed : KeyswitchMaps.Of(screen.Score.Tracks[screen.ActiveTrack])?.Text ?? "";
         bool isGood = KeyswitchMap.TryParse(text, values.Int(LeadKey), out _, out string error);
-        return isGood ? "Check a technique under Map and pick its keyswitch note: the track has no map yet." : error;
+        return isGood ? "Tick a technique under Map and pick its keyswitch note: the track has no map yet." : error;
     }
 
     private static string CheckMap(string text) => KeyswitchMap.TryParse(text, KeyswitchMap.DefaultLeadTicks, out _, out string error) ? "" : error;

@@ -121,6 +121,7 @@
     <Setter Property="Padding" Value="0,6" />
     <Setter Property="Focusable" Value="True" />
     <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    <Setter Property="AutomationProperties.HelpText" Value="{Binding Meaning}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">

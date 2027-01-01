@@ -36,6 +36,8 @@ public sealed class BendGraphControl : FrameworkElement
         this.editor = editor;
         editor.Changed += InvalidateVisual;
         Focusable = true;
+        // So that the tool window does not scroll with a finger that pulls a point up (OnManipulationStarting).
+        IsManipulationEnabled = true;
         SetResourceReference(FocusVisualStyleProperty, "ListFocus");
         ToolTip = "Drag a point to move it. Click the line to add a point. Right-click a point to delete it.\n" + KeyHelp;
         // Above the graph: a sentence at the mouse would cover the curve while a point is aimed at.
@@ -171,6 +173,13 @@ public sealed class BendGraphControl : FrameworkElement
             Key.Delete => editor.DeleteChosen(),
             _ => null,
         };
+    }
+
+    /// <summary>A finger works on the graph as the mouse does.</summary>
+    protected override void OnManipulationStarting(ManipulationStartingEventArgs e)
+    {
+        base.OnManipulationStarting(e);
+        e.Cancel();
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)

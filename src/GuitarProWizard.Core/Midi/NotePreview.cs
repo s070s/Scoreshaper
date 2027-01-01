@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Midi;
 
@@ -68,7 +69,7 @@ public sealed class TempoClock
         for (int index = 1; index < signatures.Length; index++)
         {
             // A signature that changes in the middle of a bar ends that bar early; the part of a bar still counts as a bar.
-            long barTicks = BeatTicks(signatures[index - 1]) * signatures[index - 1].Numerator;
+            long barTicks = BarTicks(signatures[index - 1]);
             long ticksBeforeChange = signatureTicks[index] - signatureTicks[index - 1];
             signatureStartBars[index] = signatureStartBars[index - 1] + (int)((ticksBeforeChange + barTicks - 1) / barTicks);
         }
@@ -79,8 +80,9 @@ public sealed class TempoClock
     {
         long safeTick = Math.Max(0, tick);
         int index = LastIndexAtOrBefore(signatureTicks, safeTick);
-        long beatTicks = BeatTicks(signatures[index]);
-        long barTicks = beatTicks * signatures[index].Numerator;
+        var signature = signatures[index];
+        long beatTicks = Math.Max(1, MeterGrid.BeatTicks(signature.Numerator, signature.Denominator, (long)ticksPerQuarter * QuartersPerWholeNote));
+        long barTicks = BarTicks(signature);
         long ticksSinceChange = safeTick - signatureTicks[index];
         int bar = signatureStartBars[index] + (int)(ticksSinceChange / barTicks) + 1;
         int beat = (int)(ticksSinceChange % barTicks / beatTicks) + 1;
@@ -91,7 +93,7 @@ public sealed class TempoClock
     /// The length of one beat in ticks and the beats in a bar at the start of the part: what a count-in bar is made of. A short first bar
     /// (<see cref="ShortFirstBar"/>) with its own time signature is counted in as a full bar of the second one.
     /// </summary>
-    public long FirstBeatTicks => BeatTicks(CountInSignature);
+    public long FirstBeatTicks => UnitTicks(CountInSignature);
 
     public int FirstBarBeats => CountInSignature.Numerator;
 
@@ -114,7 +116,7 @@ public sealed class TempoClock
     public (long BeatTicks, int Beats) MeterAt(long tick)
     {
         var signature = signatures[LastIndexAtOrBefore(signatureTicks, Math.Max(0, tick))];
-        return (BeatTicks(signature), signature.Numerator);
+        return (UnitTicks(signature), signature.Numerator);
     }
 
     /// <summary>The tempo in force at the tick, as MIDI writes it.</summary>
@@ -128,13 +130,14 @@ public sealed class TempoClock
     public long TickAtBar(int bar)
     {
         int index = LastIndexAtOrBefore(signatureStartBars, Math.Max(0, bar - 1));
-        long barTicks = BeatTicks(signatures[index]) * signatures[index].Numerator;
+        long barTicks = BarTicks(signatures[index]);
         return signatureTicks[index] + ((Math.Max(0, bar - 1) - signatureStartBars[index]) * barTicks);
     }
 
-    private long BeatTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
+    /// <summary>The note value of the lower number.</summary>
+    private long UnitTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
 
-    private long BarTicks(MidiTimeSignature signature) => BeatTicks(signature) * signature.Numerator;
+    private long BarTicks(MidiTimeSignature signature) => UnitTicks(signature) * signature.Numerator;
 
     public double SecondsAt(long tick)
     {
@@ -158,16 +161,22 @@ public sealed class TempoClock
         return startTicks[index] + (long)Math.Round((seconds - startSeconds[index]) / secondsPerTick[index]);
     }
 
-    /// <summary>The length of one beat at this moment: the note value of the time signature's lower number (a quarter in 4/4, an eighth in 6/8, a half in 2/2).</summary>
+    /// <summary>The length of one beat at this moment, as the Editor counts it (a quarter in 4/4, three eighths in 6/8, a half in 2/2).</summary>
     public double BeatSecondsAt(double seconds)
+    {
+        var signature = SignatureAt(seconds);
+        return UnitSecondsAt(seconds) * (MeterGrid.IsCompound(signature.Numerator, signature.Denominator) ? 3 : 1);
+    }
+
+    /// <summary>The length of one bar at this moment: the upper number of the time signature in note values of the lower one.</summary>
+    public double BarSecondsAt(double seconds) => UnitSecondsAt(seconds) * SignatureAt(seconds).Numerator;
+
+    private double UnitSecondsAt(double seconds)
     {
         int index = LastIndexAtOrBefore(startSeconds, Math.Max(0, seconds));
         double quarterSeconds = secondsPerTick[index] * ticksPerQuarter;
         return quarterSeconds * QuartersPerWholeNote / SignatureAt(seconds).Denominator;
     }
-
-    /// <summary>The length of one bar at this moment: the upper number of the time signature in beats.</summary>
-    public double BarSecondsAt(double seconds) => BeatSecondsAt(seconds) * SignatureAt(seconds).Numerator;
 
     private MidiTimeSignature SignatureAt(double seconds) => signatures[LastIndexAtOrBefore(signatureTicks, TickAt(seconds))];
 

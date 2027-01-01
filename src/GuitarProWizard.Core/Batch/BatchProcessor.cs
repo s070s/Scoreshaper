@@ -863,8 +863,14 @@ public sealed partial class BatchProcessor
                 return;
             }
 
+            AddGoneSongLines(result);
             foreach (FileReport file in result.Files)
             {
+                if (file.CouldNotBeReadNow)
+                {
+                    file.Reason = ReadFailures.ForWatch(file.Reason);
+                }
+
                 if (file.ReplacedFiles)
                 {
                     log.Write(WatchBatch.ReplacedLine(file.RelativePath));
@@ -877,6 +883,23 @@ public sealed partial class BatchProcessor
                     result.Notices.Add(WatchBatch.OldFilesKeptLine(file.RelativePath, oldFiles.Count));
                     file.Warnings.Add($"Old files kept: {string.Join(" | ", oldFiles)}");
                 }
+            }
+        }
+
+        /// <summary>Watch folder: songs of the session whose song file is gone, while the files made from it are kept.</summary>
+        private void AddGoneSongLines(BatchResult result)
+        {
+            var gone = watchSession!.SongsGone(settings.Input.InputFolder);
+            if (gone.Count <= WatchBatch.MostGoneSongsNamed)
+            {
+                result.Notices.AddRange(gone.Select(song => WatchBatch.GoneSongLine(song.Song, song.Files)));
+                return;
+            }
+
+            result.Notices.Add(WatchBatch.GoneSongsLine(gone.Count));
+            foreach (var (song, files) in gone)
+            {
+                log.Write(WatchBatch.GoneSongLine(song, files));
             }
         }
 

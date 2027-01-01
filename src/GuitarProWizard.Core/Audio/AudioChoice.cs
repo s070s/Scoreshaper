@@ -21,6 +21,8 @@ public static class AudioChoice
     public const string ChordsTitle = "Chords";
     public const string ChordsText = "Guitar or piano playing chords. Notes are found together; you check them.";
     public const string ChordsDistortionText = "Clean guitar works best; distorted chords find only about a third.";
+    public const string StoppedText = "Stopped. No notes were saved.";
+    public const string ChordsHelpText = ChordsText + " " + ChordsDistortionText;
     public const string NoSongsFolder = "Choose the folder with your songs first.";
     public const string DrumsTitle = "Drums";
     public const string DrumsText = "Kick, snare and hi-hat. Toms and cymbals are not found yet.";

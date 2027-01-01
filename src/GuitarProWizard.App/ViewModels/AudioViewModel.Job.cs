@@ -179,6 +179,7 @@ public sealed partial class AudioViewModel
         }
         catch (OperationCanceledException)
         {
+            SavedNotice = AudioChoice.StoppedText;
             Page = AudioPage.Choose;
         }
         catch (InvalidDataException error)

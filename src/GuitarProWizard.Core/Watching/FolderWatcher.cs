@@ -15,6 +15,7 @@ public sealed class FolderWatcher : IDisposable
     private static readonly TimeSpan QuietTime = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LookInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TryAgainInterval = TimeSpan.FromSeconds(30);
     private const int EventBufferBytes = 64 * 1024;
     private static readonly string[] TemporaryEndings = [".partial", ".crdownload", ".tmp", ".part", ".download"];
 
@@ -34,6 +35,13 @@ public sealed class FolderWatcher : IDisposable
     /// <summary>Held for one look: the next one never starts while a slow drive still holds up the last.</summary>
     private readonly Lock lookLock = new();
     private readonly Timer timer;
+    private readonly Action<string> readWhole;
+    private readonly TimeSpan tryAgainAfter;
+    /// <summary>Songs that could not be read at their run; one background task goes through them.</summary>
+    private readonly HashSet<string> unread = new(StringComparer.OrdinalIgnoreCase);
+    private readonly CancellationTokenSource disposing = new();
+    private readonly CancellationToken disposed;
+    private bool isTryingAgain;
     /// <summary>Null while the songs folder cannot be watched.</summary>
     private FileSystemWatcher? watcher;
     private volatile bool rescanNeeded;
@@ -48,10 +56,15 @@ public sealed class FolderWatcher : IDisposable
     /// <param name="makeWatcher">Makes Windows' watcher of a folder; a test hands in one whose error it can raise.</param>
     /// <param name="clock">The time since some start, one that never jumps; a test hands in its own.</param>
     /// <param name="listFolder">The song files of a folder; null = found the way a run finds them.</param>
+    /// <param name="readWhole">Reads a file to its end; it throws when that cannot be done.</param>
+    /// <param name="tryAgainAfter">The wait before each pass over the songs that could not be read.</param>
     public FolderWatcher(InputSettings input, string outputFolder, Action<IReadOnlyList<string>> onReady,
         Action<bool>? onReachable = null, Func<string, FileSystemWatcher>? makeWatcher = null, Func<TimeSpan>? clock = null,
-        Func<string, IEnumerable<string>>? listFolder = null)
+        Func<string, IEnumerable<string>>? listFolder = null, Action<string>? readWhole = null, TimeSpan? tryAgainAfter = null)
     {
+        this.readWhole = readWhole ?? ReadToTheEnd;
+        this.tryAgainAfter = tryAgainAfter ?? TryAgainInterval;
+        disposed = disposing.Token;
         inputFolder = Path.GetFullPath(input.InputFolder);
         this.outputFolder = outputFolder.Length > 0 ? Path.GetFullPath(outputFolder) : "";
         saveFolderAsSeen = AsSeenFrom(inputFolder, this.outputFolder);
@@ -193,7 +206,99 @@ public sealed class FolderWatcher : IDisposable
         lock (watchLock)
         {
             watched.Forget(path);
+            // Also the songs of a folder that was renamed or deleted.
+            unread.RemoveWhere(song => SourceScanner.IsSameOrInside(song, path));
         }
+    }
+
+    /// <summary>
+    /// Takes songs that could not be read at their run. They are read now and then, and once a file can be read to its end
+    /// it goes the usual way of a new song.
+    /// </summary>
+    public void TryAgain(IEnumerable<string> paths)
+    {
+        lock (watchLock)
+        {
+            unread.UnionWith(paths);
+            if (isDisposed || isTryingAgain || unread.Count == 0)
+            {
+                return;
+            }
+
+            isTryingAgain = true;
+        }
+
+        _ = Task.Run(TryUnreadSongsAsync);
+    }
+
+    private async Task TryUnreadSongsAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(tryAgainAfter, disposed);
+                List<string> songs;
+                lock (watchLock)
+                {
+                    songs = [.. unread];
+                }
+
+                foreach (string song in songs)
+                {
+                    TryToRead(song);
+                }
+
+                lock (watchLock)
+                {
+                    if (unread.Count == 0)
+                    {
+                        isTryingAgain = false;
+                        return;
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Watching was stopped.
+        }
+    }
+
+    /// <summary>Never holds <see cref="watchLock"/> while it reads: a download can take minutes, and new songs are noticed meanwhile.</summary>
+    private void TryToRead(string song)
+    {
+        bool isGone = false;
+        try
+        {
+            readWhole(song);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            isGone = true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        disposed.ThrowIfCancellationRequested();
+        bool wasWaiting;
+        lock (watchLock)
+        {
+            wasWaiting = unread.Remove(song);
+        }
+
+        if (wasWaiting && !isGone)
+        {
+            Notice(song);
+        }
+    }
+
+    private static void ReadToTheEnd(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        stream.CopyTo(Stream.Null);
     }
 
     private void Renamed(string oldPath, string newPath)
@@ -393,10 +498,18 @@ public sealed class FolderWatcher : IDisposable
     {
         lock (watchLock)
         {
+            if (isDisposed)
+            {
+                return;
+            }
+
             isDisposed = true;
             StopWatcher();
         }
 
         timer.Dispose();
+        // Not waited for: a read that hangs must not hold up Stop watching or closing the window.
+        disposing.Cancel();
+        disposing.Dispose();
     }
 }

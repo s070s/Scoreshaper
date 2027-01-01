@@ -318,6 +318,7 @@ A text tab holds no tempo, so it is written once for each part, with no speed in
    watching; press **Process** for them.
    When the songs folder cannot be reached (a drive pulled out, the folder renamed), the green notice says so, and watching
    goes on when the folder is back.
+   When you rename or move a song while watching, it is made again under its new name; the files under the old name stay.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. **Stop run** while watching stops the run after the part being written and stops the watching too. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**. The run before watching counts only for the songs of the watched folder that have files in the present save folder, so a song of another folder with the same name never has its files written over.

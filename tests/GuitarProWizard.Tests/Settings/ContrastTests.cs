@@ -61,32 +61,6 @@ public class ContrastTests
         Assert.InRange(ContrastColours.Between(Flat(Dark.TextSecondary, new Rgb(0x2B, 0x2B, 0x2B)), new Rgb(0x2B, 0x2B, 0x2B)), 8.5, 10.0);
     }
 
-    [Theory]
-    [InlineData(false, 0x00, 0x3E, 0x92)]
-    [InlineData(false, 0x00, 0x67, 0xC0)]
-    [InlineData(true, 0x4C, 0xC2, 0xFF)]
-    [InlineData(true, 0x99, 0xEB, 0xFF)]
-    public void LitNote_IsAlwaysSeenAgainstTheNoteAndTheStrip(bool isDark, byte red, byte green, byte blue)
-    {
-        ThemeColours theme = isDark ? Dark : Light;
-        Rgb background = Strip(theme);
-        Rgb note = Flat(theme.NoteColour, background);
-
-        Rgb lit = ContrastColours.LitNote(new Rgb(red, green, blue), note, background, isDark);
-
-        Assert.True(ContrastColours.Between(lit, note) >= ContrastColours.MinimumGraphicContrast, "lit note against the note colour");
-        Assert.True(ContrastColours.Between(lit, background) >= ContrastColours.MinimumGraphicContrast, "lit note against the strip");
-    }
-
-    [Fact]
-    public void LitNote_AlreadyClearOfTheNote_KeepsTheMainColour()
-    {
-        Rgb blue = LookChoices.BlueOnLight;
-        Rgb background = Strip(Light);
-
-        Assert.Equal(blue, ContrastColours.LitNote(blue, Flat(Light.NoteColour, background), background, isDark: false));
-    }
-
     [Fact]
     public void Over_FullStrengthGivesTheTopColourAndNoneGivesTheBottom()
     {
@@ -181,9 +155,7 @@ public class ContrastTests
         yield return ("note colour on the strip", note, strip, graphic);
         yield return ("staff line on card", Flat(theme.StaffLine, card), card, graphic);
         yield return ("play line and cursor box on card", accent, card, graphic);
-        Rgb lit = ContrastColours.LitNote(accent, note, strip, theme.IsDark);
-        yield return ("lit note on the strip", lit, strip, graphic);
-        yield return ("lit note against the note colour", lit, note, graphic);
+        yield return ("frame of a sounding note on the strip", Flat(theme.TextPrimary, strip), strip, graphic);
 
         // Controls: borders that show where a control is, focus outline, key caps, the Demo bar, rail and menu texts.
         yield return ("control border on card", Flat(theme.StrongStroke, card), card, graphic);

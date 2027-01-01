@@ -242,6 +242,16 @@ public sealed partial class MainViewModel
     {
         Settings.Songs.ShowPage(value ? SelectedSettingsTab : -1);
         CheckSettings();
+        StopSoundOffTheStartPage();
+    }
+
+    /// <summary>The results' sound has its controls on the Start page only.</summary>
+    private void StopSoundOffTheStartPage()
+    {
+        if (AreaSound.StopsResultsSound(ShowStartArea, PlayingRow is not null))
+        {
+            StopPlaying("");
+        }
     }
 
     /// <summary>A link on one page that points to another (Notation to Output); the parameter is the page number.</summary>
@@ -560,11 +570,8 @@ public sealed partial class MainViewModel
     /// </summary>
     partial void OnSelectedAreaChanged(AppArea value)
     {
-        // The results' sound has its controls on the Start page only; the Editor's song pauses by itself when its page is hidden (EditorView).
-        if (AreaSound.StopsResultsSound(value == AppArea.Start, PlayingRow is not null))
-        {
-            StopPlaying("");
-        }
+        // The Editor's song pauses by itself when its page is hidden (EditorView).
+        StopSoundOffTheStartPage();
 
         if (value == AppArea.Start)
         {

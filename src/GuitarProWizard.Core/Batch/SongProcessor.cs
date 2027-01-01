@@ -377,6 +377,7 @@ public sealed partial class SongProcessor
         {
             Fail(report, ReadFailures.DescribeAndLog(error, report.SourcePath, report.RelativePath));
             AddRawText(report, error, report.Reason);
+            report.CouldNotBeReadNow = ReadFailures.IsCannotReadNow(error);
             return null;
         }
 

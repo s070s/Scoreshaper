@@ -207,6 +207,9 @@ public sealed class FileReport
     /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally or almost equally well).</summary>
     public bool NeedsKeyChoice { get; set; }
 
+    /// <summary>True when the song failed only because its file could not be read at that moment (in use, or not fetched from the cloud).</summary>
+    public bool CouldNotBeReadNow { get; set; }
+
     /// <summary>True when a watch batch left files of this song alone because they are the user's own.</summary>
     public bool KeepsUsersFiles { get; set; }
 

@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
 using GuitarProWizard.Tests.Tracks;
@@ -95,6 +96,46 @@ public sealed class WatchBatchTests : IDisposable
 
         Assert.True(result.Files.Single().ReplacedFiles);
         Assert.NotEqual(before, File.ReadAllBytes(SavedSongs().Single()));
+    }
+
+    [Fact]
+    public async Task WatchBatch_RenamedSong_IsSaidToBeGoneAndKeepsItsFiles()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        var session = new WatchSession();
+        await Run(WatchSettings(), ["Scale.gp"], session);
+        string made = SavedSongs().Single();
+        File.Move(Path.Combine(input, "Scale.gp"), Path.Combine(input, "Renamed.gp"));
+
+        var result = await Run(WatchSettings(), ["Renamed.gp"], session);
+
+        Assert.Contains(WatchBatch.GoneSongLine("Scale.gp", 1), result.Notices);
+        Assert.True(File.Exists(made));
+    }
+
+    [Fact]
+    public async Task WatchBatch_SongInUse_SaysThatItIsMadeByItself()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        using var holder = new FileStream(Path.Combine(input, "Scale.gp"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var result = await Run(WatchSettings(), ["Scale.gp"], new WatchSession());
+
+        var song = result.Files.Single();
+        Assert.True(song.CouldNotBeReadNow);
+        Assert.Equal(ReadFailures.ForWatch(ReadFailures.InUse("Scale.gp")), song.Reason);
+        Assert.EndsWith("It is made by itself as soon as it can be read.", song.Reason);
+    }
+
+    [Fact]
+    public async Task WatchBatch_DamagedSong_IsNotTriedAgain()
+    {
+        File.WriteAllBytes(Path.Combine(input, "Broken.gp"), [1, 2, 3]);
+
+        var result = await Run(WatchSettings(), ["Broken.gp"], new WatchSession());
+
+        Assert.False(result.Files.Single().CouldNotBeReadNow);
+        Assert.Equal(FileStatus.Failed, result.Files.Single().Status);
     }
 
     /// <summary>What a run that was cut off (power cut, forced close) leaves: the list of written files without report.csv and log.txt.</summary>

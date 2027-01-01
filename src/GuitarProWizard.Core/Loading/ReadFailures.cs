@@ -154,6 +154,13 @@ public static class ReadFailures
 
     public static bool IsCapellaEnding(string ending) => ending.Equals(CapellaEnding, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True when the file could not be read at that moment, whatever it holds: a later try can work.</summary>
+    public static bool IsCannotReadNow(Exception error) => error is IOException and not EndOfStreamException or UnauthorizedAccessException;
+
+    /// <summary>The sentence of such a song in a watch run, which tries again by itself.</summary>
+    public static string ForWatch(string reason) =>
+        reason.Replace(", then try again.", ". It is made by itself as soon as it can be read.", StringComparison.Ordinal);
+
     /// <summary>The sentence for a song file that failed with this error: ours as it is, the library's replaced by what the file shows.</summary>
     public static string Describe(Exception error, string path)
     {
@@ -163,14 +170,9 @@ public static class ReadFailures
         }
 
         string fileName = Path.GetFileName(path);
-        if (error is IOException and not EndOfStreamException)
+        if (IsCannotReadNow(error))
         {
             return IsFileInUse(error) ? InUse(fileName) : CannotRead(path);
-        }
-
-        if (error is UnauthorizedAccessException)
-        {
-            return CannotRead(path);
         }
 
         byte[]? bytes = TryReadBytes(path);

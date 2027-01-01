@@ -407,12 +407,13 @@ public static class Dialogs
     /// A question whose main button names what it does ("Move 20 files", "Stop and close"), next to "Cancel", which is the
     /// default so Enter never does it by accident. The message's first paragraph is the title. removesFiles makes the button red.
     /// </summary>
-    public static bool Ask(string message, string actionText, bool removesFiles = false)
+    public static bool Ask(string message, string actionText, bool removesFiles = false, bool isAskedByJob = false)
     {
         (string title, string body) = DialogText.Split(message);
         var action = new DialogButton(actionText, removesFiles ? DialogButtonKind.Danger : DialogButtonKind.Main);
-        DialogButton? clicked = Show(title, body, action, new DialogButton("Cancel", IsCancel: true));
-        return clicked == action;
+        var window = new DialogWindow(title, body, [action, new DialogButton("Cancel", IsCancel: true)]) { Owner = CurrentOwner(), IsAskedByJob = isAskedByJob };
+        window.ShowDialog();
+        return window.Clicked == action;
     }
 
     /// <summary>

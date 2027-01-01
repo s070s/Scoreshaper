@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -24,6 +25,7 @@ public partial class DialogWindow : Window
     private const double ButtonMinWidth = 90;
 
     private readonly DialogInput? input;
+    private long? shownAt;
 
     public DialogWindow(string heading, string body, IReadOnlyList<DialogButton> buttons, DialogInput? input = null)
     {
@@ -43,6 +45,7 @@ public partial class DialogWindow : Window
         BodyText.Margin = heading.Length > 0 ? new Thickness(0, 8, 0, 0) : new Thickness(0);
         AddButtons(buttons);
         PreviewKeyDown += OnPreviewKeyDown;
+        ContentRendered += (sender, eventArgs) => shownAt = Environment.TickCount64;
         if (input is not null)
         {
             InputBox.Text = input.Text;
@@ -53,6 +56,9 @@ public partial class DialogWindow : Window
             Loaded += (sender, eventArgs) => FocusInput();
         }
     }
+
+    /// <summary>For a question that a running job asks: a key meant for what was in front does not answer it.</summary>
+    public bool IsAskedByJob { get; init; }
 
     /// <summary>The button that closed the dialog; null when Esc or the window's close button did.</summary>
     public DialogButton? Clicked { get; private set; }
@@ -119,6 +125,14 @@ public partial class DialogWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs eventArgs)
     {
+        bool isAnswerKey = eventArgs.Key is Key.Enter or Key.Space or Key.Escape;
+        TimeSpan sinceShown = shownAt is long shown ? TimeSpan.FromMilliseconds(Environment.TickCount64 - shown) : TimeSpan.Zero;
+        if (IsAskedByJob && isAnswerKey && QuestionKeys.IsIgnored(sinceShown, eventArgs.IsRepeat))
+        {
+            eventArgs.Handled = true;
+            return;
+        }
+
         if (eventArgs.Key == Key.Escape)
         {
             eventArgs.Handled = true;
