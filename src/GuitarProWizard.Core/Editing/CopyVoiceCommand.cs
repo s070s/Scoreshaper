@@ -19,7 +19,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private NoteMarks? marks;
     private CutTies? ties;
-    private List<(Beat Beat, BeamDirection? Stem)> stems = [];
+    private List<(Beat Beat, BeamDirection? Stem, bool IsTurned)> stems = [];
     private HeldChanges? heldChanges;
     private readonly List<Beat> cutSlurs = [];
 
@@ -217,6 +217,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         copy.Lyrics = null;
         // A stem direction was chosen for the voice the beat stood in.
         copy.PreferredBeamDirection = null;
+        copy.InvertBeamDirection = false;
         copy.Id = ids.TakeBeatId();
         foreach (var note in copy.Notes)
         {

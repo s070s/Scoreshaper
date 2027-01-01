@@ -91,7 +91,7 @@ public sealed class PreviewLogNamesTests : IDisposable
         var sentences = await SentencesOfARun(previewOnly: true);
 
         Assert.DoesNotContain(sentences, sentence => sentence.Contains("log.txt", StringComparison.Ordinal));
-        Assert.Contains("…and 1 more songs skipped (the Skipped view lists them all).", sentences);
+        Assert.Contains("…and 1 more song skipped (the Skipped view lists them all).", sentences);
         Assert.Contains(sentences, sentence => sentence.Contains(" and 1 more (see Log).", StringComparison.Ordinal));
         Assert.Equal(BrokenFolders, sentences.Count(sentence => sentence.StartsWith("Could not open folder ", StringComparison.Ordinal)));
     }
@@ -113,7 +113,7 @@ public sealed class PreviewLogNamesTests : IDisposable
         await new BatchProcessor(songLimit: 1).RunAsync(settings, false, log, CancellationToken.None);
 
         Assert.DoesNotContain(log.Lines, line => line.Contains("log.txt", StringComparison.Ordinal));
-        Assert.Contains("…and 1 more songs skipped (the Skipped view lists them all).", log.Lines);
+        Assert.Contains("…and 1 more song skipped (the Skipped view lists them all).", log.Lines);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class PreviewLogNamesTests : IDisposable
     {
         var sentences = await SentencesOfARun(previewOnly: false);
 
-        Assert.Contains("…and 1 more songs skipped (see log.txt).", sentences);
+        Assert.Contains("…and 1 more song skipped (see log.txt).", sentences);
         Assert.Contains(sentences, sentence => sentence.Contains(" and more (see log.txt).", StringComparison.Ordinal));
     }
 }

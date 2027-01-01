@@ -107,7 +107,7 @@ public static class BackingAudioFile
 
         try
         {
-            return new MediaFoundationReader(path);
+            return CreateReader(path);
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
         {
@@ -119,15 +119,42 @@ public static class BackingAudioFile
         }
     }
 
+    // Asks for float samples, so a recording above full level is not cut flat; a file Windows cannot give as floats is read as before.
+    private static MediaFoundationReader CreateReader(string path)
+    {
+        try
+        {
+            return new MediaFoundationReader(path, new MediaFoundationReader.MediaFoundationReaderSettings { RequestFloatOutput = true });
+        }
+        catch (COMException)
+        {
+            return new MediaFoundationReader(path);
+        }
+    }
+
     private static BackingAudioSamples Decode(string path, MediaFoundationReader reader, int sampleRate, CancellationToken cancellation)
     {
         long most = BackingAudioRoom.MostSamples(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
         long claimed = BackingAudioRoom.SamplesOf(reader.TotalTime, sampleRate);
         long room = BackingAudioRoom.SamplesToKeep(claimed, most, () => CountSamples(path, sampleRate, most, cancellation));
         var samples = new BackingAudioSamples(room, sampleRate, most);
+        float loudest = 0;
         foreach (var (left, right) in ReadFrames(reader, sampleRate, cancellation))
         {
+            loudest = Math.Max(loudest, Math.Max(Math.Abs(left), Math.Abs(right)));
             samples.Add(ToSample(left), ToSample(right));
+        }
+
+        // A recording above full level was just cut flat: it is read once more, brought down as a whole.
+        return loudest <= 1 ? samples : ReadBroughtDown(path, sampleRate, new BackingAudioSamples(room, sampleRate, most), loudest, cancellation);
+    }
+
+    private static BackingAudioSamples ReadBroughtDown(string path, int sampleRate, BackingAudioSamples samples, float loudest, CancellationToken cancellation)
+    {
+        using MediaFoundationReader reader = Open(path);
+        foreach (var (left, right) in ReadFrames(reader, sampleRate, cancellation))
+        {
+            samples.Add(ToSample(left / loudest), ToSample(right / loudest));
         }
 
         return samples;

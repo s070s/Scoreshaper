@@ -2429,7 +2429,7 @@ Windows may say it protected your PC the first time. Click **More info**, then *
 a paid publisher certificate, as with ScoreShaper itself.
 
 The add-on comes with a list of its files (**files.sha256**) and ScoreShaper checks every file against it the first time and when you press **Check again**; at later starts it looks that each file is there. If a file is
-damaged or missing, ScoreShaper names it and says "Download the add-on again". An add-on made for a newer or older
+damaged or missing, ScoreShaper names it and says "Download the add-on again". A file it cannot read just then, for example while the add-on is still being unzipped or your virus scanner is checking it, is not called damaged: wait a moment, then press **Check again**. An add-on made for a newer or older
 ScoreShaper says so too: download the matching one. The add-on of this version needs ScoreShaper 2.10.0 or later.
 
 ### The four stages
@@ -2500,7 +2500,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 - **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but not all checks heard it at this moment". Keep it, move it, change it
-  or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
+  or delete it: any of these makes the note sure. A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.
 - Changing means a new string, fret, pitch or length, by typing, by a key or in the piano roll, and **Undo** brings the note back
   to the list. What only carries the music along leaves a note unsure, wherever it lands: a new time signature, the bar
   tools, moving, copying or deleting a track, a new tuning with **Keep the sound** (also by **Change instrument**), and the

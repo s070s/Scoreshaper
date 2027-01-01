@@ -148,6 +148,47 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
         Assert.InRange(notes[^1].EndSeconds, lastEnd - EdgeToleranceSeconds, lastEnd + EdgeToleranceSeconds);
     }
 
+    [Theory]
+    [InlineData(57, 5, 0.06)]
+    [InlineData(57, 5, 0.1)]
+    [InlineData(57, 5, 0.15)]
+    [InlineData(57, -5, 0.1)]
+    [InlineData(57, 7, 0.1)]
+    [InlineData(57, -7, 0.15)]
+    [InlineData(57.3, -5, 0.1)]
+    [InlineData(57.3, 7, 0.06)]
+    [InlineData(56.7, 5, 0.15)]
+    [InlineData(56.7, -7, 0.1)]
+    public void TheNoteAfterAQuickSlide_IsMarked(double first, int halfSteps, double slideSeconds)
+    {
+        float[] slide = Tone(slideSeconds, time => first + (halfSteps * time / slideSeconds));
+        float[] samples = Join(
+            Silence(GapSeconds), Tone(ToneSeconds, _ => first), slide, Tone(ToneSeconds, _ => first + halfSteps), Silence(GapSeconds));
+
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
+
+        output.WriteLine(string.Join("; ", found.Select(note => $"{note.Pitch} {note.StartSeconds:F3}-{note.EndSeconds:F3} bend {note.AfterBend}")));
+        Assert.True(found[^1].AfterBend);
+    }
+
+    [Theory]
+    [InlineData(57, 1, 0)]
+    [InlineData(57, -3, 0)]
+    [InlineData(57.3, 4, 0)]
+    [InlineData(57, 5, 0)]
+    [InlineData(57.3, 2, 0)]
+    [InlineData(56.7, 2, 0)]
+    [InlineData(57, 2, 0.45)]
+    public void APlainNoteAfterAPlainNote_IsNotMarked(double first, int halfSteps, double vibrato)
+    {
+        float[] played = Tone(ToneSeconds, time => first + (vibrato * Math.Sin(2 * Math.PI * 5 * time)));
+        float[] samples = Join(Silence(GapSeconds), played, Tone(ToneSeconds, _ => first + halfSteps), Silence(GapSeconds));
+
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
+
+        Assert.False(found[^1].AfterBend);
+    }
+
     [Fact]
     public void Silence_GivesNoNotes()
     {

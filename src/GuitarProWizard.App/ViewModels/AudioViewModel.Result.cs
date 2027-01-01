@@ -81,7 +81,7 @@ public sealed partial class AudioViewModel
 
     public string KeyHint => Result?.KeyHint ?? "";
 
-    public string SaveLine => Result?.SaveLine ?? "";
+    public string SaveLine => Result?.SaveLineFor(songsFolder()) ?? "";
 
 
     /// <summary>0 = Half, 1 = the tempo found, 2 = Double, as the segments are in a row.</summary>

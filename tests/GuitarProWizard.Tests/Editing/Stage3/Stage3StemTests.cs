@@ -1,13 +1,15 @@
 using AlphaTab.Model;
 using AlphaTab.Rendering.Utils;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
 /// <summary>
 /// SS-ED3-RHY-STEM: Stem up, Stem down and Stem auto on the selected beats; a Guitar Pro save keeps up and down (probe RHY-015), one undo step, the timing is unchanged.
-/// A flipped stem and hidden stems are lost by the file and are not built.
+/// A stem turned over in Guitar Pro is kept by a save and has no menu line of its own; hidden stems are lost and are not built.
 /// </summary>
 [Collection(AlphaTabCollection.Name)]
 public class Stage3StemTests
@@ -49,6 +51,70 @@ public class Stage3StemTests
         Assert.Equal(timing, Timing(TestSongs.RoundTrip(score)));
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private static string Turned(Score score) => string.Join(",", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices)
+        .SelectMany(voice => voice.Beats).Select(beat => beat.InvertBeamDirection ? "turned" : "-"));
+
+    private static Score WithTurnedStem()
+    {
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        BeatOf(score, 0, 0, 1).InvertBeamDirection = true;
+        return score;
+    }
+
+    [Fact]
+    public void AStemTurnedOver_SurvivesASave_OnThatBeatOnly()
+    {
+        var score = WithTurnedStem();
+
+        Assert.Equal(Turned(score), Turned(ScoreReader.Load(GuitarProWriter.ToBytes(score))));
+    }
+
+    [Fact]
+    public void StemAutoAndCleanUp_TakeATurnedStemOff_AndUndoBringsItBack()
+    {
+        var score = WithTurnedStem();
+        string before = Turned(score);
+        IEditCommand[] commands = [new Stage3MarkCommand([Item(0, 0, 1)], StemTool.Stem, null), new CleanUpCommand([Item(0, 0, 1)])];
+
+        foreach (var command in commands)
+        {
+            var result = command.Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            Assert.DoesNotContain("turned", Turned(score), StringComparison.Ordinal);
+            command.Undo(score);
+            Assert.Equal(before, Turned(score));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MoveAndCopyToTheOtherVoice_TakeATurnedStemOff_AndUndoBringsItBack(bool swap)
+    {
+        var score = WithTurnedStem();
+        // Bar 2, where voice 2 only rests.
+        BeatOf(score, 1, 0, 1).InvertBeamDirection = true;
+        var note = BeatOf(score, 1, 0, 1).Notes[0];
+        string before = Turned(score);
+        IEditCommand[] commands =
+        [
+            new MoveToVoiceCommand([new SelectedItem(new BeatPosition(0, 0, 1, 0, 1), Selection.NoteKey(note))], 2),
+            new CopyVoiceCommand(0, 0, 1, 1, 1, 2, swap),
+        ];
+
+        foreach (var command in commands)
+        {
+            var result = command.Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            var voices = score.Tracks[0].Staves[0].Bars[1].Voices;
+            Assert.DoesNotContain(voices[1].Beats, beat => beat.InvertBeamDirection);
+            command.Undo(score);
+            Assert.Equal(before, Turned(score));
+        }
     }
 
     [Fact]

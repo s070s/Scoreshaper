@@ -31,13 +31,16 @@ public sealed class SampledSynth : ISoundOutput
     private const int DataMask = 0x7F;
     private const double MillisecondsPerSecond = 1000.0;
 
+    // The most MeltySynth allows. With its own 64 a full band cuts off bass notes and chords that still ring.
+    private const int MostVoices = 256;
+
     private readonly object gate = new();
     private readonly Synthesizer synthesizer;
 
     public SampledSynth(SoundFont bank, int sampleRate = DefaultSampleRate)
     {
         SampleRate = sampleRate;
-        synthesizer = new Synthesizer(bank, sampleRate);
+        synthesizer = new Synthesizer(bank, new SynthesizerSettings(sampleRate) { MaximumPolyphony = MostVoices });
     }
 
     public int SampleRate { get; }

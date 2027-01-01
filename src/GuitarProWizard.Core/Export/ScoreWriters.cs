@@ -43,8 +43,8 @@ public static class GuitarProWriter
 
     /// <summary>What alphaTab's writer cannot put into score.gpif. The song is only read.</summary>
     private static string Finished(string scoreText, Score score) =>
-        WithAppMark(GpifInstrumentNames.Write(GpifOpenStrings.Write(
-            GpifNoteNames.Write(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score), score)), score));
+        WithAppMark(GpifInvertedStems.Write(GpifInstrumentNames.Write(GpifOpenStrings.Write(
+            GpifNoteNames.Write(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score), score)), score), score));
 
     public static byte[] ToBytes(Score score)
     {

@@ -102,8 +102,8 @@ public static class CrossCheck
         return agreed;
     }
 
-    // The pitch of the closest note of the other ways in the window (the spectrum method wins a tie); a note that already confirmed
-    // another note is left out. A note the ways agree on (only unsure because it follows a bend) was heard as its own pitch.
+    // The pitch of the closest note of the other ways in the window (at the same distance the last way asked wins, Basic Pitch
+    // for single notes, as it hears low notes better); a note that already confirmed another note is left out. A note the ways agree on (only unsure because it follows a bend) was heard as its own pitch.
     private static int HeardAs(FoundNote note, IReadOnlyList<FoundNote>[] otherWays, HashSet<int>[] usedIndexes, bool agreed)
     {
         if (agreed)

@@ -109,14 +109,26 @@ internal static class VoiceSlots
         [.. bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList()))];
 
     /// <summary>The stems of beats that change their voice go back to automatic; gives back what they were, for Undo.</summary>
-    public static List<(Beat Beat, BeamDirection? Stem)> TakeOffStems(List<Beat> beats)
+    public static List<(Beat Beat, BeamDirection? Stem, bool IsTurned)> TakeOffStems(List<Beat> beats)
     {
-        List<(Beat Beat, BeamDirection? Stem)> taken = [.. beats.Select(beat => (beat, beat.PreferredBeamDirection))];
-        beats.ForEach(beat => beat.PreferredBeamDirection = null);
+        List<(Beat Beat, BeamDirection? Stem, bool IsTurned)> taken = [.. beats.Select(beat => (beat, beat.PreferredBeamDirection, beat.InvertBeamDirection))];
+        foreach (var beat in beats)
+        {
+            beat.PreferredBeamDirection = null;
+            beat.InvertBeamDirection = false;
+        }
+
         return taken;
     }
 
-    public static void RestoreStems(List<(Beat Beat, BeamDirection? Stem)> taken) => taken.ForEach(entry => entry.Beat.PreferredBeamDirection = entry.Stem);
+    public static void RestoreStems(List<(Beat Beat, BeamDirection? Stem, bool IsTurned)> taken)
+    {
+        foreach (var (beat, stem, isTurned) in taken)
+        {
+            beat.PreferredBeamDirection = stem;
+            beat.InvertBeamDirection = isTurned;
+        }
+    }
 
     public static void RestoreAutomations(List<(Beat Beat, List<Automation> Automations)> captured)
     {
@@ -171,7 +183,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private BeatSnapshot? dividedBefore;
     private NoteMarks? marks;
-    private List<(Beat Beat, BeamDirection? Stem)> stems = [];
+    private List<(Beat Beat, BeamDirection? Stem, bool IsTurned)> stems = [];
     private PartedJoins? parted;
     private HeldChanges? heldChanges;
     private List<(Beat Beat, bool HadSlur)> slurMarks = [];

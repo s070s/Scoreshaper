@@ -140,7 +140,7 @@ public sealed class AudioFileTests : IDisposable
     }
 
     [Fact]
-    public void TheLengthLimit_IsTenMinutes_AndAFileOverItIsRefusedBeforeReading()
+    public void TheLengthLimit_IsTenMinutes_AndAFileOverItIsRefusedWhileReading()
     {
         Assert.Equal(600, AudioFile.MostSeconds);
         Assert.Equal("This sound file is longer than 10 minutes. Cut it into parts and run each.", AudioFailures.TooLong);
@@ -151,7 +151,8 @@ public sealed class AudioFileTests : IDisposable
         var error = Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None));
 
         Assert.Equal(AudioFailures.TooLong, error.Message);
-        Assert.Empty(steps); // nothing was read: not even the first step started
+        AudioStep only = Assert.Single(steps); // the reading started and did not finish
+        Assert.Null(only.TimeLeft);
     }
 
     [Fact]

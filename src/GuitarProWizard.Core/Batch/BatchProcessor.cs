@@ -104,6 +104,48 @@ public sealed partial class BatchProcessor
         return $"{notMade} not made. The other files of those parts were saved. {CommandLineNotices.MissingSheetAdvice.App}";
     }
 
+    // The sentences below are counted from songs, so "Move chosen songs" makes them again from its joined list (SecondPass).
+
+    /// <summary>The notice about songs that added no new music, or "" when none did.</summary>
+    internal static string NoNewMusicNotice(IReadOnlyList<FileReport> files)
+    {
+        var addedNothing = files.Where(file =>
+            file.Status == FileStatus.Skipped && file.Parts.Count > 0 && file.Parts.All(part => part.Status == FileStatus.Skipped && part.SameAs.Length > 0)).ToList();
+        if (addedNothing.Count == 0)
+        {
+            return "";
+        }
+
+        string songs = addedNothing.Count == 1 ? "1 song added" : $"{addedNothing.Count} songs added";
+        string renamedHint = files.Any(file => file.RepeatsOnlyGoneSongs)
+            ? $" If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder {CommandLineNotices.RenamedAdvice.App}"
+            : "";
+        return $"{songs} no new music: all of it is the same as music from other songs or from earlier runs.{renamedHint}";
+    }
+
+    /// <summary>The notice about songs that wait for a key, or "" when none does.</summary>
+    internal static string UnclearKeyNotice(int waiting)
+    {
+        if (waiting == 0)
+        {
+            return "";
+        }
+
+        string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally or almost equally well), so it was not moved. Pick its key"
+            : $"{waiting} songs have an unclear key (several keys fit equally or almost equally well), so they were not moved. Pick their keys";
+        return $"{songs} in the results, then press \"Move chosen songs\".";
+    }
+
+    private const string FilesStaySentence = " Finished files are kept.";
+
+    /// <summary>The one notice about a disk that is full or gone.</summary>
+    internal static string DiskStoppedNotice(BatchResult result)
+    {
+        var sentences = RunSizeNotices.StoppedSongs(result, "written");
+        string songs = sentences.Count > 0 ? $" {string.Join(", ", sentences)}." : "";
+        return $"The run stopped: {result.StoppedBecause}{songs}{FilesStaySentence}";
+    }
+
     /// <summary>State of one run; all counters change under one lock.</summary>
     private sealed partial class BatchRun
     {
@@ -583,7 +625,7 @@ public sealed partial class BatchProcessor
             filesDone += leftOut.Count;
             if (leftOut.Count > 0)
             {
-                log.Write($"Demo version: {leftOut.Count} songs left out (at most {limit} per run).");
+                log.Write($"Demo version: {Counts.Of(leftOut.Count, "song")} left out (at most {limit} per run).");
             }
 
             // log.txt holds only their number.
@@ -650,7 +692,7 @@ public sealed partial class BatchProcessor
             if (skippedIndexes.Count > MostSkippedLinesSent)
             {
                 string where = listsInView ? "the Skipped view lists them all" : "see log.txt";
-                Send(null, $"…and {skippedIndexes.Count - MostSkippedLinesSent} more songs skipped ({where}).");
+                Send(null, $"…and {Counts.Of(skippedIndexes.Count - MostSkippedLinesSent, "more song")} skipped ({where}).");
             }
         }
 
@@ -1002,15 +1044,11 @@ public sealed partial class BatchProcessor
                 result.AddNotice(existingFiles, NoticeAction.RunAgainAndReplace);
             }
 
-            int addedNothing = result.Files.Count(file =>
-                file.Status == FileStatus.Skipped && file.Parts.Count > 0 && file.Parts.All(part => part.Status == FileStatus.Skipped && part.SameAs.Length > 0));
-            if (addedNothing > 0)
+            result.Files.ForEach(file => file.RepeatsOnlyGoneSongs = OnlyRepeatsGoneSongs(file));
+            string noNewMusic = NoNewMusicNotice(result.Files);
+            if (noNewMusic.Length > 0)
             {
-                string songs = addedNothing == 1 ? "1 song added" : $"{addedNothing} songs added";
-                string renamedHint = result.Files.Any(OnlyRepeatsGoneSongs)
-                    ? $" If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder {CommandLineNotices.RenamedAdvice.App}"
-                    : "";
-                result.Notices.Add($"{songs} no new music: all of it is the same as music from other songs or from earlier runs.{renamedHint}");
+                result.Notices.Add(noNewMusic);
             }
 
             if (notReadText.Length > 0)
@@ -1024,12 +1062,10 @@ public sealed partial class BatchProcessor
                 result.Notices.Add(NoSongsNotice.For(settings.Input, notRead));
             }
 
-            int waiting = result.SongsNeedingKeyChoice.Count();
-            if (waiting > 0)
+            string unclearKeys = UnclearKeyNotice(result.SongsNeedingKeyChoice.Count());
+            if (unclearKeys.Length > 0)
             {
-                string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally or almost equally well), so it was not moved. Pick its key"
-                    : $"{waiting} songs have an unclear key (several keys fit equally or almost equally well), so they were not moved. Pick their keys";
-                result.AddNotice($"{songs} in the results, then press \"Move chosen songs\".", NoticeAction.ChooseKeys);
+                result.AddNotice(unclearKeys, NoticeAction.ChooseKeys);
             }
 
             int stuck = TimeLimit.StuckCount;
@@ -1049,6 +1085,7 @@ public sealed partial class BatchProcessor
 
             if (result.StoppedBecause.Length > 0)
             {
+                result.Files.Where(file => file.Status == FileStatus.Cancelled).ToList().ForEach(file => file.StoppedByDisk = true);
                 result.Notices.Add(DiskStoppedNotice(result));
             }
             else if (result.WasCancelled && result.Cancelled > 0)
@@ -1061,16 +1098,6 @@ public sealed partial class BatchProcessor
             {
                 result.Notices.Add(MissingSheetsNotice(result.SheetsMissing));
             }
-        }
-
-        private const string FilesStaySentence = " Finished files are kept.";
-
-        /// <summary>The one notice about a disk that is full or gone.</summary>
-        private static string DiskStoppedNotice(BatchResult result)
-        {
-            var sentences = RunSizeNotices.StoppedSongs(result, "written");
-            string songs = sentences.Count > 0 ? $" {string.Join(", ", sentences)}." : "";
-            return $"The run stopped: {result.StoppedBecause}{songs}{FilesStaySentence}";
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)

@@ -34,6 +34,23 @@ public sealed class SampledEngineTests(ITestOutputHelper output, SampledEngineTe
 
     private static Dry.NoteOnEvent On(int key, int velocity, int channel) => new((SevenBitNumber)key, (SevenBitNumber)velocity) { Channel = (FourBitNumber)channel };
 
+    [Fact]
+    public void AFullBand_KeepsAHundredNotesSounding()
+    {
+        var synth = new SampledSynth(bank, 44100);
+        foreach (int channel in Enumerable.Range(0, 4))
+        {
+            foreach (int key in Enumerable.Range(40, 25))
+            {
+                synth.Send(SoundEvent.Of(0, 0, SoundEvent.NoteOnKind, channel, key, 100).Packed);
+            }
+        }
+
+        synth.Render(new float[512], new float[512]);
+
+        Assert.True(synth.ActiveVoiceCount >= 100, $"{synth.ActiveVoiceCount} voices");
+    }
+
     private static Dry.NoteOffEvent Off(int key, int channel) => new((SevenBitNumber)key, (SevenBitNumber)0) { Channel = (FourBitNumber)channel };
 
     /// <summary>Two seconds at 120 beats a minute: a piano chord, then a bass note, with drums on channel 10 (index 9) beside them.</summary>

@@ -72,6 +72,65 @@ public sealed class SecondPassTests
         Assert.Equal(2, names.Count(name => SecondPass.KeepsWaitingRow(name, result.Files)));
     }
 
+    private static FileReport SongWithMissingSheets(string name, int missing) => new()
+    {
+        RelativePath = name,
+        Status = FileStatus.Success,
+        Parts = [new PartReport { Status = FileStatus.Success, SheetsMissing = missing }],
+    };
+
+    private static FileReport Stopped(string name) => new() { RelativePath = name, Status = FileStatus.Cancelled, NeverBegun = true };
+
+    private static List<FileReport> FortySongs(int missing) =>
+        [SongWithMissingSheets("first.gp", missing), .. Enumerable.Range(1, 39).Select(index => SongWithMissingSheets($"old{index:00}.gp", 0))];
+
+    [Theory]
+    [InlineData(1, "6 PDF sheets were")]
+    [InlineData(0, "5 PDF sheets were")]
+    public void Merge_CountsTheMissingSheetsOfAllSongs(int missingInMoved, string expectedStart)
+    {
+        List<FileReport> moved = [SongWithMissingSheets("m1.gp", missingInMoved), SongWithMissingSheets("m2.gp", 0), SongWithMissingSheets("m3.gp", 0)];
+        var result = new BatchResult { Files = moved };
+        if (missingInMoved > 0)
+        {
+            result.Notices.Add(BatchProcessor.MissingSheetsNotice(1));
+        }
+
+        SecondPass.Merge(result, FortySongs(5));
+
+        string notice = Assert.Single(result.Notices, text => text.StartsWith(expectedStart, StringComparison.Ordinal));
+        Assert.Contains("not made", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain(BatchProcessor.MissingSheetsNotice(1), result.Notices);
+    }
+
+    [Fact]
+    public void Merge_ASmallRunThatFinished_StillSaysHowManySongsWereNotStarted()
+    {
+        List<FileReport> stoppedRun = [.. SongNames.Select(Stopped)];
+        var result = new BatchResult { Files = [SongWithMissingSheets("a.gp", 0)] };
+        const string folders = "1 folder could not be opened, so its songs were left out: x.";
+        result.Notices.Add(folders);
+
+        SecondPass.Merge(result, stoppedRun);
+
+        Assert.Equal(["Stopped by you: 3 songs were not started. Finished files are kept.", folders], result.Notices);
+    }
+
+    [Fact]
+    public void Merge_CountsTheSongsWithNoNewMusicAndUnclearKeysOfAllSongs()
+    {
+        var repeat = new FileReport { RelativePath = "a.gp", Status = FileStatus.Skipped, Parts = [new PartReport { Status = FileStatus.Skipped, SameAs = "x" }] };
+        var waiting = new FileReport { RelativePath = "b.gp", Status = FileStatus.Skipped, NeedsKeyChoice = true };
+        var stillWaiting = new FileReport { RelativePath = "c.gp", Status = FileStatus.Skipped, NeedsKeyChoice = true };
+        var result = new BatchResult { Files = [Stopped("c.gp")] };
+
+        SecondPass.Merge(result, [repeat, waiting, stillWaiting]);
+
+        Assert.Contains(result.Notices, text => text.StartsWith("1 song added no new music", StringComparison.Ordinal));
+        string keys = Assert.Single(result.Notices, text => text.StartsWith("2 songs have an unclear key", StringComparison.Ordinal));
+        Assert.Equal(NoticeAction.ChooseKeys, result.ActionOf(keys));
+    }
+
     [Fact]
     public void Merge_AfterAProcessRun_CountsAllMadeSongs()
     {

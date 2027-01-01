@@ -36,7 +36,7 @@ public sealed class AudioSongSaver
         }
 
         string folder = Path.Combine(songsFolder, EditorFiles.FromAudioFolder);
-        string path = PlanPath(folder, soundFilePath);
+        string path = PlanPath(songsFolder, folder, soundFilePath);
         if (DragMidi.IsTooLong(path))
         {
             return new AudioSaveResult("", SongSaver.PathTooLongMessage);
@@ -51,12 +51,24 @@ public sealed class AudioSongSaver
         return new AudioSaveResult(path, "");
     }
 
-    /// <summary>The path for the song: the sound file's name, made safe and short, with a number added when the name is taken.</summary>
-    private string PlanPath(string folder, string soundFilePath)
+    /// <summary>The name the song gets in the songs folder, without ".gp" and before a number for a taken name.</summary>
+    /// <param name="songsFolder">The songs folder as it is now; while it is not a full path the name is not cut to fit.</param>
+    public static string PlannedName(string songsFolder, string soundFilePath)
     {
-        string name = Path.GetFileNameWithoutExtension(soundFilePath);
-        name = FileNamer.SafeName(FileNamer.Shorten(name, FileNamer.MaxSongNameLength));
-        name = FileNamer.FitFileName(folder, name, GuitarProWriter.Extension);
+        // The whole name of the sound file stays: the date and the take at its end tell two recordings apart.
+        string name = FileNamer.SafeName(Path.GetFileNameWithoutExtension(soundFilePath));
+        if (FolderProblem(songsFolder).Length > 0)
+        {
+            return name;
+        }
+
+        return FileNamer.FitFileName(Path.Combine(songsFolder, EditorFiles.FromAudioFolder), name, GuitarProWriter.Extension);
+    }
+
+    /// <summary>The path for the song: the planned name, with a number added when it is taken.</summary>
+    private string PlanPath(string songsFolder, string folder, string soundFilePath)
+    {
+        string name = PlannedName(songsFolder, soundFilePath);
         string plannedPath = Path.Combine(folder, name + GuitarProWriter.Extension);
         return FileNamer.ResolveConflict(plannedPath, ExistingFileMode.AddNumber, usedPaths) ?? plannedPath;
     }

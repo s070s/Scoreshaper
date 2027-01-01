@@ -27,4 +27,8 @@
     <ProjectReference Include="..\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GuitarProWizard.Tests" />
+  </ItemGroup>
+
 </Project>

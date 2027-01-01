@@ -352,5 +352,5 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     }
 
     private static byte[] BytesFor(Score score, bool isMidi) =>
-        isMidi ? MidiWriter.ToBytes(score) : EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score));
+        isMidi ? MidiWriter.ToBytes(score) : UsedChords.WriteWithoutTheRest(score, () => EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score)));
 }

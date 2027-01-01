@@ -95,7 +95,7 @@ public sealed class AddonLocatorTests : IDisposable
         AddonLookup lookup = NewLocator().Find(settings);
 
         Assert.Equal(AddonState.Problem, lookup.State);
-        Assert.Equal("Download the add-on again: NAudio.Core.dll is damaged.", lookup.Message);
+        Assert.Equal("Download the add-on again: NAudio.Core.dll is damaged. If the add-on is still being unzipped, wait until that is done and press Check again first.", lookup.Message);
         Assert.Equal("", settings.CheckedAddonVersion);
     }
 
@@ -107,7 +107,7 @@ public sealed class AddonLocatorTests : IDisposable
 
         AddonLookup lookup = NewLocator().Find(new WizardSettings());
 
-        Assert.Equal("Download the add-on again: NAudio.Core.dll is missing.", lookup.Message);
+        Assert.Equal("Download the add-on again: NAudio.Core.dll is missing. If the add-on is still being unzipped, wait until that is done and press Check again first.", lookup.Message);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class AddonLocatorTests : IDisposable
 
         AddonLookup lookup = NewLocator().Find(settings);
 
-        Assert.Equal($"Download the add-on again: {file} is missing.", lookup.Message);
+        Assert.Equal(AddonMessages.Missing(file), lookup.Message);
         Assert.Empty(hashedFiles);
     }
 
@@ -192,7 +192,7 @@ public sealed class AddonLocatorTests : IDisposable
 
         screen.CheckAllAgain();
 
-        Assert.Equal("Download the add-on again: NAudio.Core.dll is damaged.", screen.ProblemText);
+        Assert.Equal(AddonMessages.Damaged(NaudioFile), screen.ProblemText);
         Assert.Equal("", settings.CheckedAddonVersion);
         Assert.Equal(2, saves);
     }
@@ -335,6 +335,40 @@ public sealed class AddonLocatorTests : IDisposable
         InstallAddon(contractVersion: AudioContract.Version);
 
         Assert.Equal(AddonState.Ready, NewLocator().Find(new WizardSettings()).State);
+    }
+
+    [Theory]
+    [InlineData(NaudioFile)]
+    [InlineData(AddonLocator.FileListName)]
+    [InlineData("GuitarProWizard.AudioAddon.dll")]
+    public void AFileThatAnotherProgramHolds_IsNotCalledDamaged_AndIsReadOnTheNextCheck(string held)
+    {
+        InstallAddon();
+        var settings = new WizardSettings();
+
+        using (new FileStream(Path.Combine(AddonFolder, held), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            AddonLookup lookup = NewLocator().Find(settings);
+
+            Assert.Equal(AddonState.Problem, lookup.State);
+            Assert.Equal(AddonMessages.CannotReadNow(held), lookup.Message);
+            Assert.Equal("", settings.CheckedAddonVersion);
+        }
+
+        Assert.Equal(AddonState.Ready, NewLocator().Find(settings).State);
+    }
+
+    [Fact]
+    public void AMainFileHeldAfterTheFullCheck_IsSaidToBeUnreadableJustNow()
+    {
+        InstallAddon();
+        var settings = new WizardSettings();
+        Assert.Equal(AddonState.Ready, NewLocator().Find(settings).State);
+        using var held = new FileStream(Path.Combine(AddonFolder, "GuitarProWizard.AudioAddon.dll"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        AddonLookup lookup = NewLocator().Find(settings);
+
+        Assert.Equal(AddonMessages.CannotReadNow("GuitarProWizard.AudioAddon.dll"), lookup.Message);
     }
 
     private string AddonFolder => Path.Combine(appFolder, AddonLocator.FolderName);

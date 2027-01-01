@@ -9,7 +9,7 @@ using GuitarProWizard.Core.Audio;
 namespace GuitarProWizard.AudioAddon;
 
 /// <summary>
-/// The beats found, the tempo read from them (60 / the median gap, as the research did), and the half and double tempo
+/// The beats found, the tempo read from them (60 / the average of the gaps near the median one), and the half and double tempo
 /// as ready alternatives for the Half / Double fix. Nothing found (silence) is an empty result with tempo 0.
 /// </summary>
 public sealed record BeatResult(TempoChoice Found, TempoChoice Half, TempoChoice Double)
@@ -36,6 +36,9 @@ public static class BeatTracker
     private const double Tiny = 2.2250738585072014e-308;
     private const double SecondsPerMinute = 60;
 
+    // Gaps further than this share from the middle one are missed or extra beats, not the tempo.
+    private const double SteadyGapShare = 0.2;
+
     // np.hanning(5), the smoothing of the beat envelope before trimming.
     private static readonly double[] TrimWindow = [0, 0.5, 1, 0.5, 0];
 
@@ -55,14 +58,25 @@ public static class BeatTracker
         return Describe(beatSeconds, estimate);
     }
 
-    /// <summary>The found tempo (60 / median gap; the estimate when fewer than two beats) with its half and double.</summary>
+    /// <summary>The found tempo (60 / the typical gap; the estimate when fewer than two beats) with its half and double.</summary>
     public static BeatResult Describe(double[] beatSeconds, double estimatedTempo)
     {
-        double tempo = beatSeconds.Length < 2 ? estimatedTempo : SecondsPerMinute / Median([.. beatSeconds.Zip(beatSeconds.Skip(1), (first, second) => second - first)]);
+        double tempo = beatSeconds.Length < 2 ? estimatedTempo : SecondsPerMinute / TypicalGap(beatSeconds);
         var found = new TempoChoice(tempo, beatSeconds);
         var half = new TempoChoice(tempo / 2, [.. beatSeconds.Where((_, index) => index % 2 == 0)]);
         var twice = new TempoChoice(tempo * 2, WithMidpoints(beatSeconds));
         return new BeatResult(found, half, twice);
+    }
+
+    // The average of the gaps near the middle one. The middle one alone is a whole number of the finder's steps, so it jumps
+    // by some percent from one step size to another.
+    private static double TypicalGap(double[] beatSeconds)
+    {
+        double[] gaps = [.. beatSeconds.Zip(beatSeconds.Skip(1), (first, second) => second - first)];
+        double middle = Median(gaps);
+        double[] steady = [.. gaps.Where(gap => Math.Abs(gap - middle) <= SteadyGapShare * middle)];
+        // Two kinds of gaps far apart, in equal numbers, have a middle that is near none of them.
+        return steady.Length > 0 ? steady.Average() : middle;
     }
 
     // Every beat followed by the point halfway to the next beat.

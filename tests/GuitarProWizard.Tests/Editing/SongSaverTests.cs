@@ -73,6 +73,31 @@ public class SongSaverTests
     }
 
     [Fact]
+    public void Save_LeavesOutTheChordNamesNoBeatUses_AndTheSongOnTheScreenKeepsThem()
+    {
+        using var folder = new TempFolder("save");
+        var score = Song(":1 0.6 | 1.6 |");
+        var staff = score.Tracks[0].Staves[0];
+        staff.AddChord("am", new AlphaTab.Model.Chord { Name = "Am", Strings = [0, 1, 2, 2, 0, -1] });
+        staff.AddChord("e", new AlphaTab.Model.Chord { Name = "E5", Strings = [-1, -1, -1, 2, 2, 0] });
+        var first = staff.Bars[0].Voices[0].Beats[0];
+        staff.Bars[1].Voices[0].Beats[0].ChordId = "e";
+        string target = Path.Combine(folder.Path, "chords.gp");
+        List<string> SavedNames()
+        {
+            Assert.Equal("", Saver([]).Save(score, target));
+            var chords = ScoreReader.LoadFile(target).Tracks[0].Staves[0].Chords!;
+            return [.. chords.Keys().Select(id => chords.Get(id)!.Name).Order()];
+        }
+
+        Assert.Equal(["E5"], SavedNames());
+        Assert.Equal(2, staff.Chords!.Keys().Count());
+
+        first.ChordId = "am"; // as Undo of the deletion does
+        Assert.Equal(["Am", "E5"], SavedNames());
+    }
+
+    [Fact]
     public void Save_ANewNameMovesNothingAndTheSongStaysAsItWas()
     {
         using var folder = new TempFolder("save");

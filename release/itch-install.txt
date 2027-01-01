@@ -17,7 +17,7 @@ Audio Add-on (optional, free; turns a recording into a song)
 3. Start ScoreShaper again. ScoreShaper checks the add-on's files itself the first time.
 If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.
 4. Windows may say it protected your PC. Click More info, then Run anyway. The add-on works offline and sends nothing anywhere.
-If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder.
+If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder. If it says it cannot read a file "right now", wait a moment (the file may still be unzipped or checked by your virus scanner), then press Check again.
 To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 
 Needs Windows 10 or 11 (64-bit) on a PC with an Intel or AMD processor; not tested on ARM. No account, no internet.

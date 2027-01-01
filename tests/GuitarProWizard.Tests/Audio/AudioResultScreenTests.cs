@@ -312,7 +312,7 @@ public sealed class AudioResultScreenTests : IDisposable
     {
         Assert.Equal(
             "Tuning: Standard (6 strings). Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked. To play the recording along with it, use Add audio file with start 0.",
-            Screen().SaveLine);
+            Screen().SaveLineFor("C:\\songs"));
     }
 
     /// <summary>
@@ -740,7 +740,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal(("Riff take 2 is ready", "Open in the Editor"), (screen.Title, screen.OpenButtonText));
         string tuning = kind == AudioKind.Drums ? "" : "Tuning: Standard (6 strings). ";
-        Assert.Equal($"{tuning}Later or Open in the Editor{SavedWhere} To play the recording along with it, use Add audio file with start 0.", screen.SaveLine);
+        Assert.Equal($"{tuning}Later or Open in the Editor{SavedWhere} To play the recording along with it, use Add audio file with start 0.", screen.SaveLineFor("C:\\songs"));
     }
 
     [Fact]
@@ -800,7 +800,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
 
-        Assert.EndsWith(" To play the recording along with it, use Add audio file with start 0.35.", screen.SaveLine, StringComparison.Ordinal);
+        Assert.EndsWith(" To play the recording along with it, use Add audio file with start 0.35.", screen.SaveLineFor("C:\\songs"), StringComparison.Ordinal);
     }
     [Fact]
     public void TheLineUnderTheKey_SaysWhetherTheUserChoseIt()

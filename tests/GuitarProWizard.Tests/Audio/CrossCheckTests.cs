@@ -25,6 +25,8 @@ public sealed class CrossCheckTests
     public void Mark_WrongPitchIsUnsureAndKeepsWhatTheSpectrumHeard()
     {
         IReadOnlyList<FoundNote> marked = CrossCheck.Mark([Note(60, 1.0)], [Note(72, 1.02)]);
+        // At the same distance the last way asked names the other pitch.
+        Assert.Equal(76, Assert.Single(CrossCheck.Mark([Note(64, 1.0)], [Note(52, 1.0)], [Note(76, 1.0)])).HeardAsPitch);
 
         FoundNote note = Assert.Single(marked);
         Assert.False(note.Sure);

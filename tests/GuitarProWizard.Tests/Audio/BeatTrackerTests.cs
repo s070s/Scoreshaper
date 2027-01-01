@@ -95,6 +95,22 @@ public sealed class BeatTrackerTests
 
     // --- SS-AU2-BT-TEMPO: beat_this is the main finder, the stage 1 tracker the second opinion and the fallback ---
 
+    [Theory]
+    [InlineData(133)]
+    [InlineData(147)]
+    [InlineData(180)]
+    public void ASteadyTempo_ReadWithTwoStepSizes_IsNotCalledUnsure(double bpm)
+    {
+        double[] Rounded(double step) => [.. EvenBeats(200, 60 / bpm).Select(beat => Math.Round(beat / step) * step)];
+
+        BeatResult first = BeatTracker.Describe(Rounded(0.02), 0);
+        BeatResult second = BeatTracker.Describe(Rounded(512.0 / 22050), 0);
+
+        Assert.Equal(bpm, first.Found.BeatsPerMinute, 0.5);
+        Assert.Equal(bpm, second.Found.BeatsPerMinute, 0.5);
+        Assert.False(BeatThisTempo.Find(Rounded(0.02), [], second).Unsure);
+    }
+
     private static double[] EvenBeats(int count, double gap, double first = 0.5) =>
         [.. Enumerable.Range(0, count).Select(index => first + (index * gap))];
 

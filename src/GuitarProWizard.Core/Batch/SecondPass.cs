@@ -3,12 +3,17 @@ namespace GuitarProWizard.Core.Batch;
 /// <summary>"Move chosen songs" runs only some songs of the last run; here its result gets the other songs back.</summary>
 public static class SecondPass
 {
-    /// <summary>A run of only some songs replaces just those songs; the counts and the failed sentence are made again from all songs.</summary>
+    /// <summary>A run of only some songs replaces just those songs; the counts and the sentences counted from songs are made again from all songs.</summary>
     public static void Merge(BatchResult result, IReadOnlyList<FileReport> lastFiles)
     {
-        // The run's own "songs could not be made" sentence counts only its songs; it is made again from the merged songs below.
+        // The run's own sentences count only its songs; each is made again from the merged songs below.
         string runFailedNotice = result.FailedNotice();
         string runExistingNotice = ExistingFilesSkips.Notice(result.Files);
+        string runStoppedNotice = result.StoppedBecause.Length > 0 || result.WasCancelled ? StoppedNotice(result) : "";
+        string runSheetsNotice = SheetsNotice(result);
+        string runMusicNotice = BatchProcessor.NoNewMusicNotice(result.Files);
+        string runKeysNotice = BatchProcessor.UnclearKeyNotice(result.SongsNeedingKeyChoice.Count());
+        var runFiles = result.Files;
         var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
             .Concat(result.Files)
@@ -32,8 +37,33 @@ public static class SecondPass
             result.NoticeActions[mergedFailedNotice] = NoticeAction.ShowFailed;
         }
 
-        CountExistingFilesAgain(result, runExistingNotice);
+        // A song that waited and was not moved keeps its row with the key list, so it still counts as waiting.
+        int keptWaiting = lastFiles.Count(file => file.NeedsKeyChoice && rerun.Contains(file.RelativePath) && KeepsWaitingRow(file.RelativePath, runFiles));
+        int afterFailed = mergedFailedNotice.Length > 0 ? 1 : 0;
+        Recount(result, runStoppedNotice, StoppedNotice(result), NoticeAction.None, afterFailed);
+        Recount(result, runSheetsNotice, SheetsNotice(result), NoticeAction.None, result.Notices.Count);
+        // "Run again and replace" takes the songs of the joined list, so its notice counts that list too.
+        Recount(result, runExistingNotice, ExistingFilesSkips.Notice(result.Files), NoticeAction.RunAgainAndReplace, result.Notices.Count);
+        Recount(result, runMusicNotice, BatchProcessor.NoNewMusicNotice(result.Files), NoticeAction.None, result.Notices.Count);
+        string mergedKeysNotice = BatchProcessor.UnclearKeyNotice(result.SongsNeedingKeyChoice.Count() + keptWaiting);
+        Recount(result, runKeysNotice, mergedKeysNotice, NoticeAction.ChooseKeys, result.Notices.Count);
     }
+
+    // The number of stopped songs decides, not WasCancelled, which belongs to the small run only.
+    private static string StoppedNotice(BatchResult result)
+    {
+        if (result.StoppedBecause.Length > 0)
+        {
+            return BatchProcessor.DiskStoppedNotice(result);
+        }
+
+        // Songs the disk stopped in an earlier run were not stopped by the user.
+        bool isStoppedByUser = result.Cancelled > 0 && !result.Files.Any(file => file.StoppedByDisk);
+        return isStoppedByUser ? RunSizeNotices.StoppedNotice(result, previewOnly: false) : "";
+    }
+
+    private static string SheetsNotice(BatchResult result) =>
+        result.SheetsMissing > 0 ? BatchProcessor.MissingSheetsNotice(result.SheetsMissing) : "";
 
     /// <summary>
     /// True when a song that waited for a key before this pass gets its row (with its picked key) back: the pass did not reach it, stopped it,
@@ -51,8 +81,8 @@ public static class SecondPass
         return isNotMoved && !report.NeedsKeyChoice;
     }
 
-    /// <summary>"Run again and replace" takes the songs of the joined list, so its notice counts that list too.</summary>
-    private static void CountExistingFilesAgain(BatchResult result, string runNotice)
+    /// <summary>Puts the sentence of the joined list where the run's own one stood, or at <paramref name="newPlace"/> when the run had none.</summary>
+    private static void Recount(BatchResult result, string runNotice, string mergedNotice, NoticeAction action, int newPlace)
     {
         int place = result.Notices.IndexOf(runNotice);
         if (place >= 0)
@@ -61,11 +91,15 @@ public static class SecondPass
             result.NoticeActions.Remove(runNotice);
         }
 
-        string mergedNotice = ExistingFilesSkips.Notice(result.Files);
-        if (mergedNotice.Length > 0)
+        if (mergedNotice.Length == 0)
         {
-            result.Notices.Insert(place >= 0 ? place : result.Notices.Count, mergedNotice);
-            result.NoticeActions[mergedNotice] = NoticeAction.RunAgainAndReplace;
+            return;
+        }
+
+        result.Notices.Insert(Math.Min(place >= 0 ? place : newPlace, result.Notices.Count), mergedNotice);
+        if (action != NoticeAction.None)
+        {
+            result.NoticeActions[mergedNotice] = action;
         }
     }
 
