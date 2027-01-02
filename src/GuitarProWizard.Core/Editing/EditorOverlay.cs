@@ -93,7 +93,7 @@ public static class EditorOverlay
             shapes.AddRange(Selected(placed, scale, wholeBeats, notes));
             shapes.AddRange(Cursor(screen.Cursor, cursorBeat, cursorNote, placed, scale));
             shapes.AddRange(Unsure(screen.Score, unsure, placed, scale));
-            shapes.AddRange(Playing(playing, placed, scale));
+            shapes.AddRange(Playing(screen.Score, playing, placed, scale));
             shapes.AddRange(MarkTips(placed, scale));
             shapes.AddRange(LoopBand(placed, loopBars, isLoopBandFocused, scale));
             if (screen.ShowsBarLengthMarks)
@@ -248,7 +248,7 @@ public static class EditorOverlay
     }
 
     /// <summary>The playing notes, and the play line (a thin line through the sounding beat across the staves of its bar) or the sounding bar.</summary>
-    private static IEnumerable<OverlayShape> Playing(PlayHighlight? playing, PlacedLine placed, double scale)
+    private static IEnumerable<OverlayShape> Playing(Score score, PlayHighlight? playing, PlacedLine placed, double scale)
     {
         if (playing is null)
         {
@@ -261,7 +261,9 @@ public static class EditorOverlay
             yield return Shape(OverlayKind.PlayingNote, placed, spot.Box, scale);
         }
 
-        var staves = placed.Line.Staves.Where(spot => spot.Bar.Index == playing.Bar && beats.Any(beat => beat.Track == spot.Bar.Staff.Track.Index)).ToList();
+        var closedRest = ClosedRestAt(placed.Line, playing.Bar);
+        int boxBar = closedRest?.First ?? playing.Bar;
+        var staves = placed.Line.Staves.Where(spot => spot.Bar.Index == boxBar && beats.Any(beat => beat.Track == spot.Bar.Staff.Track.Index)).ToList();
         if (staves.Count == 0)
         {
             yield break;
@@ -269,11 +271,18 @@ public static class EditorOverlay
 
         double top = staves.Min(spot => spot.Box.Y);
         double bottom = staves.Max(spot => spot.Box.Y + spot.Box.Height);
+        double left = staves.Min(spot => spot.Box.X);
+        double right = staves.Max(spot => spot.Box.X + spot.Box.Width);
         if (playing.Style == PlayLineStyle.Bar)
         {
-            double left = staves.Min(spot => spot.Box.X);
-            double right = staves.Max(spot => spot.Box.X + spot.Box.Width);
             yield return Shape(OverlayKind.PlayBar, placed, new SpotBox(left, top, right - left, bottom - top), scale);
+            yield break;
+        }
+
+        if (closedRest is { } rest)
+        {
+            double passed = (playing.Bar - rest.First + PartOfBarAt(score, playing.LineBeat)) / (rest.Last - rest.First + 1);
+            yield return Shape(OverlayKind.PlayLine, placed, new SpotBox(left + ((right - left) * passed), top, PlayLinePixels / scale, bottom - top), scale);
             yield break;
         }
 
@@ -284,6 +293,24 @@ public static class EditorOverlay
             yield return Shape(OverlayKind.PlayLine, placed, new SpotBox(middle, top, PlayLinePixels / scale, bottom - top), scale);
         }
     }
+
+    /// <summary>The multi-bar rest of the line that holds the bar and is drawn as one box, which is the box of its first bar; null when the bar is drawn on its own.</summary>
+    private static (int First, int Last)? ClosedRestAt(EditorLine line, int bar)
+    {
+        if (bar > line.LastBar)
+        {
+            return null;
+        }
+
+        var boxes = line.Staves.Select(spot => (int)spot.Bar.Index).ToList();
+        int first = boxes.Where(box => box <= bar).DefaultIfEmpty(bar).Max();
+        int last = boxes.Where(box => box > bar).DefaultIfEmpty(line.LastBar + 1).Min() - 1;
+        return last > first ? (first, last) : null;
+    }
+
+    /// <summary>How much of its bar has passed when the beat starts, from 0 to 1.</summary>
+    private static double PartOfBarAt(Score score, BeatPosition? position) =>
+        position is not null && Selection.Find(score, position) is { } beat ? beat.PlaybackStart / beat.Voice.Bar.MasterBar.CalculateDuration() : 0;
 
     private static OverlayShape Shape(OverlayKind kind, PlacedLine placed, SpotBox box, double scale, string tip = "") =>
         new(kind, placed.X + (box.X * scale), placed.Y + (box.Y * scale), box.Width * scale, box.Height * scale, tip);

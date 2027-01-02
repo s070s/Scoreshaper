@@ -98,7 +98,15 @@ public sealed class EditorTransport : IDisposable
     /// <summary>Tracks that are hidden in the Editor are silent when playing (LAY-046).</summary>
     public bool MutesHiddenTracks { get; set; }
 
-    public bool IsPlaying { get; private set; }
+    public bool IsPlaying
+    {
+        get;
+        private set
+        {
+            field = value;
+            screen.KeepsRestsClosed = value;
+        }
+    }
 
     /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
     public bool Loops { get; set; }

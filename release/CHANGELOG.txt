@@ -271,6 +271,7 @@ Editing
 - Windows keep their size for the eye when the Windows display scale changes or the window opens on a screen with another scale.
 - The title of the window names the file that is open in the Editor, and the mouse on the place beside the song's title shows its whole path.
 - The line on the Sound page goes when you switch the sound, so it no longer names a sound bank that is not used.
+- With Multi-bar rests on, a long rest stays closed while the song plays, and the play line moves through its box.
 - Compare finds the right partner when a song has several tracks with the same name and one was deleted or moved.
 - A chord, note, key or section letter typed with a Greek or Cyrillic keyboard is read when its letters look like A, B, E and so on.
 - Chord names no longer lie on a vibrato, 8va, palm mute or similar sign of the same beat, in the Editor and on sheets.

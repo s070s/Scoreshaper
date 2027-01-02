@@ -48,7 +48,10 @@ public sealed class EditorScreen : IDisposable
     private bool needsSettle;
     private bool problemLogged;
     private bool isSyncing;
-    private int openRunDrawn = -1;
+    private const int NoBar = -1;
+    private int openRunDrawn = NoBar;
+    private bool keepsRestsClosed;
+    private bool showsCursorInOpenedRest;
     private bool isRedrawDue;
     private int windowStart = -1;
     private int revisionInLine;
@@ -208,6 +211,20 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar, and open while the cursor is in them; the screen only, the song is never changed.</summary>
     public bool MultiBarRests { get; private set; }
+
+    /// <summary>
+    /// On while the song plays: a multi-bar rest stays one number although the play line moves the cursor through it. Off again, the rest under the cursor opens and
+    /// the next drawing shows the cursor's bar, which can now lie further down.
+    /// </summary>
+    public bool KeepsRestsClosed
+    {
+        get => keepsRestsClosed;
+        set
+        {
+            showsCursorInOpenedRest = keepsRestsClosed && !value;
+            keepsRestsClosed = value;
+        }
+    }
 
     /// <summary>Concert pitch (View menu): every staff is drawn at the sounding pitch instead of its track's written pitch; off by default; the song's notes and written pitches never change.</summary>
     public bool ConcertPitch { get; private set; }
@@ -441,10 +458,10 @@ public sealed class EditorScreen : IDisposable
 
     private bool OpenRunChanged() => MultiBarRests && page is not null && OpenRunStart() != openRunDrawn;
 
-    /// <summary>The first bar of the multi-bar rest the cursor is in, or -1 when Multi-bar rests is off or the cursor's bar is drawn on its own. A change means the bars drawn open or close.</summary>
+    /// <summary>The first bar of the multi-bar rest the cursor is in, or -1 when Multi-bar rests is off, rests stay closed or the cursor's bar is drawn on its own. A change means the bars drawn open or close.</summary>
     private int OpenRunStart()
     {
-        if (!MultiBarRests || Cursor.Bar >= score.MasterBars.Count)
+        if (!MultiBarRests || KeepsRestsClosed || Cursor.Bar >= score.MasterBars.Count)
         {
             return -1;
         }
@@ -785,8 +802,13 @@ public sealed class EditorScreen : IDisposable
         {
             // The cursor went into or out of a multi-bar rest: the bars open or close.
             Forget();
+            if (showsCursorInOpenedRest)
+            {
+                ShowBar(Cursor.Bar);
+            }
         }
 
+        showsCursorInOpenedRest = false;
         EnsureWindow();
         var bitmap = new SKBitmap(WidthPixels, HeightPixels, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
@@ -1443,7 +1465,7 @@ public sealed class EditorScreen : IDisposable
         if (page is null)
         {
             page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices,
-                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests, MultiBarRests ? () => Cursor.Bar : null, ConcertPitch);
+                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests, MultiBarRests ? () => KeepsRestsClosed ? NoBar : Cursor.Bar : null, ConcertPitch);
             openRunDrawn = OpenRunStart();
             windowStart = -1;
         }

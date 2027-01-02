@@ -251,6 +251,103 @@ public class Stage3MultiBarRestTests
         Assert.Equal("", screen.History.UndoText);
     }
 
+    private const double BarMilliseconds = 2000;
+    private const int FirstRestBar = 1;
+    private const int LastRestBar = 16;
+
+    /// <summary>Notes in bar 1, rests in bars 2 to 17 and notes after them, with the rests joined; drawn once.</summary>
+    private static (EditorScreen Screen, EditorTransport Transport) PlayedRest()
+    {
+        var screen = new EditorScreen(new EditorSong(LongRests((1, LastRestBar), (30, 0)), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.SetMultiBarRests(true);
+        screen.Draw().Dispose();
+        return (screen, new EditorTransport(screen));
+    }
+
+    private static List<(int First, int Last, int Boxes)> Lines(EditorScreen screen) =>
+        [.. screen.Placed.Select(placed => (placed.Line.FirstBar, placed.Line.LastBar, placed.Line.Bars.Count))];
+
+    /// <summary>The shape of the play line (or bar) when the song has reached the middle of this bar.</summary>
+    private static OverlayShape PlayShape(EditorScreen screen, EditorTransport transport, int bar, OverlayKind kind = OverlayKind.PlayLine)
+    {
+        transport.Tick((bar * BarMilliseconds) + (BarMilliseconds / 2));
+        return EditorOverlay.Build(screen, null, null, transport.Highlight, null).Single(shape => shape.Kind == kind);
+    }
+
+    [Fact]
+    public void WhileTheSongPlays_TheRestStaysClosed_AndThePlayLineMovesThroughItsBox()
+    {
+        var (screen, transport) = PlayedRest();
+        var closed = Lines(screen);
+
+        Assert.NotNull(transport.Begin().Start);
+        foreach (int bar in new[] { 0, FirstRestBar, 9, LastRestBar + 1 })
+        {
+            Assert.True(transport.Tick((bar * BarMilliseconds) + 10));
+            Assert.Equal(bar, screen.Cursor.Bar);
+            Assert.False(screen.IsRedrawDue);
+        }
+
+        screen.Draw().Dispose();
+        Assert.Equal(closed, Lines(screen));
+        var placed = screen.Placed[0];
+        var box = placed.Line.Bars.Single(spot => spot.Bar == FirstRestBar).Box;
+        double left = placed.X + (box.X * screen.DrawScale);
+        double right = left + (box.Width * screen.DrawScale);
+        double[] places = [left, .. new[] { 2, 9, LastRestBar }.Select(bar => PlayShape(screen, transport, bar).X), right];
+        Assert.Equal(places.Distinct().Order(), places);
+    }
+
+    [Fact]
+    public void WhileTheSongPlays_PlayLineAsABar_ColoursTheWholeBoxOfTheRest()
+    {
+        var (screen, transport) = PlayedRest();
+        transport.LineStyle = PlayLineStyle.Bar;
+        transport.Begin();
+
+        var inFirst = PlayShape(screen, transport, FirstRestBar, OverlayKind.PlayBar);
+        var inLast = PlayShape(screen, transport, LastRestBar, OverlayKind.PlayBar);
+
+        Assert.Equal((inFirst.X, inFirst.Width), (inLast.X, inLast.Width));
+    }
+
+    [Fact]
+    public void AfterPauseInTheRest_ItIsOpenWithTheBarInView_AndPlayClosesItAgain()
+    {
+        var (screen, transport) = PlayedRest();
+        screen.SetViewport(1100, 250, 1);
+        screen.Draw().Dispose();
+        transport.Begin();
+        transport.Tick((9 * BarMilliseconds) + 10);
+
+        transport.Pause();
+
+        Assert.True(screen.IsRedrawDue);
+        screen.Draw().Dispose();
+        Assert.Contains(screen.Placed.SelectMany(placed => placed.Line.Bars), spot => spot.Bar == 9);
+        Assert.False(screen.ShowCursor());
+
+        transport.Begin();
+        Assert.True(screen.IsRedrawDue);
+        screen.Draw().Dispose();
+        Assert.Equal(FirstRestBar, screen.Placed.SelectMany(placed => placed.Line.Bars).Select(spot => spot.Bar).Where(bar => bar <= LastRestBar).Max());
+    }
+
+    [Fact]
+    public void WhileATakeIsWrittenIntoTheScore_TheRestOpensAsWithoutPlaying()
+    {
+        var (screen, transport) = PlayedRest();
+        transport.Begin();
+        screen.KeepsRestsClosed = false;
+
+        transport.Tick((9 * BarMilliseconds) + 10);
+
+        Assert.True(screen.IsRedrawDue);
+        screen.Draw().Dispose();
+        Assert.Contains(screen.Placed.SelectMany(placed => placed.Line.Bars), spot => spot.Bar == 9);
+    }
+
     private static string Times(string bar, int count) => string.Concat(Enumerable.Repeat(bar + " ", count));
 
     // Each part is bars with notes and then empty bars; the song ends with one more bar with notes.
