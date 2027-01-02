@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace GuitarProWizard.Core.Music;
 
 /// <summary>
@@ -6,8 +8,8 @@ namespace GuitarProWizard.Core.Music;
 /// </summary>
 public static class Counts
 {
-    /// <summary>The count and its noun: "1 note", "3 notes" (the plural adds s).</summary>
-    public static string Of(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+    /// <summary>The count and its noun: "1 note", "3 notes", "1,162 notes" (the plural adds s).</summary>
+    public static string Of(int count, string noun) => count == 1 ? $"1 {noun}" : string.Create(CultureInfo.InvariantCulture, $"{count:N0} {noun}s");
 
     /// <summary>The items as a list in words: "a", "a and b", "a, b and c"; "" for none.</summary>
     public static string Listed(IReadOnlyList<string> items) =>

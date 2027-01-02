@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -7,6 +8,12 @@ namespace GuitarProWizard.Tests.Editing;
 [Collection(AlphaTabCollection.Name)]
 public class TicksAndCountsTests
 {
+    [Theory]
+    [InlineData(1, "1 song")]
+    [InlineData(999, "999 songs")]
+    [InlineData(1162, "1,162 songs")]
+    public void ACountAboveAThousand_HasAComma(int count, string expected) => Assert.Equal(expected, Counts.Of(count, "song"));
+
     [Fact]
     public void OnlyALineThatCanBeOnOrOff_SaysSo()
     {

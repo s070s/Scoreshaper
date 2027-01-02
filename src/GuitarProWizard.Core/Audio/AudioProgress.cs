@@ -113,5 +113,5 @@ public sealed class AudioProgress
     }
 
     private static string ElapsedText(TimeSpan elapsed) =>
-        elapsed.TotalSeconds < 1 ? "under 1 s" : $"{Math.Round(elapsed.TotalSeconds)} s";
+        elapsed.TotalSeconds < 1 ? "under 1 s" : TimeEstimator.FormatDuration(elapsed);
 }

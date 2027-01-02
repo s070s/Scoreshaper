@@ -35,7 +35,7 @@ public class RunInfoTextsTests
     {
         string line = RunInfoTexts.ExpectedLine(Songs(seconds), SongSize * SongsPerSecond, null);
 
-        Assert.Equal($"Process takes {char.ToLowerInvariant(expectedTime[0])}{expectedTime[1..]} for {seconds} songs on this PC", line);
+        Assert.Equal($"Process takes {char.ToLowerInvariant(expectedTime[0])}{expectedTime[1..]} for {seconds:N0} songs on this PC", line);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class RunInfoTextsTests
     }
 
     [Theory]
-    [InlineData(1162, "First guess for 1162 songs: at least about 20 minutes.")]
+    [InlineData(1162, "First guess for 1,162 songs: at least about 20 minutes.")]
     [InlineData(1, "First guess for 1 song: at least a few seconds.")]
     public void ExpectedLine_BeforeAMeasuredRun_SaysThatItGuesses(int songs, string start)
     {

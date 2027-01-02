@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -184,7 +185,7 @@ public sealed partial class AudioViewModel
     private void ShowResult(AudioResultScreen screenResult, TimeSpan took)
     {
         Result = screenResult;
-        TookText = $"Took {Math.Round(took.TotalSeconds)} s";
+        TookText = $"Took {TimeEstimator.FormatDuration(took)}";
         SaveProblem = "";
         // The list itself is announced once per result: replacing it while a choice is being made would break the choice.
         OnPropertyChanged(nameof(TimeSignatureNames));

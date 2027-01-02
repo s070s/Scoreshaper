@@ -149,6 +149,15 @@ public sealed class RunSizeNoticesTests
         Assert.Equal("", RunSizeNotices.HeldNoteLine(new BatchResult { Files = [Song()] }));
     }
 
+    [Fact]
+    public void HeldNoteLine_ReadsACountWithAComma()
+    {
+        var song = Song();
+        song.Warnings.Add($"1,162 {BeatChunker.LeftOutCutsText}");
+
+        Assert.StartsWith("Held notes inside a bar are not cut: 1,162 cuts in 1 song were left out", RunSizeNotices.HeldNoteLine(new BatchResult { Files = [song] }));
+    }
+
     [Theory]
     [InlineData(true, false, 2)]
     [InlineData(true, true, 0)]

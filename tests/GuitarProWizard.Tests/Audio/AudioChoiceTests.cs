@@ -136,6 +136,19 @@ public sealed class AudioChoiceTests
         Assert.Equal(AudioStepState.Waiting, progress.Rows[1].State);
     }
 
+    [Theory]
+    [InlineData(59, "59 s")]
+    [InlineData(60, "1 min 0 s")]
+    [InlineData(394, "6 min 34 s")]
+    public void ALongStep_ShowsItsMinutes(double seconds, string expected)
+    {
+        var progress = new AudioProgress(AudioKind.Drums);
+
+        progress.Apply(Finished(AudioStepNames.Reading, seconds, "x", 1), TimeSpan.FromSeconds(seconds));
+
+        Assert.Equal(expected, progress.Rows[0].TimeText);
+    }
+
     [Fact]
     public void FastStep_ShowsUnderOneSecond()
     {

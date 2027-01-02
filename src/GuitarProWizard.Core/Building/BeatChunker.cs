@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
@@ -110,7 +111,7 @@ public static class BeatChunker
         if (leftOutCuts > 0)
         {
             string cutsText = leftOutCuts == 1 ? LeftOutOneCutText : LeftOutCutsText;
-            song.Warnings.Add($"{leftOutCuts} {cutsText}");
+            song.Warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{leftOutCuts:N0} {cutsText}"));
         }
 
         ScoreFacts.FinishChanges(score);

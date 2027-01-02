@@ -220,6 +220,8 @@ Editing
 - Messages name bars and beats as the status line does.
 - Check song no longer calls triplets with grace notes incomplete.
 - A value still being typed is asked about when the window closes after a run has stopped.
+- The search in the preset list takes several words in any order, such as "midi to guitar pro".
+- "Use the built-in bank" and "Reset all settings" count also while a new sound bank is still being checked.
 - A notice says when settings or presets could not be read, and the same damaged file is copied only once.
 - The Tab key reaches each box before its button.
 - Help texts about the Demo limit, the sound of Play, printing parts and new drum tracks are corrected.
@@ -1618,6 +1620,7 @@ Results
 - The question before a very large run is not asked again in the middle of it.
 - A song renamed while it waits in the watch folder no longer gives "No songs found".
 - Move chosen songs names the songs that are no longer in the songs folder.
+- The Audio page writes long times in minutes and seconds, and counts above 999 have a comma everywhere.
 - A line beside the search box says how many songs are left, also to a screen reader.
 - A catalogue of a stopped run says how many songs it holds.
 - A short first bar is still a pickup when its time signature comes back here and there later.

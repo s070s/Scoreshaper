@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -13,7 +14,7 @@ public static partial class RunSizeNotices
     /// <summary>Process asks before writing more files than this.</summary>
     public const int AskAboveFiles = 2000;
 
-    [GeneratedRegex(@"(\d+) (?:" + BeatChunker.LeftOutCutsText + "|" + BeatChunker.LeftOutOneCutText + ")")]
+    [GeneratedRegex(@"([\d,]+) (?:" + BeatChunker.LeftOutCutsText + "|" + BeatChunker.LeftOutOneCutText + ")")]
     private static partial Regex LeftOutCutsPattern();
 
     /// <summary>
@@ -73,7 +74,7 @@ public static partial class RunSizeNotices
         {
             // The songs that were not reached are in no plan, so the number is only the least Process will write.
             int looked = preview.Files.Count(file => file.Status != FileStatus.Cancelled);
-            return $"Process will write at least {Count(files, "file")}: the Preview was stopped after {looked.ToString("N0", CultureInfo.InvariantCulture)} of {Count(preview.Files.Count, "song")}.";
+            return $"Process will write at least {Counts.Of(files, "file")}: the Preview was stopped after {looked.ToString("N0", CultureInfo.InvariantCulture)} of {Counts.Of(preview.Files.Count, "song")}.";
         }
 
         var songsToWrite = preview.Files.Where(file => PlannedFilesOf(file) > 0).ToList();
@@ -81,8 +82,8 @@ public static partial class RunSizeNotices
         int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
         string about = songLimit == null ? "" : "about ";
         // A song whose PDF is the only new file has no part to count.
-        string partsText = parts == 0 ? "" : $", {Count(parts, "part")}";
-        return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}{partsText}).";
+        string partsText = parts == 0 ? "" : $", {Counts.Of(parts, "part")}";
+        return $"Process will write {about}{Counts.Of(files, "file")} ({Counts.Of(songs, "song")}{partsText}).";
     }
 
     /// <summary>
@@ -103,13 +104,13 @@ public static partial class RunSizeNotices
 
     /// <summary>The question in the middle of a run that reaches the limit without a Preview having shown it.</summary>
     public static string MidRunAskText(int filesWritten, string saveFolder) =>
-        $"This run has written {Count(filesWritten, "file")} and would write more into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
+        $"This run has written {Counts.Of(filesWritten, "file")} and would write more into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
 
     public static string StoppedLine(int filesWritten) =>
-        $"You stopped the run before it wrote more files: {Count(filesWritten, "file")} {(filesWritten == 1 ? "was" : "were")} written, the rest was not.";
+        $"You stopped the run before it wrote more files: {Counts.Of(filesWritten, "file")} {(filesWritten == 1 ? "was" : "were")} written, the rest was not.";
 
     public static string AskText(int fileCount, string saveFolder) =>
-        $"This will write {Count(fileCount, "file")} into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
+        $"This will write {Counts.Of(fileCount, "file")} into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";
 
     /// <summary>
     /// "Every N beats" never cuts a held note, so some cuts are left out and those parts are longer; each song says so in
@@ -131,13 +132,13 @@ public static partial class RunSizeNotices
             return "";
         }
 
-        return $"Held notes inside a bar are not cut: {Count(cuts, "cut")} in {Count(songs, "song")} {(cuts == 1 ? "was" : "were")} left out, so those parts are longer than the beats you asked for.";
+        return $"Held notes inside a bar are not cut: {Counts.Of(cuts, "cut")} in {Counts.Of(songs, "song")} {(cuts == 1 ? "was" : "were")} left out, so those parts are longer than the beats you asked for.";
     }
 
     private static int CutsLeftOutIn(string warning)
     {
         Match match = LeftOutCutsPattern().Match(warning);
-        return match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        return match.Success ? int.Parse(match.Groups[1].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture) : 0;
     }
 
     private static int PlannedFilesOf(FileReport file) =>
@@ -146,7 +147,4 @@ public static partial class RunSizeNotices
     // A preview part with something to write is Pending; a skipped name is only a file name, a planned one is a full path.
     private static int PlannedFilesOf(PartReport part) =>
         part.Status == FileStatus.Pending ? part.Outputs.Count(Path.IsPathRooted) : 0;
-
-    private static string Count(int number, string word) =>
-        $"{number.ToString("N0", CultureInfo.InvariantCulture)} {word}{(number == 1 ? "" : "s")}";
 }

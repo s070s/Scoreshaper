@@ -200,7 +200,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
     private static string DescribeReading(AudioSamples sound, bool isDrums)
     {
-        string length = $"{Math.Round(sound.Seconds)} s of sound";
+        string length = $"{TimeEstimator.FormatDuration(TimeSpan.FromSeconds(sound.Seconds))} of sound";
         return AudioChoice.WithChannelsNote(AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length, sound.SourceChannels);
     }
 
