@@ -43,7 +43,7 @@
           <DataTemplate DataType="{x:Type vm:ToolbarChoice}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="{Binding Label}" FontSize="12" />
-              <TextBlock Text="{Binding KeyHint}" FontSize="10" Opacity="0.6" Margin="6,0,0,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding KeyHint}" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
           </DataTemplate>
         </ToggleButton.ContentTemplate>

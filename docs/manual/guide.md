@@ -911,7 +911,7 @@ A tool's window opens at the right edge of the Editor, on the same screen, and m
 
 **Find a tool** (**Ctrl+Q**, the first line of **Tools**) lists every tool and every other line of the menu bar (**Undo**, **Paste**,
 **Zoom in**, **Mute track** and the rest), each with its key, also one you chose yourself in **All settings**, **Editor keys**; the column beside the name says the
-tool group or the menu. A tool that is also a menu line shows once. Type words of the name: names that start with them come first,
+tool group or the menu. A tool that is also a menu line shows once. Type words of the name: a line with exactly the typed name comes first, then names that start with them,
 then names that hold them, then lines found by their group, key words or other everyday words, such as PDF; among equal matches the ones you ran lately from the box come
 first. **Up** and **Down** choose, **Enter** or a double click does what the menu line does. A line that cannot work now is greyed, and
 the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first."). A screen reader says the
@@ -2871,6 +2871,7 @@ details, nothing personal). Comments there are public, so please do not paste lo
 - Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
   The notice above the results and the count at the end of a run are announced.
 - Every key of the main window and of the Editor is listed under [All the keys](#all-the-keys).
+- To make everything in ScoreShaper larger, raise the display scale in Windows: **Settings**, **System**, **Display**, **Scale**.
 - **Insert** is the command key of Narrator and NVDA, so a screen reader takes it before the Editor does. In NVDA press **Insert** twice quickly, or
   **NVDA+F2** and then the key. In Narrator press **Narrator+3** (standard layout) and then the key, or let only **Caps Lock** be the Narrator key in the
   Windows settings. You can also give the actions other keys in **All settings**, **Editor keys**. **Insert mode**, **Insert bar**, **Add track** and, in

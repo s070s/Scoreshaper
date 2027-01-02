@@ -52,7 +52,7 @@ public sealed class SongOverview(EditorScreen screen)
     public const double MarkRowHeight = 10;
 
     /// <summary>The band under the marks that holds the marker names; it is there only while the song has a marker.</summary>
-    public const double LabelRowHeight = 10;
+    public const double LabelRowHeight = 16;
 
     private const double WantedRowHeight = 8;
     private const double SmallestRowHeight = 2;
@@ -136,10 +136,6 @@ public sealed class SongOverview(EditorScreen screen)
 
     /// <summary>How many cells (track and bar) hold a selected beat or note.</summary>
     public int SelectedCells => selected.Sum(row => row.Count(isSelected => isSelected));
-
-    public bool IsFilled(int track, int bar) => filled[track][bar];
-
-    public OverviewMarks MarksAt(int bar) => marks[bar];
 
     public IReadOnlyList<BarRun> FilledRuns(int track) => RunsOf(filled[track]);
 

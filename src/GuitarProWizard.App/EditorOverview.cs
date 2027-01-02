@@ -29,7 +29,7 @@ public sealed class EditorOverview : FrameworkElement
     private const double RowGap = 1;
     private const double CursorThickness = 1.5;
     private const int MarkLanes = 5;
-    private const double LabelFontSize = 8;
+    private const double LabelFontSize = 12;
 
     private double measuredHeight;
 
