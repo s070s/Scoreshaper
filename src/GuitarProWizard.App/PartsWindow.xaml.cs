@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using System.Windows;
 using System.Windows.Controls;
 using AlphaTab.Model;
@@ -46,10 +47,10 @@ public partial class PartsWindow : Window
         }
 
         TrackList.Children.Clear();
-        foreach (var track in score.Tracks)
+        foreach (var (track, name) in score.Tracks.Zip(ShownTrackNames.Of(score)))
         {
-            var box = new CheckBox { Content = NameText.Of(track.Name), IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
-            System.Windows.Automation.AutomationProperties.SetName(box, track.Name);
+            var box = new CheckBox { Content = NameText.Of(name), IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
+            System.Windows.Automation.AutomationProperties.SetName(box, name);
             box.Click += OnTrackClick;
             TrackList.Children.Add(box);
         }

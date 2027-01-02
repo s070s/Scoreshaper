@@ -179,7 +179,7 @@ public sealed class WindowsAndKeysFixTests
     public void NamesInTheWindows_StandInATextBlockThatWraps()
     {
         Assert.Contains("TextWrapping = TextWrapping.Wrap", AppSource.File("NameText.cs"));
-        Assert.Contains("NameText.Of(track.Name)", AppSource.File("PartsWindow.xaml.cs"));
+        Assert.Contains("NameText.Of(name)", AppSource.File("PartsWindow.xaml.cs"));
         Assert.Contains("NameText.Of(choice)", AppSource.File("ToolDialog.xaml.cs"));
         Assert.Contains("NameText.Of(name)", AppSource.File("PartBoxes.cs"));
     }

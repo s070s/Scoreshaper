@@ -2,6 +2,8 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Pitch;
 
+using GuitarProWizard.Core.Music;
+
 /// <summary>
 /// The chords of a track that one hand could hold before a change of pitch or tuning and cannot after it. Open strings, dead notes and
 /// harmonics need no finger in the measure. Take it with <see cref="Before"/>, change the song, then ask for the <see cref="Sentence"/>.
@@ -42,7 +44,7 @@ internal sealed class ChordReach
         string remedy = isNewTuning ? "choose another tuning" : "move the song by another amount";
         string chords = lost.Count == 1 ? "1 chord" : $"{lost.Count} chords";
         string them = lost.Count == 1 ? "it" : "them";
-        return $"Track \"{track.Name}\": {chords} cannot be reached by one hand {after}, first in bar {firstBar}. Check {them} in the Editor or {remedy}.";
+        return $"Track \"{ShownTrackNames.Of(track)}\": {chords} cannot be reached by one hand {after}, first in bar {firstBar}. Check {them} in the Editor or {remedy}.";
     }
 
     private static int StretchOf(Beat beat) =>

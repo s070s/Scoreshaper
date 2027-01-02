@@ -122,7 +122,7 @@ internal sealed class NoteRefretter
         // Strings added or taken off at the low end: a note starts from the string with the same open pitch, not the same number.
         int stringShift = SetTuningCommand.MatchedShift(Tunings.LowToHigh(staff), Tunings.LowToHigh(targetStaff));
         var placer = new StringPlacer(
-            staff, staff.Track.Name ?? "", 0, openPitches, BarRules.HighestFret(targetStaff), stringShift, (int)targetStaff.TranspositionPitch);
+            staff, ShownTrackNames.Of(staff.Track), 0, openPitches, BarRules.HighestFret(targetStaff), stringShift, (int)targetStaff.TranspositionPitch);
         try
         {
             foreach (var (note, placement) in placer.PlaceAll())

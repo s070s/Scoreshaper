@@ -3,6 +3,8 @@ using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
+using GuitarProWizard.Core.Music;
+
 /// <summary>
 /// The push: lays one voice of one staff out again from a bar on, after the caller changed the beats of that bar
 /// (<see cref="Start"/>: a beat put in, a beat made longer). What no longer fits a bar moves on to the next bar, until
@@ -502,9 +504,7 @@ internal sealed class VoiceFlow
     /// <summary>"Bar 3 of Guitar": names the place in a refusal.</summary>
     private static string BarName(Bar bar)
     {
-        var track = bar.Staff.Track;
-        string trackName = string.IsNullOrWhiteSpace(track.Name) ? $"track {track.Index + 1}" : track.Name;
-        return $"Bar {bar.Index + 1} of {trackName}";
+        return $"Bar {bar.Index + 1} of {ShownTrackNames.Of(bar.Staff.Track)}";
     }
 
     /// <summary>The voice of the bar has no notes (or is an empty voice).</summary>

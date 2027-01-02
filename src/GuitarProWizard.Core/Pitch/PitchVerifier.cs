@@ -97,7 +97,7 @@ public sealed class PitchVerifier
 
     private static string Difference(Score score, NoteFact wanted, NoteFact found)
     {
-        string track = score.Tracks.Count > wanted.Track ? score.Tracks[wanted.Track].Name ?? "" : "";
+        string track = score.Tracks.Count > wanted.Track ? ShownTrackNames.Of(score.Tracks[wanted.Track]) : "";
         string what = wanted.Pitch != found.Pitch
             ? $"expected {PitchName(wanted.Pitch)} but found {PitchName(found.Pitch)}"
             : $"a playing technique changed (\"{wanted.Techniques}\" became \"{found.Techniques}\")";
@@ -125,7 +125,7 @@ public sealed class PitchVerifier
                 bool keepsTuning = family is InstrumentFamily.Guitars or InstrumentFamily.Bass;
                 if (keepsTuning && expectedTunings.TryGetValue((trackIndex, staffIndex), out int[]? tuning) && !Tunings.LowToHigh(staff).SequenceEqual(tuning))
                 {
-                    return $"Pitch check failed: track \"{track.Name}\" did not get its new tuning.";
+                    return $"Pitch check failed: track \"{ShownTrackNames.Of(track)}\" did not get its new tuning.";
                 }
 
                 if (!fretLimits.TryGetValue((trackIndex, staffIndex), out int fretLimit))
@@ -133,7 +133,7 @@ public sealed class PitchVerifier
                     continue;
                 }
 
-                string problem = CheckFrets(staff, track.Name ?? "", fretLimit);
+                string problem = CheckFrets(staff, ShownTrackNames.Of(track), fretLimit);
                 if (problem.Length == 0)
                 {
                     problem = CheckVoices(staff, trackIndex, staffIndex);
@@ -184,7 +184,7 @@ public sealed class PitchVerifier
         {
             if (!oldClashes.Contains(meeting))
             {
-                string trackName = staff.Track.Name ?? "";
+                string trackName = ShownTrackNames.Of(staff.Track);
                 return $"Pitch check failed in bar {meeting.Bar + 1}, track \"{trackName}\": two notes at the same time are on string {StaffPitch.Label(staff, stringNumber)}.";
             }
         }

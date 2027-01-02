@@ -185,7 +185,13 @@ public static class SongCompare
         pairs = [.. pairs.OrderBy(pair => pair.First.TrackIndex)];
 
         var differences = pairs.Count == 0 ? [] : CompareBars(pairs);
-        return new SongComparison(differences, firstTracks.Select(track => track.Name).ToList(), secondTracks.Select(track => track.Name).ToList(), pairs.Count, "");
+        return new SongComparison(differences, ShownNames(first, firstTracks), ShownNames(second, secondTracks), pairs.Count, "");
+    }
+
+    private static List<string> ShownNames(Score score, List<TrackMusic> tracks)
+    {
+        var names = ShownTrackNames.Of(score);
+        return [.. tracks.Select(track => names[track.TrackIndex])];
     }
 
     /// <summary>Pairs each track of the first song, in order, with the first track left in the second one whose name belongs to it; both leave their list.</summary>

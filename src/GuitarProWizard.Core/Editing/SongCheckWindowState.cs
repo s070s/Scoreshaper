@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>One line of the Song check window: the kind, where it is (track name, bar and voice counted from 1) and what is wrong.</summary>
@@ -97,6 +99,7 @@ public sealed class SongCheckWindowState
         var problems = onlyBarLengths ? SongCheck.BarLengths(screen.Score) : SongCheck.Run(screen.Score);
         Total = problems.Count;
         CanFix = problems.Any(problem => problem.IsFixable);
-        Rows = [.. problems.Take(SongCheck.MostLines).Select(problem => new SongCheckRow(problem, screen.Score.Tracks[problem.TrackIndex].Name))];
+        var names = ShownTrackNames.Of(screen.Score);
+        Rows = [.. problems.Take(SongCheck.MostLines).Select(problem => new SongCheckRow(problem, names[problem.TrackIndex]))];
     }
 }

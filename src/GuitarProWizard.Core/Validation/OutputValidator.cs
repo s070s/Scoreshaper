@@ -63,7 +63,7 @@ public static class OutputValidator
         string named = numbers.Count > MostBarsNamed
             ? $"{string.Join(", ", numbers.Take(MostBarsNamed))} and {(numbers.Count - MostBarsNamed).ToString(CultureInfo.InvariantCulture)} more"
             : Counts.Listed(numbers);
-        string tracks = string.Join(", ", trackNumbers.Select(number => TrackName(score.Tracks[number])));
+        string tracks = string.Join(", ", trackNumbers.Select(number => ShownTrackNames.Of(score.Tracks[number])));
         string sentence = bars.Count == 1
             ? $"Bar {named} holds more notes than its time signature allows ({tracks}), so its end sounds together with the next bar."
             : $"Bars {named} hold more notes than their time signatures allow ({tracks}), so their ends sound together with the bars that follow.";
@@ -77,8 +77,6 @@ public static class OutputValidator
         return beats.Take(lastWithNotes + 1).Sum(BarRules.WrittenLength);
     }
 
-    private static string TrackName(Track track) => string.IsNullOrWhiteSpace(track.Name) ? $"Track {track.Index + 1}" : track.Name;
-
     /// <summary>
     /// Notes no instrument can play: a fret above the highest fret, or a pitch outside 0-127. The song is still read;
     /// the warnings say which tracks to look at.
@@ -88,7 +86,7 @@ public static class OutputValidator
         var warnings = new List<string>();
         foreach (var track in score.Tracks)
         {
-            string name = TrackName(track);
+            string name = ShownTrackNames.Of(track);
             var notes = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion).ToList();
             // A piano or a singer can have strings in the file, but nobody plays their frets.
             bool playsOnStrings = InstrumentFamilies.PlaysOnStrings(track);

@@ -326,7 +326,7 @@ public sealed class TextTabReaderTests : IDisposable
         var opened = EditorSongs.Open(path, "", "");
 
         Assert.Null(opened.Song);
-        Assert.Equal("There is no tab in this file.", opened.Message);
+        Assert.Equal("words.txt: There is no tab in this file.", opened.Message);
     }
 
     [Fact]

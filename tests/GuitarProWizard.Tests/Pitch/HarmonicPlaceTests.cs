@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
 
@@ -55,7 +56,7 @@ public sealed class HarmonicPlaceTests
         var (song, warnings) = Retune(":4 (4.5{nh} 2.4 2.3) r r r |", EbStandard);
 
         Assert.Equal([(2, 1, HarmonicType.Artificial), (3, 3, HarmonicType.None), (4, 3, HarmonicType.None)], Places(song).Order().ToList());
-        Assert.Equal($"Track \"{song.Tracks[0].Name}\": {OneArtificial}", Assert.Single(warnings));
+        Assert.Equal($"Track \"{ShownTrackNames.Of(song.Tracks[0])}\": {OneArtificial}", Assert.Single(warnings));
     }
 
     [Fact]

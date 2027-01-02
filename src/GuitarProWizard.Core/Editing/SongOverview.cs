@@ -4,6 +4,8 @@ using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
+using GuitarProWizard.Core.Music;
+
 /// <summary>What changes at a bar compared with the bar before it (the strip draws a small mark for each).</summary>
 [Flags]
 public enum OverviewMarks
@@ -201,7 +203,7 @@ public sealed class SongOverview(EditorScreen screen)
             changes.Add("jump");
         }
 
-        string tip = y < TopHeight ? $"Bar {cell.Bar + 1}" : $"{screen.Score.Tracks[cell.Track].Name}, bar {cell.Bar + 1}";
+        string tip = y < TopHeight ? $"Bar {cell.Bar + 1}" : $"{ShownTrackNames.Of(screen.Score.Tracks[cell.Track])}, bar {cell.Bar + 1}";
         return changes.Count > 0 ? $"{tip} ({string.Join(", ", changes)})" : tip;
     }
 

@@ -65,7 +65,7 @@ public sealed class SongFacts
             Artist = score.Artist ?? "",
             Album = score.Album ?? "",
             Key = KeyFinder.Find(score),
-            TuningText = string.Join("; ", tuningTracks.Select(track => $"{track.Name}: {TuningName(track)}")),
+            TuningText = string.Join("; ", tuningTracks.Select(track => $"{ShownTrackNames.Of(track)}: {TuningName(track)}")),
             TuningNames = tuningTracks.Select(TuningName).Distinct().ToList(),
             MainTempo = (int)Math.Round(timing.MainTempo),
             LowestTempo = (int)Math.Round(timing.LowestTempo),

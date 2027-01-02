@@ -132,7 +132,7 @@ public static class TextTabWriter
     internal static string HeadingOf(Track track)
     {
         string name = string.Concat(track.Name.Where(letter => !char.IsControl(letter))).Trim();
-        return name.Length > 0 ? name : $"Track {track.Index + 1}";
+        return ShownTrackNames.OrNumber(track, name);
     }
 
     /// <summary>The text tab of the track: every bar, in rows. Throws <see cref="ArgumentException"/> for a track without strings (<see cref="StringedStaff"/> says which).</summary>

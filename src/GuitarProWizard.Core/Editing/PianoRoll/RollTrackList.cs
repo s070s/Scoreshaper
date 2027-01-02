@@ -2,7 +2,9 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>One line of the roll's track list (FR-S07): the track's place in the song (0-based), its name, whether its notes are shown, and whether it is the active track.</summary>
+using GuitarProWizard.Core.Music;
+
+/// <summary>One line of the roll's track list (FR-S07): the track's place in the song (0-based), its shown name, whether its notes are shown, and whether it is the active track.</summary>
 public sealed record RollTrackRow(int Index, string Name, bool IsShown, bool IsActive, bool IsDrums);
 
 /// <summary>
@@ -13,9 +15,12 @@ public sealed record RollTrackRow(int Index, string Name, bool IsShown, bool IsA
 public static class RollTrackList
 {
     /// <summary>The lines of the list, in song order; <paramref name="shownTracks"/> are the Editor's shown tracks and <paramref name="activeTrack"/> the track the roll edits.</summary>
-    public static List<RollTrackRow> RowsOf(Score score, IReadOnlyList<int> shownTracks, int activeTrack) =>
-        [.. score.Tracks.Select((track, index) => new RollTrackRow(
-            index, track.Name, shownTracks.Contains(index) || index == activeTrack, index == activeTrack, RollDrumRows.IsDrumView(track.Staves[0])))];
+    public static List<RollTrackRow> RowsOf(Score score, IReadOnlyList<int> shownTracks, int activeTrack)
+    {
+        var names = ShownTrackNames.Of(score);
+        return [.. score.Tracks.Select((track, index) => new RollTrackRow(
+            index, names[index], shownTracks.Contains(index) || index == activeTrack, index == activeTrack, RollDrumRows.IsDrumView(track.Staves[0])))];
+    }
 
     /// <summary>
     /// The shown tracks after the eye of a track was clicked: a shown track is hidden and a hidden one shown, except that the active track stays shown.

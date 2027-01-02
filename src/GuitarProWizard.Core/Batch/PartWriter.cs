@@ -122,7 +122,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         {
             SongFamilies.Remember(score, trackFamilies ?? []);
             report.Warnings.AddRange(TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit, songBars));
-            report.Tracks = string.Join(", ", score.Tracks.Select(track => track.Name));
+            report.Tracks = string.Join(", ", ShownTrackNames.Of(score));
             // Track operations change the tracks and notes on purpose; the plan is now the changed score.
             expected = new ExpectedContent(part.Bars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
             // The tracks may no longer be the group's tracks, so the sheet decides the families on the part.

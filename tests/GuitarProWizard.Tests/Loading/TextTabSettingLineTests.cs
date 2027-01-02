@@ -109,7 +109,7 @@ public sealed class TextTabSettingLineTests
         var opened = EditorSongs.Open(path, folder.Path, folder.Path);
 
         Assert.Null(opened.Song);
-        Assert.Equal(TextTabReader.NoTab, opened.Message);
+        Assert.Equal($"song.tab: {TextTabReader.NoTab}", opened.Message);
     }
 
     [Fact]

@@ -605,7 +605,7 @@ public sealed partial class SongProcessor
             {
                 // The buyer's own wording for the tuning ("Drop D" stays "Drop D" on a 7-string), not the name of its lowest string.
                 string newTuningText = Tunings.RetuneName(plan.NewTunings[place].LowToHigh, Tunings.IsBass(track));
-                lines.Add($"{track.Name}: {oldTunings[place]} → {newTuningText}");
+                lines.Add($"{ShownTrackNames.Of(track)}: {oldTunings[place]} → {newTuningText}");
             }
         }
 
@@ -1028,7 +1028,7 @@ public sealed partial class SongProcessor
             RemovedDuplicates = string.Join("; ", RemovedRepeat.DescribeMerged(removed, bar => song.OriginalBars[bar], song.BarLabels)),
             LeftOutSummary = RemovedRepeat.Summarize(removed, bar => song.OriginalBars[bar], song.BarLabels),
             SameAs = part.SameAs,
-            Tracks = job.ChangedLater is { } changed ? string.Join(", ", changed.Tracks.Select(track => track.Name)) : TrackNames(song.Score, job.Group),
+            Tracks = job.ChangedLater is { } changed ? string.Join(", ", ShownTrackNames.Of(changed)) : TrackNames(song.Score, job.Group),
             InstrumentKey = part.InstrumentKey,
             MusicKey = part.MusicKey,
             Warnings = [.. part.Warnings],
@@ -1116,7 +1116,8 @@ public sealed partial class SongProcessor
     private static string TrackNameWithRemark(Track track)
     {
         string remark = InstrumentFamilies.SoundRemark(track);
-        return remark.Length == 0 ? track.Name : $"{track.Name} ({remark})";
+        string name = ShownTrackNames.Of(track);
+        return remark.Length == 0 ? name : $"{name} ({remark})";
     }
 
     /// <summary>One note per track whose name and sound disagree: families come from the sound.</summary>
@@ -1130,7 +1131,7 @@ public sealed partial class SongProcessor
             string remark = InstrumentFamilies.SoundRemark(track);
             if (remark.Length > 0)
             {
-                yield return $"\"{track.Name}\" has a {remark}, {InformationNote.CountsBySound}{check}";
+                yield return $"\"{ShownTrackNames.Of(track)}\" has a {remark}, {InformationNote.CountsBySound}{check}";
             }
         }
     }

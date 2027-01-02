@@ -155,7 +155,8 @@ public static class PitchPlanner
             foreach (var (staff, staffIndex) in staves)
             {
                 // Only a track with two tab staves has to say which one is meant.
-                string name = staves.Count > 1 ? $"{track.Name}, staff {staffIndex + 1}" : track.Name;
+                string shownName = ShownTrackNames.Of(track);
+                string name = staves.Count > 1 ? $"{shownName}, staff {staffIndex + 1}" : shownName;
                 int[]? target = isShifted
                     ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
                     : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom, Tunings.LowToHigh(staff).Max());

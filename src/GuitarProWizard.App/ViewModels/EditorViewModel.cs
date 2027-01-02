@@ -13,6 +13,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
@@ -1858,10 +1859,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
         SongTitle = TitleOf(result.Song);
         TrackChoices.Clear();
-        foreach (var track in result.Song.Score.Tracks)
-        {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
-        }
+        AddTrackChoicesOf(result.Song.Score);
 
         screen.Mixer.Changed += (sender, eventArgs) =>
         {
@@ -2420,9 +2418,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var tracks = screen.Score.Tracks;
         if (TrackChoices.Count == tracks.Count)
         {
+            var shownNames = ShownTrackNames.Of(screen.Score);
             for (int index = 0; index < tracks.Count; index++)
             {
-                TrackChoices[index].Rename(tracks[index].Name);
+                TrackChoices[index].Rename(tracks[index].Name, shownNames[index]);
             }
 
             ShowTrackStates();
@@ -2430,14 +2429,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         TrackChoices.Clear();
-        foreach (var track in tracks)
-        {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
-        }
-
+        AddTrackChoicesOf(screen.Score);
         ShowTrackStates();
         UpdateSilentTracks();
         Redraw();
+    }
+
+    private void AddTrackChoicesOf(AlphaTab.Model.Score score)
+    {
+        foreach (var (track, shownName) in score.Tracks.Zip(ShownTrackNames.Of(score)))
+        {
+            TrackChoices.Add(new TrackChoice(track.Name, shownName, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
+        }
     }
 
     /// <summary>The song's own title; a song without one (a song made from audio has none) shows its file name, a new song "Untitled".</summary>

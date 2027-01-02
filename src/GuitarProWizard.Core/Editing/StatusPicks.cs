@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The status line items that open a short list to pick from (Bar opens the Go to box instead, so it has no list).</summary>
@@ -40,7 +42,7 @@ public static class StatusPicks
                 new("Insert mode", screen.Entry.IsInsertMode),
             ],
             StatusPickKind.Voice => Enumerable.Range(0, AddVoiceCommand.MostVoices).Select(voice => new StatusPickChoice($"Voice {voice + 1}", voice == cursor.ActiveVoice)).ToList(),
-            StatusPickKind.Track => screen.Score.Tracks.Select((track, index) => new StatusPickChoice(track.Name, index == cursor.Track)).ToList(),
+            StatusPickKind.Track => ShownTrackNames.Of(screen.Score).Select((name, index) => new StatusPickChoice(name, index == cursor.Track)).ToList(),
             _ => [],
         };
     }

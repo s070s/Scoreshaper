@@ -9,25 +9,20 @@ namespace GuitarProWizard.App.ViewModels;
 /// One track in the Editor's track choice and the track strip under the music: its name, whether its staves are on screen,
 /// whether it is muted or soloed (for this session), its volume and pan sliders, and whether the cursor is in it.
 /// </summary>
-public sealed partial class TrackChoice(string name, Action<TrackChoice> shownChanged, Action<TrackChoice>? mixerChanged = null, Action<TrackChoice, bool>? levelChanged = null) : ObservableObject
+public sealed partial class TrackChoice(string name, string nameShown, Action<TrackChoice> shownChanged, Action<TrackChoice>? mixerChanged = null, Action<TrackChoice, bool>? levelChanged = null) : ObservableObject
 {
-    private string trackName = name;
     private bool isShowingMixer;
 
-    public string Name
-    {
-        get => trackName;
-        private set
-        {
-            if (SetProperty(ref trackName, value))
-            {
-                OnPropertyChanged(nameof(SpokenName));
-            }
-        }
-    }
+    /// <summary>The track's own name.</summary>
+    public string Name { get; private set; } = name;
+
+    /// <summary>The name as the strip shows and says it (<see cref="Core.Music.ShownTrackNames"/>): two tracks with one name can be told apart.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
+    private string shownName = nameShown;
 
     /// <summary>What a screen reader reads for the name button: the active track says so.</summary>
-    public string SpokenName => TrackStripWords.SpokenName(Name, IsActive);
+    public string SpokenName => TrackStripWords.SpokenName(ShownName, IsActive);
 
     /// <summary>The pan in full words, as a screen reader is told it.</summary>
     public string PanWords => TrackStripWords.Pan(Pan);
@@ -77,11 +72,15 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     /// <summary>What the pan control says: "C", "L 40" or "R 40".</summary>
     public string PanText => Pan == TrackMixer.CentrePan ? "C" : Pan < TrackMixer.CentrePan ? $"L {-Pan}" : $"R {Pan}";
 
-    /// <summary>A screen reader reads an item of the track list by this text: the track's name.</summary>
-    public override string ToString() => Name;
+    /// <summary>A screen reader reads an item of the track list by this text: the track's shown name.</summary>
+    public override string ToString() => ShownName;
 
-    /// <summary>The track was renamed (a rename in the side panel, or its undo).</summary>
-    public void Rename(string newName) => Name = newName;
+    /// <summary>A track was renamed or moved (or its undo): the number behind the name of another track with the same name can come or go too.</summary>
+    public void Rename(string newName, string newShownName)
+    {
+        Name = newName;
+        ShownName = newShownName;
+    }
 
     partial void OnIsShownChanged(bool value)
     {

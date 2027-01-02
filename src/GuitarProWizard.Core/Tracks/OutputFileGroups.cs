@@ -66,11 +66,7 @@ public static class OutputFileGroups
         return familyOrder.Select(family => new TrackGroup(family.ToString(), indexesByFamily[family])).ToList();
     }
 
-    private static string TrackName(Track track)
-    {
-        string name = (track.Name ?? "").Trim();
-        return name.Length > 0 ? name : $"Track {(int)track.Index + 1}";
-    }
+    private static string TrackName(Track track) => ShownTrackNames.OrNumber(track, track.Name?.Trim());
 
     /// <summary>Two tracks with the same name would write over each other's files, so later ones get " (2)", " (3)".</summary>
     private static string UniqueName(string name, HashSet<string> usedNames)

@@ -347,11 +347,12 @@ public static class SongCheck
 
     // ----- Notes outside the track's range: the red notes -----
 
-    private static List<SongCheckProblem> OutOfRange(Score score) =>
-    [
-        .. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
-            $"{KeySpelling.NameWithOctave((int)note.RealValue, note.Beat.Voice.Bar)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note)),
-    ];
+    private static List<SongCheckProblem> OutOfRange(Score score)
+    {
+        var names = ShownTrackNames.Of(score);
+        return [.. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
+            $"{KeySpelling.NameWithOctave((int)note.RealValue, note.Beat.Voice.Bar)} is outside the range of {names[(int)note.Beat.Voice.Bar.Staff.Track.Index]} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note))];
+    }
 
     private static IEnumerable<Note> AllNotes(Score score) =>
         VoicesOf(score).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion);

@@ -295,10 +295,10 @@ public sealed class EditorToolbar(EditorScreen screen)
         string voice = $"Voice {cursor.ActiveVoice + 1}";
         if (cursor.IsAtEnd)
         {
-            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice, Spoken: SpokenSentence(isPlaying));
+            return new StatusLine("End of song", "", ShownTrackNames.Of(score.Tracks[cursor.Track]), "", typing, mode, undo, Voice: voice, Spoken: SpokenSentence(isPlaying));
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenSentence(isPlaying));
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", ShownTrackNames.Of(score.Tracks[cursor.Track]), StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenSentence(isPlaying));
     }
 
     /// <summary>The answer to the last key, else the sentence of the cursor's place; a second call without a change gives the same words.</summary>

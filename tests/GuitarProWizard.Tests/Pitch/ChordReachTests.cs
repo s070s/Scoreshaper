@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
 
@@ -24,10 +25,10 @@ public sealed class ChordReachTests
         new() { NewTunings = new Dictionary<(int, int), NewTuning> { [(0, 0)] = new NewTuning(lowToHigh, "New") } };
 
     private static string InTheNewTuning(Score score) =>
-        $"Track \"{score.Tracks[0].Name}\": 1 chord cannot be reached by one hand in the new tuning, first in bar 2. Check it in the Editor or choose another tuning.";
+        $"Track \"{ShownTrackNames.Of(score.Tracks[0])}\": 1 chord cannot be reached by one hand in the new tuning, first in bar 2. Check it in the Editor or choose another tuning.";
 
     private static string AfterTheMove(Score score) =>
-        $"Track \"{score.Tracks[0].Name}\": 1 chord cannot be reached by one hand after the move, first in bar 2. Check it in the Editor or move the song by another amount.";
+        $"Track \"{ShownTrackNames.Of(score.Tracks[0])}\": 1 chord cannot be reached by one hand after the move, first in bar 2. Check it in the Editor or move the song by another amount.";
 
     private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
 

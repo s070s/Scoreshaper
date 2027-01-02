@@ -28,6 +28,7 @@ public static class Repitcher
         var chordSpellings = ChordSpellings(score, plan);
         var unreadNames = new List<string>();
         var changes = new List<Action>();
+        var shownNames = ShownTrackNames.Of(score);
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];
@@ -39,7 +40,7 @@ public static class Repitcher
             foreach (var (staff, staffIndex) in track.Staves.Select((staff, index) => (staff, index)).Where(entry => !entry.staff.IsPercussion))
             {
                 var newTuning = plan.NewTunings.GetValueOrDefault((trackIndex, staffIndex));
-                var change = PlanStaff(staff, track.Name ?? "", plan, newTuning, new ChordMoves(movedChords, chordSpellings, unreadNames), warnings);
+                var change = PlanStaff(staff, shownNames[trackIndex], plan, newTuning, new ChordMoves(movedChords, chordSpellings, unreadNames), warnings);
                 if (change != null)
                 {
                     changes.Add(change);

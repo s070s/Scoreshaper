@@ -649,22 +649,22 @@
                     <Border BorderThickness="4,0,0,0" BorderBrush="{Binding Colour}">
                       <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                               CommandParameter="{Binding}" AutomationProperties.Name="{Binding SpokenName}" ToolTip="{Binding NameTip}">
-                        <TextBlock x:Name="TrackName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TrackName" Text="{Binding ShownName}" TextTrimming="CharacterEllipsis" />
                       </Button>
                     </Border>
-                    <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track. At least one track always stays shown." />
-                    <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
+                    <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding ShownName, StringFormat='Show {0}'}" ToolTip="Show or hide this track. At least one track always stays shown." />
+                    <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding ShownName, StringFormat='Mute {0}'}"
                                   ToolTip="Mute: this track is silent when playing (until the song is closed)." />
-                    <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
+                    <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding ShownName, StringFormat='Solo {0}'}"
                                   ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
                     <StackPanel x:Name="MixerPanel" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center" Background="Transparent"
                                 Visibility="{Binding DataContext.IsMixerShown, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
                       <Slider x:Name="VolumeSlider" Width="48" Minimum="0" Maximum="{Binding MaximumVolume}" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}" Tag="Volume"
-                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Volume of {0}'}"
+                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding ShownName, StringFormat='Volume of {0}'}"
                               ToolTip="Volume in percent of the track's volume in the song (100 = as the song has it; above 100 is louder; a silent track shows 0). Mute keeps it. Reset is in the track's menu." />
                       <TextBlock Text="{Binding VolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                       <Slider x:Name="PanSlider" Width="36" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="25" VerticalAlignment="Center" Margin="6,0,0,0" Value="{Binding Pan}" Tag="Pan"
-                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Pan of {0}'}"
+                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding ShownName, StringFormat='Pan of {0}'}"
                               AutomationProperties.ItemStatus="{Binding PanWords}"
                               ToolTip="Pan: Left 100 on the left, Centre in the middle, Right 100 on the right. Reset is in the track's menu." />
                       <!-- Inside the panel, so the mouse in the pop-up also counts as over the panel. Its sliders take no focus: the keyboard works the narrow ones. -->
@@ -673,16 +673,16 @@
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
                           <StackPanel Orientation="Horizontal">
                             <Slider Width="110" Focusable="False" Minimum="0" Maximum="{Binding MaximumVolume}" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}" Tag="Volume"
-                                    Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Wide volume of {0}'}" />
+                                    Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding ShownName, StringFormat='Wide volume of {0}'}" />
                             <TextBlock Text="{Binding VolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             <Slider Width="80" Focusable="False" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="25" VerticalAlignment="Center" Margin="6,0,0,0" Value="{Binding Pan}" Tag="Pan"
-                                    Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Wide pan of {0}'}" />
+                                    Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding ShownName, StringFormat='Wide pan of {0}'}" />
                             <TextBlock Text="{Binding PanText}" MinWidth="34" Margin="2,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                           </StackPanel>
                         </Border>
                       </Popup>
                     </StackPanel>
-                    <Button Content="…" MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
+                    <Button Content="…" MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding ShownName, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
                   </StackPanel>
                 </Border>
                 <DataTemplate.Triggers>
