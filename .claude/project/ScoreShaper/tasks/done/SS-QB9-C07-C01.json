@@ -4,7 +4,7 @@
   "tracking": {
     "project_id": "ScoreShaper",
     "execution_order": 1229.0977650543332,
-    "status": "todo",
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-QB-C09-A08",
@@ -26,16 +26,16 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "a7aad5b",
       "branch": null
     },
     "timestamps": {
       "created_at": "2026-12-23T09:41:07Z",
-      "updated_at": "2026-12-23T09:41:07Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T14:33:00Z",
+      "completed_at": "2027-01-02T14:33:00Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "a7aad5b"
   },
   "task": {
     "title": "Fix R9-K13-006: Score editor: twenty small parts are used by nothing or only by tests",
