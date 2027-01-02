@@ -22,7 +22,7 @@ public sealed class ToolSearchTests
     {
         var found = Labels("transpose");
 
-        Assert.Equal(["Transpose diatonically", "Transpose"], found.Take(2));
+        Assert.Equal(["Transpose", "Transpose diatonically"], found.Take(2));
     }
 
     [Fact]
@@ -98,6 +98,26 @@ public sealed class ToolSearchItemsTests
         Assert.Equal(found.OrderBy(TierOf), found);
         Assert.True(found.FindIndex(label => label.StartsWith("Track clef", StringComparison.Ordinal)) < found.IndexOf("Next track"), "a name that starts with the text beats a recent name that only holds it");
         Assert.True(found.IndexOf("Next track") < found.IndexOf("Previous track"), "among equal matches the recent one comes first");
+    }
+
+    [Theory]
+    [InlineData("copy")]
+    [InlineData("paste")]
+    [InlineData("delete")]
+    [InlineData("repeat")]
+    [InlineData("tie")]
+    [InlineData("loop")]
+    [InlineData("metronome")]
+    [InlineData("record")]
+    [InlineData("transpose")]
+    [InlineData("delete bar")]
+    public void TheWholeName_GivesItsLineFirst_AlsoWhenALongerNameWasUsedLately(string name)
+    {
+        string[] longer = [.. Find(name).Where(item => item.Label.StartsWith(name, StringComparison.OrdinalIgnoreCase) && item.Label.TrimEnd('…').Length > name.Length).Select(item => ToolSearch.IdOf(item.Line))];
+
+        Assert.NotEmpty(longer);
+        Assert.Equal(name, Find(name)[0].Label.TrimEnd('…'), ignoreCase: true);
+        Assert.Equal(name, Find(name, recent: longer)[0].Label.TrimEnd('…'), ignoreCase: true);
     }
 
     [Fact]

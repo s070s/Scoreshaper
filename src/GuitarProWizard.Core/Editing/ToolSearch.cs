@@ -22,8 +22,8 @@ public sealed record FoundItem(MenuBarItem Line, string Label, string Group, str
 }
 
 /// <summary>
-/// "Find a tool" (Ctrl+Q): the tools whose name, group or key words hold every typed word, best first. A tool whose name starts
-/// with the text comes first, then names whose words start with the typed words, then names that hold them anywhere, then tools
+/// "Find a tool" (Ctrl+Q): the tools whose name, group or key words hold every typed word, best first. A tool whose name is
+/// the text comes first, then names that start with it, then names whose words start with the typed words, then names that hold them anywhere, then tools
 /// found only by their group, their key words or their everyday words (those that hold the text in one piece first). Within a rank
 /// the tools keep the order of the Tools menu.
 /// </summary>
@@ -43,15 +43,16 @@ public static class ToolSearch
         return chosen is null ? "" : $"{chosen.ToString().TrimEnd('.')}, {found.IndexOf(chosen) + 1} of {found.Count}";
     }
 
-    private const int NameStartsWithText = 0;
-    private const int NameWordsStart = 1;
-    private const int NameHoldsWords = 2;
+    private const int NameIsText = 0;
+    private const int NameStartsWithText = 1;
+    private const int NameWordsStart = 2;
+    private const int NameHoldsWords = 3;
     // Among the lines found by group or key words: the typed text in one piece goes before words that stand apart, and what was found before the
     // everyday words were added goes before what only they find.
-    private const int TextInKeyWords = 3;
-    private const int TextInSearchWords = 4;
-    private const int FoundElsewhere = 5;
-    private const int FoundBySearchWords = 6;
+    private const int TextInKeyWords = 4;
+    private const int TextInSearchWords = 5;
+    private const int FoundElsewhere = 6;
+    private const int FoundBySearchWords = 7;
 
     // Everyday words for a tool or a menu line, by its name without the ellipsis. They are only searched, never shown.
     private static readonly Dictionary<string, string> SearchWords = BuildSearchWords();
@@ -195,6 +196,11 @@ public static class ToolSearch
     private static int? RankOf(string label, string group, string keyWords, string searchWords, string query, IReadOnlyList<string> queryWords)
     {
         string name = Clean(label);
+        if (name == query)
+        {
+            return NameIsText;
+        }
+
         if (name.StartsWith(query, StringComparison.Ordinal))
         {
             return NameStartsWithText;
