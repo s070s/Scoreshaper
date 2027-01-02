@@ -1,5 +1,5 @@
 {
-  "resume_task_id": "SS-QB-C15-C14",
+  "resume_task_id": "SS-DEMO2",
   "resume_label": "next task",
   "tasks": [
     {
@@ -20358,7 +20358,7 @@
     {
       "task_id": "SS-QB-C15-C14",
       "execution_order": 1228.7085571072223,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R1-U09-015: The Windows setting for larger text has no effect, and some texts are very small"
@@ -20390,7 +20390,7 @@
     {
       "task_id": "SS-QB-C15-C",
       "execution_order": 1228.711001995,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C15-C01",

@@ -1559,7 +1559,7 @@
 - **E4-0459** (CUS-001 High contrast, what) Does a High contrast option follow Windows' high contrast mode? → **Yes, automatic when Windows is in it (ContrastColours exists), no new switch**. ContrastColours exists in Core.
 - **E4-0460** (CUS-001 Accent colour, what) Is an accent colour chosen? → **No; the blue stays**. Look is one hand-made design.
 - **E4-0461** (CUS-002 Background picture, what) Are work area colours or pictures set? → **No**. Cosmetic.
-- **E4-0462** (CUS-003 Interface font and size, what) Is interface text size set? → **Follow Windows' text size, no setting**. Windows has it.
+- **E4-0462** (CUS-003 Interface font and size, what) Is interface text size set? → **Follow Windows' text size, no setting**. Windows has it. (Changed by the owner 2027-01-02: the Windows display scale takes its place; ScoreShaper does not follow the separate text size, see SS-QB-C15-C14.)
 - **E4-0463** (CUS-004 Language, what) Is an interface language set? → **No; English only (no translations)**. Translations dropped.
 - **E4-0464** (CUS-006 Custom shortcuts, what) Can shortcuts be changed? → **No; the key list stays fixed and searchable**. Needs a conflict system; the owner wants lean.
 - **E4-0465** (CUS-010 Helper tools, what) Which helper tools (note names, courtesy accidentals, reverse a melody, mirror intervals) are built? → **Reverse (Retrograde) and Invert exist; add none**. Retrograde and invert are in Core.
