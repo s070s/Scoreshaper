@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-COUNT-c",
+  "task_id": "SS-30-AN-COUNT-g",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.95,
-    "status": "todo",
+    "execution_order": 1252.99,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-COUNT-a"
+      "SS-30-AN-COUNT-e"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "f495538e",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:31Z",
-      "updated_at": "2026-12-26T14:50:31Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:14:08Z",
+      "completed_at": "2027-01-02T17:14:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "f495538e"
   },
   "task": {
-    "title": "3.0 Analyzer: counts with up to three rules - the note before and after",
-    "objective": "Count with properties of the neighbour notes ('E2 followed by G2').",
+    "title": "3.0 Analyzer: counts with up to three rules - speed",
+    "objective": "Measure and tune a three-rule table over 20,000 notes.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-COUNT (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2)"
@@ -69,7 +69,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Count with properties of the neighbour notes ('E2 followed by G2')."
+        "description": "Measure and tune a three-rule table over 20,000 notes."
       }
     ],
     "non_functional": [],
@@ -78,15 +78,15 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Count with properties of the neighbour notes ('E2 followed by G2')."
+        "Measure and tune a three-rule table over 20,000 notes."
       ],
       "out_of_scope": [
         "Own subtask: count one to three rules",
         "Own subtask: group number values",
+        "Own subtask: the note before and after",
         "Own subtask: filters and scope",
         "Own subtask: measures and order",
-        "Own subtask: a whole folder",
-        "Own subtask: speed"
+        "Own subtask: a whole folder"
       ]
     },
     "technical": [
@@ -134,7 +134,6 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-COUNT (counts with up to three rules). Read section 1 and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Neighbours are the next different start in the same track; in a chord every note has the same neighbours, taken from the highest note; a rest of a whole bar or more ends the row of neighbours.",
       "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
       "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest).",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
@@ -155,7 +154,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "A melody, a chord passage and a rest give the counted numbers",
+      "description": "At most 0.1 s on this PC, or the value is recorded with its reason",
       "verification_method": "automated_test"
     }
   ],

@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-COUNT-b",
+  "task_id": "SS-30-AN-COUNT-e",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.94,
-    "status": "todo",
+    "execution_order": 1252.97,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
@@ -26,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "f495538e",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:31Z",
-      "updated_at": "2026-12-26T14:50:31Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:14:07Z",
+      "completed_at": "2027-01-02T17:14:07Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "f495538e"
   },
   "task": {
-    "title": "3.0 Analyzer: counts with up to three rules - group number values",
-    "objective": "Group numbers into steps and names.",
+    "title": "3.0 Analyzer: counts with up to three rules - measures and order",
+    "objective": "Give quantity, percentage, ratio, per second and per bar, sorted, with top or bottom N.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-COUNT (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2)"
@@ -64,7 +64,7 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Analyzer/CountGrouping.cs",
+        "path": "src/GuitarProWizard.Core/Analyzer/CountMeasures.cs",
         "purpose": "create"
       }
     ],
@@ -74,7 +74,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Group numbers into steps and names."
+        "description": "Give quantity, percentage, ratio, per second and per bar, sorted, with top or bottom N."
       }
     ],
     "non_functional": [],
@@ -83,13 +83,13 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Group numbers into steps and names."
+        "Give quantity, percentage, ratio, per second and per bar, sorted, with top or bottom N."
       ],
       "out_of_scope": [
         "Own subtask: count one to three rules",
+        "Own subtask: group number values",
         "Own subtask: the note before and after",
         "Own subtask: filters and scope",
-        "Own subtask: measures and order",
         "Own subtask: a whole folder",
         "Own subtask: speed"
       ]
@@ -139,7 +139,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-COUNT (counts with up to three rules). Read section 1 and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Tempo by 5, 10 or 20; loudness by ppp to fff; length by note value with dots and triplets; pitch by note or octave.",
+      "Ratio is against the largest row. Equal values are ordered by their rule values, so that the order is always the same. The rest is summed as 'others'.",
       "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
       "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest).",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
@@ -160,7 +160,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Values at the border of two groups fall into the upper one",
+      "description": "Percentages of all rows with 'others' add up to 100",
       "verification_method": "automated_test"
     }
   ],
