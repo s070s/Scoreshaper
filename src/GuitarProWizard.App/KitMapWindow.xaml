@@ -5,6 +5,7 @@
         Title="Kit map"
         Width="640"
         Height="600"
+        MinWidth="560"
         MinHeight="420"
         ResizeMode="CanResize"
         ShowInTaskbar="False"

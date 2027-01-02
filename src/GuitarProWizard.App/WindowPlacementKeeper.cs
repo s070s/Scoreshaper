@@ -177,7 +177,7 @@ public static class WindowPlacementKeeper
         }
 
         store.Save(new WindowPlacement(normal.Left, normal.Top, normal.Right - normal.Left, normal.Bottom - normal.Top,
-            isMaximised, WindowPlacement.CurrentVersion));
+            isMaximised, WindowPlacement.CurrentVersion, ReadScreenOf(window)?.Scale ?? 0));
     }
 
     /// <summary>For a window that stands beside its owner, from OnSourceInitialized: no higher than the owner's monitor allows.</summary>

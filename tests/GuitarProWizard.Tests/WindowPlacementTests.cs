@@ -63,6 +63,21 @@ public class WindowPlacementTests
         Assert.True(start.MinimumHeight <= 566.4, $"minimum height {start.MinimumHeight}");
     }
 
+    [Theory]
+    [InlineData(640, 1.0, 2.0, 1280)]
+    [InlineData(1280, 2.0, 1.0, 640)]
+    [InlineData(900, 1.5, 1.5, 900)]
+    [InlineData(640, 0, 2.0, 640)] // a file from before the scale was kept
+    public void Resolve_OnAScreenWithAnotherScale_KeepsTheSizeForTheEye(double width, double savedScale, double screenScale, double expected)
+    {
+        var screen = new ScreenArea(0, 0, 3840, 2080, screenScale);
+        var saved = new WindowPlacement(100, 100, width, width, IsMaximised: false, WindowPlacement.CurrentVersion, savedScale);
+
+        WindowPlacement place = WindowPlacement.Resolve(saved, [screen], 640, 600, 200, 200).Place;
+
+        Assert.Equal((expected, expected), (place.Width, place.Height));
+    }
+
     [Fact]
     public void Resolve_SavedSmallWindowOnASmallLaptop_StaysInsideTheScreen()
     {

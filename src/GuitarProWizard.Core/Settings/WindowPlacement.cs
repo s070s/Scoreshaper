@@ -14,9 +14,9 @@ public readonly record struct ScreenArea(double Left, double Top, double Width, 
 /// <summary>
 /// Where the main window was when it was closed, in device pixels: the place it has when it is not maximised
 /// or minimised. Version tells which unit a file was written in; a file from before pixels were used (no
-/// Version) counts as "nothing saved".
+/// Version) counts as "nothing saved". Scale is the scale of the screen the size was taken on; 0 in a file from before it was kept.
 /// </summary>
-public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximised, int Version = 0)
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximised, int Version = 0, double Scale = 0)
 {
     public const int CurrentVersion = 2;
 
@@ -58,8 +58,10 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
             return new Start(centred, effectiveMinimumWidth, effectiveMinimumHeight);
         }
 
-        double savedWidth = FitSize(saved!.Width, screen.Width, effectiveMinimumWidth * screen.Scale);
-        double savedHeight = FitSize(saved.Height, screen.Height, effectiveMinimumHeight * screen.Scale);
+        // The same size for the eye: on a screen with another scale the window takes more or fewer pixels.
+        double pixelFactor = double.IsFinite(saved!.Scale) && saved.Scale > 0 ? screen.Scale / saved.Scale : 1;
+        double savedWidth = FitSize(saved.Width * pixelFactor, screen.Width, effectiveMinimumWidth * screen.Scale);
+        double savedHeight = FitSize(saved.Height * pixelFactor, screen.Height, effectiveMinimumHeight * screen.Scale);
         double left = KeepInside(saved.Left, screen.Left, screen.Right - savedWidth);
         double top = KeepInside(saved.Top, screen.Top, screen.Bottom - savedHeight);
         var place = new WindowPlacement(left, top, savedWidth, savedHeight, StartsMaximised, CurrentVersion);
