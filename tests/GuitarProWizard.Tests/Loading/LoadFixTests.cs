@@ -136,8 +136,8 @@ public sealed class LoadFixTests
 
     private static readonly string[] HeldDrumHits = ["36", "36", "36", "49", "49~", "36", "36+49", "36~+49~", "49", "38~", "36", "36"];
 
-    // As for any tie between two drums, a change of the bar or a run takes the tie mark off the snare that is held from a crash.
-    private static readonly string[] HeldDrumHitsAfterAChange = ["36", "36", "36", "49", "49~", "36", "36+49", "36~+49~", "49", "38", "36", "36"];
+    // As for any tie between two drums, a run takes the tie mark off the snare that is held from a crash.
+    private static readonly string[] HeldDrumHitsAfterARun = ["36", "36", "36", "49", "49~", "36", "36+49", "36~+49~", "49", "38", "36", "36"];
 
     // The hits that are struck: a held one makes no MIDI note of its own.
     private static readonly int[] StruckDrums = [36, 36, 36, 49, 36, 36, 49, 49, 38, 36, 36];
@@ -152,7 +152,7 @@ public sealed class LoadFixTests
         Assert.Equal(HeldDrumHits, DrumHits(TestSongs.RoundTrip(score)));
         var edit = new Editing.TestEditCommand(0, 1, 1, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
         Assert.True(edit.Apply(score).Success);
-        Assert.Equal(HeldDrumHitsAfterAChange, DrumHits(score));
+        Assert.Equal(HeldDrumHits, DrumHits(score));
     }
 
     [Theory]
@@ -213,7 +213,7 @@ public sealed class LoadFixTests
         var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
         var outputs = result.Files.Single().Parts.Single().Outputs;
-        Assert.Equal(HeldDrumHitsAfterAChange, DrumHits(ScoreReader.LoadFile(outputs.Single(path => path.EndsWith(".gp", StringComparison.Ordinal)))));
+        Assert.Equal(HeldDrumHitsAfterARun, DrumHits(ScoreReader.LoadFile(outputs.Single(path => path.EndsWith(".gp", StringComparison.Ordinal)))));
         var keys = MidiFile.Read(outputs.Single(path => path.EndsWith(".mid", StringComparison.Ordinal))).GetNotes()
             .OrderBy(note => note.Time).ThenBy(note => (int)note.NoteNumber).Select(note => (int)note.NoteNumber);
         Assert.Equal(StruckDrums, keys);

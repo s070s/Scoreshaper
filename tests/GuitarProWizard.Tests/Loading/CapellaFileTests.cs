@@ -43,7 +43,7 @@ public sealed class CapellaFileTests : IDisposable
         var result = EditorSongs.Open(Write(fileName), "", "");
 
         Assert.Null(result.Song);
-        Assert.Equal(CannotReadCapella, result.Message);
+        Assert.Equal($"{fileName}: {CannotReadCapella}", result.Message);
     }
 
     [Theory]

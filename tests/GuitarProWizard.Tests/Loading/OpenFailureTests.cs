@@ -52,7 +52,7 @@ public sealed class OpenFailureTests : IDisposable
     {
         var result = Open(FailInOurCode);
 
-        Assert.Equal(ReadFailures.Unexpected(LogPath), result.Message);
+        Assert.Equal("good.gp: " + ReadFailures.Unexpected(LogPath), result.Message);
         Assert.Equal(["song good.gp"], logged);
     }
 
@@ -61,7 +61,7 @@ public sealed class OpenFailureTests : IDisposable
     {
         var result = Open(RunOutOfMemory);
 
-        Assert.Equal(NoMemory, result.Message);
+        Assert.Equal("good.gp: " + NoMemory, result.Message);
         Assert.Empty(logged);
     }
 
