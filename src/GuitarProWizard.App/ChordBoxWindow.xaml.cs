@@ -34,6 +34,8 @@ public partial class ChordBoxWindow : Window, IDisposable
         InitializeComponent();
         TrackText.Text = state.TrackName;
         TuningText.Visibility = state.TuningChanged ? Visibility.Visible : Visibility.Collapsed;
+        WrittenKeyText.Text = state.WrittenKeyLine;
+        WrittenKeyText.Visibility = state.WrittenKeyLine.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         NameBox.Text = state.Name;
         BoxGrid.State = state;
         BoxGrid.Changed += Refresh;

@@ -332,7 +332,7 @@ public partial class Stage2WindowRulesTests
 
         Assert.Contains("DockPanel.Dock=\"Right\" MinWidth=\"170\"", tuning, StringComparison.Ordinal);
         Assert.Contains("<StackPanel Margin=\"24\" MinWidth=\"360\">", chordBox, StringComparison.Ordinal);
-        Assert.Equal(5, chordBox.Split("MaxWidth=\"360\"").Length - 1);
+        Assert.Equal(6, chordBox.Split("MaxWidth=\"360\"").Length - 1);
     }
 
     [Fact]

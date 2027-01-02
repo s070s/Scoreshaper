@@ -32,7 +32,8 @@ public sealed class ChordBoxWindowState
     private NutMark[] marks;
 
     /// <param name="beat">The first beat the box goes on: the grid follows its track's strings, and "From notes" reads its notes.</param>
-    public ChordBoxWindowState(Beat beat)
+    /// <param name="concertPitch">Whether the view shows the sounding pitch.</param>
+    public ChordBoxWindowState(Beat beat, bool concertPitch = false)
     {
         this.beat = beat;
         staff = beat.Voice.Bar.Staff;
@@ -40,6 +41,7 @@ public sealed class ChordBoxWindowState
         frets = Enumerable.Repeat(ChordBox.NotPlayed, StringCount).ToArray();
         marks = new NutMark[StringCount];
         Name = beat.Chord?.Name ?? "";
+        WrittenKeyLine = WrittenKeySignature.BothKeys(beat.Voice.Bar, concertPitch);
         // A box that is switched off was never filled in (Guitar Pro keeps one standard shape in it), so it counts as a name only.
         var drawn = ChordBox.ShownOn(beat);
         highestFret = ChordBox.HighestFretFor(drawn);
@@ -48,6 +50,9 @@ public sealed class ChordBoxWindowState
     }
 
     public string Name { get; set; }
+
+    /// <summary>The name is the one that sounds: both keys of a staff with a written pitch, "" for any other staff.</summary>
+    public string WrittenKeyLine { get; }
 
     /// <summary>The number of strings of the track: the grid has a column for each.</summary>
     public int StringCount { get; }
@@ -296,7 +301,7 @@ public static class ChordBoxTool
             return null;
         }
 
-        return new ChordBoxWindowState(beat);
+        return new ChordBoxWindowState(beat, screen.ConcertPitch);
     }
 
     /// <summary>Writes the window's box on the selected beats as one undo step.</summary>

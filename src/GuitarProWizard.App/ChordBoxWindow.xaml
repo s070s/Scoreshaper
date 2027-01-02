@@ -16,6 +16,8 @@
       <TextBlock Text="Chord name" Margin="0,6,0,6" />
       <TextBox x:Name="NameBox" AutomationProperties.Name="Chord name" TextChanged="OnNameChanged"
                ToolTip="Such as Am7 or C/G. A chord box needs a name." />
+      <!-- Only for a staff with a written pitch: the name typed is the one that sounds. -->
+      <TextBlock x:Name="WrittenKeyText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="360" HorizontalAlignment="Left" Visibility="Collapsed" />
       <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
         <ComboBox x:Name="BarreBox" TabIndex="1" DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" AutomationProperties.Name="Barre" SelectionChanged="OnBarreChanged"
                   ToolTip="A barre on one of the frets shown: one finger across the strings." />

@@ -38,6 +38,39 @@ public sealed class TransposedChordNameTests
             + $"<part id=\"P1\">{Bars(true)}</part><part id=\"P2\">{Bars(false)}</part></score-partwise>"));
     }
 
+    /// <summary>A part with D in each of three bars, played on a B flat trumpet, from bar 2 on a flute (as it sounds) and from bar 3 on an alto saxophone in E flat.</summary>
+    private static Score LoadWithChangesOfInstrument()
+    {
+        string[] transposes = [BFlat, "<transpose><chromatic>0</chromatic></transpose>", "<transpose><chromatic>-9</chromatic></transpose>"];
+        string bars = string.Concat(transposes.Select((transpose, index) =>
+            $"<measure number=\"{index + 1}\"><attributes><divisions>1</divisions><key><fifths>0</fifths></key>"
+            + (index == 0 ? "<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef>" : "")
+            + $"{transpose}</attributes><harmony>{Harmonies[0]}</harmony>"
+            + "<note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note></measure>"));
+        return ScoreReader.Load(Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\"><part-list>"
+            + $"<score-part id=\"P1\"><part-name>Winds</part-name></score-part></part-list><part id=\"P1\">{bars}</part></score-partwise>"));
+    }
+
+    [Fact]
+    public void APartThatChangesItsInstrument_MovesEachNameByTheInstrumentOfItsBar()
+    {
+        var score = LoadWithChangesOfInstrument();
+
+        Assert.Equal([72, 74, 65], NamedBeats(score).Select(beat => (int)beat.Notes[0].RealValue));
+        Assert.Equal(["C", "D", "F"], Names(score));
+        Assert.Equal(["C", "D", "F"], Names(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void TheChordBoxWindow_TellsBothKeys_OfAStaffWithAWrittenPitch()
+    {
+        var score = Load(BFlat);
+
+        Assert.Equal("The song sounds in C Major; this track is written in D Major.", new ChordBoxWindowState(NamedBeats(score)[0]).WrittenKeyLine);
+        Assert.Equal("", new ChordBoxWindowState(NamedBeats(score)[0], concertPitch: true).WrittenKeyLine);
+        Assert.Equal("", new ChordBoxWindowState(score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0]).WrittenKeyLine);
+    }
+
     private static List<Beat> NamedBeats(Score score) => [.. score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats[0])];
 
     private static List<string> Names(Score score) => [.. NamedBeats(score).Select(beat => beat.Chord?.Name ?? "")];

@@ -19,7 +19,8 @@ public static class MusicXmlConcertKeys
         public bool IsWrittenAsItSounds => Transposition % MusicLimits.SemitonesPerOctave == 0;
     }
 
-    public static void Fix(Score score, XDocument document)
+    /// <summary>Returns the semitones from the written to the sounding pitch for each bar of a staff whose instrument changes inside the song.</summary>
+    public static Dictionary<Bar, int> Fix(Score score, XDocument document)
     {
         var programs = MusicXmlFile.Named(document.Descendants(), "software").Select(software => software.Value.Trim()).ToList();
         bool isOldAppFile = programs.Contains(MusicXmlWriter.SoftwareName);
@@ -28,13 +29,17 @@ public static class MusicXmlConcertKeys
         // A file of another program without a transposing part is left as alphaTab read it.
         if (!isAppFile && staves.TrueForAll(staff => staff.Keys.TrueForAll(key => key.IsWrittenAsItSounds)))
         {
-            return;
+            return [];
         }
 
         for (int barIndex = 0; barIndex < score.MasterBars.Count; barIndex++)
         {
             GiveConcertKeys(score, staves, barIndex);
         }
+
+        return staves.Where(staff => staff.Keys.Select(key => key.Transposition).Distinct().Count() > 1)
+            .SelectMany(staff => staff.Staff.Bars.Zip(staff.Keys))
+            .ToDictionary(pair => pair.First, pair => pair.Second.Transposition);
     }
 
     private static List<(Staff Staff, List<StaffKey> Keys)> StavesOf(Score score, List<List<XElement>> parts, bool isOldAppFile)

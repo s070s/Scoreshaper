@@ -1278,7 +1278,7 @@ Files
 - Show settings folder says to close ScoreShaper before copying or changing files there.
 - A MusicXML song is laid out like every other song, so Bars per line works for it.
 - Selection to new song and Export selection MIDI name the file with its bars.
-- Chord names of clarinet, trumpet and saxophone parts in MusicXML files are read at their sounding pitch and shown as written.
+- Chord names of clarinet, trumpet and saxophone parts in MusicXML files are read at their sounding pitch and shown as written, also when the part changes its instrument; the Chord box window names both keys.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.

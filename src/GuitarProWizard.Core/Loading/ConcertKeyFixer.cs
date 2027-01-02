@@ -2,6 +2,7 @@ using System.Xml;
 using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -21,8 +22,8 @@ public static class ConcertKeyFixer
         if (musicXml is not null)
         {
             // Not FixMovedKeys: the key of the first part may be the written key of a clarinet.
-            MusicXmlConcertKeys.Fix(score, musicXml);
-            MoveChordNamesToSound(score);
+            var shiftsOfBars = MusicXmlConcertKeys.Fix(score, musicXml);
+            MoveChordNamesToSound(score, shiftsOfBars);
             return;
         }
 
@@ -50,10 +51,27 @@ public static class ConcertKeyFixer
     }
 
     /// <summary>The file names the chords of a transposing part as its player reads them; the song keeps the sounding names, as it does with the notes.</summary>
-    private static void MoveChordNamesToSound(Score score)
+    /// <param name="shiftsOfBars">The bars of the staves whose instrument changes inside the song (see <see cref="MusicXmlConcertKeys.Fix"/>).</param>
+    private static void MoveChordNamesToSound(Score score, Dictionary<Bar, int> shiftsOfBars)
     {
-        var bars = score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).SelectMany(staff => staff.Bars);
+        var bars = score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).SelectMany(staff => staff.Bars)
+            .Where(bar => !shiftsOfBars.ContainsKey(bar));
         Editing.WrittenKeySignature.MoveChordNames(bars, bar => (int)bar.Staff.DisplayTranspositionPitch, bar => bar.KeySignature);
+        foreach (var (bar, semitones) in shiftsOfBars.Where(entry => entry.Value % MusicLimits.SemitonesPerOctave != 0))
+        {
+            MoveChordNamesOfBar(bar, semitones);
+        }
+    }
+
+    /// <summary>The same name in two bars is one chord of the staff, so each beat gets the chord that has its own new name.</summary>
+    private static void MoveChordNamesOfBar(Bar bar, int semitones)
+    {
+        bool? useFlats = KeySpelling.FlatsOfSignature((int)bar.KeySignature);
+        foreach (var beat in bar.Voices.SelectMany(voice => voice.Beats).Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)))
+        {
+            string sounding = ChordNames.Transpose(beat.Chord!.Name, semitones, useFlats);
+            beat.ChordId = Editing.ChordNaming.IdFor(beat, sounding, []);
+        }
     }
 
     /// <summary>alphaTab's reader gives the written pitch of a track only to the staves it has made by then, which is the first one.</summary>
