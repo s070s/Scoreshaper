@@ -20,11 +20,14 @@ public sealed partial class SoundViewModel : ObservableObject
 
     private readonly Func<SoundSettings> settingsOf;
     private readonly Action saveSettings;
+    private readonly SoundBankChoice bankChoice;
 
     public SoundViewModel(Func<SoundSettings> settingsOf, Action saveSettings)
     {
         this.settingsOf = settingsOf;
         this.saveSettings = saveSettings;
+        // The whole file is read to see that it works, which takes a moment: not on the window's thread.
+        bankChoice = new SoundBankChoice(settingsOf, saveSettings, path => Task.Run(() => SampledSynth.ProblemOf(path)));
         SoundDevice.Notice += ShowNotice;
     }
 
@@ -74,6 +77,14 @@ public sealed partial class SoundViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUseBuiltIn));
     }
 
+    /// <summary>All settings were reset: a bank that is still being checked is not taken any more, and the page shows the fresh choice.</summary>
+    public void ShowReset()
+    {
+        bankChoice.DropCheck();
+        Message = "";
+        ShowChoice();
+    }
+
     [RelayCommand]
     private async Task ChooseBank()
     {
@@ -83,27 +94,19 @@ public sealed partial class SoundViewModel : ObservableObject
         }
 
         Message = CheckingSentence;
-        // The whole file is read to see that it works, which takes a moment: not on the window's thread.
-        string problem = await Task.Run(() => SampledSynth.ProblemOf(path));
-        if (problem.Length > 0)
+        if (await bankChoice.Choose(path) is { } sentence)
         {
-            Message = problem;
-            return;
+            ShowChoice();
+            Message = sentence;
         }
-
-        settingsOf().BankPath = path;
-        saveSettings();
-        ShowChoice();
-        Message = SoundBankFile.ChosenSentence(Path.GetFileName(path), settingsOf().Engine);
     }
 
     [RelayCommand]
     private void UseBuiltInBank()
     {
-        settingsOf().BankPath = "";
-        saveSettings();
+        string sentence = bankChoice.UseBuiltIn();
         ShowChoice();
-        Message = SoundBankFile.ChosenSentence("ScoreShaper's own sound bank", settingsOf().Engine);
+        Message = sentence;
     }
 
     private static string NameOfFile(string bankPath)

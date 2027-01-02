@@ -47,6 +47,7 @@ public sealed partial class MainViewModel
         Editor.ForgetToolValues();
         Editor.PianoRoll.ForgetKeyboardVelocity();
         MidiInputHub.StartAgain();
+        SoundPage.ShowReset();
         ShowReplacedSettings();
         SaveLastSettings();
     }
