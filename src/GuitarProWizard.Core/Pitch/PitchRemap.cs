@@ -173,6 +173,7 @@ public sealed partial class PitchRemap
 
     private static bool TryParseSide(string side, out RemapRuleKind kind, out int value)
     {
+        side = LookAlikeLetters.ToLatin(side);
         int interval = Array.IndexOf(IntervalNames, side);
         if (interval > 0)
         {

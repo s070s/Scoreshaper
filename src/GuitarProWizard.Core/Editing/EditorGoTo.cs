@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Library;
@@ -59,10 +60,14 @@ public static class EditorGoTo
         }
 
         string bare = text.Trim(SignsAroundAName);
-        return NextAfter(sections, cursorBar, entry => string.Equals(entry.Letter, text, StringComparison.OrdinalIgnoreCase))
-            ?? NextAfter(sections, cursorBar, entry => bare.Length > 0 && ShownText.IsSame(entry.Name.Trim(SignsAroundAName), bare))
-            ?? NextAfter(sections, cursorBar, entry => ShownText.Contains(entry.Name, text));
+        return NextAfter(sections, cursorBar, entry => FitsInAnyLetters(entry.Letter, text, (letter, wanted) => string.Equals(letter, wanted, StringComparison.OrdinalIgnoreCase)))
+            ?? NextAfter(sections, cursorBar, entry => bare.Length > 0 && FitsInAnyLetters(entry.Name.Trim(SignsAroundAName), bare, ShownText.IsSame))
+            ?? NextAfter(sections, cursorBar, entry => FitsInAnyLetters(entry.Name, text, ShownText.Contains));
     }
+
+    /// <summary>As typed, or with the letters of another keyboard that look like Latin ones: as typed first, because a small Greek letter has no Latin twin.</summary>
+    private static bool FitsInAnyLetters(string name, string text, Func<string, string, bool> fits) =>
+        fits(name, text) || fits(LookAlikeLetters.ToLatin(name), LookAlikeLetters.ToLatin(text));
 
     private static int? NextAfter(IReadOnlyList<SectionBar> sections, int cursorBar, Func<SectionBar, bool> fits)
     {

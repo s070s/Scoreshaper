@@ -28,7 +28,8 @@ public static class ChordName
         return text.Trim().Length > MostCharacters ? $"The chord name can have at most {MostCharacters} characters; this one has {text.Trim().Length}." : "";
     }
 
-    /// <summary>The name as it is stored: trimmed, "-" and "n.c." written as <see cref="NoChord"/>, and a first letter from a to g made a capital, also after a slash ("am7" is "Am7", "c/g" is "C/G").</summary>
+    /// <summary>The name as it is stored: trimmed, "-" and "n.c." written as <see cref="NoChord"/>, and a first letter from a to g made a capital, also after a slash ("am7" is "Am7", "c/g" is "C/G"). A chord typed
+    /// with letters of another keyboard that look the same is stored in Latin letters, so the tools and Transpose know it.</summary>
     public static string Normalised(string typed)
     {
         string name = typed.Trim();
@@ -37,6 +38,12 @@ public static class ChordName
             return NoChord;
         }
 
+        string latin = WithCapitals(LookAlikeLetters.ToLatin(name));
+        return BarChords.Parse(latin) is not null || ChordNames.RootClass(latin) is not null ? latin : WithCapitals(name);
+    }
+
+    private static string WithCapitals(string name)
+    {
         name = name.Length > 0 && name[0] is >= 'a' and <= 'g' ? char.ToUpperInvariant(name[0]) + name[1..] : name;
         int slash = name.IndexOf('/');
         return slash >= 0 && slash + 1 < name.Length && name[slash + 1] is >= 'a' and <= 'g' ? name[..(slash + 1)] + char.ToUpperInvariant(name[slash + 1]) + name[(slash + 2)..] : name;

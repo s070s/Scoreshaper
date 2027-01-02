@@ -86,6 +86,7 @@ public static partial class KeyNames
             return false;
         }
 
+        text = LookAlikeLetters.ToLatin(text);
         if (KeyPick.IsPickedForm(text, out _, out _))
         {
             var pick = KeyPick.Parse(text);

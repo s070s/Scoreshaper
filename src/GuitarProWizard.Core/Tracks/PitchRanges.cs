@@ -33,7 +33,7 @@ public static class PitchRanges
                 return false;
             }
 
-            if (!TryParseRange(part.Trim(), out var range, out error))
+            if (!TryParseRange(LookAlikeLetters.ToLatin(part.Trim()), out var range, out error))
             {
                 return false;
             }

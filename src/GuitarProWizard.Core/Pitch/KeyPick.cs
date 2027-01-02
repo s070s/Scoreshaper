@@ -2,6 +2,8 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Pitch;
 
+using GuitarProWizard.Core.Music;
+
 /// <summary>Major or minor: the second half of a key as it is picked ("A" + Minor).</summary>
 public enum KeyQuality
 {
@@ -67,6 +69,7 @@ public readonly record struct KeyPick(string Root, KeyQuality Quality)
             return null;
         }
 
+        text = LookAlikeLetters.ToLatin(text);
         if (IsPickedForm(text, out string root, out var quality))
         {
             string written = root.Length == 0 ? root : char.ToUpperInvariant(root[0]) + root[1..];

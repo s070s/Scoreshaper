@@ -31,7 +31,7 @@ public static class NoteNames
             return false;
         }
 
-        var match = NotePattern.Match(text.Trim());
+        var match = NotePattern.Match(LookAlikeLetters.ToLatin(text.Trim()));
         if (!match.Success)
         {
             return false;
