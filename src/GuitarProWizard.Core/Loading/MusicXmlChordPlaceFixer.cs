@@ -1,6 +1,10 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Maps;
+using GuitarProWizard.Core.Pitch;
 using static GuitarProWizard.Core.Loading.MusicXmlFile;
 
 namespace GuitarProWizard.Core.Loading;
@@ -37,7 +41,36 @@ internal static class MusicXmlChordPlaceFixer
             return;
         }
 
-        Place(score, names.Where(name => name.Part < score.Tracks.Count).ToList());
+        names.RemoveAll(name => name.Part >= score.Tracks.Count);
+        if (IsWrittenByApp(document))
+        {
+            KeepAsTexts(score, names);
+        }
+
+        Place(score, names);
+    }
+
+    /// <summary>
+    /// A file of the app names a chord where no note starts only when the song map has it there: it becomes a text of the map again, so no held note is split.
+    /// </summary>
+    private static void KeepAsTexts(Score score, List<ChordName> names)
+    {
+        var ruler = new MapRuler(score);
+        foreach (var name in names.ToList())
+        {
+            var place = new MapPlace(name.Bar, (int)Math.Round(name.Ticks));
+            if (!ruler.Holds(place) || BarChords.Parse(name.Name) is not { } chord || MapAnchor.Find(score, ruler, place) is not { BeatNumber: { } beat } anchor)
+            {
+                continue;
+            }
+
+            int shift = (int)score.Tracks[name.Part].Staves[0].DisplayTranspositionPitch;
+            string sounding = shift % Music.MusicLimits.SemitonesPerOctave == 0
+                ? name.Name
+                : ChordLabel.Name(MusicXmlHarmony.Moved(chord, shift), KeySpelling.UsesFlats(anchor.Beat.Voice.Bar));
+            anchor.Beat.Text = MapAnchor.Added(anchor.Beat.Text, MapChordNames.TextOf(sounding, beat));
+            names.Remove(name);
+        }
     }
 
     /// <summary>The names of one part. <paramref name="isAllInPlace"/> turns false when a name does not stand right before the note it belongs to.</summary>

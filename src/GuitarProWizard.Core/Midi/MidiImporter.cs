@@ -22,6 +22,7 @@ public static class MidiImporter
         AddDrumKits(score, song);
         AddInstrumentChanges(score, song);
         AddMixer(score, song);
+        MidiMapImport.Add(score, song, warnings);
         return score;
     }
 

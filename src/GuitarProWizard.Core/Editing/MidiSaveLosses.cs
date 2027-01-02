@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -16,10 +17,11 @@ public static class MidiSaveLosses
         var notes = beats.SelectMany(beat => beat.Notes).ToList();
         (string Name, int Count)[] counts =
         [
-            ("section names", score.MasterBars.Count(bar => bar.Section is not null)),
-            ("chord names", beats.Count(beat => beat.ChordId is not null)),
+            ("gradual tempo marks", MapLosses.GradualTempos(score)),
+            ("chord names", MapLosses.NamesThatAreNoChord(score)),
+            ("chord boxes", beats.Count(beat => ChordWriting.HasDiagram(beat.Chord))),
             ("lyrics", beats.Count(beat => beat.Lyrics?.Any(syllable => !string.IsNullOrWhiteSpace(syllable)) == true)),
-            ("texts", beats.Count(beat => !string.IsNullOrWhiteSpace(beat.Text))),
+            ("texts", beats.Count(MapLosses.HasOwnText)),
             ("fingerings", notes.Count(HasFingering)),
             ("palm mute", notes.Count(note => note.IsPalmMute)),
             ("let ring", notes.Count(note => note.IsLetRing)),

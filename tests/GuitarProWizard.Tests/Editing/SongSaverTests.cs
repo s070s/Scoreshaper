@@ -353,7 +353,7 @@ public class SongSaverTests
         string problem = Saver([]).Save(score, Path.Combine(folder.Path, "marks.mid"), null, out string warning);
 
         Assert.Equal("", problem);
-        Assert.Equal("A MIDI file does not hold: section names (1), palm mute (1). Use Save as with Guitar Pro (.gp) to keep them.", warning);
+        Assert.Equal("A MIDI file does not hold: palm mute (1). Use Save as with Guitar Pro (.gp) to keep them.", warning);
     }
 
     [Fact]

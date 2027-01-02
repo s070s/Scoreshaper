@@ -39,7 +39,6 @@ internal static class MidiLeftOut
         [
             (controls.Any(control => control.ControlNumber == PedalController && control.ControlValue >= PedalDown), "the pedal"),
             (events.OfType<LyricEvent>().Any(), "lyrics"),
-            (events.OfType<MarkerEvent>().Any(), "markers"),
             (ChangesVolumeOrPan(eventsInTimeOrder), "volume or pan changes"),
             (controls.Any(control => control.ControlNumber == ExpressionController && control.ControlValue != FullExpression), "expression"),
             (controls.Any(IsSoundVariation), "sound variations"),

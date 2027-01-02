@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -31,10 +32,15 @@ internal static class MusicXmlTextPlaceFixer
             return;
         }
 
-        // Only a text of the file is taken off; it gets its right place below.
-        foreach (var beat in Building.ScoreFacts.AllBeats(score).Where(beat => allWords.Contains(MusicXmlSpaceFixer.Plain(beat.Text ?? ""))))
+        // Only a text of the file is taken off; it gets its right place below. A chord of the song map stays: it was no text of the file.
+        foreach (var beat in Building.ScoreFacts.AllBeats(score).Where(beat => !string.IsNullOrEmpty(beat.Text)))
         {
-            beat.Text = null;
+            string[] chords = [.. MapAnchor.PartsOf(beat.Text).Where(MapChordNames.IsChordText)];
+            string rest = chords.Aggregate(beat.Text ?? "", (text, chord) => MapAnchor.Without(text, chord) ?? "");
+            if (allWords.Contains(MusicXmlSpaceFixer.Plain(rest)))
+            {
+                beat.Text = chords.Length == 0 ? null : chords.Aggregate("", MapAnchor.Added);
+            }
         }
 
         foreach (var (track, texts) in score.Tracks.Zip(textsOfParts))
@@ -93,8 +99,16 @@ internal static class MusicXmlTextPlaceFixer
 
         foreach (var (beat, words) in placed)
         {
-            beat.Text = string.Join(", ", words);
+            string chords = MapAnchor.PartsOf(beat.Text).Where(MapChordNames.IsChordText).Aggregate("", MapAnchor.Added);
+            beat.Text = chords.Length == 0 ? Joined(words) : MapAnchor.Added(Joined(words), chords);
         }
+    }
+
+    /// <summary>The texts of one beat; a scale of the song map stays a text of its own.</summary>
+    private static string Joined(List<string> words)
+    {
+        string own = string.Join(", ", words.Where(text => MapScaleText.Parse(text) is null));
+        return words.Where(text => MapScaleText.Parse(text) is not null).Aggregate(own, MapAnchor.Added);
     }
 
     // The beat that starts at the place, else the last one of the bar that starts before it; the first voice comes first.

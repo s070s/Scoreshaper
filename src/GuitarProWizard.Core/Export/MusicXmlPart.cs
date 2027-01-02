@@ -4,6 +4,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
@@ -24,6 +25,9 @@ internal sealed class MusicXmlPart
     private readonly MusicXmlNotes notes;
     private readonly MusicXmlDropped dropped;
     private readonly int[] endings;
+    private readonly SongMap map;
+    private readonly Dictionary<Beat, ChordMark> printedChords;
+    private readonly List<ChordMark> textChords;
 
     public MusicXmlPart(XmlWriter writer, Score score, Track track, int partNumber, MusicXmlDropped dropped)
     {
@@ -32,8 +36,12 @@ internal sealed class MusicXmlPart
         this.partNumber = partNumber;
         this.dropped = dropped;
         staves = [.. track.Staves];
+        map = SongMap.Read(score);
+        var marks = MapChordNames.Read(score, map.Ruler);
+        printedChords = marks.Where(mark => mark.TextPart is null).ToDictionary(mark => mark.Beat);
+        textChords = [.. marks.Where(mark => mark.TextPart is not null)];
         var beats = staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
-        var tempoTicks = Enumerable.Range(0, score.MasterBars.Count).SelectMany(TemposOfPart).Select(tempo => tempo.Ticks);
+        var tempoTicks = Enumerable.Range(0, score.MasterBars.Count).SelectMany(SignsOfPart).Select(sign => sign.Ticks);
         var barTicks = score.MasterBars.Where(masterBar => !masterBar.IsAnacrusis).Select(BarTicksOf);
         var cutRestTicks = Enumerable.Range(0, score.MasterBars.Count).SelectMany(CutRestTicksOf);
         timing = new MusicXmlTiming(beats, barTicks.Concat(cutRestTicks), tempoTicks);
@@ -418,7 +426,7 @@ internal sealed class MusicXmlPart
     /// </summary>
     private void WriteVoices(int barIndex)
     {
-        var tempos = TemposOfPart(barIndex);
+        var signs = SignsOfPart(barIndex);
         var masterBar = score.MasterBars[barIndex];
         int? barEnd = masterBar.IsAnacrusis ? null : timing.UnitsOf(BarTicksOf(masterBar));
         int previousLength = -1;
@@ -445,7 +453,7 @@ internal sealed class MusicXmlPart
                     WriteDuration("backup", previousLength);
                 }
 
-                previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, tempos, barEnd);
+                previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, signs, barEnd);
                 if (barEnd is { } end && timing.IsLonger(previousLength, end))
                 {
                     dropped.AddLongBar(barIndex + 1);
@@ -458,7 +466,7 @@ internal sealed class MusicXmlPart
         // The voice written last counts, not the longest: each voice begins with a "backup".
         int voiceEnd = Math.Max(previousLength, 0);
         bool isShort = barEnd is { } wanted && timing.IsLonger(wanted, voiceEnd);
-        WriteTemposWithoutBeat(tempos, voiceEnd, to: isShort ? barEnd!.Value : voiceEnd);
+        WriteSignsWithoutBeat(signs, voiceEnd, to: isShort ? barEnd!.Value : voiceEnd);
     }
 
     private static double BarTicksOf(MasterBar masterBar) => masterBar.CalculateDuration(respectAnacrusis: false);
@@ -560,7 +568,7 @@ internal sealed class MusicXmlPart
     /// Writes the beats of one voice; returns their length in units. Behind the last note, rests and empty space past <paramref name="barEnd"/> are left
     /// out; a rest before a later note stays, or the note would move.
     /// </summary>
-    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, List<BarTempo> tempos, int? barEnd)
+    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, List<BarSign> signs, int? barEnd)
     {
         var slot = new MusicXmlSlot(
             VoiceNumber: staffIndex * VoicesPerStaff + voiceIndex + 1,
@@ -579,7 +587,8 @@ internal sealed class MusicXmlPart
                 continue;
             }
 
-            WriteTemposAt(beat, tempos);
+            WriteSignsAt(beat, signs);
+            WriteChordName(beat, slot);
             if (cutAt is { } end && timing.IsLonger(position + duration, end))
             {
                 WriteCutRest(beat, slot, end - position);
@@ -643,13 +652,60 @@ internal sealed class MusicXmlPart
         writer.WriteEndElement();
     }
 
-    // ----- Tempo -----
+    // ----- Tempo, section, scales and chords -----
+
+    /// <summary>Something the whole song has at a place of the bar, and how it is written; the first part holds it.</summary>
+    private readonly record struct BarSign(double Ticks, Action Write);
+
+    private List<BarSign> SignsOfPart(int barIndex)
+    {
+        if (partNumber != 1)
+        {
+            return [];
+        }
+
+        var section = map.Sections.Where(section => section.Bar == barIndex).Select(section => new BarSign(0, () => WriteDirection("rehearsal", section.Name)));
+        var scales = map.Scales.Where(scale => scale.Place.Bar == barIndex).Select(scale => new BarSign(scale.Place.Tick, () => WriteDirection("words", TextOf(scale))));
+        // The other chords of the map are the names printed above the beats, which every part writes with its own beats.
+        var chords = textChords.Where(mark => mark.Place.Bar == barIndex).Select(mark => new BarSign(mark.Place.Tick, () => WriteHarmony(mark, staves[0], 0)));
+        return [.. section, .. TemposOf(barIndex).Select(tempo => new BarSign(tempo.Ticks, () => WriteTempo(tempo))), .. scales, .. chords];
+    }
+
+    /// <summary>The scale, with its beat when it does not start with the bar: the reader finds its exact place again, also where no note starts.</summary>
+    private string TextOf(MapScale scale)
+    {
+        double? beat = scale.Place.Tick == 0 ? null : 1 + ((double)scale.Place.Tick / map.Ruler.BeatTicks(scale.Place.Bar));
+        return MapScaleText.Format(scale.Choice, beat);
+    }
+
+    private void WriteChordName(Beat beat, MusicXmlSlot slot)
+    {
+        // A bar that repeats the one before it has the names of its own beats only.
+        if (beat.Voice.Bar == slot.WrittenBar && printedChords.TryGetValue(beat, out var mark))
+        {
+            WriteHarmony(mark, beat.Voice.Bar.Staff, slot.StaffNumber);
+        }
+    }
+
+    private void WriteHarmony(ChordMark mark, Staff staff, int staffNumber)
+    {
+        bool usesFlats = FileKeyOf(staff.Bars[mark.Place.Bar]) < 0;
+        MusicXmlHarmony.Write(writer, mark.Chord, mark.Name, MusicXmlNotes.WrittenShiftOf(staff), usesFlats, staffNumber);
+    }
+
+    private void WriteDirection(string element, string text)
+    {
+        writer.WriteStartElement("direction");
+        writer.WriteAttributeString("placement", "above");
+        writer.WriteStartElement("direction-type");
+        writer.WriteElementString(element, MusicXmlWriter.Text(text));
+        writer.WriteEndElement();
+        writer.WriteEndElement();
+    }
 
     private readonly record struct BarTempo(double Ticks, double Bpm, bool IsVisible, string? Words);
 
     /// <summary>The tempos of the bar with the tick of the bar they start at; a song with no tempo mark in its first bar starts at the song's tempo.</summary>
-    private List<BarTempo> TemposOfPart(int barIndex) => partNumber == 1 ? TemposOf(barIndex) : [];
-
     private List<BarTempo> TemposOf(int barIndex)
     {
         var masterBar = score.MasterBars[barIndex];
@@ -665,36 +721,36 @@ internal sealed class MusicXmlPart
         return tempos;
     }
 
-    /// <summary>Writes the tempos that stand where the beat starts, and takes them out of the list.</summary>
-    private void WriteTemposAt(Beat beat, List<BarTempo> tempos)
+    /// <summary>Writes the signs that stand where the beat starts, and takes them out of the list.</summary>
+    private static void WriteSignsAt(Beat beat, List<BarSign> signs)
     {
-        var here = tempos.Where(tempo => StandsAt(tempo, beat)).ToList();
-        foreach (var tempo in here)
+        var here = signs.Where(sign => StandsAt(sign, beat)).ToList();
+        foreach (var sign in here)
         {
-            WriteTempo(tempo);
-            tempos.Remove(tempo);
+            sign.Write();
+            signs.Remove(sign);
         }
     }
 
     /// <summary>alphaTab's own start of a beat is a few ticks early behind a group of 7, 9, 11 or 13; a tempo of the beat is kept there or at the written start.</summary>
-    private static bool StandsAt(BarTempo tempo, Beat beat)
+    private static bool StandsAt(BarSign sign, Beat beat)
     {
         double written = Math.Round(TupletTime.StartInBar(beat));
-        return tempo.Ticks >= Math.Min(beat.DisplayStart, written) - 0.5 && tempo.Ticks <= Math.Max(beat.DisplayStart, written) + 0.5;
+        return sign.Ticks >= Math.Min(beat.DisplayStart, written) - 0.5 && sign.Ticks <= Math.Max(beat.DisplayStart, written) + 0.5;
     }
 
     /// <summary>
-    /// The tempos that no beat starts at, each at its exact place: from where the last voice ended (<paramref name="from"/>, in units; 0 in a bar with
+    /// The signs that no beat starts at, each at its exact place: from where the last voice ended (<paramref name="from"/>, in units; 0 in a bar with
     /// nothing written) the file goes back or forward to it, and ends at <paramref name="to"/>.
     /// </summary>
-    private void WriteTemposWithoutBeat(List<BarTempo> tempos, int from, int to)
+    private void WriteSignsWithoutBeat(List<BarSign> signs, int from, int to)
     {
         int position = from;
-        foreach (var tempo in tempos)
+        foreach (var sign in signs.OrderBy(sign => sign.Ticks))
         {
-            int place = timing.UnitsOf(tempo.Ticks);
+            int place = timing.UnitsOf(sign.Ticks);
             Move(position, place);
-            WriteTempo(tempo);
+            sign.Write();
             position = place;
         }
 
@@ -720,12 +776,7 @@ internal sealed class MusicXmlPart
             return;
         }
 
-        writer.WriteStartElement("direction");
-        writer.WriteAttributeString("placement", "above");
-        writer.WriteStartElement("direction-type");
-        writer.WriteElementString("words", MusicXmlWriter.Text(tempo.Words));
-        writer.WriteEndElement();
-        writer.WriteEndElement();
+        WriteDirection("words", tempo.Words);
     }
 
     private void WriteTempo(BarTempo tempo)

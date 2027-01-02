@@ -28,7 +28,7 @@ public sealed class MidiLeftOutImportTests
             .. NoteEvents(0, Bar, 57), Control(Quarter, 7, 50), Control(Quarter, 11, 90),
         ]);
 
-        Assert.Equal([Start + "the pedal, lyrics, markers, volume or pan changes, expression and sound variations."], Warnings(BytesOf(chunk)));
+        Assert.Equal([Start + "the pedal, lyrics, volume or pan changes, expression and sound variations."], Warnings(BytesOf(chunk)));
     }
 
     [Fact]

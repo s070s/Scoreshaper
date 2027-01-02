@@ -15,8 +15,8 @@ public sealed record MusicXmlResult(byte[] Bytes, IReadOnlyList<string> Notices)
 /// A song as MusicXML 4.0 (File menu, Export as MusicXML…; alphaTab 1.8.4 has a MusicXML reader but no writer, so this is our own). One part for each track, all in the
 /// partwise form. Written: bars with their time signature, key, clef, repeat signs and endings; the tempo; each track's name and tuning (a track with strings is a tab staff with
 /// its tuning and capo, each note with its string and fret); notes with pitch, length, dots, tuplets, chords, ties and voices; rests; empty space (as a forward); drums as unpitched
-/// notes with the General MIDI key as the instrument id; and the marks hammer-on, pull-off, slide (between two notes), bend and harmonic. What else a note or beat carries (vibrato, palm mute,
-/// a grace note …) and what a bar, a beat or the song carries (lyrics, chord names, texts, dynamics, section markers, jumps, the song information other than the title …) is left
+/// notes with the General MIDI key as the instrument id; the song map (sections as rehearsal marks, chords as harmony, scales as words); and the marks hammer-on, pull-off, slide (between two notes), bend and harmonic. What else a note or beat carries (vibrato, palm mute,
+/// a grace note …) and what a bar, a beat or the song carries (lyrics, chord boxes, texts, dynamics, jumps, the song information other than the title …) is left
 /// out and named in <see cref="MusicXmlResult.Notices"/>. Manual line and page breaks are not written either. A note below C0 or above B9 cannot be written (<see cref="InvalidDataException"/>).
 /// </summary>
 public static class MusicXmlWriter

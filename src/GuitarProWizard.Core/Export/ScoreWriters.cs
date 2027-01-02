@@ -166,7 +166,8 @@ public static class MidiWriter
     private static (byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars) GenerateWithBars(Score score)
     {
         var draft = Draft(score);
-        return (Finish(draft.Bytes, draft.TrackNames, score.Title), draft.PlayedBars);
+        byte[] finished = Finish(draft.Bytes, draft.TrackNames, score.Title);
+        return (Maps.MidiMapTexts.Write(finished, score, draft.PlayedBars), draft.PlayedBars);
     }
 
     /// <summary>

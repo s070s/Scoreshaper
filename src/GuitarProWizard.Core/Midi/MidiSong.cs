@@ -18,6 +18,9 @@ public sealed record MidiProgramChange(long Tick, int Program);
 /// <summary>A key signature: sharps (positive) or flats (negative).</summary>
 public sealed record MidiKey(long Tick, int Sharps, bool IsMinor);
 
+/// <summary>A marker or a text of the file, without control characters.</summary>
+public sealed record MidiText(long Tick, string Text);
+
 /// <summary>The notes of one MIDI track and channel; becomes one track of the song.</summary>
 public sealed class MidiPart
 {
@@ -76,4 +79,10 @@ public sealed class MidiSong
 
     /// <summary>Sorted by tick; empty when the file names no key.</summary>
     public List<MidiKey> Keys { get; } = [];
+
+    /// <summary>The section markers, sorted by tick; none is empty.</summary>
+    public List<MidiText> Markers { get; } = [];
+
+    /// <summary>The plain texts of every track (no names, lyrics or markers), sorted by tick; none is empty.</summary>
+    public List<MidiText> Texts { get; } = [];
 }

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Maps;
 
 namespace GuitarProWizard.Core.Export;
 
@@ -12,6 +13,8 @@ internal static class MusicXmlSongLosses
     public static void Count(Score score, MusicXmlDropped dropped)
     {
         CountBars(score, dropped);
+        dropped.Add("gradual tempo mark", MapLosses.GradualTempos(score));
+        dropped.Add("chord name", MapLosses.NamesThatAreNoChord(score));
         foreach (var track in score.Tracks)
         {
             CountBeats(track, dropped);
@@ -32,7 +35,6 @@ internal static class MusicXmlSongLosses
         foreach (var bar in score.MasterBars)
         {
             dropped.Add(MusicXmlDropped.Jump, bar.Directions?.Count() ?? 0);
-            dropped.Add("section", bar.Section is null ? 0 : 1);
             dropped.Add("fermata", bar.Fermata is null ? 0 : (int)bar.Fermata.Size);
         }
     }
@@ -41,8 +43,8 @@ internal static class MusicXmlSongLosses
     {
         var beats = track.Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
         dropped.Add("lyric syllable", beats.Sum(beat => beat.Lyrics?.Count(syllable => !string.IsNullOrWhiteSpace(syllable)) ?? 0));
-        dropped.Add("chord name", beats.Count(beat => beat.HasChord));
-        dropped.Add("text", beats.Count(beat => !string.IsNullOrWhiteSpace(beat.Text)));
+        dropped.Add("chord box", beats.Count(beat => ChordWriting.HasDiagram(beat.Chord)));
+        dropped.Add("text", beats.Count(MapLosses.HasOwnText));
         CountChanges(track, dropped);
     }
 

@@ -60,7 +60,7 @@ public static class MidiTrackNamer
     }
 
     /// <summary>Latin-1, like the Windows music programs read it, when the app's own reader gives the name back; else UTF-8.</summary>
-    private static byte[] NameBytes(string name, int pcCodePage)
+    internal static byte[] NameBytes(string name, int pcCodePage)
     {
         byte[] latin = Encoding.Latin1.GetBytes(name);
         return OldTextCodePage.Decode(latin, pcCodePage) == name ? latin : Encoding.UTF8.GetBytes(name);

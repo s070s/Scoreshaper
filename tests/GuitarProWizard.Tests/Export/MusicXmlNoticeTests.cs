@@ -17,7 +17,7 @@ public sealed class MusicXmlNoticeTests
         var staff = score.Tracks[0].Staves[0];
         var beats = staff.Bars[0].Voices[0].Beats;
         beats[0].Lyrics = ["la", "le"];
-        staff.AddChord("c", new Chord { Name = "C" });
+        staff.AddChord("c", new Chord { Name = "no chord" });
         beats[0].ChordId = "c";
         beats[1].Text = "softly";
         beats[1].Dynamics = DynamicValue.P;
@@ -43,7 +43,7 @@ public sealed class MusicXmlNoticeTests
         string[] losses =
         [
             "lyric syllable (2)", "chord name (1)", "text (1)", "dynamic change (2)", "crescendo or diminuendo (1)", "fermata (1)", "octave sign (1)",
-            "section (1)", "sound change (1)", "slash (1)", "song information entry (1)",
+            "sound change (1)", "slash (1)", "song information entry (1)",
         ];
         Assert.All(losses, loss => Assert.Contains(loss, notice));
     }

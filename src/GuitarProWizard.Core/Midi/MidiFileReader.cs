@@ -99,6 +99,7 @@ public static class MidiFileReader
     {
         var song = TimingOf(file);
         AddParts(song, file);
+        AddTexts(song, file);
         return song;
     }
 
@@ -562,6 +563,24 @@ public static class MidiFileReader
         long end = note.Time + note.Length;
         var curve = isDrums ? [] : wheel.CurveOf(note.Channel, note.Time, end);
         return new MidiNote(note.Time, end, note.NoteNumber, note.Velocity) { Wheel = curve };
+    }
+
+    private static void AddTexts(MidiSong song, MidiFile file)
+    {
+        foreach (var timed in InTimeOrder(file.GetTrackChunks()))
+        {
+            var list = timed.Event switch
+            {
+                MarkerEvent => song.Markers,
+                TextEvent => song.Texts,
+                _ => null,
+            };
+            string text = list is null ? "" : Readable(((BaseTextEvent)timed.Event).Text ?? "");
+            if (text.Length > 0)
+            {
+                list!.Add(new MidiText(timed.Time, text));
+            }
+        }
     }
 
     private static void AddKeys(MidiSong song, List<TimedEvent> allEvents)

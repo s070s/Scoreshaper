@@ -44,6 +44,9 @@ internal static partial class MusicXmlHarmonyFixer
         [NoChordKind] = "N.C.",
     };
 
+    /// <summary>The kind of MusicXML for what the app writes after the root; null when there is none that says just that.</summary>
+    internal static string? KindOf(string ending) => Endings.FirstOrDefault(entry => entry.Value == ending).Key;
+
     [GeneratedRegex("/[A-G]")]
     private static partial Regex SlashNote();
 

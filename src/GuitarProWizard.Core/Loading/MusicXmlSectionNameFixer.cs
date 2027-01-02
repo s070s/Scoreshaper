@@ -17,13 +17,19 @@ internal static partial class MusicXmlSectionNameFixer
         foreach (var section in score.MasterBars.Select(bar => bar.Section).OfType<Section>())
         {
             string mark = (section.Marker ?? "").Trim();
-            if (mark.Length == 0 || !string.IsNullOrWhiteSpace(section.Text) || ShortMark().IsMatch(mark))
+            if (mark.Length > 0 && string.IsNullOrWhiteSpace(section.Text))
             {
-                continue;
+                (section.Marker, section.Text) = PartsOf(mark);
             }
-
-            section.Text = mark;
-            section.Marker = "";
         }
     }
+
+    /// <summary>The section a file names with one text: a letter or a name.</summary>
+    public static Section SectionOf(string title)
+    {
+        var (letter, name) = PartsOf(title);
+        return new Section { Marker = letter, Text = name };
+    }
+
+    private static (string Letter, string Name) PartsOf(string title) => ShortMark().IsMatch(title) ? (title, "") : ("", title);
 }

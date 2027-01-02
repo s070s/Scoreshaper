@@ -61,6 +61,8 @@ internal static class MapChordNames
         MapAnchor.BeatsOfBar(score, bar).SelectMany(beat => MapAnchor.PartsOf(beat.Text)).Select(ReadText).OfType<((ChordSpec Chord, string Name) Value, double? Beat)>()
             .OrderBy(entry => entry.Beat).Select(entry => entry.Value.Name);
 
+    public static bool IsChordText(string text) => ReadText(text) is not null;
+
     public static string TextOf(string name, double beat) => name + MapBeatText.Format(beat);
 
     /// <summary>A chord name alone is the person's own text; only one with its beat was written for the map.</summary>
