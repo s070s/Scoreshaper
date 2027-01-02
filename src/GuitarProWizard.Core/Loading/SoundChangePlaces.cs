@@ -82,10 +82,18 @@ internal static class SoundChangePlaces
         }
     }
 
-    /// <summary>The first beat that starts at or after the place in the bar; the first of the next bar when none does.</summary>
+    /// <summary>
+    /// The first beat that starts at or after the place in the bar; the first of the next bar when none does. The sound at the start of the song goes to the
+    /// very first beat, also when that is a grace note, which plays before the start: alphaTab gives that beat the track's sound when it has none.
+    /// </summary>
     internal static Beat BeatFor(Staff staff, int barIndex, double ticks)
     {
         var heard = SoundPlace.HeardBeat(staff.Bars[barIndex])!;
+        if (barIndex == 0 && ticks <= TupletSlackTicks)
+        {
+            return heard.Voice.Beats[0];
+        }
+
         var following = heard.Voice.Beats.FirstOrDefault(beat => beat.PlaybackStart >= ticks - TupletSlackTicks);
         if (following is not null)
         {

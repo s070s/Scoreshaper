@@ -145,6 +145,7 @@ Editing
 - The music follows the cursor after Delete note, the Rest button and the Chord name window.
 - Hi-hat state and Rim shot on a held hit change the whole held hit and strike nothing twice.
 - A drum hit held from another drum, or from further back, stays held when you edit its bar, and after Undo.
+- In a song that begins with a grace note the opening sound stays at the very start after an edit, Undo and a save.
 - Acciaccatura means before the beat and appoggiatura on the beat; what each setting plays is unchanged.
 - Let ring switched off by Remove overlap is off on the page and in the piano roll too.
 - Chord to strum keeps the swing and timing of the chords and leaves held notes quiet.

@@ -72,7 +72,7 @@ public static class GuitarProWriter
 
     /// <summary>
     /// The file gives the place of a sound change in quarter notes from the start of its bar. The beat that holds the change is the only truth for it: a
-    /// number kept from the opened file is wrong as soon as the beat moves.
+    /// number kept from the opened file is wrong as soon as the beat moves. A grace note at the start of the song plays before it, and no place is before the song.
     /// </summary>
     private static void SetSoundChangePlaces(Score score)
     {
@@ -80,7 +80,8 @@ public static class GuitarProWriter
         {
             foreach (var change in beat.Automations.Where(mark => mark.Type is AutomationType.Instrument or AutomationType.Bank))
             {
-                change.RatioPosition = beat.PlaybackStart / TicksPerQuarter;
+                double place = beat.PlaybackStart / TicksPerQuarter;
+                change.RatioPosition = beat.Voice.Bar.Index == 0 ? Math.Max(place, 0) : place;
             }
         }
     }
