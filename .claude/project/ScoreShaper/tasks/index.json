@@ -24465,7 +24465,7 @@
     {
       "task_id": "SS-QB9-C17-C01",
       "execution_order": 1229.11346985025,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C17-C03",
@@ -25165,7 +25165,7 @@
     {
       "task_id": "SS-QB10-C12-C01",
       "execution_order": 1229.12816876125,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB10-C02-C01"
@@ -30564,7 +30564,7 @@
     {
       "task_id": "SS-QB17-C15-C02",
       "execution_order": 1229.1834891849999,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB6-C09-C08",

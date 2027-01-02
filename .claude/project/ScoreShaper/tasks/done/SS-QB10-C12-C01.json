@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C17-C01",
+  "task_id": "SS-QB10-C12-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.11346985025,
-    "status": "todo",
+    "execution_order": 1229.12816876125,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C17-C03",
-      "SS-QB-C17-C06"
+      "SS-QB10-C02-C01"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "9faac1ae",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:41:21Z",
-      "updated_at": "2026-12-23T09:41:21Z",
-      "completed_at": null
+      "created_at": "2026-12-23T13:35:38Z",
+      "updated_at": "2027-01-02T13:20:46Z",
+      "completed_at": "2027-01-02T13:20:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "9faac1ae"
   },
   "task": {
-    "title": "Fix R9-K09-002: 'Use the built-in bank' or 'Reset all settings' while a new sound bank is still being checked is undone when the check ends",
-    "objective": "R9-K09-002: Give each choice on the Sound page a number (a LatestOpen object): ChooseBank takes one before the check, and UseBuiltInBank drops all earlier ones. A small new method of SoundViewModel, called by MainViewModel.ResetAllSettings, drops them too, empties Message and calls ShowChoice. Do not put the drop into ShowChoice itself, it also runs when the page is only opened again. After the check ChooseBank returns when its number is no longer the latest, before it shows a problem or saves the path. Let the check be a function given to SoundViewModel, so the test needs no bank. Tests: the built-in bank chosen during the check stays, and its sentence stays; a reset during the check stays and the line 'Checking the sound bank…' is gone; a bad bank whose check ends late says nothing; without another choice the checked bank is used.",
+    "title": "Fix R10-L15-007: Long times and big numbers are written in two ways: 'Took 394 s' on the Audio page but '6 min 34 s' after a run, '1162 songs' beside '10,000 s…",
+    "objective": "R10-L15-007: Use TimeEstimator.FormatDuration in the three places of the Audio page and keep 'under 1 s'. Let Counts.Of write its number with the comma (N0, invariant culture), use it for the songs on the Start page, and drop the private Count of RunSizeNotices, which then does the same. RunSizeNotices.LeftOutCutsPattern reads the number of a warning back: let it accept commas and take them out before int.Parse. Tests: 59 s, 60 s and 394 s for a step; 1, 999 and 1,162 for Counts.Of; HeldNoteLine with a warning of 1,200 cuts.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K09-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L15-007)"
     }
   },
   "context": {
@@ -64,23 +63,39 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/SampledSynth.cs",
+        "path": "src/GuitarProWizard.Core/Audio/AudioProgress.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
+        "path": "src/GuitarProWizard.Core/Batch/TimeEstimator.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultWords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunSizeNotices.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -90,7 +105,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R9-K09-002 (low, functional): When you choose a sound bank, ScoreShaper first reads the whole file, which can take several seconds for a big one. If you change your mind in that time and press 'Use the built-in bank', the page says that ScoreShaper's own bank is used from the next Play. A moment later the check is done, and the new bank is put in after all. The same happens when you reset all settings during the check. The page does say which bank it is, but it is not the one you chose last. Fix: Give each choice on the Sound page a number (a LatestOpen object): ChooseBank takes one before the check, and UseBuiltInBank drops all earlier ones. A small new method of SoundViewModel, called by MainViewModel.ResetAllSettings, drops them too, empties Message and calls ShowChoice. Do not put the drop into ShowChoice itself, it also runs when the page is only opened again. After the check ChooseBank returns when its number is no longer the latest, before it shows a problem or saves the path. Let the check be a function given to SoundViewModel, so the test needs no bank. Tests: the built-in bank chosen during the check stays, and its sentence stays; a reset during the check stays and the line 'Checking the sound bank…' is gone; a bad bank whose check ends late says nothing; without another choice the checked bank is used."
+        "description": "R10-L15-007 (low, language): After a recording was read, the Audio page says 'Took 394 s', and its steps show times such as '215 s'. You must work out the minutes yourself. After a run the same length is written '6 min 34 s'. The Start page writes '1162 songs found' without a comma, but 'More than 10,000 songs found' with one, and the line about tunings and keys says '1,162 songs'. Fix: Use TimeEstimator.FormatDuration in the three places of the Audio page and keep 'under 1 s'. Let Counts.Of write its number with the comma (N0, invariant culture), use it for the songs on the Start page, and drop the private Count of RunSizeNotices, which then does the same. RunSizeNotices.LeftOutCutsPattern reads the number of a warning back: let it accept commas and take them out before int.Parse. Tests: 59 s, 60 s and 394 s for a step; 1, 999 and 1,162 for Counts.Of; HeldNoteLine with a warning of 1,200 cuts."
       }
     ],
     "non_functional": [],
@@ -99,7 +114,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R9-K09-002: Give each choice on the Sound page a number (a LatestOpen object): ChooseBank takes one before the check, and UseBuiltInBank drops all earlier ones. A small new method of SoundViewModel, called by MainViewModel.ResetAllSettings, drops them too, empties Message and calls ShowChoice. Do not put the drop into ShowChoice itself, it also runs when the page is only opened again. After the check ChooseBank returns when its number is no longer the latest, before it shows a problem or saves the path. Let the check be a function given to SoundViewModel, so the test needs no bank. Tests: the built-in bank chosen during the check stays, and its sentence stays; a reset during the check stays and the line 'Checking the sound bank…' is gone; a bad bank whose check ends late says nothing; without another choice the checked bank is used."
+        "R10-L15-007: Use TimeEstimator.FormatDuration in the three places of the Audio page and keep 'under 1 s'. Let Counts.Of write its number with the comma (N0, invariant culture), use it for the songs on the Start page, and drop the private Count of RunSizeNotices, which then does the same. RunSizeNotices.LeftOutCutsPattern reads the number of a warning back: let it accept commas and take them out before int.Parse. Tests: 59 s, 60 s and 394 s for a step; 1, 999 and 1,162 for Counts.Of; HeldNoteLine with a warning of 1,200 cuts."
       ],
       "out_of_scope": []
     },
@@ -147,15 +162,13 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C17-C03, SS-QB-C17-C06: this fix stands on it.",
-      "Root cause R9-K09-002: The check of a sound bank writes its result into the settings without asking whether it is still the last choice.",
-      "Proof R9-K09-002: src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:96 (ChooseBank) waits for SampledSynth.ProblemOf, which loads the whole bank (src/GuitarProWizard.App/Sound/SampledSynth.cs:65). Lines 103-106 then always save the path and say '... is used from the next Play', without asking whether another choice was made meanwhile. src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:110-116 (UseBuiltInBank) only empties the path and does not stop the check. Its button at src/GuitarProWizard.App/SettingsPage.xaml:1044 is off only while the built-in bank is in use; with another bank in use it can be pressed during the check, because only the button 'Choose a sound bank' is off while its own command runs. src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22 (ResetAllSettings) loads fresh settings without the bank and does not stop the check either; the path is then written into the settings of that moment (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:108). Known R3-D08-001 is the same kind of fault in another place: there a bank that is loading for Play wins over the choice, here the choice itself is written over in the settings, and the repair in SampledSound would not change that.",
-      "Other findings named here: R3-D08-001 = task SS-QB-C12-C08 (A sound chosen in Settings while the sounds are still loading is overruled by the load that was running).",
+      "Do this after SS-QB10-C02-C01: this fix stands on it.",
+      "Root cause R10-L15-007: The shared way to write a time and a big number is not used in these places.",
+      "Proof R10-L15-007: Times: src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:169 (ShowResult) and src/GuitarProWizard.Core/Audio/AudioProgress.cs:108 (ElapsedText, shown per step by :54) write seconds only, and src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:199 (DescribeReading) says '394 s of sound' in the first step; src/GuitarProWizard.Core/Batch/TimeEstimator.cs:167 (FormatDuration) has the form with minutes and is used after a run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:908). Numbers: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:534 against :530 and against src/GuitarProWizard.App/ViewModels/SongLookups.cs:339; src/GuitarProWizard.Core/Batch/ResultWords.cs (Songs, Files, Parts, PartsFromSongs) goes through Counts.Of, which writes '3180 parts', while src/GuitarProWizard.Core/Batch/RunSizeNotices.cs (Count) writes '3,180 files' for the same run.",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R9-K09-002: (R13-P23-005; goes before the plan where the two differ) Run LatestOpenTests too, because this class tests the code that changes here.",
-      "R9-K09-002: (R13-P25-005; goes before the plan where the two differ) The tests cannot create SoundViewModel. Put the choice of the bank with its LatestOpen, the check as a function, the message and the saved path into a small class in Core that SoundViewModel uses, and test the four cases there."
+      "R10-L15-007: (R13-P23-005; goes before the plan where the two differ) Run TimeEstimatorTests and RunSizeNoticesTests too, because these classes test the code that changes here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -173,8 +186,8 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R9-K09-002 no longer happens. How to see it: With one bank of your own in use, choose a second, very big one, and press 'Use the built-in bank' while the page says 'Checking the sound bank…'. Wait: the big bank is in use. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
+      "description": "R10-L15-007 no longer happens. How to see it: Choose a folder with more than 1,000 songs and read the line on the Start page; then read a recording of some minutes on the Audio page. (text checked against the code)",
+      "verification_method": "source_inspection"
     }
   ],
   "validation": {
@@ -185,7 +198,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SampledEngineTests|FullyQualifiedName~LatestOpenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioChoiceTests|FullyQualifiedName~TimeEstimatorTests|FullyQualifiedName~RunSizeNoticesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
