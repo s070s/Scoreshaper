@@ -340,6 +340,7 @@ public static class DrumKitFixer
         foreach (var note in heldHits.Where(note => note.TieOrigin is not null))
         {
             note.TieOrigin!.TieDestination ??= note;
+            OpenedDrumTies.Remember(note, note.TieOrigin);
         }
     }
 

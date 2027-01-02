@@ -352,7 +352,7 @@ public static class BarRules
     private static Note? TieOriginOf(Note note)
     {
         var before = BeatBefore(note.Beat);
-        return (before is null ? null : NoteContinuedIn(before, note)) ?? FarTieStartOf(note);
+        return (before is null ? null : NoteContinuedIn(before, note)) ?? FarTieStartOf(note) ?? OpenedDrumTieStartOf(note);
     }
 
     /// <summary>On a stringed staff the note on the same string, else (a keyboard) the note of the same pitch.</summary>
@@ -380,6 +380,34 @@ public static class BarRules
             if (NoteContinuedIn(beat, note) is { } found)
             {
                 return found == start && BeatAfter(beat)!.PlaybackDuration > 0 ? start : null;
+            }
+
+            if (beat.Index == 0 && beat.PlaybackDuration == 0)
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The start a held drum hit had in the opened song, where no rule finds it (<see cref="OpenedDrumTies"/>): kept while it still stands before the hit,
+    /// within the same reach, and the command put nothing new right after it and no new bar between.
+    /// </summary>
+    private static Note? OpenedDrumTieStartOf(Note note)
+    {
+        if (OpenedDrumTies.StartOf(note) is not { } start)
+        {
+            return null;
+        }
+
+        double earliestBar = note.Beat.Voice.Bar.Index - NoteLinks.ReachInBars;
+        for (var beat = BeatBefore(note.Beat); beat is not null && beat.Voice.Bar.Index >= earliestBar; beat = BeatBefore(beat))
+        {
+            if (beat == start.Beat)
+            {
+                return beat.Notes.Contains(start) && BeatAfter(beat)!.PlaybackDuration > 0 ? start : null;
             }
 
             if (beat.Index == 0 && beat.PlaybackDuration == 0)
