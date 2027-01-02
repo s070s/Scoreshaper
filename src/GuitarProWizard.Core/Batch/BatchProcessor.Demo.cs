@@ -87,9 +87,16 @@ public sealed partial class BatchProcessor
                 used = PlacesUsed(others.Take(next));
             }
 
-            // A copy of a song saved just now has that song's place.
             var rest = others.Skip(next).ToList();
-            DemoCount now = rest.Count > 0 ? demo!.Read() : placesBefore;
+            if (stoppedBecause == demo!.Problem)
+            {
+                // The list of the saved songs is the reason here, not the limit.
+                rest.ForEach(index => ProcessUnlessStopped(index, sizes[index]));
+                return;
+            }
+
+            // A copy of a song saved just now has that song's place.
+            DemoCount now = rest.Count > 0 ? demo.Read() : placesBefore;
             var copies = rest.Where(index => now.Has(reports[index].SourcePath)).ToList();
             estimator.ChangeTotalWork(copies.Sum(index => sizes[index]));
             ProcessAll(files, sizes, copies);

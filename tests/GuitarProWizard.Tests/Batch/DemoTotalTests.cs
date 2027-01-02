@@ -143,6 +143,22 @@ public sealed class DemoTotalTests : IDisposable
     }
 
     [Fact]
+    public async Task ACountThatCannotBeWritten_IsTheOnlyReasonTheRunGives()
+    {
+        string songs = SongsFolder();
+        AddSongs(songs, 1, 2, 3, 4, 5, 6, 7);
+        // A folder with the name of the list: reading finds no list, and writing fails at the first song.
+        Directory.CreateDirectory(Path.Combine(temp.Path, "count", DemoSongCount.FileName));
+
+        var result = await Process(songs);
+
+        Assert.Equal(0, result.Successful);
+        Assert.Single(result.Notices, notice => notice.StartsWith($"The run stopped: {Count.Problem}", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
+        Assert.Empty(LeftOut(result));
+    }
+
+    [Fact]
     public async Task TwoWindowsAtOnce_SaveNoMoreThanThePlaces()
     {
         AddSongs(SongsFolder("one"), 1, 2, 3, 4, 5);
