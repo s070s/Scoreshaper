@@ -2,6 +2,8 @@
 
 > 2026-11-22: the owner deleted both Gumroad pages; ScoreShaper is sold on itch.io only (never add Gumroad back). The texts for the current version, 2.2.0, are in `store-2.2.0/`; the store guides of past versions were removed on 2026-12-11 (Git history keeps them).
 
+> Before you use a text from here: from 2.11.0 the Demo saves 5 songs in total, not 10 per run, and not every feature works in it. The current texts are in `release/STORE-LISTING.md` and `release/itch-description.html`.
+
 Written 2026-11-20 from the audit `docs/audits/SS-SALE-01.md`. You do every store step yourself; nothing here is done for you.
 
 **How to use this file**

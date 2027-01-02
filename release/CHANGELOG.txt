@@ -2,6 +2,14 @@ SCORESHAPER - VERSION HISTORY
 
 2.11.0 (unreleased)
 
+Demo
+- The free Demo is smaller than before. It saves 5 songs in total instead of 10 in each run, and songs made from audio count too; you can process a song you used again as often as you like.
+- The Preview of the Demo covers the first 10 songs of a folder instead of every song.
+- PDF sheets made with the Demo carry a small line with the address of the ScoreShaper page on every page.
+- The catalogue, each riff once in all songs and the watch folder work only in the full version now; the Demo still shows them.
+- The Start page of the Demo always says how many of its 5 songs are used.
+- The full version has none of these limits, and a Demo you already have stays as it is.
+
 Editing
 - Undoing several steps gives the song back exactly: no change stays behind, no undone fret returns and no bar ends up with a beat too many.
 - Before it saves over a Guitar Pro file, the Editor names what in it cannot be kept (Guitar Pro's own sounds, effects, volume changes, page settings and more) and suggests saving as a new song.
@@ -1368,7 +1376,6 @@ Sound
 - A piano chord from a recording is no longer spread over several voices.
 - In 6/8 a strum is written as one chord again.
 - Soft mains hum in the pauses no longer becomes low notes.
-- The Demo no longer names a 10-song limit for songs from audio, which never applied.
 - A recording with five or seven beats in a bar says so instead of showing 4/4 as found, and the result page names the bar from which the bar lines may be off.
 - In 6/8 the result page and the progress list show one tempo, in quarter notes.
 - The Tuner reads low strings right when the microphone hisses.
@@ -1672,7 +1679,6 @@ Results
 - After a Preview the songs say Ready, and same music says 'will be saved as'.
 - A run names the bars that hold more notes than their time signature allows.
 - With Also across songs a note says how many parts of the song PDF have no file of their own.
-- The Demo's notices of a catalogue run no longer speak of saved songs.
 - Delete no longer takes a song out of the list of Choose keys, and long song names there can be read in full.
 - Notes that sound stand out on the notes strip with a frame, and tracks keep different colours with a grey main colour.
 - A key pressed for something else no longer answers a question that a run asks.
@@ -1799,7 +1805,6 @@ Windows
 - The example under File name follows Family folders.
 - Boxes on the Songs and files page show their red line there and not in the list as well.
 - The hidden "Keep every bar?" link no longer takes the Tab key.
-- The Demo names the way on while the watch folder is on.
 - Tempo changes opens on the tempo at the cursor.
 - Tempo changes, Chord library, My scales, Parts, Tuning and Kit map say what they did, also to a screen reader.
 - The red line in Tempo changes, Kit map, Add track, New song, My scales, Chord box and the saved patterns goes away once its cause is changed.

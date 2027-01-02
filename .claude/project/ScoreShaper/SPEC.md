@@ -162,7 +162,7 @@ dotnet run --project src/GuitarProWizard.Cli -c Release -- --input <in> --output
 | Pattern | a repeated stretch of bars found in a song |
 | Riff library | each riff kept once across all songs and earlier runs |
 | Preview / Process | plan the run without writing / run for real |
-| Demo edition | free build, Process saves 10 songs per run |
+| Demo edition | free build, saves 5 songs in total; every limit is in `DemoLimits` (2.11.0) |
 | Move to key | transpose each song to one chosen key |
 | C/Am | a major key and its relative minor shown as one key |
 | Preset | a named bundle of settings (42 built in) |

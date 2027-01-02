@@ -91,7 +91,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored. So
 
 ## The results
 
-- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before the first run with these settings, the action bar says "First guess for 40 songs: at least about 2 minutes.", a guess from the size of the songs; after a Process run of the whole songs folder that made most of its songs it says "Process takes about 2 minutes for 40 songs on this PC" with the speed measured for the same settings, without the time the PC slept; Preview is faster than Process; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. During a run the PC does not go to sleep by itself (the screen may still go dark). When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before the first run with these settings, the action bar says "First guess for 40 songs: at least about 2 minutes.", a guess from the size of the songs; after a Process run of the whole songs folder that made most of its songs it says "Process takes about 2 minutes for 40 songs on this PC" with the speed measured for the same settings, without the time the PC slept; Preview is faster than Process; the Demo also shows how many of its 5 songs are used), and **Stop run** (next to Process) stops it. During a run the PC does not go to sleep by itself (the screen may still go dark). When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
   **Show the 5** (the songs that could not be made), **Run again and replace** (makes again only the songs that were skipped because their files are already in the save folder, and replaces those files),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalogue of all songs, no new song files").
@@ -296,6 +296,8 @@ values, and PDF sheets show no such marks.
 
 ### Library: duplicates and catalogue
 
+**Write catalogue** and **Also across songs** work only in the full version; the Demo shows them switched off.
+
 **All settings** → **Library**: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files a song that is already saved stays; else the one with the shortest name stays (then the oldest, then the first by path). Process asks before it moves anything. The parts, track colours, pitch ranges, backing audio and picked key of a moved file go over to the file that stays; where that file has its own, they stay and its row says so. A folder reached through links is read once, and one file seen under two names is no
 copy of itself. **Skip same music** leaves out songs whose music equals an earlier song, even in another
@@ -314,6 +316,8 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 A text tab holds no tempo, so it is written once for each part, with no speed in its name.
 
 ### Watch folder: new songs are processed by themselves
+
+This works only in the full version; in the Demo the button says so.
 
 1. Set up the three steps as usual (for example your downloads folder as **Your songs** and the preset
    **Printable practice sheets, one per family**).
@@ -2571,7 +2575,8 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 
 ### Audio in the Demo
 
-The Demo makes songs from audio like the full version, one sound file at a time, without a limit. In the Demo Editor,
+The Demo makes songs from audio like the full version, one sound file at a time. Each sound file made into a song uses one
+of the Demo's 5 songs; the same sound file can be used again. In the Demo Editor,
 checking the notes and playing the song work, but your checks cannot be saved (see **Demo and Full**). To keep your checked
 notes, you need the full version.
 
@@ -2745,16 +2750,23 @@ as **Custom**, because its values differ from the new preset.
 
 ## Demo and Full
 
-The free **Demo** has every setting of the full version, with two differences. The Editor does not save, export or print,
-and it never renames or deletes a song (see below). And **Preview** shows
-every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
-Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
-"Over the Demo limit". Songs that are already in the save folder count among the 10. Songs that a filter, **Skip same music** or "nothing to
-save" left out do not. A second Process on the same
-folder says "0 new songs saved". To go on, move the finished songs out of the songs folder, then press **Process**
-again. With Watch folder the 10 songs count for each group of songs that arrives together.
+The free **Demo** is for trying ScoreShaper on a few songs of your own. It has these limits:
+
+- **Process** saves 5 songs in total on a PC, over all runs. Songs made from sound files count too. Damaged songs and songs that a
+  filter, **Skip same music** or "nothing to save" left out use none of the 5.
+- You can process the songs you used again as often as you like, also with other settings or after you renamed or moved them. A song whose
+  file you changed in another program counts as a new song.
+- The Start page says how many are used, for example "Demo: 3 of 5 songs used". With 7 songs, Process saves 5 and lists the
+  other 2 as skipped with the reason "Over the Demo limit".
+- **Preview** covers the first 10 songs of the songs folder, by name, and marks the songs past the limit.
+- Every page of a PDF sheet carries a small line under the page number: "ScoreShaper Demo" and the address of the ScoreShaper page.
+- The catalogue, each riff once in all songs (**Also across songs**) and **Watch folder** are shown, but work only in the full
+  version. The two presets that need them carry the mark "Full version". Settings saved by the full version keep these choices; the
+  Demo runs without them and says so, and it does not run **Save as: Catalogue only**.
+- The Editor does not save, export or print, and it never renames or deletes a song (see below).
+
 Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
-buy the full version. The full version has no limit (one payment, free updates, 14-day refund).
+buy the full version. The full version has none of these limits (one payment, free updates, 14-day refund).
 
 When you have the full version: unzip it into its own folder and start **ScoreShaper.exe** there. Your settings,
 presets and finished files stay. Move the **Audio Add-on** folder over if you use it, then delete the Demo folder and
@@ -2783,8 +2795,8 @@ read, or a song in which a note of a saved track cannot be played after a change
 on. When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other
 parts are saved, and the row names the part that failed. See [Which song files can I use?](#which-song-files-can-i-use).
 
-**Process saved only 10 songs, or says "0 new songs saved".** You are using the Demo, which saves at most 10 songs
-per run. Move the finished songs out of the songs folder, then press **Process** again. See [Demo and Full](#demo-and-full).
+**Process saved only 5 songs, or says that the songs of the Demo are used.** You are using the Demo, which saves 5 songs
+in total. You can process those songs again; for other songs you need the full version. See [Demo and Full](#demo-and-full).
 
 **How do I change to a new version?** Close ScoreShaper. Unzip the new version into its own folder and start
 **ScoreShaper.exe** there. Your settings, presets and files stay. If you use the **Audio Add-on**, move its folder over
@@ -2824,7 +2836,7 @@ complete. Write to me through **Help → Support** and say which song it was.
 file: in Excel choose Data, Get Data, Query Options, Regional Settings and set the language to English (United States), then
 Data, From Text/CSV with comma as delimiter. Without the first step an Excel that writes 3,5 can turn 3.5 into a date or into 35.
 
-**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). There are also `custom-scales.json` (your scales), `kits.json` (your drum kits), `song-parts.json` (the parts of songs), `track-colours.json`, `backing-audio.json` (the audio file added to a song), `window.json`, `chord-box-window.json` and `kit-map-window.json` (where windows were) and the folder `templates` (your song templates). Delete one to start that part again from nothing. To move everything to another PC, close ScoreShaper on both computers first. Then copy the whole folder `%AppData%\ScoreShaper` to the same place on the new PC and start ScoreShaper there. If ScoreShaper is open while you copy, it writes its own settings over yours when it closes. After a crash, start the old ScoreShaper once and save the restored song before you copy, because backup copies are in another folder (`%LocalAppData%\ScoreShaper`). Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. The same goes for `settings.json` and `presets.json`: the copies are named like `settings.damaged-2026-01-31_18-00-00.json` or `presets.from-newer-version-…json`, a notice at the start says when one was made (with **Show settings folder**), and content that is kept already is not copied again. Problem logs:
+**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `demo-songs.json` (the songs the Demo saved; only the Demo makes it), `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). There are also `custom-scales.json` (your scales), `kits.json` (your drum kits), `song-parts.json` (the parts of songs), `track-colours.json`, `backing-audio.json` (the audio file added to a song), `window.json`, `chord-box-window.json` and `kit-map-window.json` (where windows were) and the folder `templates` (your song templates). Delete one to start that part again from nothing. To move everything to another PC, close ScoreShaper on both computers first. Then copy the whole folder `%AppData%\ScoreShaper` to the same place on the new PC and start ScoreShaper there. If ScoreShaper is open while you copy, it writes its own settings over yours when it closes. After a crash, start the old ScoreShaper once and save the restored song before you copy, because backup copies are in another folder (`%LocalAppData%\ScoreShaper`). Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. The same goes for `settings.json` and `presets.json`: the copies are named like `settings.damaged-2026-01-31_18-00-00.json` or `presets.from-newer-version-…json`, a notice at the start says when one was made (with **Show settings folder**), and content that is kept already is not copied again. Problem logs:
 `%LocalAppData%\ScoreShaper\logs` (Help → Support → Open problem logs).
 
 **Can I use it for teaching or paid work?** Yes. The licence allows private and commercial work, for example

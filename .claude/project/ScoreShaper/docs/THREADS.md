@@ -1,5 +1,7 @@
 # ScoreShaper - open threads and true replies (SS-SALE-03)
 
+> Before you use a text from here: from 2.11.0 the Demo saves 5 songs in total, not 10 per run, and not every feature works in it. The current texts are in `release/STORE-LISTING.md` and `release/itch-description.html`.
+
 Written 2026-11-20. Read-only research: nothing was posted, voted, signed in or sent. Replies are for the owner to
 post himself, after SS-AUD-UPLOAD (version 1.2.2 on both stores), as `SALES-PLAN.md` section 0a says.
 

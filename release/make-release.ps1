@@ -1,5 +1,5 @@
 # Builds ScoreShaper and packs the zips that are uploaded to the stores (itch.io, ...): the full version
-# and the free demo (the same code built with -p:Edition=Demo; it saves at most 10 songs per run).
+# and the free demo (the same code built with -p:Edition=Demo; its limits are in DemoLimits.cs).
 # Run from the repository folder:  pwsh release/make-release.ps1
 # Output: release/out/ScoreShaper-<version>-win-x64.zip, ScoreShaper-Demo-<version>-win-x64.zip and their SHA-256 checksums.
 # Each zip holds one folder (ScoreShaper-<version>\ or ScoreShaper-Demo-<version>\) with the program and its texts;

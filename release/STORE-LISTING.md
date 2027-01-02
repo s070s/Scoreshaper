@@ -164,7 +164,7 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | File | Use |
 |---|---|
 | `release/out/ScoreShaper-<version>-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-<version>-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor does not save, export or print, and never renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/out/ScoreShaper-Demo-<version>-win-x64.zip` | The free demo (5 songs in total, Preview of the first 10 songs, a Demo line on PDF sheets, no catalogue, riff library or watch folder; its Editor does not save, export or print, and never renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
 | `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
@@ -307,8 +307,8 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in the sales plan (kept in the project records: .claude/project/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3, but for the 41 presets of today: the demo saves
-10 songs per run, USD 10.99 on itch.io. Discount: an itch.io sale of 25 % (USD 8.24) for 14 days from the first post; replace `<END DATE>` with that day + 14.
+For the strangers-only push in the sales plan (kept in the project records: .claude/project/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3, but for the 41 presets and the Demo limits of today (from 2.11.0): the demo saves
+5 songs in total, USD 10.99 on itch.io. Discount: an itch.io sale of 25 % (USD 8.24) for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page
 
@@ -359,14 +359,14 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Watch folder:** new songs (for example downloads) are processed as soon as they arrive.
 > - Help menu and a full illustrated guide (F1); vocals are recognised by name, voice sound or lyrics.
 >
-> Buyers get it free (every update is free). Not sure yet? The free demo has every setting and saves 10 songs
-> per run; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
+> Buyers get it free (every update is free). Not sure yet? The free demo saves 5 songs
+> in total; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 2 – title:** Free demo: try ScoreShaper on your own songs
 
-> There is now a free demo. Every preset and setting works, Preview is unlimited, and Process saves 10 songs per
-> run, enough to see your own songs come out as practice loops, retuned files or printed sheets. No time limit, no
-> account, no nag screens. Download it from the ScoreShaper page with the "Download demo" button. If something
+> There is a free demo. It saves 5 songs in total and Preview covers the first 10 songs of a folder, enough to see
+> your own songs come out as practice loops, retuned files or printed sheets (with a small demo line). The catalog, the
+> riff library and the watch folder are only in the full version. No time limit, no account, no nag screens. Download it from the ScoreShaper page with the "Download demo" button. If something
 > does not come out right, tell me in the comments: I fix reported problems first.
 
 **Devlog 3 – title:** ScoreShaper 2.0.2: a menu bar and one right-click menu in the Editor
@@ -380,7 +380,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 >   gap you set (none, or 1 to 4 bars) in All settings, Output page.
 > - Many small Editor fixes: Insert mode, Save, clicks, Undo and the messages.
 >
-> Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print. I made
+> Buyers get it free (every update is free). The free demo saves 5 songs in total; its Editor does not save, export or print. I made
 > ScoreShaper myself and answer every comment here.
 
 **Devlog 4 – title:** ScoreShaper 2.1.0: 58 score tools in the Editor
@@ -396,7 +396,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Fretboard and Percussion panes** to enter notes by clicking. The main window now opens maximized.
 >
 > Every tool is one undo step. A Guitar Pro save rounds values only MIDI can hold and tells you once; a MIDI file
-> keeps them all. Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print.
+> keeps them all. Buyers get it free (every update is free). The free demo saves 5 songs in total; its Editor does not save, export or print.
 > I made ScoreShaper myself and answer every comment here.
 
 **Devlog 5 – title:** ScoreShaper 2.1.1: Editor fixes
@@ -409,7 +409,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **A length button on a rest changes the rest:** click 1 on the first of eight eighth rests and the bar holds one
 >   whole rest.
 >
-> Buyers get it free (every update is free). The free demo has every setting; its Editor does not save, export or print. I made
+> Buyers get it free (every update is free). The free demo saves 5 songs in total; its Editor does not save, export or print. I made
 > ScoreShaper myself and answer every comment here.
 
 **Devlog 6 – title:** ScoreShaper 2.6.0: tidier menus, cleaner playback, a faster start (type "Release")
@@ -423,7 +423,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Faster:** a quicker start, and a big song opens without freezing the window.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
-> The free demo has every setting; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
+> The free demo saves 5 songs in total; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 **Devlog 7 – title:** ScoreShaper 2.7.0: an editor for guitar techniques, drums, song structure and text (type "Release")
 
@@ -437,14 +437,14 @@ After pasting, insert `release/images/demo-loop.gif` as an image below the line 
 > - **Marks stay:** These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
-> The free demo has every setting; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
+> The free demo saves 5 songs in total; its Editor does not save, export or print. I made ScoreShaper myself and answer every comment here.
 
 ### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
 
 Description footer for every video (paste under the 3 lines). Of the two "Made by one developer" lines, the demo
 video uses the first, every other video the second.
 
-> Free demo (10 songs per run) and full version:
+> Free demo (5 songs in total) and full version:
 > itch.io: https://s070s.itch.io/scoreshaper
 > Made by one developer (me). The run and its timer are real (the video skips the middle), on a library of 1,234 Guitar Pro songs; background music written for this video.
 > Made by one developer (me). Demo songs are original, written for this video.
@@ -496,7 +496,7 @@ one that does: posts must stay true.
 > Cutting songs into small practice parts by hand in Guitar Pro takes ages, so I wrote a Windows program that does it
 > for a whole folder: sections or 4-bar loops, each riff once, at 70/85/100 % speed, plus printable notes-and-tab
 > PDFs. It also retunes or transposes whole folders (every note is checked) and turns MIDI into tab.
-> A run never changes your originals (only the Editor's Save does). There is a free demo that saves 10 songs per run: [link]. I'd really like to hear
+> A run never changes your originals (only the Editor's Save does). There is a free demo that saves 5 songs in total: [link]. I'd really like to hear
 > what breaks or what you'd want it to do.
 
 **r/guitarlessons – title:** How I practise riffs: every song cut into 4-bar loops at 70/85/100 % speed
@@ -517,7 +517,7 @@ one that does: posts must stay true.
 > Tabs come in every tuning, and you play in one. I wrote a Windows tool that retunes a whole
 > folder of Guitar Pro files: every note keeps its pitch and gets a playable fret, and a song with a note that
 > cannot be played is skipped and reported instead of being mangled. Works for Drop D, Eb, Drop C or your own
-> tuning, and can also cut songs into riff loops. I'm the developer; free demo (10 songs per run) here: [link].
+> tuning, and can also cut songs into riff loops. I'm the developer; free demo (5 songs in total) here: [link].
 
 **r/Bass – title:** Bass-only practice files from a folder of Guitar Pro songs
 
@@ -539,7 +539,7 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 > I made a Windows tool for batch work that Guitar Pro does one file at a time: split songs into practice
 > parts, transpose or move to one key, retune with exact pitches, practice speeds, MIDI to tab, duplicate finder,
 > catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML and alphaTex; a run only reads the
-> originals (the Editor changes a song only when you save it). Free demo (10 songs per run): [link]. Questions and bug reports welcome here.
+> originals (the Editor changes a song only when you save it). Free demo (5 songs in total): [link]. Questions and bug reports welcome here.
 
 **Discount announcement (store pages, end of each post, devlog comment):**
 
@@ -553,7 +553,7 @@ tags: guitar, midi, tablature, batch-processing, music-practice, transpose):
 > ScoreShaper batch-processes folders of Guitar Pro, MIDI and MusicXML songs: splits them into practice loops,
 > transposes or retunes them with exact pitches, makes practice-speed copies, converts MIDI to tab, finds
 > duplicates, writes a song catalog and prints notes-and-tab PDF sheets. A run only reads the originals. Free demo
-> (10 songs per run); full version USD 10.99 one-time.
+> (5 songs in total); full version USD 10.99 one-time.
 
 **KVR Audio product database** (category: Utility / Music software; format: Standalone, Windows): same text as
 AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
@@ -561,5 +561,5 @@ AlternativeTo, plus "Not a plug-in; runs as a standalone Windows program."
 **Softpedia and MajorGeeks** (submit the demo zip; license "Demo"/"Shareware"):
 
 > Short: Batch split, transpose, retune and print Guitar Pro, MIDI and MusicXML songs.
-> Long: the AlternativeTo text, then "Demo limit: Process saves 10 songs per run; Preview and every setting
-> work fully. No installation, no account, works offline."
+> Long: the AlternativeTo text, then "Demo limits: 5 songs in total, Preview of the first 10 songs of a folder, a small line on
+> PDF sheets, no catalog, riff library or watch folder, and the Editor does not save. No installation, no account, works offline."

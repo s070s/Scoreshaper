@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <!-- The free demo is the same code built with -p:Edition=Demo (release/make-release.ps1 makes both zips): it saves
-       at most a few songs per run (ProductInfo.DemoSongsPerRun). Every other build is the full version. -->
+       a few songs in total (DemoLimits.SongsInTotal) and has the other limits of DemoLimits. Every other build is the full version. -->
   <PropertyGroup Condition="'$(Edition)' == 'Demo'">
     <DefineConstants>$(DefineConstants);DEMO</DefineConstants>
   </PropertyGroup>

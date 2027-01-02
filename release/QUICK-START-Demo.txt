@@ -3,26 +3,32 @@ SCORESHAPER DEMO - QUICK START
 DEMO OR FULL (what is the same, what is not)
                                                                 | Free Demo            | Full version
   --------------------------------------------------------------+----------------------+-----------------------
-  Songs saved per Process run                                   | 10                   | No limit
-  All 41 presets and every setting                              | Yes                  | Yes
-  Preview (the plan, before anything is written)                | Yes, every song      | Yes, every song
+  Songs it saves                                                | 5 in total           | No limit
+  Preview (the plan, before anything is written)                | First 10 songs       | Every song
+  Presets                                                       | 39 of 41             | All 41
   Play and the notes strip                                      | Yes                  | Yes
   Editor: open, change and play a song                          | Yes                  | Yes
   Editor: save, rename or delete a song                         | No                   | Yes
   Editor: export or print                                       | No                   | Yes
-  Printable practice sheets                                     | Yes                  | Yes
+  Printable practice sheets                                     | Yes, with Demo line  | Yes
   Exact copies (moved to the Recycle Bin)                       | Yes                  | Yes
-  One run, one catalogue and one riff library for a whole library | No: 10 songs per run | Yes
+  Catalogue of all songs                                        | No                   | Yes
+  Each riff once in all songs (riff library)                    | No                   | Yes
+  Watch folder (new songs are processed by themselves)          | No                   | Yes
 
 THE FREE DEMO
-- This is the free Demo. It has every setting of the full version, with two limits: the Editor does not save,
-  export or print, and never renames or deletes a song (see EDITOR below), and each run saves at most 10 songs (songs already in the save folder count among the 10; damaged songs
-  and songs that a filter, "Skip same music" or nothing to save left out do not). "Preview" still shows every song
-  and marks the ones past the limit. If your folder has more than 10 songs, "Process" saves 10 and
-  lists the others as skipped, with the reason. To go on, move the finished songs out of the songs
-  folder, then press "Process" again.
+- The Demo saves 5 songs in total on this PC, over all runs; songs made from sound files count too. Damaged songs
+  and songs that a filter, "Skip same music" or nothing to save left out use none of the 5. You can process the songs
+  you used again as often as you like, also with other settings.
+- The Start page says how many are used, for example "Demo: 3 of 5 songs used". "Process" lists the songs past
+  the limit as skipped, with the reason.
+- "Preview" covers the first 10 songs of the songs folder, by name, and marks the ones past the limit.
+- Every page of a PDF sheet carries a small line: "ScoreShaper Demo" and the address of the ScoreShaper page.
+- The catalogue, each riff once in all songs and the watch folder are shown, but work only in the full version. The
+  two presets that need them carry the mark "Full version".
+- The Editor does not save, export or print, and never renames or deletes a song (see EDITOR below).
 - Use the Demo to see your own songs come out right and to check that ScoreShaper starts on your PC.
-- To get the full version (no limit), open the ScoreShaper page on itch.io
+- To get the full version (it has none of these limits), open the ScoreShaper page on itch.io
   (https://s070s.itch.io/scoreshaper) and get the full version there. The Demo needs no key and no activation;
   the full version is a separate download: one payment, free updates, 14-day refund.
 - Coming from the Demo: unzip the full version into its own folder and start ScoreShaper.exe there. Your settings,
@@ -67,10 +73,10 @@ START
    - "MIDI backing track without guitars": a play-along track.
    - "Songs moved to C Major", "Songs retuned to Drop D": pitch changes (All settings, Pitch).
    - "Practice parts of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
-   - "Catalogue of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
+   - "Catalogue of all songs, no new song files" (full version only): a sortable list of every song with key, tuning, tempo and level.
    - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;
      "Printable practice sheets, one per family" makes a separate, shorter sheet for guitars, bass, drums and so on.
-   - "1-bar riffs from all songs, repeats left out": every 1-bar riff of each instrument once across all your
+   - "1-bar riffs from all songs, repeats left out" (full version only): every 1-bar riff of each instrument once across all your
      songs (also in another key or octave).
 4. "3. Where to save": filled in by itself as a new folder next to your songs ("Change…" picks another one). It must
    not be the songs folder.
@@ -89,7 +95,7 @@ To change any detail (how songs are cut, repeats, tracks, key and tuning, file n
 library), press the gear at the top right ("All settings"). Your changes show as "Custom"; "Save as preset" (under the
 three-dot button next to Process) keeps them for next time, and the same window renames or deletes a saved preset.
 
-"Watch folder" (under the three-dot button next to Process) processes new or changed songs as soon as they arrive in the songs
+"Watch folder" (under the three-dot button next to Process; full version only) processes new or changed songs as soon as they arrive in the songs
 folder, for example from your downloads, until you press "Stop watching".
 
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in this folder).
@@ -102,7 +108,7 @@ AUDIO
 "Audio" on the left rail (Ctrl+3) turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. It needs the free Audio Add-on (a separate download of about 15 MB from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
 To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 Choose a sound file, press "Find the notes", then "Check the notes" to open the song in the Editor. The user guide has the Audio input chapter (F1 in the Audio area).
-- The Demo makes songs from audio like the full version, one sound file at a time, without a limit; your checks cannot be saved.
+- The Demo makes songs from audio like the full version, one sound file at a time; each one uses one of its 5 songs, and your checks cannot be saved.
 - In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass
   many notes are left for you to check. Real recordings score lower.
 - It cannot do full band mixes; chords are found less well than single notes; it finds 4/4, 3/4 and 6/8; a file over 10 minutes is refused; bends and slides become extra notes; playing marks, strings, frets and tuning
