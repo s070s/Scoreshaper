@@ -94,7 +94,7 @@ public sealed class DemoTextsTests
         int inTheDemo = BuiltInPresets.Names.Count(name => DemoFeatures.NeededByPreset(name) is null);
 
         Assert.Contains($"{inTheDemo} of the {all} presets", Text("release/itch-description.html"), StringComparison.Ordinal);
-        Assert.Contains($"| {inTheDemo} of {all} | All {all}", Text("release/QUICK-START-Demo.txt"), StringComparison.Ordinal);
+        Assert.Contains($"All {all} presets | No: {inTheDemo} of {all} | Yes", Text("release/QUICK-START-Demo.txt"), StringComparison.Ordinal);
         Assert.Equal(2, all - inTheDemo);
     }
 }

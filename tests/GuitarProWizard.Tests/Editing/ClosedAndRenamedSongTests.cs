@@ -8,8 +8,9 @@ public class ClosedAndRenamedSongTests
     [Fact]
     public void TheShownName_IsReadAgainAfterAChange_ASave_AndARename()
     {
-        Assert.Contains("SongTitle = TitleOf(openSong!);", AppSource.Method(Editor, "private void RefreshToolbar("));
-        Assert.Contains("SongTitle = TitleOf(openSong);", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.Files.cs"), "private void MoveOpenSongTo("));
+        Assert.Contains("SongTitle = TitleOf(song);", AppSource.Method(Editor, "private void ShowNamesOf("));
+        Assert.Contains("ShowNamesOf(openSong!);", AppSource.Method(Editor, "private void RefreshToolbar("));
+        Assert.Contains("ShowNamesOf(openSong);", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.Files.cs"), "private void MoveOpenSongTo("));
     }
 
     [Fact]

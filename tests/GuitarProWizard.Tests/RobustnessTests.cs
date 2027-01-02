@@ -451,7 +451,7 @@ public class RobustnessTests
             Assert.Equal(sentence, result.Files.Single(file => file.RelativePath == name).Reason);
             var opened = GuitarProWizard.Core.Editing.EditorSongs.Open(Path.Combine(input, name), input, temp.Path);
             Assert.Null(opened.Song);
-            Assert.Equal(sentence, opened.Message);
+            Assert.Equal($"{name}: {sentence}", opened.Message);
         }
 
         string real = Path.Combine(temp.Path, "real.gp");

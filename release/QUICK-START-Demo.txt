@@ -5,7 +5,7 @@ DEMO OR FULL (what is the same, what is not)
   --------------------------------------------------------------+----------------------+-----------------------
   Songs it saves                                                | 5 in total           | No limit
   Preview (the plan, before anything is written)                | First 10 songs       | Every song
-  Presets                                                       | 39 of 41             | All 41
+  All 41 presets                                                | No: 39 of 41         | Yes
   Play and the notes strip                                      | Yes                  | Yes
   Editor: open, change and play a song                          | Yes                  | Yes
   Editor: save, rename or delete a song                         | No                   | Yes

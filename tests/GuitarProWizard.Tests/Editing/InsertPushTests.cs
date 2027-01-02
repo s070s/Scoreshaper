@@ -120,7 +120,7 @@ public class InsertPushTests
         var result = history.Do(new InsertBeatCommand(Beat(0, 0), Duration.Quarter));
 
         Assert.False(result.Success);
-        Assert.Equal("Bar 2 of track 1: a tied note cannot be pushed here without a tie over the bar line: switch insert mode off.", result.Message);
+        Assert.Equal("Bar 2 of Track 1: a tied note cannot be pushed here without a tie over the bar line: switch insert mode off.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.Equal(0, history.UndoSteps);
     }

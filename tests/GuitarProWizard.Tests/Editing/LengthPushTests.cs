@@ -142,6 +142,6 @@ public class LengthPushTests
     public void ABarThatDoesNotAddUp_IsRefusedWithItsPlace_AndNothingChanges()
     {
         AssertRefused(Song("0.6 2.6 3.6 | 5.6 5.6 5.6 5.6 |"), new SetLengthCommand([Beat(0, 0)], Duration.Whole),
-            "Bar 1 of track 1 does not fill its bar exactly: use Fill with rests or fix that bar first.");
+            "Bar 1 of Track 1 does not fill its bar exactly: use Fill with rests or fix that bar first.");
     }
 }
