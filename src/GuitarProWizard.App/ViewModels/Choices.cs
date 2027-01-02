@@ -92,7 +92,7 @@ public static class Choices
         new(OutputFormat.Midi, "MIDI"),
         new(OutputFormat.MusicXml, "MusicXML"),
         new(OutputFormat.TextTab, "Text tab"),
-        new(OutputFormat.CatalogOnly, "Catalogue only"),
+        new(OutputFormat.CatalogOnly, ProductInfo.IsDemo ? "Catalogue only (full version)" : "Catalogue only"),
     ];
 
     public static IReadOnlyList<Choice<ExistingFileMode>> ExistingFileModes { get; } =

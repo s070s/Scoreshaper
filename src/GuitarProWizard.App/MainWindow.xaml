@@ -320,7 +320,7 @@
                             <ListBox.ItemTemplate>
                               <DataTemplate>
                                 <StackPanel ToolTip="{Binding Description}">
-                                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding ListName}" TextTrimming="CharacterEllipsis" />
                                   <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis">
                                     <TextBlock.Style>
                                       <Style TargetType="TextBlock" BasedOn="{StaticResource ListSecondText}">

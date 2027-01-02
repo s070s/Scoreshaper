@@ -4,7 +4,13 @@ namespace GuitarProWizard.Core.Settings;
 public sealed record PresetInfo(string Name, string Group, string Description)
 {
     /// <summary>A screen reader reads an entry of the preset list by this text, so it is the name and not "PresetInfo { Name = ... }".</summary>
-    public override string ToString() => Name;
+    public override string ToString() => ListName;
+
+    /// <summary>"Full version" for a preset the Demo shows but cannot run, else "".</summary>
+    public string Mark { get; init; } = "";
+
+    /// <summary>The name in the list, with the mark behind it.</summary>
+    public string ListName => Mark.Length > 0 ? $"{Name} · {Mark}" : Name;
 }
 
 /// <summary>One quick-choice button: its label and the preset groups it stands for.</summary>
@@ -93,11 +99,15 @@ public static class PresetGuide
     ];
 
     /// <summary>The group and description of any preset name: built-in, Custom, or one the musician saved.</summary>
-    public static PresetInfo Describe(string name)
+    public static PresetInfo Describe(string name) => Describe(name, ProductInfo.IsDemo);
+
+    /// <summary>The same; the Demo marks the presets it cannot run.</summary>
+    public static PresetInfo Describe(string name, bool isDemo)
     {
         if (Guide.TryGetValue(name, out var guide))
         {
-            return new PresetInfo(name, guide.Group, guide.Description + TwoFormatsSentence(name));
+            bool isMarked = isDemo && DemoFeatures.NeededByPreset(name) is not null;
+            return new PresetInfo(name, guide.Group, guide.Description + TwoFormatsSentence(name)) { Mark = isMarked ? DemoFeatures.PresetMark : "" };
         }
 
         string description = name == BuiltInPresets.CustomPresetName ? CustomDescription : MyPresetDescription;

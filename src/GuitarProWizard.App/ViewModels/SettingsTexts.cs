@@ -31,7 +31,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultSplit => ForSongFiles(ResultSentences.Split(Current.Split));
 
-    public string ResultRepeats => ForSongFiles(ResultSentences.Duplicates(Current));
+    public string ResultRepeats => ForSongFiles(ResultSentences.Duplicates(DemoFeatures.AsUsed(Current)));
 
     public string ResultTracks => ForSongFiles(ResultSentences.Tracks(Current.Tracks));
 
@@ -64,7 +64,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultOutput => ResultSentences.Output(Current.Output, Current.Sheets, Current.Tracks);
 
-    public string ResultLibrary => ResultSentences.Library(Current.Library, Current.Output.Format);
+    public string ResultLibrary => ResultSentences.Library(DemoFeatures.AsUsed(Current).Library, Current.Output.Format);
 
     public string ResultLook => ResultSentences.Look(Current.Look, AppLook.WindowsIsDark, AppLook.WindowsAnimates, System.Windows.SystemParameters.HighContrast);
 
@@ -86,7 +86,12 @@ public sealed class SettingsTexts : ObservableObject
 
     public string RetuneTracksReason => owner.Retunes ? "" : "Not used while New tuning is Off or Same frets.";
 
-    public string CatalogueReason => owner.CanChooseCatalogue ? "" : "Always written with Save as: Catalogue only.";
+    public string CatalogueReason => FullVersionReason(FullVersionFeature.Catalogue, owner.CanChooseCatalogue ? "" : "Always written with Save as: Catalogue only.");
+
+    public string AcrossSongsReason => FullVersionReason(FullVersionFeature.RiffLibrary, "");
+
+    private static string FullVersionReason(FullVersionFeature feature, string otherReason) =>
+        SettingsViewModel.HasFullVersionSettings ? otherReason : DemoLimits.FeatureSentence(feature);
 
     public string SpeedUpReason => owner.UsesSpeedUp ? "" : "Needs at least two speeds above.";
 

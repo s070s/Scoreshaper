@@ -92,9 +92,12 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Duplicates.Keep, value, settings.Duplicates, (duplicates, newValue) => duplicates.Keep = newValue);
     }
 
+    /// <summary>False in the Demo: the catalogue and "Also across songs" show as off and greyed; what was saved stays as it is.</summary>
+    public static bool HasFullVersionSettings => !ProductInfo.IsDemo;
+
     public bool AcrossSongs
     {
-        get => settings.Duplicates.AcrossSongs;
+        get => HasFullVersionSettings && settings.Duplicates.AcrossSongs;
         set
         {
             if (SetProperty(settings.Duplicates.AcrossSongs, value, settings.Duplicates, (duplicates, newValue) => duplicates.AcrossSongs = newValue))

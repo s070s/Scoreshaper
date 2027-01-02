@@ -23,9 +23,16 @@ public sealed record SettingsProblem(string Field, string Message, bool IsMissin
 /// <summary>Checks settings before a run (spec section 10, "Input validation").</summary>
 public static class SettingsValidator
 {
-    public static List<SettingsProblem> Validate(WizardSettings settings, bool checkFolders = true)
+    /// <param name="isDemo">True also finds what only the full version can do; null = the edition of this program.</param>
+    public static List<SettingsProblem> Validate(WizardSettings settings, bool checkFolders = true, bool? isDemo = null)
     {
         var problems = new List<SettingsProblem>();
+        string demoProblem = isDemo ?? ProductInfo.IsDemo ? DemoFeatures.RunProblem(settings) : "";
+        if (demoProblem.Length > 0)
+        {
+            problems.Add(new("PresetName", demoProblem));
+        }
+
         if (checkFolders)
         {
             CheckFolders(settings, problems);

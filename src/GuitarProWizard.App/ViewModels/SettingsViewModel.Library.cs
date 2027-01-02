@@ -117,11 +117,11 @@ public sealed partial class SettingsViewModel
     /// <summary>What the "Write catalogue" switch shows: on and greyed while Save as is Catalogue only, else the saved choice.</summary>
     public bool WritesCatalog
     {
-        get => SettingRules.WantsCatalog(WriteCatalog, Format);
+        get => HasFullVersionSettings && SettingRules.WantsCatalog(WriteCatalog, Format);
         set => WriteCatalog = value;
     }
 
-    public bool CanChooseCatalogue => WritesSongFiles;
+    public bool CanChooseCatalogue => HasFullVersionSettings && WritesSongFiles;
 
     public string FilterTunings
     {

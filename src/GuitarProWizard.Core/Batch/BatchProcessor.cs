@@ -66,7 +66,7 @@ public sealed partial class BatchProcessor
         WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
         IReadOnlyCollection<string>? onlyFiles = null, WatchSession? watchSession = null)
     {
-        var problems = SettingsValidator.Validate(settings).Where(problem => problem.StopsRun).ToList();
+        var problems = SettingsValidator.Validate(settings, isDemo: demoSongs.IsLimited).Where(problem => problem.StopsRun).ToList();
         if (problems.Count > 0)
         {
             throw new ArgumentException(string.Join(Environment.NewLine, problems.Select(problem => problem.Message)));
@@ -196,7 +196,8 @@ public sealed partial class BatchProcessor
             this.moveToRecycleBin = moveToRecycleBin;
             this.watchSession = watchSession;
             this.writeFile = writeFile;
-            this.settings = settings;
+            isWithoutRiffLibrary = demoSongs.IsLimited && settings.Duplicates.AcrossSongs;
+            this.settings = DemoFeatures.AsUsed(settings, demoSongs.IsLimited);
             this.previewOnly = previewOnly;
             this.progress = progress;
             demo = demoSongs.IsLimited ? demoSongs : null;

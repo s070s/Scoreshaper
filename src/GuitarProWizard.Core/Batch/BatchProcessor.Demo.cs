@@ -30,6 +30,8 @@ public sealed partial class BatchProcessor
         private int? demoSongsToMake;
         /// <summary>True when no place is left and no song of the folder has one: then nothing is read, moved or written.</summary>
         private bool isDemoUsedUp;
+        /// <summary>The settings ask for each riff once in all songs, which the Demo does not have.</summary>
+        private readonly bool isWithoutRiffLibrary;
 
         /// <summary>Reads the count. False when the run ends here, before copies are moved or anything is written.</summary>
         private bool DemoCanStart()
@@ -292,6 +294,11 @@ public sealed partial class BatchProcessor
 
         private void AddDemoNotices(BatchResult result)
         {
+            if (isWithoutRiffLibrary)
+            {
+                result.AddNotice($"This run was made without a setting of the full version. {DemoLimits.FeatureSentence(FullVersionFeature.RiffLibrary)}", NoticeAction.Buy);
+            }
+
             if (previewOnly && placesBefore.Problem.Length > 0)
             {
                 result.Notices.Add(placesBefore.Problem);

@@ -62,6 +62,13 @@ public static class Program
             return CommandLineExit.BadArguments;
         }
 
+        // Nobody reads a notice after the run, so the command line also refuses what the window leaves out.
+        if (ProductInfo.IsDemo && DemoFeatures.NeededBy(settings) is { } feature)
+        {
+            Console.Error.WriteLine(DemoLimits.FeatureSentence(feature));
+            return CommandLineExit.BadArguments;
+        }
+
         var problems = SettingsValidator.Validate(settings).Where(problem => problem.StopsRun).ToList();
         if (problems.Count > 0)
         {

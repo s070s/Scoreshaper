@@ -436,7 +436,8 @@
                               IsEnabled="{Binding Settings.UsesRepeatRows}" Reason="{Binding Settings.Texts.RepeatsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.KeepCopies}" />
               </app:SettingRow>
-              <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (Which repeats says whether the first or the last is kept).">
+              <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (Which repeats says whether the first or the last is kept)."
+                              IsEnabled="{x:Static viewModels:SettingsViewModel.HasFullVersionSettings}" Reason="{Binding Settings.Texts.AcrossSongsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AcrossSongs}" />
               </app:SettingRow>
               </StackPanel>
