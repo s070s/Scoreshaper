@@ -778,7 +778,7 @@ END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 Copyright (c) .NET Foundation and Contributors
 License: MIT. Source code: https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
 Their own third-party notices: for the .NET runtime, DotNet-ThirdPartyNotices.txt beside ScoreShaper.exe;
-                               for WPF, https://github.com/dotnet/wpf/blob/main/THIRD-PARTY-NOTICES.TXT
+                               for WPF, WPF-ThirdPartyNotices.txt beside ScoreShaper.exe.
 ==============================================================================
 MIT License
 

@@ -84,7 +84,8 @@ function New-ReleaseZip([string]$edition, [string]$name, [string]$folderName) {
         Where-Object { $_.name -eq 'Microsoft.NETCore.App.Runtime.win-x64' } | Select-Object -First 1
     $runtimeVersion = $runtime.version -replace '^\[|,.*$', ''
     Copy-PackageNotice 'microsoft.netcore.app.runtime.win-x64' $runtimeVersion 'THIRD-PARTY-NOTICES.TXT' (Join-Path $packageFolder 'DotNet-ThirdPartyNotices.txt')
-    foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt') {
+    # WPF's package brings no such list: WPF-ThirdPartyNotices.txt is THIRD-PARTY-NOTICES.TXT of github.com/dotnet/wpf, tag v10.0.0.
+    foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'WPF-ThirdPartyNotices.txt', 'CHANGELOG.txt') {
         Copy-Item (Join-Path $PSScriptRoot $text) $packageFolder
     }
     # The sampled sound: its bank and the bank's license, in a Sounds folder beside the exe (the program reads the bank at the first Play).

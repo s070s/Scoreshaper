@@ -94,6 +94,11 @@ public class ThirdPartyNoticesTests
             Assert.Contains($"(Join-Path $packageFolder '{file}')", script, StringComparison.Ordinal);
             Assert.Contains(file, notices, StringComparison.Ordinal);
         }
+
+        // WPF's own list is kept in the repository, as its package has none.
+        Assert.Contains("'THIRD-PARTY-NOTICES.txt', 'WPF-ThirdPartyNotices.txt'", script, StringComparison.Ordinal);
+        Assert.Contains("WPF-ThirdPartyNotices.txt beside ScoreShaper.exe", notices, StringComparison.Ordinal);
+        Assert.Contains("License notice for Zlib", File.ReadAllText(RepositoryFile.Path("release", "WPF-ThirdPartyNotices.txt")), StringComparison.Ordinal);
     }
 
     [Fact]
