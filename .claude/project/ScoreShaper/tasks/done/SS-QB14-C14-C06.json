@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB16-C08-C04",
+  "task_id": "SS-QB14-C14-C06",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1716595163998,
-    "status": "todo",
+    "execution_order": 1229.1641318797501,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB14-C14-C02"
+      "SS-QB-C13-C05",
+      "SS-QB-C14-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "bee0bba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-24T07:30:58Z",
-      "updated_at": "2026-12-24T07:30:58Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:51Z",
+      "updated_at": "2027-01-02T14:17:59Z",
+      "completed_at": "2027-01-02T14:17:59Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "bee0bba"
   },
   "task": {
-    "title": "Fix R16-VU05-001: The Tuner opened while the song plays listens to the song, and the song cannot be stopped from there",
-    "objective": "R16-VU05-001: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window.",
+    "title": "Fix R14-Q26-001: The Editor never shows the file name of the open song, so two versions of one song look the same, and a screen reader cannot ask which one is…",
+    "objective": "R14-Q26-001: The window title names the open file, and the pill gets the full path as its tooltip; the words of the pill stay (Your songs, Made by ScoreShaper, Other folder, New song). One small function in Core beside EditorSaving.NameOf gives the window title: while the Editor is on show with a song, first the file name, then product name and version, for example 'My Eternal Dream easy 1.gp - ScoreShaper 2.10.0'; a new song by its title; in all other cases only product name and version, so the version stays for help questions. MainWindow sets it when the song, its path or the shown page changes. The tooltip and the spoken help text of the pill come from the same path; for a new song they say 'New song, not saved yet'. Set the path together with the title in the one method that R1-C13-004 (SS-QB-C13-C05) makes, so Save as and Rename change it too; build it after that task and after R1-C14-018 (SS-QB-C14-C03). Tests in Core: two files with one title give different window titles; a new song; no song; every title ends with product name and version. One sentence in 'The screen' of docs/manual/guide.md: the name of the open file stands in the title of the window, and the mouse on the place beside the title shows the whole path.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VU05-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q26-001)"
     }
   },
   "context": {
@@ -63,7 +64,7 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
@@ -71,11 +72,15 @@
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
         "purpose": "named in the finding"
       },
       {
@@ -89,7 +94,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R16-VU05-001 (low, functional): A song plays and you notice that your guitar is out of tune. You choose Tuner… in the Tools menu. The window opens, but the song plays on, and with speakers the microphone hears the song and not your string: the note and the needle jump about, and green can come from the bass of the song. The window blocks the rest of the program, so Stop and the Space key cannot be used. You have to close the Tuner, stop the song and open the Tuner again. Nothing in the window says why the needle is wild. Fix: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window."
+        "description": "R14-Q26-001 (low, ux): A teacher makes 'My Eternal Dream easy 1.gp' and 'My Eternal Dream easy 2.gp' with Save as. Whichever is open, the top of the Editor says 'My Eternal Dream' and 'Other folder'. The file name stands nowhere on the screen: not beside the title, not in a tooltip, and the files panel does not mark the open song. It is the same with the parts of a run: 'Song - 03 - Verse.gp' and 'Song - 04 - Chorus 1 (70%).gp' both show only 'Song'. The name comes up only in questions, for example after Save has been pressed. For a pupil with a screen reader it is harder: the name is told once, in the line 'Opening ...', and the title of the window, which is where screen reader users ask for the open document, always says only 'ScoreShaper' and the version. So the teacher can add fingerings to the wrong version, and the pupil cannot check which file they are in. In the songs folder 95 of 1,162 files share their title with another file, and 1,071 have a title, so nearly every made part and every second version meets this. Fix: The window title names the open file, and the pill gets the full path as its tooltip; the words of the pill stay (Your songs, Made by ScoreShaper, Other folder, New song). One small function in Core beside EditorSaving.NameOf gives the window title: while the Editor is on show with a song, first the file name, then product name and version, for example 'My Eternal Dream easy 1.gp - ScoreShaper 2.10.0'; a new song by its title; in all other cases only product name and version, so the version stays for help questions. MainWindow sets it when the song, its path or the shown page changes. The tooltip and the spoken help text of the pill come from the same path; for a new song they say 'New song, not saved yet'. Set the path together with the title in the one method that R1-C13-004 (SS-QB-C13-C05) makes, so Save as and Rename change it too; build it after that task and after R1-C14-018 (SS-QB-C14-C03). Tests in Core: two files with one title give different window titles; a new song; no song; every title ends with product name and version. One sentence in 'The screen' of docs/manual/guide.md: the name of the open file stands in the title of the window, and the mouse on the place beside the title shows the whole path."
       }
     ],
     "non_functional": [],
@@ -98,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R16-VU05-001: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window."
+        "R14-Q26-001: The window title names the open file, and the pill gets the full path as its tooltip; the words of the pill stay (Your songs, Made by ScoreShaper, Other folder, New song). One small function in Core beside EditorSaving.NameOf gives the window title: while the Editor is on show with a song, first the file name, then product name and version, for example 'My Eternal Dream easy 1.gp - ScoreShaper 2.10.0'; a new song by its title; in all other cases only product name and version, so the version stays for help questions. MainWindow sets it when the song, its path or the shown page changes. The tooltip and the spoken help text of the pill come from the same path; for a new song they say 'New song, not saved yet'. Set the path together with the title in the one method that R1-C13-004 (SS-QB-C13-C05) makes, so Save as and Rename change it too; build it after that task and after R1-C14-018 (SS-QB-C14-C03). Tests in Core: two files with one title give different window titles; a new song; no song; every title ends with product name and version. One sentence in 'The screen' of docs/manual/guide.md: the name of the open file stands in the title of the window, and the mouse on the place beside the title shows the whole path."
       ],
       "out_of_scope": []
     },
@@ -146,10 +151,10 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB14-C14-C02: this fix stands on it.",
-      "Root cause R16-VU05-001: The Tuner was made as a window that only shows something; that it needs silence was not thought of.",
-      "Proof R16-VU05-001: src/GuitarProWizard.Core/Editing/ToolRunner.cs:147 calls ShowTuner for the tool and asks nothing about playing; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103 hands it straight to src/GuitarProWizard.App/Dialogs.cs:301, which opens the window with ShowDialog. Neither calls EndSound, and the player goes on behind a modal window. src/GuitarProWizard.App/TunerWindow.xaml.cs:74 (OnTimerTick) shows every pitch the microphone gives. Only the buttons for the strings look at a playing song (HearPaneSound: 'Stop playing to hear it.').",
-      "Other findings named here: R14-Q13-003 = task SS-QB14-C14-C02 (Hear in the Tuning and Chord box windows, and a click on a sound in Add track, end the song that plays and send the cursor back to where Play began; the Chord library and the Tuner refuse instead, with a Stop you cannot reach).",
+      "Do this after SS-QB-C13-C05, SS-QB-C14-C03: this fix stands on it.",
+      "Root cause R14-Q26-001: The top line was made for the title of the music; the file it stands for was reduced to the name of its place, and the window title was made for the version number only.",
+      "Proof R14-Q26-001: src/GuitarProWizard.App/EditorView.xaml:275 (the name at the top is bound to SongTitle, without a tooltip) and :280 (the pill beside it shows FileLocation, and its tooltip is the same FileLocation). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1446 sets SongTitle from TitleOf, which returns Score.Title whenever there is one (:1879-1887), and :1443 sets FileLocation from PlaceName, which gives only 'Your songs', 'Made by ScoreShaper', 'Other folder' or 'New song' (:1889-1895). src/GuitarProWizard.App/MainWindow.xaml.cs:73 sets the window title once to product name and version; no other line of the app changes it. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:129-146 (Rebuild) knows nothing of the open song; a row is only selected by the user. The file name is spoken only by EditorView.xaml:746 while the song is read (EditorViewModel.cs:1168). src/GuitarProWizard.Core/Building/ScoreBuilder.cs:67 copies the title of the song into every part. The design said it differently: the UX proposal in the research folder of the handoffs, line 99, has 'Toolbar, first row: file name with a blue dot while not saved'. Not covered by the planned repairs: R1-C13-004 sets the same TitleOf more often, R1-C14-018 only cuts a long title and shows that title as its tooltip. Counted with the song reader: 46 titles stand in 95 files; 1,071 of 1,162 songs have a title.",
+      "Other findings named here: R1-C13-004 = task SS-QB-C13-C05 (The song name at the top of the Editor stays old after Save as, Rename and Song information); R1-C14-018 = task SS-QB-C14-C03 (A long song title pushes the unsaved mark and the folder name out of the Editor's toolbar).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
@@ -170,7 +175,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R16-VU05-001 no longer happens. How to see it: With speakers and a microphone: open a song, press Space, choose Tools, Strings and tuning, Tuner…, and do not touch any string: notes appear. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-Q26-001 no longer happens. How to see it: Open a song that has a title, use Save as twice with the names 'Song easy 1' and 'Song easy 2', then open one and the other from the files panel. The top of the Editor is the same both times, and so are the window title and the text of the taskbar button. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -182,7 +187,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreBuilderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

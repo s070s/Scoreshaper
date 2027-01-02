@@ -1,15 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB11-C17-C01",
+  "task_id": "SS-QB5-C14-C01",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1460994855001,
-    "status": "todo",
+    "execution_order": 1228.8602999461666,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C12-C16",
-      "SS-QB10-C17-C03",
-      "SS-QB9-C17-C01"
+      "SS-QB-C14-B04",
+      "SS-QB-C14-C03"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "9ed8172",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-23T16:48:43Z",
-      "updated_at": "2026-12-23T16:48:43Z",
-      "completed_at": null
+      "created_at": "2026-12-22T21:28:09Z",
+      "updated_at": "2027-01-02T14:17:56Z",
+      "completed_at": "2027-01-02T14:17:56Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "9ed8172"
   },
   "task": {
-    "title": "Fix R11-U07-002: The line on the Sound page still says that your sound bank 'is used from the next Play' after you have switched to Windows (simple), and a swi…",
-    "objective": "R11-U07-002: In the setter of SoundViewModel.EngineIndex set Message: while a song plays to 'The new sound is used from the next Play.', else to an empty text; but leave the sentence that a sound bank is being checked as long as the check runs. In ShowChoice take away a sentence that came from a bank choice or a refusal, but keep the check sentence and a sentence that came from ShowNotice (no speakers, bank missing), because it explains what is heard now; one small field that remembers where the sentence came from is enough. ChooseBank and UseBuiltInBank call ShowChoice before they write their own sentence, so that order stays. ChooseBank asks which sound is chosen after the check and not before it: the user can click Windows (simple) while the file is read. Put the choice of the sentence into one function without a window. Build it together with R2-B08-006, R10-U07-001 and R9-K09-002, which change the same class. Tests: bank sentence, then Windows, gives an empty line; a switch while a song plays gives the new sentence; a switch to Windows during the check does not end with 'is used from the next Play'; the sentence about missing speakers is still there after leaving the page and coming back; a refusal is not.",
+    "title": "Fix R5-U10-001: After a move to a screen with larger scaling the Kit map window opens much too small: half as wide, without the drum names and with all buttons…",
+    "objective": "R5-U10-001: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U07-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U10-001)"
     }
   },
   "context": {
@@ -65,23 +64,27 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs",
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "path": "src/GuitarProWizard.App/WindowPlacementKeeper.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "path": "src/GuitarProWizard.Core/Settings/WindowPlacement.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/SampledSound.cs",
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+        "path": "release/images/guide-2.10.0-kit-map.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ChordBoxWindow.xaml.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -91,7 +94,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R11-U07-002 (low, ui): In All settings, Sound, choose a sound bank: the line under the buttons says 'big.sf2 is used from the next Play.' Now click Windows (simple). The line stays, but it is no longer true: the next Play uses Windows' sound. A refusal such as 'That file is not a sound bank ScoreShaper can use.' stays in the same way, also when you leave the page and come back. The other way round, when you switch the sound while a song plays, nothing changes until the next Play, and here no line says so, although the bank buttons do say it. Fix: In the setter of SoundViewModel.EngineIndex set Message: while a song plays to 'The new sound is used from the next Play.', else to an empty text; but leave the sentence that a sound bank is being checked as long as the check runs. In ShowChoice take away a sentence that came from a bank choice or a refusal, but keep the check sentence and a sentence that came from ShowNotice (no speakers, bank missing), because it explains what is heard now; one small field that remembers where the sentence came from is enough. ChooseBank and UseBuiltInBank call ShowChoice before they write their own sentence, so that order stays. ChooseBank asks which sound is chosen after the check and not before it: the user can click Windows (simple) while the file is read. Put the choice of the sentence into one function without a window. Build it together with R2-B08-006, R10-U07-001 and R9-K09-002, which change the same class. Tests: bank sentence, then Windows, gives an empty line; a switch while a song plays gives the new sentence; a switch to Windows during the check does not end with 'is used from the next Play'; the sentence about missing speakers is still there after leaving the page and coming back; a refusal is not."
+        "description": "R5-U10-001 (low, ui): The Kit map window remembers its size in screen pixels, without the scaling of the screen it was on. The user once opened it on the old PC at 100% scaling and then copied the settings folder to the new PC with a 4K screen at 200%. There the same number of pixels is only half as wide. The columns with fixed widths no longer fit, so the drum names have no room, and everything under the list (Add piece, Delete piece, Standard kit, Save as my kit, Load kit) is out of sight, because the window has no scroll bar for it; only OK and Cancel stay. The same happens on one PC when its scaling is raised, and on a laptop at 150% that was used with a big screen at 100% before. Dragging the window larger puts it right, and the new size is then remembered. Fix: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels."
       }
     ],
     "non_functional": [],
@@ -100,7 +103,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R11-U07-002: In the setter of SoundViewModel.EngineIndex set Message: while a song plays to 'The new sound is used from the next Play.', else to an empty text; but leave the sentence that a sound bank is being checked as long as the check runs. In ShowChoice take away a sentence that came from a bank choice or a refusal, but keep the check sentence and a sentence that came from ShowNotice (no speakers, bank missing), because it explains what is heard now; one small field that remembers where the sentence came from is enough. ChooseBank and UseBuiltInBank call ShowChoice before they write their own sentence, so that order stays. ChooseBank asks which sound is chosen after the check and not before it: the user can click Windows (simple) while the file is read. Put the choice of the sentence into one function without a window. Build it together with R2-B08-006, R10-U07-001 and R9-K09-002, which change the same class. Tests: bank sentence, then Windows, gives an empty line; a switch while a song plays gives the new sentence; a switch to Windows during the check does not end with 'is used from the next Play'; the sentence about missing speakers is still there after leaving the page and coming back; a refusal is not."
+        "R5-U10-001: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels."
       ],
       "out_of_scope": []
     },
@@ -148,15 +151,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C12-C16, SS-QB10-C17-C03, SS-QB9-C17-C01: this fix stands on it.",
-      "Root cause R11-U07-002: The line belongs to the last bank choice, but the switch above it, which can make the line untrue, does not know about it.",
-      "Proof R11-U07-002: src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:33 (message) is written only by ChooseBank (:94, :99, :106), UseBuiltInBank (:115) and ShowNotice (:123). The setter of EngineIndex (:39-52) saves the choice and does not touch Message, and ShowChoice (:78-84), which runs when the page comes on screen (src/GuitarProWizard.App/ViewModels/MainViewModel.cs, OnSelectedSettingsTabChanged), does not either. ShowNotice leaves out empty sentences, so nothing else clears it. The page shows Message without a condition (src/GuitarProWizard.App/SettingsPage.xaml:1048). With Windows chosen the next Play uses Windows' sound: src/GuitarProWizard.App/Sound/SampledSound.cs:54-59 (Prepare). A switch during a song: src/GuitarProWizard.App/Sound/SoundDevice.cs:44-50 (ChoiceChanged) does nothing while the engine plays. The repair of R2-B08-006 clears only the sentence 'Loading sounds…' and says to leave every other sentence; R10-U07-001 changes the texts after a bank choice, not what happens to them when the sound is switched.",
-      "Other findings named here: R2-B08-006 = task SS-QB-C12-C16 (After the first Play the Sound page of All settings says 'Loading sounds…' for the rest of the session); R10-U07-001 = task SS-QB10-C17-C03 (While Windows' sound is chosen, the sound bank buttons are grey although Export as audio uses the bank, and when the bank is gone or damaged the export does not say which file it means or where to change it); R9-K09-002 = task SS-QB9-C17-C01 ('Use the built-in bank' or 'Reset all settings' while a new sound bank is still being checked is undone when the check ends); R14-VQ13-001 = task SS-QB14-C12-C11 (A part that plays on the Start page goes on when you open All settings, where no Pause or Stop can be seen).",
+      "Do this after SS-QB-C14-B04, SS-QB-C14-C03: this fix stands on it.",
+      "R5-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R5-U10-001: The place of a window is kept in pixels on purpose, but the size of a resizable dialog is kept in pixels too, without the scale it was measured at.",
+      "Proof R5-U10-001: src/GuitarProWizard.App/KitMapWindow.xaml.cs:41 (OnClosing) saves the place at every close, also when the size was never changed; src/GuitarProWizard.App/WindowPlacementKeeper.cs:163 (Save) writes width and height in device pixels and no scale. The next opening calls src/GuitarProWizard.App/KitMapWindow.xaml.cs:35 (RestoreDialog with restoreSize), which switches off the size by content (src/GuitarProWizard.App/WindowPlacementKeeper.cs:131) and sets the saved pixels (:132). src/GuitarProWizard.Core/Settings/WindowPlacement.cs:62-63 (Resolve) only raises the size to the window's minimum; the Kit map has no smallest width, only a smallest height of 420 units (src/GuitarProWizard.App/KitMapWindow.xaml:7). Real sizes: at 100% the window is 640 x 603 (release/images/guide-2.10.0-kit-map.png). The same pixels are 512 x 482 units at 125%, 427 x 420 at 150% and 320 x 420 at 200%. At 320 units about 255 are left for the list, but four of its columns alone have fixed widths of 100, 80, 110 and 60, together 350 (src/GuitarProWizard.App/KitMapWindow.xaml:26-29), so the Name column shrinks to its smallest width. At 420 units about 315 are left above the row with OK, and the margin, the track name and the list of always 260 units (:21) use about 308 of them, so nothing under the list shows. The other way round, from 200% to 100%, the window comes back twice as wide. The main window does not show the fault, because it has a smallest width and opens maximised; the Chord box restores only its place (src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:47).",
+      "Other findings named here: R1-C14-004 = task SS-QB-C14-B04 (Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach); R1-C14-017 = task SS-QB-C14-C03 (Making the Kit map, Song check or Tempo changes window taller shows only empty space, not more rows).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R11-U07-002: (R14-Q14-004) When R14-VQ13-001 is built, no song plays while All settings is open: leave out the sentence The new sound is used from the next Play and its test."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -174,7 +176,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R11-U07-002 no longer happens. How to see it: All settings, Sound: choose any .sf2 file, wait for '... is used from the next Play.', then click Windows (simple) and read the line. Then play a song in the Editor, open the page and click the other sound: the song goes on as before and no line explains it. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R5-U10-001 no longer happens. How to see it: At 100% scaling open Track, Kit map on a drum track and close it. Set the screen to 200% in Windows (or copy the settings folder to a PC with such a screen), start ScoreShaper and open the Kit map again: it is about half as wide as before. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -186,7 +188,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowPlacementTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

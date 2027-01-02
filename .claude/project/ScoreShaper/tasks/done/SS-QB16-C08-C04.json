@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C16-D01",
+  "task_id": "SS-QB16-C08-C04",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1290.7161339806,
-    "status": "todo",
+    "execution_order": 1229.1716595163998,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB14-C14-C02"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -23,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "bee0bba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-25T14:37:43Z",
-      "updated_at": "2026-12-25T14:37:43Z",
-      "completed_at": null
+      "created_at": "2026-12-24T07:30:58Z",
+      "updated_at": "2027-01-02T14:17:59Z",
+      "completed_at": "2027-01-02T14:17:59Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "bee0bba"
   },
   "task": {
-    "title": "Fix FX-C16-001: On .NET 11 every Guitar Pro save would fail, because the app reads alphaTab's file with wrong checksums back through the .NET zip classes",
-    "objective": "FX-C16-001 (found 2026-12-25 by a check script that ran on .NET 11 by mistake; the app itself runs on .NET 10 and is not affected today): alphaTab's zip writer stores a wrong CRC-32 for every entry. ScoreReader.Repack opens that file with ZipArchive and packs it again. .NET 10 does not compare the checksum while reading, .NET 11 does and throws InvalidDataException (\"The CRC32 checksum of the extracted data does not match the expected value from the archive\"): in the script 31 of 31 songs could not be written. Make the save independent of that check: before ZipArchive opens alphaTab's bytes, Repack puts the right CRC-32 into them (local headers, data descriptors where present, and the central directory), or reads the entries without the check. The same holds for opening: a .gp file of another program with a wrong checksum opens today and must go on opening. The saved content stays the same.",
+    "title": "Fix R16-VU05-001: The Tuner opened while the song plays listens to the song, and the song cannot be stopped from there",
+    "objective": "R16-VU05-001: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window.",
     "source": {
-      "type": "specification",
-      "reference": "Proof run of the piano roll helper (2026-12-25): log 2026-12-25-163340-33324-bash.log, InvalidDataException for 31 songs on .NET 11.0.0"
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VU05-001)"
     }
   },
   "context": {
@@ -61,16 +63,24 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
-        "purpose": "Repack reads the entries"
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
-        "purpose": "GuitarProWriter.ToBytes calls Repack"
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Loading/BendPlaceFixer.cs",
-        "purpose": "opens the song's zip again while loading"
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
       }
     ],
     "existing_components": []
@@ -79,7 +89,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "FX-C16-001 (found 2026-12-25 by a check script that ran on .NET 11 by mistake; the app itself runs on .NET 10 and is not affected today): alphaTab's zip writer stores a wrong CRC-32 for every entry. ScoreReader.Repack opens that file with ZipArchive and packs it again. .NET 10 does not compare the checksum while reading, .NET 11 does and throws InvalidDataException (\"The CRC32 checksum of the extracted data does not match the expected value from the archive\"): in the script 31 of 31 songs could not be written. Make the save independent of that check: before ZipArchive opens alphaTab's bytes, Repack puts the right CRC-32 into them (local headers, data descriptors where present, and the central directory), or reads the entries without the check. The same holds for opening: a .gp file of another program with a wrong checksum opens today and must go on opening. The saved content stays the same."
+        "description": "R16-VU05-001 (low, functional): A song plays and you notice that your guitar is out of tune. You choose Tuner… in the Tools menu. The window opens, but the song plays on, and with speakers the microphone hears the song and not your string: the note and the needle jump about, and green can come from the bass of the song. The window blocks the rest of the program, so Stop and the Space key cannot be used. You have to close the Tuner, stop the song and open the Tuner again. Nothing in the window says why the needle is wild. Fix: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window."
       }
     ],
     "non_functional": [],
@@ -88,7 +98,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "FX-C16-001 (found 2026-12-25 by a check script that ran on .NET 11 by mistake; the app itself runs on .NET 10 and is not affected today): alphaTab's zip writer stores a wrong CRC-32 for every entry. ScoreReader.Repack opens that file with ZipArchive and packs it again. .NET 10 does not compare the checksum while reading, .NET 11 does and throws InvalidDataException (\"The CRC32 checksum of the extracted data does not match the expected value from the archive\"): in the script 31 of 31 songs could not be written. Make the save independent of that check: before ZipArchive opens alphaTab's bytes, Repack puts the right CRC-32 into them (local headers, data descriptors where present, and the central directory), or reads the entries without the check. The same holds for opening: a .gp file of another program with a wrong checksum opens today and must go on opening. The saved content stays the same."
+        "R16-VU05-001: Pause the song when the Tuner opens, in the same way in which R14-Q13-003 (SS-QB14-C14-C02) pauses it for a short sound from a window: EndSound(backToStart: false) before Dialogs.ShowTuner in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103, so that Play goes on from the same place afterwards. While a take is being recorded do not open the window, but say 'Stop the recording to use the Tuner.' Build it after SS-QB14-C14-C02; its rule then has nothing left to do for the buttons of the Tuner. Half a sentence in docs/manual/guide.md:1176: 'a song that plays is paused'. A test of the source text: the action given to ShowTuner ends the sound before it opens the window."
       ],
       "out_of_scope": []
     },
@@ -136,11 +146,13 @@
   },
   "implementation": {
     "guidance": [
-      "Stay on .NET 10 for the app and the tests; do not raise the target framework in this task.",
-      "Look at how SS-FIX-AUD-02 (done) made the saved files right, and keep its tests.",
-      "SS-QB13-C18-C01 (PNG dots per inch) needs a short CRC-32 loop too: write it once and share it.",
-      "Proof on .NET 11: one small script with #:property TargetFramework=net11.0 that writes and opens a few real songs; the SDK 11.0.100 is on this PC.",
-      "Owner run rules: red test first, scoped dotnet test --filter, format, commit; no live look per task."
+      "Do this after SS-QB14-C14-C02: this fix stands on it.",
+      "Root cause R16-VU05-001: The Tuner was made as a window that only shows something; that it needs silence was not thought of.",
+      "Proof R16-VU05-001: src/GuitarProWizard.Core/Editing/ToolRunner.cs:147 calls ShowTuner for the tool and asks nothing about playing; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:103 hands it straight to src/GuitarProWizard.App/Dialogs.cs:301, which opens the window with ShowDialog. Neither calls EndSound, and the player goes on behind a modal window. src/GuitarProWizard.App/TunerWindow.xaml.cs:74 (OnTimerTick) shows every pitch the microphone gives. Only the buttons for the strings look at a playing song (HearPaneSound: 'Stop playing to hear it.').",
+      "Other findings named here: R14-Q13-003 = task SS-QB14-C14-C02 (Hear in the Tuning and Chord box windows, and a click on a sound in Add track, end the song that plays and send the cursor back to where Play began; the Chord library and the Tuner refuse instead, with a Stop you cannot reach).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -158,7 +170,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "The bytes handed to ZipArchive have the right CRC-32 for each entry (a test computes them), the saved content is unchanged, and a .gp file with a wrong checksum still opens.",
+      "description": "R16-VU05-001 no longer happens. How to see it: With speakers and a microphone: open a song, press Space, choose Tools, Strings and tuning, Tuner…, and do not touch any string: notes appear. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -170,18 +182,8 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWriters|FullyQualifiedName~ScoreReader|FullyQualifiedName~BendPlaceFixer\" -- RunConfiguration.TreatNoTestsAsError=true",
-        "purpose": "tests of the changed code; add the class of the new test",
-        "required": true
-      },
-      {
-        "command": "dotnet build",
-        "purpose": "Build all projects; warnings fail the build",
-        "required": true
-      },
-      {
-        "command": "dotnet test",
-        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
     ],

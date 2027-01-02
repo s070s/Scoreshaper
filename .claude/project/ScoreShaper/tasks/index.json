@@ -21462,7 +21462,7 @@
     {
       "task_id": "SS-QB5-C14-C01",
       "execution_order": 1228.8602999461666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C14-B04",
@@ -25976,7 +25976,7 @@
     {
       "task_id": "SS-QB11-C17-C01",
       "execution_order": 1229.1460994855001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-C16",
@@ -28090,7 +28090,7 @@
     {
       "task_id": "SS-QB14-C09-C08",
       "execution_order": 1229.1632204528,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB7-C03-B07",
@@ -28321,7 +28321,7 @@
     {
       "task_id": "SS-QB14-C14-C02",
       "execution_order": 1229.16401650925,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB5-C13-A01",
@@ -28362,7 +28362,7 @@
     {
       "task_id": "SS-QB14-C14-C06",
       "execution_order": 1229.1641318797501,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C13-C05",
@@ -29741,7 +29741,7 @@
     {
       "task_id": "SS-QB16-C08-C04",
       "execution_order": 1229.1716595163998,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB14-C14-C02"
@@ -50530,7 +50530,7 @@
     {
       "task_id": "SS-QB-C16-D01",
       "execution_order": 1290.7161339806,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix FX-C16-001: On .NET 11 every Guitar Pro save would fail, because the app reads alphaTab's file with wrong checksums back through the .NET zip classes"

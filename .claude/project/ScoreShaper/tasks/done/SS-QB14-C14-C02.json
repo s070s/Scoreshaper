@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB5-C14-C01",
+  "task_id": "SS-QB14-C14-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.8602999461666,
-    "status": "todo",
+    "execution_order": 1229.16401650925,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C14-B04",
-      "SS-QB-C14-C03"
+      "SS-QB5-C13-A01",
+      "SS-QB-C14-C06"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
+      "completion_commit": "bee0bba",
       "branch": null
     },
     "timestamps": {
-      "created_at": "2026-12-22T21:28:09Z",
-      "updated_at": "2026-12-22T21:28:09Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:51Z",
+      "updated_at": "2027-01-02T14:17:58Z",
+      "completed_at": "2027-01-02T14:17:58Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "bee0bba"
   },
   "task": {
-    "title": "Fix R5-U10-001: After a move to a screen with larger scaling the Kit map window opens much too small: half as wide, without the drum names and with all buttons…",
-    "objective": "R5-U10-001: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels.",
+    "title": "Fix R14-Q13-003: Hear in the Tuning and Chord box windows, and a click on a sound in Add track, end the song that plays and send the cursor back to where Play…",
+    "objective": "R14-Q13-003: Give the Editor one function for a short sound from a window, for example HearInWindow in EditorViewModel.Panes.cs: when the song plays it pauses it with EndSound(backToStart: false) and then plays the short sound with entryPlayer. The cursor does not go back to where Play began; under the hold of SS-QB5-C13-A01 (R5-F11-001) it stays at the place the window was opened for, and Play goes on from there. Hand it through Dialogs to Tuning, Chord box, Add track, Sound, Chord library and Tuner, in place of their own SongPlayer (src/GuitarProWizard.App/TuningWindow.xaml.cs:183, src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:134, src/GuitarProWizard.App/AddTrackWindow.xaml.cs:102) and of HearPaneSound for the last two. The Fretboard pane and the chord of the piano roll (HearChord) keep 'Stop playing to hear it.', because Stop can be pressed there. Also let SongPlayer report a sound that was taken away with an event of its own, and let the Editor answer it like Pause and not like the end of the song. In docs/manual/guide.md:1176 write in place of 'It cannot play while the song is playing.': 'If the song is playing, it pauses.' Build it together with SS-QB-C14-C06 (R1-C14-023, same OnLineClick) and after SS-QB5-C13-A01 (R5-F11-001), which holds the song while a window is open: a song paused by Hear must not go on when the window closes. Tests without a window: a short sound from a window while the song plays pauses it and leaves the cursor at the place the window was opened for; without a song it only plays; a sound taken away pauses. Look once in the running app at the six windows with a song playing.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U10-001)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q13-003)"
     }
   },
   "context": {
@@ -64,27 +64,43 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/WindowPlacementKeeper.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Settings/WindowPlacement.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "release/images/guide-2.10.0-kit-map.png",
+        "path": "src/GuitarProWizard.App/TuningWindow.xaml.cs",
         "purpose": "named in the finding"
       },
       {
         "path": "src/GuitarProWizard.App/ChordBoxWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AddTrackWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -94,7 +110,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R5-U10-001 (low, ui): The Kit map window remembers its size in screen pixels, without the scaling of the screen it was on. The user once opened it on the old PC at 100% scaling and then copied the settings folder to the new PC with a 4K screen at 200%. There the same number of pixels is only half as wide. The columns with fixed widths no longer fit, so the drum names have no room, and everything under the list (Add piece, Delete piece, Standard kit, Save as my kit, Load kit) is out of sight, because the window has no scroll bar for it; only OK and Cancel stay. The same happens on one PC when its scaling is raised, and on a laptop at 150% that was used with a big screen at 100% before. Dragging the window larger puts it right, and the new size is then remembered. Fix: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels."
+        "description": "R14-Q13-003 (low, functional): While the song plays you open Tuning or Chord box and press Hear, or you click a sound in Add track or in the Sound window. The song stops without a word, and after you close the window the cursor is back at the bar where Play began, not at the bar you had reached. The Chord library and the Tuner do the opposite: they say 'Stop playing to hear it.', but these windows block the rest of the program, so you cannot press Stop. You must close the window, stop the song, open the window again and set it up once more. Fix: Give the Editor one function for a short sound from a window, for example HearInWindow in EditorViewModel.Panes.cs: when the song plays it pauses it with EndSound(backToStart: false) and then plays the short sound with entryPlayer. The cursor does not go back to where Play began; under the hold of SS-QB5-C13-A01 (R5-F11-001) it stays at the place the window was opened for, and Play goes on from there. Hand it through Dialogs to Tuning, Chord box, Add track, Sound, Chord library and Tuner, in place of their own SongPlayer (src/GuitarProWizard.App/TuningWindow.xaml.cs:183, src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:134, src/GuitarProWizard.App/AddTrackWindow.xaml.cs:102) and of HearPaneSound for the last two. The Fretboard pane and the chord of the piano roll (HearChord) keep 'Stop playing to hear it.', because Stop can be pressed there. Also let SongPlayer report a sound that was taken away with an event of its own, and let the Editor answer it like Pause and not like the end of the song. In docs/manual/guide.md:1176 write in place of 'It cannot play while the song is playing.': 'If the song is playing, it pauses.' Build it together with SS-QB-C14-C06 (R1-C14-023, same OnLineClick) and after SS-QB5-C13-A01 (R5-F11-001), which holds the song while a window is open: a song paused by Hear must not go on when the window closes. Tests without a window: a short sound from a window while the song plays pauses it and leaves the cursor at the place the window was opened for; without a song it only plays; a sound taken away pauses. Look once in the running app at the six windows with a song playing."
       }
     ],
     "non_functional": [],
@@ -103,7 +119,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R5-U10-001: Save the scale of the screen together with the place (a new optional value in WindowPlacement, 0 in an old file; a file without it keeps its pixels, as today). In Resolve multiply the saved width and height by the scale of the screen it opens on divided by the saved one, before they are fitted to the screen; the main window's normal size gets it right in the same way. Give the Kit map a MinWidth of about 560 units as well. Build it together with R1-C14-004 (scrolling content over a fixed button row) and R1-C14-017 (the list grows with the window), which change the same window. Tests in WindowPlacementTests: 640 pixels saved at 100% come back as 1280 pixels on a 200% screen, the other way round as 640, on the same scale nothing changes, and an old file without a scale keeps its pixels."
+        "R14-Q13-003: Give the Editor one function for a short sound from a window, for example HearInWindow in EditorViewModel.Panes.cs: when the song plays it pauses it with EndSound(backToStart: false) and then plays the short sound with entryPlayer. The cursor does not go back to where Play began; under the hold of SS-QB5-C13-A01 (R5-F11-001) it stays at the place the window was opened for, and Play goes on from there. Hand it through Dialogs to Tuning, Chord box, Add track, Sound, Chord library and Tuner, in place of their own SongPlayer (src/GuitarProWizard.App/TuningWindow.xaml.cs:183, src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:134, src/GuitarProWizard.App/AddTrackWindow.xaml.cs:102) and of HearPaneSound for the last two. The Fretboard pane and the chord of the piano roll (HearChord) keep 'Stop playing to hear it.', because Stop can be pressed there. Also let SongPlayer report a sound that was taken away with an event of its own, and let the Editor answer it like Pause and not like the end of the song. In docs/manual/guide.md:1176 write in place of 'It cannot play while the song is playing.': 'If the song is playing, it pauses.' Build it together with SS-QB-C14-C06 (R1-C14-023, same OnLineClick) and after SS-QB5-C13-A01 (R5-F11-001), which holds the song while a window is open: a song paused by Hear must not go on when the window closes. Tests without a window: a short sound from a window while the song plays pauses it and leaves the cursor at the place the window was opened for; without a song it only plays; a sound taken away pauses. Look once in the running app at the six windows with a song playing."
       ],
       "out_of_scope": []
     },
@@ -151,14 +167,14 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C14-B04, SS-QB-C14-C03: this fix stands on it.",
-      "R5-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
-      "Root cause R5-U10-001: The place of a window is kept in pixels on purpose, but the size of a resizable dialog is kept in pixels too, without the scale it was measured at.",
-      "Proof R5-U10-001: src/GuitarProWizard.App/KitMapWindow.xaml.cs:41 (OnClosing) saves the place at every close, also when the size was never changed; src/GuitarProWizard.App/WindowPlacementKeeper.cs:163 (Save) writes width and height in device pixels and no scale. The next opening calls src/GuitarProWizard.App/KitMapWindow.xaml.cs:35 (RestoreDialog with restoreSize), which switches off the size by content (src/GuitarProWizard.App/WindowPlacementKeeper.cs:131) and sets the saved pixels (:132). src/GuitarProWizard.Core/Settings/WindowPlacement.cs:62-63 (Resolve) only raises the size to the window's minimum; the Kit map has no smallest width, only a smallest height of 420 units (src/GuitarProWizard.App/KitMapWindow.xaml:7). Real sizes: at 100% the window is 640 x 603 (release/images/guide-2.10.0-kit-map.png). The same pixels are 512 x 482 units at 125%, 427 x 420 at 150% and 320 x 420 at 200%. At 320 units about 255 are left for the list, but four of its columns alone have fixed widths of 100, 80, 110 and 60, together 350 (src/GuitarProWizard.App/KitMapWindow.xaml:26-29), so the Name column shrinks to its smallest width. At 420 units about 315 are left above the row with OK, and the margin, the track name and the list of always 260 units (:21) use about 308 of them, so nothing under the list shows. The other way round, from 200% to 100%, the window comes back twice as wide. The main window does not show the fault, because it has a smallest width and opens maximised; the Chord box restores only its place (src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:47).",
-      "Other findings named here: R1-C14-004 = task SS-QB-C14-B04 (Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach); R1-C14-017 = task SS-QB-C14-C03 (Making the Kit map, Song check or Tempo changes window taller shows only empty space, not more rows).",
+      "Do this after SS-QB5-C13-A01, SS-QB-C14-C06: this fix stands on it.",
+      "Root cause R14-Q13-003: There is no one rule for a short sound from a window while the song plays: three windows bring a player of their own, two use the rule of the panes, which was made for places where Stop can be pressed; and a sound that is taken away is treated like a song that has ended.",
+      "Proof R14-Q13-003: src/GuitarProWizard.App/TuningWindow.xaml.cs:183 (Hear), src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:134 (OnHearClick) and src/GuitarProWizard.App/AddTrackWindow.xaml.cs:102 (OnLineClick; also the Sound window, src/GuitarProWizard.App/Dialogs.cs:198) play with a SongPlayer of their own and do not ask whether the song plays. The windows open with ShowDialog (src/GuitarProWizard.App/Dialogs.cs:192, :199, :270, :277), which lets the song go on. Order of events: src/GuitarProWizard.App/Sound/SongPlayer.cs:127 (StartSound) claims the sound; src/GuitarProWizard.App/Sound/SoundDevice.cs:59 (Claim) tells the Editor's player; src/GuitarProWizard.App/Sound/SongPlayer.cs:238 (OnTakenAway) reports 'finished' with an empty sentence; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2507 (OnSoundFinished) treats that as the end of the song: EndSound(backToStart: true), and src/GuitarProWizard.Core/Editing/EditorTransport.cs:428 (Stop) moves the cursor to the starting place. The rule of the other buttons: src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:114-119 (HearPaneSound, 'it never stops the song') and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:437-442 (HearChord). R5-F11-001 is about the cursor that moves on while a window is open; its hold keeps the cursor in place, but the song would still stop without a word.",
+      "Other findings named here: R1-C14-023 = task SS-QB-C14-C06 (In the Add track window the sounds can be heard only with the mouse); R5-F11-001 = task SS-QB5-C13-A01 (While the song plays, the right-click menu, a click on a tempo, key or time mark, the Details boxes and the Chord box, Text and Chord name windows change the bar the music has reached, not the one they were opened for).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R14-Q13-003: (R16-VT27-002; goes before the plan where the two differ) HearInWindow never changes the selection. Test: a chord in bar 3 selected, the song plays in bar 9, a chord box opened, a short sound from the window, OK: the box stands in bar 3."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -176,7 +192,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R5-U10-001 no longer happens. How to see it: At 100% scaling open Track, Kit map on a drum track and close it. Set the screen to 200% in Windows (or copy the settings folder to a PC with such a screen), start ScoreShaper and open the Kit map again: it is about half as wide as before. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R14-Q13-003 no longer happens. How to see it: Play a song from bar 1. In bar 20 choose Add track and click a sound in the list: the song stops, and behind the window the music is back at bar 1. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -188,7 +204,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowPlacementTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
