@@ -39157,7 +39157,7 @@
     {
       "task_id": "SS-30-MAP-SCALES-a",
       "execution_order": 1252.2133333333334,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START"
@@ -39167,7 +39167,7 @@
     {
       "task_id": "SS-30-MAP-SCALES-b",
       "execution_order": 1252.2266666666667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -39178,7 +39178,7 @@
     {
       "task_id": "SS-30-MAP-SCALES-c",
       "execution_order": 1252.24,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -39189,7 +39189,7 @@
     {
       "task_id": "SS-30-MAP-SCALES-d",
       "execution_order": 1252.2533333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -39200,7 +39200,7 @@
     {
       "task_id": "SS-30-MAP-SCALES-e",
       "execution_order": 1252.2666666666667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START"
@@ -39210,7 +39210,7 @@
     {
       "task_id": "SS-30-MAP-SCALES",
       "execution_order": 1252.28,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",

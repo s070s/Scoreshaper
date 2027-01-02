@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-SCALES-b",
+  "task_id": "SS-30-MAP-SCALES-a",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.2266666666667,
-    "status": "todo",
+    "execution_order": 1252.2133333333334,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-START",
-      "SS-30-MAP-SCALES-a"
+      "SS-30-START"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "f9311b7b",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:11Z",
-      "updated_at": "2026-12-26T14:50:11Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:25:09Z",
+      "completed_at": "2027-01-02T16:25:09Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "f9311b7b"
   },
   "task": {
-    "title": "3.0 song maps: My scales: steps, copies, listen - steps in the My scales window",
-    "objective": "Add a field and buttons for the steps, joined with the note buttons of today.",
+    "title": "3.0 song maps: My scales: steps, copies, listen - a scale from its steps",
+    "objective": "Turn steps into a scale and a scale into steps.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-MAP-SCALES (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
@@ -64,8 +63,12 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/MyScalesWindow.xaml",
-        "purpose": "window"
+        "path": "src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs",
+        "purpose": "saved scales"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ScaleSteps.cs",
+        "purpose": "create"
       }
     ],
     "existing_components": []
@@ -74,7 +77,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Add a field and buttons for the steps, joined with the note buttons of today."
+        "description": "Turn steps into a scale and a scale into steps."
       }
     ],
     "non_functional": [],
@@ -83,10 +86,10 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Add a field and buttons for the steps, joined with the note buttons of today."
+        "Turn steps into a scale and a scale into steps."
       ],
       "out_of_scope": [
-        "Own subtask: a scale from its steps",
+        "Own subtask: steps in the My scales window",
         "Own subtask: start from a built-in scale",
         "Own subtask: listen",
         "Own subtask: My scales in every scale list"
@@ -137,7 +140,6 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-MAP-SCALES (My scales: steps, copies, listen). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Changing one side changes the other at once.",
       "Shared design: Core: ScaleSteps.Parse('2 2 1 2 2 2 1') and Format(Scale). Steps are semitones from 1 to 11 and add up to 12.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
@@ -157,8 +159,16 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Looked at in the running app or by hand: typing, clicking and a wrong pattern",
-      "verification_method": "manual_review"
+      "description": "Every built-in scale is the same both ways",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "Steps that add up to 11 or 13, zero and letters are each explained in one sentence",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
@@ -166,6 +176,11 @@
       {
         "command": "dotnet build -c Debug",
         "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MyScalesTests\"",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],
