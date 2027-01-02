@@ -1,18 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FOLLOW",
+  "task_id": "SS-30-MAP-FOLLOW-d",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.2,
-    "status": "todo",
+    "execution_order": 1252.1866666666667,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-MAP-FOLLOW-a",
       "SS-30-MAP-FOLLOW-b",
       "SS-30-MAP-FOLLOW-c",
-      "SS-30-MAP-FOLLOW-e",
-      "SS-30-MAP-FOLLOW-d"
+      "SS-30-MAP-FOLLOW-e"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -30,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "0d318ac3",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-29T10:09:15Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:58:40Z",
+      "completed_at": "2027-01-02T16:58:40Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "0d318ac3"
   },
   "task": {
-    "title": "3.0 song maps: which maps a tool follows",
-    "objective": "Every operation that can use a song map lets the user choose which maps it follows: scale, chords, tempo, time signature, sections. In generators all are ticked at first, in the other tools none.",
+    "title": "3.0 song maps: which maps a tool follows - no tool is forgotten",
+    "objective": "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason.",
     "source": {
-      "type": "user_request",
-      "reference": "owner 2026-12-29; ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
+      "type": "technical_design",
+      "reference": "split from SS-30-MAP-FOLLOW (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
     }
   },
   "context": {
@@ -69,11 +67,7 @@
     "relevant_files": [
       {
         "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
-        "purpose": "tools"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
-        "purpose": "saved settings"
+        "purpose": "list of tools"
       }
     ],
     "existing_components": []
@@ -82,19 +76,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Each tool offers one tick for each map it can use, and only those; a ticked map is always followed fully."
-      },
-      {
-        "id": "FR-002",
-        "description": "The tool reads a ticked map at each note's own moment, also across a change."
-      },
-      {
-        "id": "FR-003",
-        "description": "For a map that is not ticked the tool uses its own field, or works exactly as before."
-      },
-      {
-        "id": "FR-004",
-        "description": "The choice is remembered for each tool and saved with its presets."
+        "description": "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason."
       }
     ],
     "non_functional": [],
@@ -103,10 +85,13 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Every operation that can use a song map lets the user choose which maps it follows: scale, chords, tempo, time signature, sections. In generators all are ticked at first, in the other tools none."
+        "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason."
       ],
       "out_of_scope": [
-        "Degrees of strictness (off, prefer, strict): the owner chose ticks only"
+        "Own subtask: the ticks and their source",
+        "Own subtask: generators follow",
+        "Own subtask: pitch tools follow",
+        "Own subtask: all other operations follow"
       ]
     },
     "technical": [
@@ -153,10 +138,10 @@
   },
   "implementation": {
     "guidance": [
-      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; lines marked (agent) are defaults, the rest are the owner's decisions.",
-      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Part of SS-30-MAP-FOLLOW. Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
       "Shared design: Core: MapKinds is a flags enum { Scale, Chords, Tempo, TimeSignature, Sections }. FollowMaps.Field(MapKinds canFollow, MapKinds startsOn) gives the field 'Follow the maps' (key 'follow-maps') with one tick for each map the tool can use.",
-      "Shared design: HarmonySource.At(MapPlace) gives (ScaleChoice Scale, ChordSpec? Chord), each from the map when it is ticked, else from the tool's own fields; tempo, time signature and section are read from the song map in the same way."
+      "Shared design: HarmonySource.At(MapPlace) gives (ScaleChoice Scale, ChordSpec? Chord), each from the map when it is ticked, else from the tool's own fields; tempo, time signature and section are read from the song map in the same way.",
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-29 is replaced by the present one."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -172,23 +157,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
+        "FR-001"
       ],
-      "description": "A run over a scale change uses both scales; with only Chords ticked the scale of the tool counts and the chords of the map",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "Tool settings saved before 3.0 give the same result",
+      "description": "The test fails when a new tool with a key, scale, chord, tempo or time signature field has neither ticks nor a reason",
       "verification_method": "automated_test"
     }
   ],
@@ -201,7 +172,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FollowMapsTests\"",
-        "purpose": "tests of this task (name the new test class like this)",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],

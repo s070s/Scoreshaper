@@ -1,16 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FOLLOW-d",
+  "task_id": "SS-30-MAP-FOLLOW-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.1866666666667,
-    "status": "todo",
+    "execution_order": 1252.1599999999999,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-MAP-FOLLOW-b",
-      "SS-30-MAP-FOLLOW-c",
-      "SS-30-MAP-FOLLOW-e"
+      "SS-30-MAP-FOLLOW-a"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "0d318ac3",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-29T10:09:15Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:58:39Z",
+      "completed_at": "2027-01-02T16:58:39Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "0d318ac3"
   },
   "task": {
-    "title": "3.0 song maps: which maps a tool follows - no tool is forgotten",
-    "objective": "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason.",
+    "title": "3.0 song maps: which maps a tool follows - pitch tools follow",
+    "objective": "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-MAP-FOLLOW (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
@@ -66,8 +64,20 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
-        "purpose": "list of tools"
+        "path": "src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs",
+        "purpose": "tool"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeTool.cs",
+        "purpose": "tool"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/InvertTool.cs",
+        "purpose": "tool"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs",
+        "purpose": "tool"
       }
     ],
     "existing_components": []
@@ -76,7 +86,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason."
+        "description": "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first."
       }
     ],
     "non_functional": [],
@@ -85,13 +95,13 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Add a test that goes through every tool and checks that it has the ticks for the maps it uses, or a written reason."
+        "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first."
       ],
       "out_of_scope": [
         "Own subtask: the ticks and their source",
         "Own subtask: generators follow",
-        "Own subtask: pitch tools follow",
-        "Own subtask: all other operations follow"
+        "Own subtask: all other operations follow",
+        "Own subtask: no tool is forgotten"
       ]
     },
     "technical": [
@@ -159,7 +169,15 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "The test fails when a new tool with a key, scale, chord, tempo or time signature field has neither ticks nor a reason",
+      "description": "Each note uses the scale at its own moment",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "Old settings give the old result",
       "verification_method": "automated_test"
     }
   ],

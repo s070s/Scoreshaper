@@ -1,14 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FOLLOW-b",
+  "task_id": "SS-30-MAP-FOLLOW-a",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.1466666666665,
-    "status": "todo",
+    "execution_order": 1252.1333333333332,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-MAP-MODEL",
-      "SS-30-MAP-FOLLOW-a"
+      "SS-30-MAP-MODEL"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "0d318ac3",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-29T10:09:15Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:58:37Z",
+      "completed_at": "2027-01-02T16:58:37Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "0d318ac3"
   },
   "task": {
-    "title": "3.0 song maps: which maps a tool follows - generators follow",
-    "objective": "Give Ostinato, Random pattern, Euclidean, Polymeter, Polyrhythm and Chord progression the ticks, all on at first.",
+    "title": "3.0 song maps: which maps a tool follows - the ticks and their source",
+    "objective": "Add the field with one tick for each map and the source that answers scale, chord, tempo, time signature and section for a moment.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-MAP-FOLLOW (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
@@ -64,16 +63,20 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/OstinatoTool.cs",
-        "purpose": "tool"
+        "path": "src/GuitarProWizard.Core/Editing/ToolField.cs",
+        "purpose": "fields"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/RandomPatternTool.cs",
-        "purpose": "tool"
+        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
+        "purpose": "saved settings"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs",
-        "purpose": "tool"
+        "path": "src/GuitarProWizard.Core/Maps/FollowMaps.cs",
+        "purpose": "create"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Maps/HarmonySource.cs",
+        "purpose": "create"
       }
     ],
     "existing_components": []
@@ -82,7 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Give Ostinato, Random pattern, Euclidean, Polymeter, Polyrhythm and Chord progression the ticks, all on at first."
+        "description": "Add the field with one tick for each map and the source that answers scale, chord, tempo, time signature and section for a moment."
       }
     ],
     "non_functional": [],
@@ -91,10 +94,10 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Give Ostinato, Random pattern, Euclidean, Polymeter, Polyrhythm and Chord progression the ticks, all on at first."
+        "Add the field with one tick for each map and the source that answers scale, chord, tempo, time signature and section for a moment."
       ],
       "out_of_scope": [
-        "Own subtask: the ticks and their source",
+        "Own subtask: generators follow",
         "Own subtask: pitch tools follow",
         "Own subtask: all other operations follow",
         "Own subtask: no tool is forgotten"
@@ -145,7 +148,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-MAP-FOLLOW. Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "The ticks of the new generators of the Generator page use the same field (SS-30-GEN-FRAME, SS-30-GEN-PAGE).",
+      "Saved settings without the key: nothing ticked, so that old settings give the old result; a tool that was never used takes its start value.",
       "Shared design: Core: MapKinds is a flags enum { Scale, Chords, Tempo, TimeSignature, Sections }. FollowMaps.Field(MapKinds canFollow, MapKinds startsOn) gives the field 'Follow the maps' (key 'follow-maps') with one tick for each map the tool can use.",
       "Shared design: HarmonySource.At(MapPlace) gives (ScaleChoice Scale, ChordSpec? Chord), each from the map when it is ticked, else from the tool's own fields; tempo, time signature and section are read from the song map in the same way.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-29 is replaced by the present one."
@@ -166,7 +169,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "A run over a scale change uses both scales",
+      "description": "Every combination of ticks gives each value from the right place",
       "verification_method": "automated_test"
     },
     {
@@ -174,7 +177,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "With no tick the result is the same as before",
+      "description": "A ticked map without an entry at that moment: the tool's own value counts",
       "verification_method": "automated_test"
     }
   ],

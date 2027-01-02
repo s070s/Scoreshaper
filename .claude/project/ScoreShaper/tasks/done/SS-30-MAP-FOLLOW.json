@@ -1,14 +1,18 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FOLLOW-c",
+  "task_id": "SS-30-MAP-FOLLOW",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.1599999999999,
-    "status": "todo",
+    "execution_order": 1252.2,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-MAP-FOLLOW-a"
+      "SS-30-MAP-FOLLOW-a",
+      "SS-30-MAP-FOLLOW-b",
+      "SS-30-MAP-FOLLOW-c",
+      "SS-30-MAP-FOLLOW-e",
+      "SS-30-MAP-FOLLOW-d"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +30,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "0d318ac3",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-29T10:09:15Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:58:41Z",
+      "completed_at": "2027-01-02T16:58:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "0d318ac3"
   },
   "task": {
-    "title": "3.0 song maps: which maps a tool follows - pitch tools follow",
-    "objective": "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first.",
+    "title": "3.0 song maps: which maps a tool follows",
+    "objective": "Every operation that can use a song map lets the user choose which maps it follows: scale, chords, tempo, time signature, sections. In generators all are ticked at first, in the other tools none.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-MAP-FOLLOW (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
+      "type": "user_request",
+      "reference": "owner 2026-12-29; ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
     }
   },
   "context": {
@@ -64,20 +68,12 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs",
-        "purpose": "tool"
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "tools"
       },
       {
-        "path": "src/GuitarProWizard.Core/Editing/HarmonizeTool.cs",
-        "purpose": "tool"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/InvertTool.cs",
-        "purpose": "tool"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs",
-        "purpose": "tool"
+        "path": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs",
+        "purpose": "saved settings"
       }
     ],
     "existing_components": []
@@ -86,7 +82,19 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first."
+        "description": "Each tool offers one tick for each map it can use, and only those; a ticked map is always followed fully."
+      },
+      {
+        "id": "FR-002",
+        "description": "The tool reads a ticked map at each note's own moment, also across a change."
+      },
+      {
+        "id": "FR-003",
+        "description": "For a map that is not ticked the tool uses its own field, or works exactly as before."
+      },
+      {
+        "id": "FR-004",
+        "description": "The choice is remembered for each tool and saved with its presets."
       }
     ],
     "non_functional": [],
@@ -95,13 +103,10 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Give Transpose in scale, Harmonize, Invert and the scale tools the ticks Scale and, where they use chords, Chords; none on at first."
+        "Every operation that can use a song map lets the user choose which maps it follows: scale, chords, tempo, time signature, sections. In generators all are ticked at first, in the other tools none."
       ],
       "out_of_scope": [
-        "Own subtask: the ticks and their source",
-        "Own subtask: generators follow",
-        "Own subtask: all other operations follow",
-        "Own subtask: no tool is forgotten"
+        "Degrees of strictness (off, prefer, strict): the owner chose ticks only"
       ]
     },
     "technical": [
@@ -148,10 +153,10 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-MAP-FOLLOW. Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; lines marked (agent) are defaults, the rest are the owner's decisions.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
       "Shared design: Core: MapKinds is a flags enum { Scale, Chords, Tempo, TimeSignature, Sections }. FollowMaps.Field(MapKinds canFollow, MapKinds startsOn) gives the field 'Follow the maps' (key 'follow-maps') with one tick for each map the tool can use.",
-      "Shared design: HarmonySource.At(MapPlace) gives (ScaleChoice Scale, ChordSpec? Chord), each from the map when it is ticked, else from the tool's own fields; tempo, time signature and section are read from the song map in the same way.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-29 is replaced by the present one."
+      "Shared design: HarmonySource.At(MapPlace) gives (ScaleChoice Scale, ChordSpec? Chord), each from the map when it is ticked, else from the tool's own fields; tempo, time signature and section are read from the song map in the same way."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -167,17 +172,23 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
       ],
-      "description": "Each note uses the scale at its own moment",
+      "description": "A run over a scale change uses both scales; with only Chords ticked the scale of the tool counts and the chords of the map",
       "verification_method": "automated_test"
     },
     {
       "id": "AC-002",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
       ],
-      "description": "Old settings give the old result",
+      "description": "Tool settings saved before 3.0 give the same result",
       "verification_method": "automated_test"
     }
   ],
@@ -190,7 +201,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FollowMapsTests\"",
-        "purpose": "tests of this task; add the cases of this subtask to that test class",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],
