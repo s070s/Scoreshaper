@@ -31253,7 +31253,7 @@
     {
       "task_id": "SS-DEMO2-b",
       "execution_order": 1229.1917333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-DEMO2-a"
@@ -31263,7 +31263,7 @@
     {
       "task_id": "SS-DEMO2-c",
       "execution_order": 1229.1926,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-DEMO2-a",
