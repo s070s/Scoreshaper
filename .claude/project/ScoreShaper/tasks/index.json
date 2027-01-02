@@ -39951,7 +39951,7 @@
     {
       "task_id": "SS-30-AN-STATS-a",
       "execution_order": 1253.0133333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE"
@@ -39961,7 +39961,7 @@
     {
       "task_id": "SS-30-AN-STATS-b",
       "execution_order": 1253.0266666666666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39972,7 +39972,7 @@
     {
       "task_id": "SS-30-AN-STATS-c",
       "execution_order": 1253.04,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39983,7 +39983,7 @@
     {
       "task_id": "SS-30-AN-STATS-d",
       "execution_order": 1253.0533333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE"
@@ -39993,7 +39993,7 @@
     {
       "task_id": "SS-30-AN-STATS-e",
       "execution_order": 1253.0666666666666,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -40005,7 +40005,7 @@
     {
       "task_id": "SS-30-AN-STATS",
       "execution_order": 1253.08,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",

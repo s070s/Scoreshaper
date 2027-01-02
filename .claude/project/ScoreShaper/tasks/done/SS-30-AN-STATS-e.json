@@ -1,13 +1,15 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STATS-a",
+  "task_id": "SS-30-AN-STATS-e",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.0133333333333,
-    "status": "todo",
+    "execution_order": 1253.0666666666666,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-AN-TABLE"
+      "SS-30-AN-TABLE",
+      "SS-30-AN-STATS-b",
+      "SS-30-AN-STATS-c"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,20 +27,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "1705e92a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:34Z",
-      "updated_at": "2026-12-26T14:50:34Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:27:13Z",
+      "completed_at": "2027-01-02T17:27:13Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "1705e92a"
   },
   "task": {
-    "title": "3.0 Analyzer: statistics of a property - lowest to most common",
-    "objective": "Work out lowest, highest, average, midpoint, median and most common value.",
+    "title": "3.0 Analyzer: statistics of a property - a whole folder",
+    "objective": "Join the statistics of many songs.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-STATS (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3)"
@@ -61,19 +63,14 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Analyzer/PropertyStats.cs",
-        "purpose": "create"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Work out lowest, highest, average, midpoint, median and most common value."
+        "description": "Join the statistics of many songs."
       }
     ],
     "non_functional": [],
@@ -82,13 +79,13 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Work out lowest, highest, average, midpoint, median and most common value."
+        "Join the statistics of many songs."
       ],
       "out_of_scope": [
+        "Own subtask: lowest to most common",
         "Own subtask: spread, percentiles and shape",
         "Own subtask: weighted by time",
-        "Own subtask: most notes at once",
-        "Own subtask: a whole folder"
+        "Own subtask: most notes at once"
       ]
     },
     "technical": [
@@ -136,7 +133,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-STATS (statistics of a property). Read section 1 and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Midpoint is halfway between lowest and highest. Several most common values: all are given.",
+      "Keep a count for each value, so that median and percentiles are exact; tempo and length are rounded to 0.1 and the label says 'close'.",
       "Shared design: PropertyStats.Of(NoteTable, NoteProperty, scope, bool weighted) gives Count, Lowest, Highest, Average, Midpoint, Median, MostCommon, Variance, Spread, Percentile(p), ShapeWords; null when there is no value.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
@@ -156,7 +153,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Hand-worked examples, one note and no note",
+      "description": "Folder values equal those of one long song made of all songs",
       "verification_method": "automated_test"
     }
   ],

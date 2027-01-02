@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STATS-d",
+  "task_id": "SS-30-AN-STATS-a",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.0533333333333,
-    "status": "todo",
+    "execution_order": 1253.0133333333333,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE"
@@ -25,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "1705e92a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:34Z",
-      "updated_at": "2026-12-26T14:50:34Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:27:10Z",
+      "completed_at": "2027-01-02T17:27:10Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "1705e92a"
   },
   "task": {
-    "title": "3.0 Analyzer: statistics of a property - most notes at once",
-    "objective": "Find the largest number of notes that sound together, with its bar.",
+    "title": "3.0 Analyzer: statistics of a property - lowest to most common",
+    "objective": "Work out lowest, highest, average, midpoint, median and most common value.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-STATS (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3)"
@@ -63,7 +63,7 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Analyzer/NotesAtOnce.cs",
+        "path": "src/GuitarProWizard.Core/Analyzer/PropertyStats.cs",
         "purpose": "create"
       }
     ],
@@ -73,7 +73,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Find the largest number of notes that sound together, with its bar."
+        "description": "Work out lowest, highest, average, midpoint, median and most common value."
       }
     ],
     "non_functional": [],
@@ -82,12 +82,12 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Find the largest number of notes that sound together, with its bar."
+        "Work out lowest, highest, average, midpoint, median and most common value."
       ],
       "out_of_scope": [
-        "Own subtask: lowest to most common",
         "Own subtask: spread, percentiles and shape",
         "Own subtask: weighted by time",
+        "Own subtask: most notes at once",
         "Own subtask: a whole folder"
       ]
     },
@@ -136,6 +136,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-STATS (statistics of a property). Read section 1 and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Midpoint is halfway between lowest and highest. Several most common values: all are given.",
       "Shared design: PropertyStats.Of(NoteTable, NoteProperty, scope, bool weighted) gives Count, Lowest, Highest, Average, Midpoint, Median, MostCommon, Variance, Spread, Percentile(p), ShapeWords; null when there is no value.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
@@ -155,7 +156,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Overlapping, tied and touching notes are counted rightly; touching ones do not overlap",
+      "description": "Hand-worked examples, one note and no note",
       "verification_method": "automated_test"
     }
   ],

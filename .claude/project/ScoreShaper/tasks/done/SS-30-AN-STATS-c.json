@@ -1,14 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STATS-b",
+  "task_id": "SS-30-AN-STATS-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.0266666666666,
-    "status": "todo",
+    "execution_order": 1253.04,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-STATS-a"
+      "SS-30-AN-STATS-b"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "1705e92a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:34Z",
-      "updated_at": "2026-12-26T14:50:34Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:27:11Z",
+      "completed_at": "2027-01-02T17:27:11Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "1705e92a"
   },
   "task": {
-    "title": "3.0 Analyzer: statistics of a property - spread, percentiles and shape",
-    "objective": "Add variance, standard deviation, percentiles and the shape in words.",
+    "title": "3.0 Analyzer: statistics of a property - weighted by time",
+    "objective": "Weigh averages by sounding time where that is the honest value, and say so.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-STATS (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3)"
@@ -69,7 +69,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Add variance, standard deviation, percentiles and the shape in words."
+        "description": "Weigh averages by sounding time where that is the honest value, and say so."
       }
     ],
     "non_functional": [],
@@ -78,11 +78,11 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Add variance, standard deviation, percentiles and the shape in words."
+        "Weigh averages by sounding time where that is the honest value, and say so."
       ],
       "out_of_scope": [
         "Own subtask: lowest to most common",
-        "Own subtask: weighted by time",
+        "Own subtask: spread, percentiles and shape",
         "Own subtask: most notes at once",
         "Own subtask: a whole folder"
       ]
@@ -132,7 +132,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-STATS (statistics of a property). Read section 1 and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Percentile by linear interpolation. Shape: skewness below -0.5 'mostly high, some much lower', above 0.5 'mostly low, some much higher', else 'even'; fewer than 20 values: no shape.",
+      "Tempo: weighted by the time it lasts. Pitch and loudness: by notes, with the weighted value as a second line.",
       "Shared design: PropertyStats.Of(NoteTable, NoteProperty, scope, bool weighted) gives Count, Lowest, Highest, Average, Midpoint, Median, MostCommon, Variance, Spread, Percentile(p), ShapeWords; null when there is no value.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
@@ -152,7 +152,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Values agree with hand-worked examples",
+      "description": "100 bpm for one bar and 200 bpm for three gives the time-weighted average; the label says 'by time'",
       "verification_method": "automated_test"
     }
   ],

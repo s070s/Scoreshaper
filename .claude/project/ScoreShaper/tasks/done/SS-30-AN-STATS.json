@@ -1,15 +1,18 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STATS-e",
+  "task_id": "SS-30-AN-STATS",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.0666666666666,
-    "status": "todo",
+    "execution_order": 1253.08,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
+      "SS-30-AN-STATS-a",
       "SS-30-AN-STATS-b",
-      "SS-30-AN-STATS-c"
+      "SS-30-AN-STATS-c",
+      "SS-30-AN-STATS-d",
+      "SS-30-AN-STATS-e"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +30,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "1705e92a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:50:34Z",
-      "updated_at": "2026-12-26T14:50:34Z",
-      "completed_at": null
+      "created_at": "2026-12-26T13:27:49Z",
+      "updated_at": "2027-01-02T17:27:14Z",
+      "completed_at": "2027-01-02T17:27:14Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "1705e92a"
   },
   "task": {
-    "title": "3.0 Analyzer: statistics of a property - a whole folder",
-    "objective": "Join the statistics of many songs.",
+    "title": "3.0 Analyzer: statistics of a property",
+    "objective": "Lowest, highest, average, midpoint, median, most common value, variance, spread, percentiles and shape for every number property, per track, song and folder.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-AN-STATS (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3)"
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3"
     }
   },
   "context": {
@@ -70,7 +73,15 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Join the statistics of many songs."
+        "description": "Averages that need it are weighted by sounding time, and the label says so (tempo)."
+      },
+      {
+        "id": "FR-002",
+        "description": "The shape is said in words, not as a skewness number alone."
+      },
+      {
+        "id": "FR-003",
+        "description": "Folder values are exact, or the label says that they are close."
       }
     ],
     "non_functional": [],
@@ -79,14 +90,9 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Join the statistics of many songs."
+        "Lowest, highest, average, midpoint, median, most common value, variance, spread, percentiles and shape for every number property, per track, song and folder."
       ],
-      "out_of_scope": [
-        "Own subtask: lowest to most common",
-        "Own subtask: spread, percentiles and shape",
-        "Own subtask: weighted by time",
-        "Own subtask: most notes at once"
-      ]
+      "out_of_scope": []
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -132,10 +138,9 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-AN-STATS (statistics of a property). Read section 1 and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Keep a count for each value, so that median and percentiles are exact; tempo and length are rounded to 0.1 and the label says 'close'.",
-      "Shared design: PropertyStats.Of(NoteTable, NoteProperty, scope, bool weighted) gives Count, Lowest, Highest, Average, Midpoint, Median, MostCommon, Variance, Spread, Percentile(p), ShapeWords; null when there is no value.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Read section 1 (rules) and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Shared design: PropertyStats.Of(NoteTable, NoteProperty, scope, bool weighted) gives Count, Lowest, Highest, Average, Midpoint, Median, MostCommon, Variance, Spread, Percentile(p), ShapeWords; null when there is no value."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -151,9 +156,21 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003"
       ],
-      "description": "Folder values equal those of one long song made of all songs",
+      "description": "Values agree with hand-worked examples, one note and no note included",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "Most notes at once is right for overlapping and tied notes",
       "verification_method": "automated_test"
     }
   ],
@@ -166,7 +183,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PropertyStatsTests\"",
-        "purpose": "tests of this task; add the cases of this subtask to that test class",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],
