@@ -23,7 +23,7 @@ public readonly record struct MapPlace(int Bar, int Tick) : IComparable<MapPlace
 /// </summary>
 public sealed class MapRuler
 {
-    private const int TicksPerWhole = 3840;
+    internal const int TicksPerWhole = 3840;
 
     private readonly long[] barStarts;
     private readonly int[] beatTicks;
