@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C14-C05",
+  "task_id": "SS-QB15-C14-C05",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.164103037125,
-    "status": "todo",
+    "execution_order": 1229.1668297166364,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB-C14-C06"
+      "SS-QB7-C03-B07"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "42d615f4",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-24T01:39:51Z",
-      "updated_at": "2026-12-24T01:39:51Z",
-      "completed_at": null
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2027-01-02T14:02:27Z",
+      "completed_at": "2027-01-02T14:02:27Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "42d615f4"
   },
   "task": {
-    "title": "Fix R14-Q19-002: In the Parts window a track ticked by voice control or a screen reader looks ticked but is not put into the part",
-    "objective": "R14-Q19-002: Do it with R1-C14-020: move WhenTicked into a small shared class of the App project and use it in PartsWindow too. OnTrackClick sets the box back when the track cannot be taken out (box.IsChecked = part.Tracks.Contains(track)), which would then run the action a second time: return at once when the box already shows what the part holds. The tick boxes must get their first state before the action is connected, as they do now. R1-C14-015 changes the same line for names with an underscore; keep both. Extend the source test of R1-C14-020: no CheckBox or ToggleButton of the App project is connected with Click only.",
+    "title": "Fix R15-S11-001 + R15-S11-002: Long track names are cut in the track strip and in the Song check, and no tooltip shows the whole name, so 'Jerry Cantrell | G&L…",
+    "objective": "R15-S11-001: Build it after R7-U10-005 (SS-QB7-C03-B07) and together with R15-S11-002, one small task. 1) TrackChoice.NameTip begins with a line that holds the whole shown name (ShownName of R7-U10-005, so also '(track 2)'), then the two sentences of today; it is raised again when the name changes. 2) SongCheckWindow.xaml: give the Track column an ElementStyle with TextTrimming CharacterEllipsis and the tooltip TrackName, as 'Song / part' in MainWindow.xaml has it. Nothing else changes. Tests: NameTip of a track with a name of 60 letters begins with the whole name and follows a rename; a window rule test asks for dots and a tooltip on the Track column. R15-S11-002: In EditorView.xaml give the Track button of the status line a MaxWidth of 140 (about 22 letters, as in the track strip); StatusPickButton already cuts its text with dots. Its tooltip becomes the whole shown name and then 'Choose the active track'. Nothing else changes; the list that opens keeps the whole names. Build it with R15-S11-001. Test beside the other window rules: the Track item of the status line has a MaxWidth and a tooltip with the name. Look once at 1366 x 768 with the Hetfield track, and at 1536 wide with the files panel and Details open.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q19-002)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S11-001, R15-S11-002)"
     }
   },
   "context": {
@@ -63,11 +63,23 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/PartsWindow.xaml.cs",
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/TrackChoice.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/images/guide-2.10.0-editor.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -77,7 +89,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R14-Q19-002 (low, accessibility): The Parts window has a tick box for each track of the picked part. When a mouse or the Space key ticks a box, the track goes into the part. When voice control or a screen reader sets the tick, only the picture of the box changes: the part stays as it was, and nothing says so. The person closes the window, shows, prints or exports the part, and the track is missing, or one that was taken out is still there. The next time the part is picked the boxes show the old state again. Fix: Do it with R1-C14-020: move WhenTicked into a small shared class of the App project and use it in PartsWindow too. OnTrackClick sets the box back when the track cannot be taken out (box.IsChecked = part.Tracks.Contains(track)), which would then run the action a second time: return at once when the box already shows what the part holds. The tick boxes must get their first state before the action is connected, as they do now. R1-C14-015 changes the same line for names with an underscore; keep both. Extend the source test of R1-C14-020: no CheckBox or ToggleButton of the App project is connected with Click only."
+        "description": "R15-S11-001 (low, ui): Many songs write the player, the instrument and the job into the track name, with the job at the end. In the track strip only about the first 22 letters fit, and the rest becomes dots. The tooltip explains what a click does and names the sound, but not the track. In 'Alice in Chains - Man In The Box' three guitars all read 'Jerry Cantrell | G&L R...', in 'AC/DC - Highway To Hell' the solo and the lead guitar read the same. To find the right one for Mute, Solo or the volume you must click each name and read it in the status line. The Song check cuts names after about 16 letters, without dots and without a tooltip; there the column can be pulled wider with the mouse, but nothing tells you that something is missing. In the 1,162 songs about 960 tracks in 247 songs are longer than 22 letters, and in 60 songs two different names begin with the same 22 letters. Fix: Build it after R7-U10-005 (SS-QB7-C03-B07) and together with R15-S11-002, one small task. 1) TrackChoice.NameTip begins with a line that holds the whole shown name (ShownName of R7-U10-005, so also '(track 2)'), then the two sentences of today; it is raised again when the name changes. 2) SongCheckWindow.xaml: give the Track column an ElementStyle with TextTrimming CharacterEllipsis and the tooltip TrackName, as 'Song / part' in MainWindow.xaml has it. Nothing else changes. Tests: NameTip of a track with a name of 60 letters begins with the whole name and follows a rename; a window rule test asks for dots and a tooltip on the Track column."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S11-002 (low, ui): The status line under the music shows the track's name in full, however long it is. The items behind it, the string and fret, where typing goes, insert or overwrite mode, the voice and the number of undo steps, get only the room that is left. On a 1366 x 768 screen with Details open, a name such as 'James Hetfield | Jackson \"Kill Bon Jovi\" King V Custom | Rhythm Guitar' takes so much that the voice and the undo steps are gone. In a window from 1400 pixels up, where the files panel and Details stand beside the music, less room is left: at 1536 pixels (a full HD laptop at 125 %) with both open a name of about 30 letters already pushes the voice out. You then cannot see that you type in voice 2 or in insert mode, and cannot click these items to change them. 232 tracks in 60 of the 1,162 songs have names longer than 40 letters. Fix: In EditorView.xaml give the Track button of the status line a MaxWidth of 140 (about 22 letters, as in the track strip); StatusPickButton already cuts its text with dots. Its tooltip becomes the whole shown name and then 'Choose the active track'. Nothing else changes; the list that opens keeps the whole names. Build it with R15-S11-001. Test beside the other window rules: the Track item of the status line has a MaxWidth and a tooltip with the name. Look once at 1366 x 768 with the Hetfield track, and at 1536 wide with the files panel and Details open."
       }
     ],
     "non_functional": [],
@@ -86,7 +102,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R14-Q19-002: Do it with R1-C14-020: move WhenTicked into a small shared class of the App project and use it in PartsWindow too. OnTrackClick sets the box back when the track cannot be taken out (box.IsChecked = part.Tracks.Contains(track)), which would then run the action a second time: return at once when the box already shows what the part holds. The tick boxes must get their first state before the action is connected, as they do now. R1-C14-015 changes the same line for names with an underscore; keep both. Extend the source test of R1-C14-020: no CheckBox or ToggleButton of the App project is connected with Click only."
+        "R15-S11-001: Build it after R7-U10-005 (SS-QB7-C03-B07) and together with R15-S11-002, one small task. 1) TrackChoice.NameTip begins with a line that holds the whole shown name (ShownName of R7-U10-005, so also '(track 2)'), then the two sentences of today; it is raised again when the name changes. 2) SongCheckWindow.xaml: give the Track column an ElementStyle with TextTrimming CharacterEllipsis and the tooltip TrackName, as 'Song / part' in MainWindow.xaml has it. Nothing else changes. Tests: NameTip of a track with a name of 60 letters begins with the whole name and follows a rename; a window rule test asks for dots and a tooltip on the Track column. R15-S11-002: In EditorView.xaml give the Track button of the status line a MaxWidth of 140 (about 22 letters, as in the track strip); StatusPickButton already cuts its text with dots. Its tooltip becomes the whole shown name and then 'Choose the active track'. Nothing else changes; the list that opens keeps the whole names. Build it with R15-S11-001. Test beside the other window rules: the Track item of the status line has a MaxWidth and a tooltip with the name. Look once at 1366 x 768 with the Hetfield track, and at 1536 wide with the files panel and Details open."
       ],
       "out_of_scope": []
     },
@@ -134,10 +150,12 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C14-C06: this fix stands on it.",
-      "Root cause R14-Q19-002: The rule 'listen to Checked and Unchecked, not to Click' was found for the tool windows and put into a private helper there; the Parts window was not looked at.",
-      "Proof R14-Q19-002: src/GuitarProWizard.App/PartsWindow.xaml.cs:50-51 (the track list of the picked part) makes the CheckBox and sets only 'box.Click += OnTrackClick'; src/GuitarProWizard.App/PartsWindow.xaml.cs:56-66 (OnTrackClick) is the only place that calls SongParts.SetTrack. The app's own comment at src/GuitarProWizard.App/ToolDialog.xaml.cs:267-271 (WhenTicked) says that Click alone misses a tick set through UI Automation, the Toggle that voice control and other assistive tools use, and the helper listens to Checked and Unchecked for that reason. R1-C14-020 is the same mistake in ToolDialog.Pairs.cs and ToolDialog.Slots.cs, where only a preview line stays old; its repair changes those two places only, and WhenTicked is private to ToolDialog. Here the choice itself is lost. The tick boxes of the Export and Print windows are read when the button is pressed, so they are right.",
-      "Other findings named here: R1-C14-020 = task SS-QB-C14-C06 (Two tool settings do not follow when an assistive tool ticks them); R1-C14-015 = task SS-QB-C14-C05 (Track and part names with an underscore lose it in the Parts, Export and Print windows, the Part menu and the roll tool that copies to tracks).",
+      "Do this after SS-QB7-C03-B07: this fix stands on it.",
+      "Root cause R15-S11-001: The strip and the Song check cut a name to a fixed width and give no other place where the whole name can be read.",
+      "Root cause R15-S11-002: The track's name has no largest width in a line whose later items get only what is left.",
+      "Proof R15-S11-001: src/GuitarProWizard.App/EditorView.xaml:592-594: the name button of the strip has MaxWidth 160 and Padding 6, its TextBlock has TextTrimming CharacterEllipsis, and its ToolTip is NameTip. src/GuitarProWizard.App/ViewModels/TrackChoice.cs, NameTip: 'Make this the active track: the cursor goes into it and edits go to it.' and 'Sound: ...', no name. In release/images/guide-2.10.0-editor.png 'Lead Guitar' (11 letters) is about 71 pixels wide, so the about 146 pixels inside the button hold about 22 letters. src/GuitarProWizard.App/SongCheckWindow.xaml:25: the Track column is a DataGridTextColumn with Width 110 and no ElementStyle, so the text is cut at the edge and has no tooltip. Names read from the files: song 'Alice in Chains-Man In The Box-05-11-2026.gp' has 'Jerry Cantrell | G&L Rampage | Lead', '| Rhythm' and '| Fills'; 'AC_DC-Highway To Hell-03-12-2026.gp' has 'Angus Young | 1970/71 Gibson SG Custom | Solo Guitar' and '| Lead Guitar'. The short names do not help either: all three Cantrell guitars have the short name 's.guit.'. The planned repair of R7-U10-005 puts 'Name (track 2)' into the strip; with a name longer than about 12 letters this number stands behind the cut, so it helps the screen reader but not the eye. R1-C14-003 repairs the tooltip only in the track list of the piano roll, R15-S01-002 only in 'Choose keys'.",
+      "Proof R15-S11-002: src/GuitarProWizard.App/EditorView.xaml:662-679: a DockPanel in which every item is docked at the left, in the order Bar, Beat, Track (:666), Position (:668), Typing (:669), Mode (:671), Voice (:673), UndoSteps (:675), Text (:676). A DockPanel gives each child the width it asks for and hands only the rest to the next one. The Track button has no MaxWidth, and its style StatusPickButton (:15-35) trims only when the panel itself has no room left; the comment at :661 shows that only the hint was meant to be cut. The name comes uncut from src/GuitarProWizard.Core/Editing/EditorToolbar.cs:148-162 (Status), while the text of a beat in the same line is cut to 30 letters (TextOf). Widths measured in release/images/guide-2.10.0-editor.png (1366 x 768, Details open, files panel closed): the line ends at about x = 1080, '0 undo steps' ends at 846 with the 11 letters 'Lead Guitar' (61 pixels, 5.5 per letter) and 'String 6'. With 'Bar 123 of 209', 'String 3, fret 10' and '12 undo steps' about 95 pixels more are used, so about 140 are free, enough for 25 more letters. The Hetfield name has 68 letters, 57 more, about 315 pixels: 175 too many, which is the undo steps (72), the voice (52) and their gaps. The files panel takes another 272 pixels (:95-96, Width 260 and Margin 12). R1-C14-018 is the same fault in the tool bar above the music, with the song title; its repair does not touch this line.",
+      "Other findings named here: R7-U10-005 = task SS-QB7-C03-B07 (Tracks with the same name cannot be told apart: messages, lists and the spoken names of the mixer buttons give only the name); R1-C14-003 = task SS-QB-C14-B03 (The buttons and the track list at the right of the piano roll are cut off and cannot be scrolled); R15-S01-002 = task SS-QB15-C18-C01 (In 'Choose keys' long song names lose their end and no tooltip shows the whole name); R1-C14-018 = task SS-QB-C14-C03 (A long song title pushes the unsaved mark and the folder name out of the Editor's toolbar).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
@@ -157,9 +175,19 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "R14-Q19-002 no longer happens. How to see it: 1. Open a song with several tracks, open Parts and make a new part. 2. With Windows voice access say the name of a track to untick it (or use the Toggle action of the Accessibility Insights tool on the box). 3. Pick another part and then this one again: the box is ticked again, the track was never taken out. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R15-S11-001 no longer happens. How to see it: Open 'Alice in Chains-Man In The Box-05-11-2026.gp' in the Editor and rest the mouse on the second, third and fourth name of the track strip. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S11-002 no longer happens. How to see it: At 1366 x 768 open 'Metallica-Master of Puppets-06-09-2026.gp' in the Editor with Details shown and click the sixth track in the strip: the voice and the undo steps at the end of the status line are gone or cut. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -171,7 +199,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolbarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }
