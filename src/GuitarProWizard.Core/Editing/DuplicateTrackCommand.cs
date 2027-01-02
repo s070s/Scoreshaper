@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Duplicate track: a copy of the whole track goes right after it, named "… copy". It has the same sound, strings, capo, drum kit,
+/// Duplicate track: a copy of the whole track goes right after it, named "… copy" ("… copy 2" when that name is taken). It has the same sound, strings, capo, drum kit,
 /// volume and pan, and every staff, bar, voice and beat of the music (ties, tuplets, chord diagrams, pedal marks too), with new ids and its own MIDI
 /// channels (a drum track stays on the drum channel). Refused when no MIDI channel is free. Undo takes the copy out again.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         var source = score.Tracks[trackIndex];
         int program = (int)source.PlaybackInfo.Program;
         var family = source.IsPercussion ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program);
-        add = new AddTrackCommand(family, program, source.Name + CopyWord);
+        add = new AddTrackCommand(family, program, AddTrackChoices.FreeName(score, source.Name + CopyWord));
         var adding = add.Apply(score);
         if (!adding.Success)
         {

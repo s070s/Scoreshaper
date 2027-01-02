@@ -6,7 +6,11 @@ using GuitarProWizard.Core.Sheets;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The words of the status line under the music (VIE-016). <paramref name="Spoken"/> is the sentence a screen reader says when the cursor moves (<see cref="SpokenCursor"/>).</summary>
-public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "", string Voice = "", string Spoken = "");
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "", string Voice = "", string Spoken = "")
+{
+    /// <summary>The tip of the track button: a long name is cut short on the button, so the tip starts with all of it.</summary>
+    public string TrackTip => $"{Track}\nChoose the active track".TrimStart();
+}
 
 /// <summary>
 /// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and

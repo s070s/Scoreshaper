@@ -400,6 +400,17 @@ public sealed class TextTabWriterTests : IDisposable
         Assert.Equal(EditorTextTab.NoStringsLine, EditorTextTab.Make(score, 3, isDemo: false).Problem);
     }
 
+    [Fact]
+    public void TracksOfOneName_SuggestTwoFileNames()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Lead\" :1 5.6 | \\track \"Bass\" :1 5.6 | \\track \"Lead\" :1 5.6 | \\track \"X\" :1 5.6 |");
+        score.Tracks[3].Name = "";
+
+        Assert.Equal(
+            ["My song - Lead (track 1).txt", "My song - Bass.txt", "My song - Lead (track 3).txt", "My song - Track 4.txt"],
+            score.Tracks.Select(track => EditorTextTab.SuggestedName("My song", track)));
+    }
+
     [Theory]
     [InlineData(":4 11.6 -.6{ss} 9.6 r |", "-11\\---------9-")]
     [InlineData(":4 11.6{ss} -.6 9.6 r |", "-11\\---------9-")]

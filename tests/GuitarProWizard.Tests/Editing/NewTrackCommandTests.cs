@@ -54,6 +54,17 @@ public class NewTrackCommandTests
     }
 
     [Fact]
+    public void ASecondCopy_TakesTheNextFreeName()
+    {
+        var score = TestSongs.FromAlphaTex(DropDGuitar);
+
+        Assert.True(new NewTrackCommand(Beats(1, 1)).Apply(score).Success);
+        Assert.True(new NewTrackCommand(Beats(1, 1)).Apply(score).Success);
+
+        Assert.Equal(["Lead", "Lead copy", "Lead copy 2"], score.Tracks.Select(track => track.Name));
+    }
+
+    [Fact]
     public void EachSelectedTrackGetsItsOwnNewTrack()
     {
         var score = TestSongs.FromAlphaTex(DropDGuitar + " \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :1 0.4 | 1.4 | 2.4 |");

@@ -107,14 +107,14 @@ public static class AddTrackChoices
         return kept.Index;
     }
 
-    /// <summary>A name for the new track that no track has yet: the instrument's name, then "Piano 2", "Piano 3", ...</summary>
-    public static string FreeName(Score score, string instrumentName)
+    /// <summary>A name for the new track that no track has yet: the wanted name, then "Piano 2", "Piano 3", ...</summary>
+    public static string FreeName(Score score, string wantedName)
     {
         var taken = score.Tracks.Select(track => track.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string name = instrumentName;
+        string name = wantedName;
         for (int number = 2; taken.Contains(name); number++)
         {
-            name = $"{instrumentName} {number}";
+            name = $"{wantedName} {number}";
         }
 
         return name;

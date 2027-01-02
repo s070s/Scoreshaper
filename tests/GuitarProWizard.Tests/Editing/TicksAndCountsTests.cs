@@ -36,8 +36,8 @@ public class TicksAndCountsTests
     [InlineData("EditorOverview.cs", "drawingContext.PushOpacity(ownColour is null ? FilledCellOpacity : 1);")]
     [InlineData("PianoRollView.xaml.cs", "SetItemStatus(item, MenuTicks.StatusOf(isOn));")]
     [InlineData("PianoRollView.xaml", "IsChecked=\"{Binding IsShown, Mode=OneWay}\" Checked=\"OnTrackEyeToggled\" Unchecked=\"OnTrackEyeToggled\"")]
-    [InlineData("ToolDialog.Pairs.cs", "WhenTicked(row.Box, OnChanged);")]
-    [InlineData("ToolDialog.Slots.cs", "buttons.ForEach(button => WhenTicked(button, OnChanged));")]
+    [InlineData("ToolDialog.Pairs.cs", "Ticks.WhenTicked(row.Box, OnChanged);")]
+    [InlineData("ToolDialog.Slots.cs", "buttons.ForEach(button => Ticks.WhenTicked(button, OnChanged));")]
     [InlineData("AddTrackWindow.xaml", "<EventSetter Event=\"PreviewKeyDown\" Handler=\"OnLineKeyDown\" />")]
     [InlineData("AddTrackWindow.xaml", "Click a sound, or press Space on it, to hear a short chord with it.")]
     public void TheAppIsWiredSo(string file, string text) => Assert.Contains(text, AppSource.File(file), StringComparison.Ordinal);

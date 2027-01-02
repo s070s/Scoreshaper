@@ -191,7 +191,7 @@ public partial class ToolDialog
             .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         Write(text);
-        buttons.ForEach(button => WhenTicked(button, OnChanged));
+        buttons.ForEach(button => Ticks.WhenTicked(button, OnChanged));
         return (panel, buttons[0], Read, Write);
     }
 

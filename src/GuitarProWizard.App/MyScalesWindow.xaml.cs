@@ -26,7 +26,7 @@ public partial class MyScalesWindow : Window
         foreach (var box in noteBoxes)
         {
             AutomationProperties.SetName(box, $"Note {box.Content}");
-            box.Click += (sender, eventArgs) => ShowProblem("");
+            Ticks.WhenTicked(box, () => ShowProblem(""));
         }
 
         NoteBoxes.ItemsSource = noteBoxes;

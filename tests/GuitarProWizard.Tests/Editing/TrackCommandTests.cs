@@ -126,6 +126,17 @@ public class TrackCommandTests
             ((int)beat.Voice.Bar.Index, (int)beat.Voice.Index, (int)beat.Index, note.String, note.Fret, note.RealValue, beat.PlaybackDuration, note.IsTieDestination)))];
 
     [Fact]
+    public void DuplicateTrack_Twice_GivesTwoNames()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Lead\" :1 0.6 |");
+
+        Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
+        Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
+
+        Assert.Equal(["Lead", "Lead copy 2", "Lead copy"], Names(score));
+    }
+
+    [Fact]
     public void DuplicateTrack_PutsAFullCopyRightAfterTheTrack_TiesAndTupletsIncluded_AndUndoTakesItOut()
     {
         const string Song = Header + "\\track \"A\" \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 -.6 :8 3.5 {tu 3} 3.5 {tu 3} 3.5 {tu 3} :4 0.6 | 5.6 5.6 5.6 5.6 | " + TrackC;

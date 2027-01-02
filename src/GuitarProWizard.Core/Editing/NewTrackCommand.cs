@@ -99,7 +99,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             .GroupBy(mark => mark.Change.Type).ToDictionary(kind => kind.Key, kind => kind.Last().Change.Value);
         int program = soundsInForce.Remove(AutomationType.Instrument, out double sound) ? (int)sound : SetInstrumentCommand.StartingSound(source);
         bool isDrums = source.Staves[0].IsPercussion;
-        var add = new AddTrackCommand(isDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program), program, source.Name + CopyWord);
+        var add = new AddTrackCommand(isDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program), program, AddTrackChoices.FreeName(score, source.Name + CopyWord));
         var adding = add.Apply(score);
         if (!adding.Success)
         {

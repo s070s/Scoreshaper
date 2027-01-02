@@ -49,16 +49,17 @@ public partial class PartsWindow : Window
         TrackList.Children.Clear();
         foreach (var (track, name) in score.Tracks.Zip(ShownTrackNames.Of(score)))
         {
-            var box = new CheckBox { Content = NameText.Of(name), IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
+            var box = new CheckBox { Content = NameText.Of(name), IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart };
             System.Windows.Automation.AutomationProperties.SetName(box, name);
-            box.Click += OnTrackClick;
+            Ticks.WhenTicked(box, () => OnTrackTicked(box, track));
             TrackList.Children.Add(box);
         }
     }
 
-    private void OnTrackClick(object sender, RoutedEventArgs eventArgs)
+    private void OnTrackTicked(CheckBox box, Track track)
     {
-        if (sender is not CheckBox { Tag: Track track } box || Picked is not { } part)
+        // The box already shows what the part holds when it is set back below.
+        if (Picked is not { } part || box.IsChecked == part.Tracks.Contains(track))
         {
             return;
         }

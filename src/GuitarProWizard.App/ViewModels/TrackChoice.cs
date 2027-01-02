@@ -18,7 +18,7 @@ public sealed partial class TrackChoice(string name, string nameShown, Action<Tr
 
     /// <summary>The name as the strip shows and says it (<see cref="Core.Music.ShownTrackNames"/>): two tracks with one name can be told apart.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SpokenName))]
+    [NotifyPropertyChangedFor(nameof(SpokenName), nameof(NameTip))]
     private string shownName = nameShown;
 
     /// <summary>What a screen reader reads for the name button: the active track says so.</summary>
@@ -28,7 +28,7 @@ public sealed partial class TrackChoice(string name, string nameShown, Action<Tr
     public string PanWords => TrackStripWords.Pan(Pan);
 
     /// <summary>The tooltip of the track's name in the track strip: what a click does, and the track's sound.</summary>
-    public string NameTip => $"Make this the active track: the cursor goes into it and edits go to it.\nSound: {Sound}";
+    public string NameTip => $"{ShownName}\nMake this the active track: the cursor goes into it and edits go to it.\nSound: {Sound}";
 
     /// <summary>The sound of the track as the Sound list names it ("Overdriven guitar", "Drums").</summary>
     [ObservableProperty]

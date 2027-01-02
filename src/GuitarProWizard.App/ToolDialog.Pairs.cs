@@ -98,7 +98,7 @@ public partial class ToolDialog
         Write(text);
         foreach (var row in rows)
         {
-            WhenTicked(row.Box, OnChanged);
+            Ticks.WhenTicked(row.Box, OnChanged);
         }
 
         return (panel, rows[0].Box, () => string.Join(", ", rows.Where(row => row.Box.IsChecked == true).Select(row => $"{row.Name}={row.Read()}")), Write);

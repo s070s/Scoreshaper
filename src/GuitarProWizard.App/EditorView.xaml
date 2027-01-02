@@ -735,8 +735,8 @@
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Bar}" Tag="{x:Static edit:StatusPickKind.Bar}" Click="OnStatusPickClick"
                     ToolTip="Go to a bar" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
-            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Track}" Tag="{x:Static edit:StatusPickKind.Track}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="{Binding Status.Track, StringFormat='Track, {0}'}" ToolTip="Choose the active track" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" MaxWidth="140" Content="{Binding Status.Track}" Tag="{x:Static edit:StatusPickKind.Track}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="{Binding Status.Track, StringFormat='Track, {0}'}" ToolTip="{Binding Status.TrackTip}" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Typing}" Tag="{x:Static edit:StatusPickKind.Typing}" Click="OnStatusPickClick"
                     ToolTip="{local:KeyText Text='Choose where typing goes: the tab or the staff', Editor=SwitchStaff}" />

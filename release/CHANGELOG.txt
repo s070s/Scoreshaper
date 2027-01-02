@@ -262,6 +262,10 @@ Editing
 - "Find scale of selection" no longer puts 8-tone scales first just because they hold a few passing notes.
 - Tracks with the same name are told apart everywhere: messages, the catalogue, Song check and the track strip say "Vinnie Moore (track 2)", and a track without a name is "Track 2".
 - Snap to grid, Scale lock, Scale degrees and Stamp chord preview of the piano roll are in the View menu and in Find a tool.
+- Copies of a track get different names: "Lead copy", then "Lead copy 2".
+- Export as text tab suggests a file name of its own for each track, also when two tracks have the same name.
+- In the Parts window a tick set by voice control or a screen reader now puts the track into the part.
+- The tips in the track strip, the status line and the Song check window show a long track name in full.
 - A chord, note, key or section letter typed with a Greek or Cyrillic keyboard is read when its letters look like A, B, E and so on.
 - Chord names no longer lie on a vibrato, 8va, palm mute or similar sign of the same beat, in the Editor and on sheets.
 - With "Multi-bar rests" on, the page is full also where a track rests for long, and a long rest shows its whole number of bars.

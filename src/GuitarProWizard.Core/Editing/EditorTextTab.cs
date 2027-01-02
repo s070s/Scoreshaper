@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -15,8 +16,8 @@ public static class EditorTextTab
     public const string NoStringsLine = "This track has no strings, so it has no text tab. Choose a track with strings.";
     public const string CopiedLine = "Copied the text tab to the clipboard.";
 
-    /// <summary>The name the file dialog starts with: "Song - Track.txt".</summary>
-    public static string SuggestedName(string songName, Track track) => EditorExport.BaseName(songName, track.Name) + TextTabWriter.Extension;
+    /// <summary>The name the file dialog starts with: "Song - Track.txt". A name that stands more than once in the song carries the number of its track, so the second guitar does not offer the file of the first.</summary>
+    public static string SuggestedName(string songName, Track track) => EditorExport.BaseName(songName, ShownTrackNames.Of(track)) + TextTabWriter.Extension;
 
     /// <summary>The text of the track's tab, "" as the problem and the warning of what the text leaves out; or the sentence of why there is no tab.</summary>
     public static (string Problem, string Text, string Warning) Make(Score score, int trackIndex, bool isDemo)

@@ -57,7 +57,7 @@ public partial class ToolDialog : Window
         bool hasTrial = request.Trial is not null;
         ShowChangeBox.Visibility = hasTrial ? Visibility.Visible : Visibility.Collapsed;
         ShowChangeBox.IsChecked = hasTrial && request.ShowsChange;
-        WhenTicked(ShowChangeBox, OnShowChangeTicked);
+        Ticks.WhenTicked(ShowChangeBox, OnShowChangeTicked);
         Closed += (sender, eventArgs) => trialTimer.Stop();
         OnChanged();
         SourceInitialized += (sender, eventArgs) => WindowPlacementKeeper.LimitHeight(this, Owner);
@@ -260,7 +260,7 @@ public partial class ToolDialog : Window
             string number = new([.. choice.TakeWhile(char.IsAsciiDigit)]);
             var box = new CheckBox { Content = NameText.Of(choice), Margin = new Thickness(0, 2, 0, 2) };
             System.Windows.Automation.AutomationProperties.SetName(box, choice);
-            WhenTicked(box, OnChanged);
+            Ticks.WhenTicked(box, OnChanged);
             boxes.Add((box, number));
             panel.Children.Add(box);
         }
@@ -316,18 +316,8 @@ public partial class ToolDialog : Window
     private CheckBox MakeToggle(ToolField field, string text)
     {
         var box = new CheckBox { Content = field.Label, IsChecked = text == ToolField.ToggleText(true) };
-        WhenTicked(box, OnChanged);
+        Ticks.WhenTicked(box, OnChanged);
         return box;
-    }
-
-    /// <summary>
-    /// Runs the action when the box is ticked or unticked in any way. Click alone misses a tick set through UI Automation (the Toggle that voice
-    /// control and other assistive tools use), so the rows and the preview did not follow such a tick.
-    /// </summary>
-    private static void WhenTicked(System.Windows.Controls.Primitives.ToggleButton box, Action changed)
-    {
-        box.Checked += (sender, eventArgs) => changed();
-        box.Unchecked += (sender, eventArgs) => changed();
     }
 
     /// <summary>The settings as chosen now; the rows the saved-item buttons replace keep their defaults.</summary>

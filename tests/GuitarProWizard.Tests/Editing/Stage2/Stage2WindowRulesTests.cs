@@ -188,9 +188,32 @@ public partial class Stage2WindowRulesTests
 
         Assert.DoesNotContain("box.Click +=", code);
         Assert.DoesNotContain("ShowChangeBox.Click", code);
-        Assert.Contains("box.Checked += ", code);
-        Assert.Contains("box.Unchecked += ", code);
-        Assert.Equal(3, Regex.Count(code, @"WhenTicked\((?!System\.Windows\.Controls\.Primitives\.ToggleButton)"));
+        Assert.Contains("box.Checked += ", AppFile("Ticks.cs"));
+        Assert.Contains("box.Unchecked += ", AppFile("Ticks.cs"));
+        Assert.Equal(3, Regex.Count(code, @"Ticks\.WhenTicked\("));
+    }
+
+    [Fact]
+    public void NoTickBoxOfTheApp_IsFollowedByClickOnly()
+    {
+        string appFolder = AppFolder();
+        foreach (string file in Directory.EnumerateFiles(appFolder, "*.cs").Concat(Directory.EnumerateFiles(Path.Combine(appFolder, "ViewModels"), "*.cs")))
+        {
+            string code = File.ReadAllText(file);
+            var boxes = Regex.Matches(code, @"(\w+) = new (?:System\.Windows\.Controls\.)?(?:Primitives\.)?(?:CheckBox|ToggleButton|RadioButton)\b").Select(match => match.Groups[1].Value);
+            Assert.DoesNotContain(boxes.Append("box"), box => Regex.IsMatch(code, $@"\b{box}\.Click \+="));
+        }
+
+        Assert.Contains("Ticks.WhenTicked(box, () => OnTrackTicked(box, track));", AppFile("PartsWindow.xaml.cs"));
+    }
+
+    [Fact]
+    public void ALongTrackName_IsShownWholeInItsTips()
+    {
+        Assert.Equal("A long name\nChoose the active track", new StatusLine("", "", "A long name", "", "", "", "").TrackTip);
+        Assert.Contains("public string NameTip => $\"{ShownName}\\n", AppSource.File("ViewModels", "TrackChoice.cs"));
+        Assert.Matches(@"Binding TrackName, Mode=OneWay[^>]*>\s*<DataGridTextColumn\.ElementStyle>\s*<Style TargetType=""TextBlock"">\s*<Setter Property=""TextTrimming"" Value=""CharacterEllipsis"" />\s*<Setter Property=""ToolTip"" Value=""\{Binding TrackName\}"" />", AppFile("SongCheckWindow.xaml"));
+        Assert.Matches(@"MaxWidth=""140"" Content=""\{Binding Status\.Track\}""[^>]*ToolTip=""\{Binding Status\.TrackTip\}""", AppFile("EditorView.xaml"));
     }
 
     [Fact]

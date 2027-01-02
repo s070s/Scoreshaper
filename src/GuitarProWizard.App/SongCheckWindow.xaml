@@ -24,7 +24,14 @@
                 SelectionChanged="OnRowPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="130" />
-          <DataGridTextColumn Header="Track" Binding="{Binding TrackName, Mode=OneWay}" Width="110" />
+          <DataGridTextColumn Header="Track" Binding="{Binding TrackName, Mode=OneWay}" Width="110">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="ToolTip" Value="{Binding TrackName}" />
+              </Style>
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
           <DataGridTextColumn Header="Bar" Binding="{Binding Bar, Mode=OneWay}" Width="50" />
           <DataGridTextColumn Header="Voice" Binding="{Binding Voice, Mode=OneWay}" Width="55" />
           <DataGridTextColumn Header="What is wrong" Binding="{Binding Text, Mode=OneWay}" Width="*" />
