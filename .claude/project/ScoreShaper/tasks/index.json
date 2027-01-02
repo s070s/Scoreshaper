@@ -39610,7 +39610,7 @@
     {
       "task_id": "SS-30-AN-TABLE-a",
       "execution_order": 1252.6888888888889,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL"
@@ -39620,7 +39620,7 @@
     {
       "task_id": "SS-30-AN-TABLE-b",
       "execution_order": 1252.697777777778,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39631,7 +39631,7 @@
     {
       "task_id": "SS-30-AN-TABLE-c",
       "execution_order": 1252.7066666666667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39642,7 +39642,7 @@
     {
       "task_id": "SS-30-AN-TABLE-d",
       "execution_order": 1252.7155555555555,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39653,7 +39653,7 @@
     {
       "task_id": "SS-30-AN-TABLE-e",
       "execution_order": 1252.7244444444445,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39664,7 +39664,7 @@
     {
       "task_id": "SS-30-AN-TABLE-f",
       "execution_order": 1252.7333333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39675,7 +39675,7 @@
     {
       "task_id": "SS-30-AN-TABLE-g",
       "execution_order": 1252.7422222222222,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39686,7 +39686,7 @@
     {
       "task_id": "SS-30-AN-TABLE-h",
       "execution_order": 1252.7511111111112,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -39699,7 +39699,7 @@
     {
       "task_id": "SS-30-AN-TABLE",
       "execution_order": 1252.76,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",

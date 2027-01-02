@@ -1,14 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-TABLE-b",
+  "task_id": "SS-30-AN-TABLE-h",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.697777777778,
-    "status": "todo",
+    "execution_order": 1252.7511111111112,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-AN-TABLE-a"
+      "SS-30-AN-TABLE-e",
+      "SS-30-AN-TABLE-f",
+      "SS-30-AN-TABLE-g"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +28,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "c1e21c2e",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:25Z",
-      "updated_at": "2026-12-26T14:50:25Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:07:32Z",
+      "completed_at": "2027-01-02T17:07:32Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "c1e21c2e"
   },
   "task": {
-    "title": "3.0 Analyzer: one note table per song - one row for each sounding note",
-    "objective": "Read start, length, track, bar, pitch and drum piece of every note, ties joined.",
+    "title": "3.0 Analyzer: one note table per song - compare and measure",
+    "objective": "Compare the table with SongFacts on real songs and record the reading time.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-TABLE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
@@ -64,12 +66,8 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
-        "purpose": "reads notes today"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Music/SoundedTiming.cs",
-        "purpose": "played times"
+        "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+        "purpose": "facts of today"
       }
     ],
     "existing_components": []
@@ -78,7 +76,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Read start, length, track, bar, pitch and drum piece of every note, ties joined."
+        "description": "Compare the table with SongFacts on real songs and record the reading time."
       }
     ],
     "non_functional": [],
@@ -87,16 +85,16 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Read start, length, track, bar, pitch and drum piece of every note, ties joined."
+        "Compare the table with SongFacts on real songs and record the reading time."
       ],
       "out_of_scope": [
         "Own subtask: the table",
+        "Own subtask: one row for each sounding note",
         "Own subtask: pitch properties",
         "Own subtask: time properties",
         "Own subtask: playing properties",
         "Own subtask: scale, chord and section from the map",
-        "Own subtask: repeats as played",
-        "Own subtask: compare and measure"
+        "Own subtask: repeats as played"
       ]
     },
     "technical": [
@@ -165,7 +163,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Number of notes, pitches and lengths agree with SongMusic on the test songs",
+      "description": "Notes per second, tempo range and techniques are equal to SongFacts",
       "verification_method": "automated_test"
     },
     {
@@ -173,7 +171,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "A drum row has a piece and no pitch",
+      "description": "A song of 20,000 notes takes at most 50 ms, or the value is recorded with its reason",
       "verification_method": "automated_test"
     }
   ],
