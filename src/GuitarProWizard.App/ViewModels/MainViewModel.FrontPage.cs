@@ -245,6 +245,7 @@ public sealed partial class MainViewModel
     partial void OnIsSettingsOpenChanged(bool value)
     {
         Settings.Songs.ShowPage(value ? SelectedSettingsTab : -1);
+        OnPropertyChanged(nameof(AnalysisStoreText));
         CheckSettings();
         StopSoundOffTheStartPage();
     }

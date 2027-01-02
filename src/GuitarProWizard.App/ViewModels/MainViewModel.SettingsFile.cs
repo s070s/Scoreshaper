@@ -1,6 +1,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Analyzer;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -17,6 +18,7 @@ public sealed partial class MainViewModel
 
     private const string SettingsFolderMissingText = "The settings folder is not there yet. ScoreShaper makes it when it saves its settings.";
 
+    private const string EmptyStoreQuestion = "Empty the store of the Analyzer? Your songs stay as they are. The next analysis reads them again, which takes longer.";
     private const string ResetWaitText = "A run is going. Reset the settings when it has finished.";
 
     [RelayCommand]
@@ -50,6 +52,30 @@ public sealed partial class MainViewModel
         SoundPage.ShowReset();
         ShowReplacedSettings();
         SaveLastSettings();
+    }
+
+    /// <summary>How much the Analyzer has stored; read anew each time the Settings open.</summary>
+    public string AnalysisStoreText => AnalysisStore.SizeText(AnalysisStore.SizeOf(AnalysisStore.DefaultFolder));
+
+    [RelayCommand]
+    private void EmptyAnalysisStore()
+    {
+        if (!Dialogs.Ask(EmptyStoreQuestion, "Empty the store"))
+        {
+            return;
+        }
+
+        string problem;
+        using (var results = AnalysisStore.Open(AnalysisStore.DefaultFolder))
+        {
+            problem = results.Empty();
+        }
+
+        OnPropertyChanged(nameof(AnalysisStoreText));
+        if (problem.Length > 0)
+        {
+            Dialogs.ShowMessage(problem);
+        }
     }
 
     [RelayCommand]

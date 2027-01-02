@@ -152,6 +152,37 @@ public class CountEngineTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void TheAnswerForASong_IsKeptInTheStore_UnderTheTextOfTheRequest()
+    {
+        using var folder = new TempFolder("count-store");
+        using var store = AnalysisStore.Open(folder.Path);
+        var song = new SongStamp("a", 1, DateTime.UnixEpoch, new SongId(1, 2));
+        int asked = 0;
+        NoteTable Notes()
+        {
+            asked++;
+            return NoteTable.Read(TestSongs.FromAlphaTex("""\track "Ä" 3.5.1 \track "B" (0.4 2.4).1"""));
+        }
+
+        var request = new CountRequest([new CountRule(NoteProperty.Track), new CountRule(NoteProperty.Interval)]);
+        var byPitch = new CountRequest([new CountRule(NoteProperty.Pitch), new CountRule(NoteProperty.Track)]) { Filters = [new CountFilter(NoteProperty.Pitch, CountTest.Between, [48, 50])] };
+        foreach (var question in new[] { request, byPitch })
+        {
+            var first = CountStore.Count(store, song, question, Notes);
+            var second = CountStore.Count(store, song, question, Notes);
+            Assert.Equal(Words(first), Words(second));
+            Assert.Equal(first.Totals, second.Totals);
+        }
+
+        Assert.Equal(2, asked);
+        Assert.Equal(["C3 Ä: 1", "D3 B: 1"], Words(CountStore.Count(store, song, byPitch, Notes)));
+        string text = CountStore.TextOf(byPitch);
+        Assert.All(
+            [byPitch with { By = CountBy.SoundingTime }, byPitch with { Filters = [] }, byPitch with { Scope = new CountScope(1) }, byPitch with { Scope = new CountScope(Tracks: [1]) }, request],
+            other => Assert.NotEqual(text, CountStore.TextOf(other)));
+    }
+
+    [Fact]
     public void ThreeRulesOverTwentyThousandNotes_AreCountedQuickly()
     {
         string bar = ":16 " + string.Join(' ', Enumerable.Range(0, 16).Select(note => $"{note % 9}.{1 + (note % 6)}"));
