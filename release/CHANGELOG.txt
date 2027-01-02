@@ -1442,6 +1442,7 @@ Sound
 - In a song with several keys the chord names of a run follow the key signature of their own bars.
 - Transpose names the chord names it cannot read and left as they were, and moves the bass note of a numeral such as I/E.
 - After a pause in the second round of a repeat, Play goes on in that round.
+- A note held or slid into the first bar of a repeat or into a second ending is heard in every round, in Play, MIDI and audio files, and a note held into a bar that is not played next ends at the jump.
 - Polymeter takes the notes nearest to its steps and says how many are left out.
 - A slow whammy bar move of a quarter tone opens as an even line again.
 - The play line follows the swing.

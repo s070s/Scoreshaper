@@ -213,6 +213,8 @@ public static class MidiWriter
         // While the wheel events still are where alphaTab wrote them; the marks it leaves out first, so a legato slide moves them with the rest.
         LeftOutMarks.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         LegatoSlideWheel.Apply(score, midiFile, generator.TickLookup, tickShift, handler.WheelKeys);
+        // After the slides, whose distances it shares, and before the exact values, which end a note where its key is struck again.
+        JumpedTies.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         // After the strokes and before the exact values, which look for the grace notes at their new times.
         OpeningGraces.Apply(score, midiFile, handler.Pairs);
         // Before the exact values, which look for the notes at their new times.

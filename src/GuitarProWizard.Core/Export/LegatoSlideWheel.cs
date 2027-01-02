@@ -19,13 +19,13 @@ internal static class LegatoSlideWheel
     {
         var moved = new HashSet<PitchBendEvent>();
         var answers = new LegatoSlides.Answers();
+        var chains = new PlayedChains(lookup, answers);
         foreach (var target in ScoreFacts.AllNotes(score).Where(note => IsReachedByTheWheel(note, answers)))
         {
             int track = (int)target.Beat.Voice.Bar.Staff.Track.Index;
             if (track < midiFile.Tracks.Count)
             {
-                double offset = LegatoSlides.DistanceOf(target, answers) * PositionsPerSemitone;
-                MoveEvents(target, offset, midiFile.Tracks[track], lookup, tickShift, wheelKeys, moved);
+                MoveEvents(target, chains, midiFile.Tracks[track], tickShift, wheelKeys, moved);
             }
         }
 
@@ -37,19 +37,25 @@ internal static class LegatoSlideWheel
     }
 
     private static bool IsReachedByTheWheel(Note note, LegatoSlides.Answers answers) =>
-        LegatoSlides.IsTarget(note) && !note.IsTieDestination && !note.IsPercussion && !LegatoSlides.StartsOwnNote(note, answers)
-        && LegatoSlides.DistanceOf(note, answers) != 0;
+        LegatoSlides.IsTarget(note) && !note.IsTieDestination && !note.IsPercussion && !LegatoSlides.StartsOwnNote(note, answers);
 
     /// <summary>Moves the wheel events the note and its tied pieces made, each time they are played.</summary>
-    private static void MoveEvents(Note target, double offset, MidiTrack midiTrack, MidiTickLookup lookup, double tickShift,
+    private static void MoveEvents(Note target, PlayedChains chains, MidiTrack midiTrack, double tickShift,
         Dictionary<PitchBendEvent, double> wheelKeys, HashSet<PitchBendEvent> moved)
     {
         var pieces = LegatoSlides.TiedPieces(target);
         double key = NotePerformanceMidi.KeyOf(target);
         double length = pieces[^1].Beat.AbsolutePlaybackStart + pieces[^1].Beat.PlaybackDuration - target.Beat.AbsolutePlaybackStart;
         bool isStruckAgainAtItsEnd = pieces[^1].Beat.NextBeat?.Notes.Any(next => NotePerformanceMidi.KeyOf(next) == key && NoteEvents.HasOwnStart(next)) == true;
-        foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == target.Beat.Voice.Bar.MasterBar))
+        for (int place = 0; place < chains.Passes.Count; place++)
         {
+            var pass = chains.Passes[place];
+            double offset = pass.MasterBar == target.Beat.Voice.Bar.MasterBar ? chains.DistanceAt(target, place) * PositionsPerSemitone : 0;
+            if (offset == 0)
+            {
+                continue;
+            }
+
             double start = pass.Start + target.Beat.PlaybackStart + tickShift;
             double end = start + length;
             // At its end lies the end of its own glide, unless the same key is struck there: then the event is that note's.

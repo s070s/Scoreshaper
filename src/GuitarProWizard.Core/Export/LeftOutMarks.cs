@@ -15,6 +15,7 @@ internal static class LeftOutMarks
 {
     private const double PositionsPerSemitone = 512;
     private const double WheelCentre = 8192;
+    private const double HighestWheel = 16383;
 
     // alphaTab's own step between two wheel events of a vibrato.
     private const double SampleTicks = 16;
@@ -102,6 +103,8 @@ internal static class LeftOutMarks
     }
 
     // alphaTab's bend values count quarter tones.
+    internal static double WheelAt(double bendValue) => Math.Clamp(WheelCentre + Positions(bendValue), 0, HighestWheel);
+
     private static double Positions(double bendValue) => bendValue / 2 * PositionsPerSemitone;
 
     private static bool HasLeftOutMarks(Note note, SlidePlaybackSettings settings)
@@ -227,8 +230,12 @@ internal static class LeftOutMarks
 
     private static bool IsGlide(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
 
+    /// <summary>Where the glide to the next note begins.</summary>
+    internal static double GlideStart(double noteStart, double length, SlidePlaybackSettings settings) =>
+        noteStart + (Math.Floor(60 * settings.ShiftSlideDurationRatio) / 60 * length);
+
     private static double SlideOutStart(Note note, Played played, SlidePlaybackSettings settings) => IsGlide(note)
-        ? played.Start + Math.Floor(60 * settings.ShiftSlideDurationRatio) / 60 * played.Length
+        ? GlideStart(played.Start, played.Length, settings)
         : played.Start + played.Length - SlideTicks(played, settings);
 
     private static void AddSlide(Note note, Played played, SlidePlaybackSettings settings, double heldHeight, Lines lines)

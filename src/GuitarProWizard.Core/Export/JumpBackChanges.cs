@@ -19,7 +19,7 @@ internal static class JumpBackChanges
 
     public static void RestoreTempo(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
-        var jumped = JumpedTo(lookup);
+        var jumped = PassesJumpedTo(lookup);
         if (jumped.Count == 0 || midiFile.Tracks.Count == 0)
         {
             return;
@@ -52,7 +52,7 @@ internal static class JumpBackChanges
 
     public static void RestoreSounds(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
-        var jumped = JumpedTo(lookup);
+        var jumped = PassesJumpedTo(lookup);
         if (jumped.Count == 0)
         {
             return;
@@ -86,10 +86,13 @@ internal static class JumpBackChanges
     }
 
     /// <summary>The played bars that do not follow the bar before them in the written order.</summary>
-    private static List<MasterBarTickLookup> JumpedTo(MidiTickLookup lookup)
+    private static List<MasterBarTickLookup> PassesJumpedTo(MidiTickLookup lookup) => [.. JumpedTo(lookup).Select(place => lookup.MasterBars[place])];
+
+    /// <summary>The places of those played bars in the played order.</summary>
+    internal static List<int> JumpedTo(MidiTickLookup lookup)
     {
-        var passes = lookup.MasterBars.ToList();
-        return [.. passes.Where((pass, place) => place > 0 && pass.MasterBar.Index != passes[place - 1].MasterBar.Index + 1)];
+        var passes = lookup.MasterBars;
+        return [.. Enumerable.Range(0, passes.Count).Where(place => place > 0 && passes[place].MasterBar.Index != passes[place - 1].MasterBar.Index + 1)];
     }
 
     private static void RestoreAt(Track track, int barIndex, double tick, Dictionary<AutomationType, double> sounds, List<MidiEvent> events)

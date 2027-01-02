@@ -367,7 +367,7 @@ internal static class NoteStrokes
     }
 
     /// <summary>How long one stroke sounds: the whole time to the next one, less for a muted or staccato note.</summary>
-    private static double SoundingTicks(Note note, TempoCurve tempo, double step)
+    internal static double SoundingTicks(Note note, TempoCurve tempo, double step)
     {
         if (!IsCutShort(note))
         {
