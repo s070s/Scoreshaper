@@ -18840,7 +18840,7 @@
     {
       "task_id": "SS-QB-C02-C16",
       "execution_order": 1228.556812589037,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R2-U02-006: A second run builds and checks every part again before it sees that the files are already there"
