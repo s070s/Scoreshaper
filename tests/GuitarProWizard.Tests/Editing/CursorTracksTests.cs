@@ -138,21 +138,6 @@ public class CursorTracksTests
     }
 
     [Fact]
-    public void SongEndKey_AndTheLastBarButton_GoToTheSamePlace()
-    {
-        var (screen, keys) = Open();
-        using var transport = new EditorTransport(screen);
-
-        Press(keys, "End", ctrl: true);
-        var byKey = Spot(screen.Cursor);
-        screen.Cursor.GoToBar(0);
-        transport.Step(PlayStep.LastBar);
-
-        Assert.Equal(byKey, Spot(screen.Cursor));
-        Assert.Equal((0, 2, 3), byKey);
-    }
-
-    [Fact]
     public void Overlay_DrawsTheCursorBoxOnItsStringEvenWithNoNote_AndItMovesWithTheString()
     {
         var (screen, _) = Open();

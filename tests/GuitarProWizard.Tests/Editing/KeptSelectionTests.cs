@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -36,7 +37,7 @@ public class KeptSelectionTests
         using var folder = new TempFolder("keptselection");
         using var screen = Open(":4 1.3 3.3 0.2 3.1 | 1.3 r r r |");
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("semitones", "-2"));
-        screen.Selection.SelectRectangle(screen.Score, new SelectionRectangle(0, 0, 0, 0, 0, 3, 1, 6));
+        screen.Selection.SelectNotes(ScoreFacts.AllNotes(screen.Score).Take(4));
         var first = screen.Selection.Items;
         var pitches = SelectedPitches(screen);
         var song = EditTestHelper.SavedContent(screen.Score);

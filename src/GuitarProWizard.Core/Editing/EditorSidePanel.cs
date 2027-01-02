@@ -121,10 +121,6 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     public string BarText => $"Bar {Bar + 1} of {screen.Score.MasterBars.Count}";
 
-    public bool HasPreviousBar => Bar > 0;
-
-    public bool HasNextBar => Bar < screen.Score.MasterBars.Count - 1;
-
     private Track CurrentTrack => screen.Score.Tracks[screen.Cursor.Track];
 
     private Staff CurrentStaff => screen.Cursor.CurrentStaff;
@@ -139,13 +135,6 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         screen.Selection.Clear();
         screen.Cursor.GoToBar(hit.Bar, track);
         return FieldOf(hit.Kind);
-    }
-
-    /// <summary>Moves the cursor to the start of the bar before (steps -1) or after (+1); stays at the first and the last bar.</summary>
-    public void StepBar(int steps)
-    {
-        screen.Selection.Clear();
-        screen.Cursor.GoToBar(Math.Clamp(Bar + steps, 0, screen.Score.MasterBars.Count - 1));
     }
 
     /// <summary>The text of the field for the cursor's note, track and bar; "" when there is none (no note under the cursor, a track without strings).</summary>

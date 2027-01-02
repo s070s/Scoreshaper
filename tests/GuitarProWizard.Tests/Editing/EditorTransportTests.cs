@@ -215,8 +215,7 @@ public class EditorTransportTests : IDisposable
         var (screen, transport) = Open();
         var cursor = screen.Cursor;
 
-        transport.Step(PlayStep.LastBar);
-        Assert.Equal((3, 3), (cursor.Bar, cursor.Beat));
+        cursor.LastItem();
         transport.Step(PlayStep.PreviousBar);
         Assert.Equal((2, 0), (cursor.Bar, cursor.Beat));
         transport.Step(PlayStep.PreviousBeat);
@@ -809,7 +808,7 @@ public class EditorTransportTests : IDisposable
     {
         var (screen, transport) = Open(TwoTracks);
         screen.ActiveTrack = 1;
-        screen.Selection.SelectTrack(screen.Score.Tracks[1]);
+        screen.Selection.SelectBars(screen.Score, 1, 1, 0, screen.Score.MasterBars.Count - 1);
         screen.Draw().Dispose();
         int selectedWhenHeard = -1;
         transport.SongChanged += () =>

@@ -99,7 +99,7 @@ public sealed class Stage3AllRowsTests : IDisposable
             new SlurCommand([Item(4, 0, 0), Item(4, 0, 2)], false),
             new FermataCommand([Item(4, 0, 3)], FermataType.Medium),
             new OctaveLineCommand([Item(5, 0, 0), Item(5, 0, 3)], Ottavia._8va),
-            new AccidentalCommand(Items(6, 0, 1, 2), AccidentalShow.Shown),
+            new AccidentalCommand(Items(6, 0, 1, 2), AccidentalShow.None),
             new SetBarlineCommand(12, true),
             RepeatCommand.End(16, 2),
             RepeatCommand.End(17, 3),

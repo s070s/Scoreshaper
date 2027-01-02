@@ -65,10 +65,10 @@ internal static class ChordWriting
     /// <summary>Whether the chord has a diagram (some string is played), not only a name.</summary>
     public static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
 
-    /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
-    public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, ShapeCache? shapes = null) => PlaceOn(beat, spec, out _, shapes);
-
-    /// <summary>As above, and <paramref name="usedVoicing"/> is the voicing that was placed (not the chosen one when that could not be played).</summary>
+    /// <summary>
+    /// Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).
+    /// <paramref name="usedVoicing"/> is the voicing that was placed (not the chosen one when that could not be played).
+    /// </summary>
     public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, out ChordVoicing usedVoicing, ShapeCache? shapes = null)
     {
         usedVoicing = spec.Voicing;
@@ -330,8 +330,6 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
 
     /// <summary>A Guitar Pro file keeps a barre only when this many strings have a dot on its fret.</summary>
     internal const int FewestBarreDots = 2;
-
-    private const int ShownFretsAfterFirst = ShownFrets - 1;
 
     /// <summary>A box for a track with this many strings with no dot: every string not played, first fret 1, no barre.</summary>
     public static ChordBox Empty(string name, int stringCount) => new(name, Enumerable.Repeat(NotPlayed, stringCount).ToList(), LowestFirstFret, null);

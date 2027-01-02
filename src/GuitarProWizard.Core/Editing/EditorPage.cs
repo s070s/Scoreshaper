@@ -206,17 +206,6 @@ public sealed class EditorPage : IDisposable
         return redrawn;
     }
 
-    /// <summary>The line as pixels at the scale (1 = drawing units), on white or on the given background.</summary>
-    public static SKBitmap ToBitmap(EditorLine line, double scale, SKColor? background = null)
-    {
-        var bitmap = new SKBitmap((int)Math.Ceiling(line.Width * scale), (int)Math.Ceiling(line.Height * scale));
-        using var canvas = new SKCanvas(bitmap);
-        canvas.Clear(background ?? SKColors.White);
-        canvas.Scale((float)scale);
-        canvas.DrawPicture(line.Picture);
-        return bitmap;
-    }
-
     /// <summary>Forgets the drawn lines (a window that could not be drawn shows nothing).</summary>
     public void ShowNothing() => Dispose();
 

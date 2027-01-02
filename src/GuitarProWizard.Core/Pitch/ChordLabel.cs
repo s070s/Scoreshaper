@@ -2,19 +2,6 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Pitch;
 
-/// <summary>What is written above a built chord.</summary>
-public enum ChordLabelStyle
-{
-    /// <summary>The chord name: Am7, G7, C/E.</summary>
-    ChordName,
-
-    /// <summary>The Roman numeral in the song key: vi7, V7, I/E.</summary>
-    RomanNumeral,
-
-    /// <summary>Nothing.</summary>
-    None,
-}
-
 /// <summary>The words above a chord: its name ("Am7") or its Roman numeral in a key ("vi7").</summary>
 public static class ChordLabel
 {

@@ -20,9 +20,6 @@ public sealed record SelectedItem(BeatPosition Position, int? NoteKey)
     public bool IsWholeBeat => NoteKey is null;
 }
 
-/// <summary>A selection box: every note in these tracks, bars, beats (index in the bar) and strings (alphaTab numbers them from the lowest: 1 = lowest string). All ends included.</summary>
-public sealed record SelectionRectangle(int FirstTrack, int LastTrack, int FirstBar, int LastBar, int FirstBeat, int LastBeat, int FirstString, int LastString);
-
 /// <summary>How a filter result joins the current selection.</summary>
 public enum SelectionCombine
 {
@@ -194,23 +191,6 @@ public sealed class Selection
         }
 
         Anchor = item.Position;
-    }
-
-    /// <summary>The selection box: replaces the selection, or with <paramref name="add"/> (Ctrl) joins it. Selects notes only, rests have no string.</summary>
-    public void SelectRectangle(Score score, SelectionRectangle box, bool add = false)
-    {
-        if (!add)
-        {
-            Clear();
-        }
-
-        var beats = AllBeats(score).Where(beat => IsInside(beat, box));
-        foreach (var note in beats.SelectMany(beat => beat.Notes).Where(note => IsStringInside(note, box)))
-        {
-            Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
-        }
-
-        AnchorAtFirstNote(score);
     }
 
     /// <summary>These notes only: replaces the selection, or with <paramref name="add"/> (Ctrl) joins it.</summary>
@@ -473,12 +453,6 @@ public sealed class Selection
         secondEnd = BeatPosition.Of(target);
     }
 
-    public void SelectTrack(Track track)
-    {
-        SelectWholeBeats(Takeable(AllBeats(track.Score).Where(beat => TrackOf(beat) == track.Index)));
-        Anchor = items.Count == 0 ? null : items[0].Position;
-    }
-
     public void SelectSong(Score score)
     {
         SelectWholeBeats(Takeable(AllBeats(score)));
@@ -638,12 +612,4 @@ public sealed class Selection
 
     private static bool IsBetween(int value, int end, int otherEnd) =>
         value >= Math.Min(end, otherEnd) && value <= Math.Max(end, otherEnd);
-
-    private static bool IsInside(Beat beat, SelectionRectangle box) =>
-        IsBetween(TrackOf(beat), box.FirstTrack, box.LastTrack)
-        && IsBetween((int)beat.Voice.Bar.Index, box.FirstBar, box.LastBar)
-        && IsBetween((int)beat.Index, box.FirstBeat, box.LastBeat);
-
-    private static bool IsStringInside(Note note, SelectionRectangle box) =>
-        IsBetween(NoteKey(note), box.FirstString, box.LastString);
 }

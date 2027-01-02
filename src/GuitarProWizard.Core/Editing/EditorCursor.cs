@@ -191,26 +191,6 @@ public sealed class EditorCursor
         }
     }
 
-    /// <summary>The start of the next line; <paramref name="lineFirstBars"/> are the first bar of each line, from the page layout. Stays when there is no next line.</summary>
-    public void NextLine(IReadOnlyList<int> lineFirstBars)
-    {
-        var next = lineFirstBars.Where(firstBar => firstBar > Bar && firstBar < BarCount()).Order().Cast<int?>().FirstOrDefault();
-        if (!isAtEnd && next is not null)
-        {
-            GoTo(next.Value, 0);
-        }
-    }
-
-    /// <summary>The start of the line before the one the cursor is in; stays on the first line.</summary>
-    public void PreviousLine(IReadOnlyList<int> lineFirstBars)
-    {
-        var previous = lineFirstBars.Where(firstBar => firstBar < Bar).Order().Cast<int?>().LastOrDefault();
-        if (previous is not null)
-        {
-            GoTo(previous.Value, 0);
-        }
-    }
-
     /// <summary>
     /// Moves to the spot a click found; the string or the pitch only when the click found one. A caller that does not choose a staff gives none
     /// (<paramref name="kind"/> is null), and the choice stays.

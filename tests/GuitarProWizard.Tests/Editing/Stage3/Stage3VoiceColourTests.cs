@@ -57,7 +57,7 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
         var score = TestSongs.FromAlphaTex(alphaTex);
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, colourVoices: colourVoices);
         var line = page.DrawWindow(0, 2)[0];
-        return EditorPage.ToBitmap(line, 1);
+        return EditorTestParts.Bitmap(line, 1);
     }
 
     private static int PixelsNear(SKBitmap bitmap, SKColor colour)
@@ -106,7 +106,7 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
         var score = TestSongs.FromAlphaTex(FourVoices);
         var colours = new EditorColours(SKColors.White, SKColors.Gray, new SKColor(43, 43, 43));
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, colours: colours, colourVoices: true);
-        using var drawn = EditorPage.ToBitmap(page.DrawWindow(0, 2)[0], 1);
+        using var drawn = EditorTestParts.Bitmap(page.DrawWindow(0, 2)[0], 1);
 
         foreach (int voice in Enumerable.Range(1, 3))
         {
@@ -129,7 +129,7 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
     {
         var score = TestSongs.FromAlphaTex(FourVoices);
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, colourVoices: true);
-        using var coloured = EditorPage.ToBitmap(page.DrawWindow(0, 2)[0], 1);
+        using var coloured = EditorTestParts.Bitmap(page.DrawWindow(0, 2)[0], 1);
         using var plain = Draw(FourVoices, colourVoices: false);
 
         foreach (int voice in Enumerable.Range(1, 3))

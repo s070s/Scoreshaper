@@ -45,8 +45,6 @@ public sealed class ToolRegistry
         return this;
     }
 
-    public bool IsRollTool(EditorTool tool) => rollToolIds.Contains(tool.Id);
-
     /// <summary>The groups of the score's tools for the Tools menu; the roll's tools with a group of the same name are in <see cref="RollMenuGroups"/>.</summary>
     public IEnumerable<IGrouping<string, EditorTool>> ScoreMenuGroups() => tools.Where(tool => !rollToolIds.Contains(tool.Id)).GroupBy(tool => tool.Group);
 

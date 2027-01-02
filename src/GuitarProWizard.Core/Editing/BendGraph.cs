@@ -58,9 +58,6 @@ public sealed class BendGraph
     /// <summary>The points in time order, at least two.</summary>
     public IReadOnlyList<(int Offset, int Value)> Points => points;
 
-    /// <summary>The highest height of the curve (the one a bend limit is checked against).</summary>
-    public int Peak => points.Max(point => point.Value);
-
     /// <summary>The nearest grid spot to a position and height (a position outside the note or a height outside the grid goes to the edge).</summary>
     public (int Offset, int Value) Snap(double offset, double value) =>
         (Math.Clamp((int)Math.Round(offset / OffsetPerStep, MidpointRounding.AwayFromZero) * OffsetPerStep, 0, GuitarBendKind.EndOffset), Math.Clamp((int)Math.Round(value, MidpointRounding.AwayFromZero), Lowest, Highest));

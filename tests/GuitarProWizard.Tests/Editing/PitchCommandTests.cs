@@ -620,7 +620,7 @@ public class PitchCommandTests
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
         var selection = new Selection();
-        selection.SelectTrack(score.Tracks[0]);
+        selection.SelectSong(score);
 
         EditTestHelper.AssertUndoRestoresBytes(score, new TransposeNotesCommand(selection.Items, 2));
         EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(TwoBars), new TransposeNotesCommand(selection.Items, 2));

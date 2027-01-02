@@ -24,33 +24,24 @@ public class Stage3AccidentalTests
         .Select(beat => beat.Notes.Count == 0 ? "-" : beat.Notes[0].AccidentalMode.ToString()));
 
     [Fact]
-    public void Shown_WritesANaturalForAWhiteKeyAndASharpForABlackKey_IsKeptByASave_AndUndone()
+    public void AShownSign_IsKeptByASave()
     {
-        var score = TestSongs.FromAlphaTex(Song);
-        var before = EditTestHelper.SavedContent(score);
-        var command = new AccidentalCommand([Item(0, 0), Item(0, 1), Item(0, 2)], AccidentalShow.Shown);
+        var score = WithShownSigns();
 
-        var result = command.Apply(score);
-
-        Assert.True(result.Success, result.Message);
         string expected = "ForceNatural,ForceSharp,ForceNatural,-,Default,Default,Default,-";
         Assert.Equal(expected, Modes(score));
         // The file keeps the sign of bar 1 (the reader also gives the same pitches of bar 2 the same sign, so only bar 1 is compared).
         Assert.Equal(expected[..38], Modes(TestSongs.RoundTrip(score))[..38]);
-        command.Undo(score);
-        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
-    [Fact]
-    public void Shown_InAFlatKey_WritesAFlatForABlackKey()
+    /// <summary>The song with a sign of their own on the first three notes, as another program can write it.</summary>
+    private static Score WithShownSigns()
     {
         var score = TestSongs.FromAlphaTex(Song);
-        score.MasterBars[0].KeySignature = KeySignature.F;
-        score.Tracks[0].Staves[0].Bars[0].KeySignature = KeySignature.F;
-
-        Assert.True(new AccidentalCommand([Item(0, 1)], AccidentalShow.Shown).Apply(score).Success);
-
-        Assert.Equal("Default,ForceFlat,Default,-,Default,Default,Default,-", Modes(score));
+        BeatOf(score, 0, 0).Notes[0].AccidentalMode = NoteAccidentalMode.ForceNatural;
+        BeatOf(score, 0, 1).Notes[0].AccidentalMode = NoteAccidentalMode.ForceSharp;
+        BeatOf(score, 0, 2).Notes[0].AccidentalMode = NoteAccidentalMode.ForceNatural;
+        return score;
     }
 
     [Fact]
@@ -74,7 +65,7 @@ public class Stage3AccidentalTests
     {
         // The reader gives the same pitches of later bars the sign too; only the marked notes count for the save check.
         var score = TestSongs.FromAlphaTex(Song);
-        Assert.True(new AccidentalCommand([Item(0, 1)], AccidentalShow.Shown).Apply(score).Success);
+        BeatOf(score, 0, 1).Notes[0].AccidentalMode = NoteAccidentalMode.ForceSharp;
         var marks = Stage2Marks.Read(score);
         var reopened = TestSongs.RoundTrip(score);
 
@@ -116,26 +107,24 @@ public class Stage3AccidentalTests
     }
 
     [Fact]
-    public void ShownIsNotOffered_BecauseItDrawsNoSignThatTheKeyAndTheBarDoNotGiveAnyway_AsAlphaTabHasNoCourtesySign()
+    public void AnAlwaysShownSignIsNotOffered_BecauseItDrawsNoSignThatTheKeyAndTheBarDoNotGiveAnyway_AsAlphaTabHasNoCourtesySign()
     {
-        // alphaTab 1.8.4 draws a sign only where the key and the bar do not already give it, so "Shown" never adds a drawn sign (measured here): the dialog does not offer it.
-        var score = TestSongs.FromAlphaTex(Song);
-        var plain = Stage3Drawing.Symbols(score);
-        Assert.True(new AccidentalCommand([Item(0, 0), Item(0, 1), Item(0, 2)], AccidentalShow.Shown).Apply(score).Success);
+        // alphaTab 1.8.4 draws a sign only where the key and the bar do not already give it, so a sign of its own never adds a drawn sign (measured here): the dialog does not offer it.
+        var plain = Stage3Drawing.Symbols(TestSongs.FromAlphaTex(Song));
 
-        Assert.Equal(plain, Stage3Drawing.Symbols(score));
+        Assert.Equal(plain, Stage3Drawing.Symbols(WithShownSigns()));
         Assert.Equal(2, plain.Count(symbol => symbol == MusicFontSymbol.AccidentalSharp));
         Assert.DoesNotContain(MusicFontSymbol.AccidentalNatural, plain);
         Assert.Equal("No sign|As the key says", string.Join("|", EditorTools.Registry.ForId("show-accidental")!.Fields.Single().Choices!));
     }
 
     [Fact]
-    public void ShowingTwice_SaysThereIsNothingToChange_AndADrumTrackIsRefused()
+    public void HidingTwice_SaysThereIsNothingToChange_AndADrumTrackIsRefused()
     {
         var score = TestSongs.FromAlphaTex(Song);
-        Assert.True(new AccidentalCommand([Item(0, 0)], AccidentalShow.Shown).Apply(score).Success);
+        Assert.True(new AccidentalCommand([Item(0, 0)], AccidentalShow.None).Apply(score).Success);
 
-        Assert.False(new AccidentalCommand([Item(0, 0)], AccidentalShow.Shown).Apply(score).Success);
+        Assert.False(new AccidentalCommand([Item(0, 0)], AccidentalShow.None).Apply(score).Success);
         Assert.False(new AccidentalCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], AccidentalShow.None).Apply(TestSongs.FromAlphaTex(Drums)).Success);
     }
 

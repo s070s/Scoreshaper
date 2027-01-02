@@ -60,7 +60,7 @@ public class SongKeyOfPassageTests
         var screen = Open(TwoKeys);
         var found = KeyFinder.Find(screen.Score);
         var wholeSong = found.Key ?? found.FileSignatureKey ?? found.LikeliestKey;
-        screen.Selection.SelectTrack(screen.Score.Tracks[0]);
+        screen.Selection.SelectSong(screen.Score);
 
         string preview = HarmonizePreview(screen);
 

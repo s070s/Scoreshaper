@@ -1665,12 +1665,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ZoomOut() => RunWindowAction(EditorAction.ZoomOut);
 
-    [RelayCommand]
-    private void PageUp() => ScrollLines(-ScreenLines());
-
-    [RelayCommand]
-    private void PageDown() => ScrollLines(ScreenLines());
-
     partial void OnIsPageLayoutChanged(bool value)
     {
         var layout = value ? EditorLayout.Page : EditorLayout.HorizontalLine;
@@ -3375,8 +3369,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
         }
     }
-
-    private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);
 
     /// <summary>The window's score colours (set in AppLook.cs for the chosen theme and main colour).</summary>
     private static EditorColours CurrentColours() => new(ColourOf("ScoreNoteBrush"), ColourOf("ScoreStaffLineBrush"), ColourOf("ScoreSheetBrush"));

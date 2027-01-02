@@ -364,8 +364,8 @@ public class EditorKeyOverridesLiveTests
             Assert.Equal("Alt+Y", EditorKeys.ShortcutOf(EditorKeys.Live(EditorTools.Registry.ForAction(EditorAction.Transpose)!.Key)));
             Assert.Equal("Alt+X", EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Label == EditorMenuBar.PrintLine).KeyText);
             Assert.Equal("Undo (Ctrl+Alt+U)", EditorKeys.WithKey("Undo", EditorAction.Undo));
-            Assert.Contains("Alt+X  Print the song", EditorKeys.HelpText());
-            Assert.DoesNotContain("Ctrl+P  Print the song", EditorKeys.HelpText());
+            Assert.Contains("Alt+X  Print the song", EditorTestParts.KeyListText());
+            Assert.DoesNotContain("Ctrl+P  Print the song", EditorTestParts.KeyListText());
         }
         finally
         {

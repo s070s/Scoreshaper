@@ -79,22 +79,6 @@ public class EditorCursorTests
     }
 
     [Fact]
-    public void LineMoves_UseTheGivenLineList()
-    {
-        int[] lines = [0, 2];
-        var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 0, 2);
-
-        cursor.NextLine(lines);
-        Assert.Equal((2, 0), Spot(cursor));
-        cursor.NextLine(lines);
-        Assert.Equal((2, 0), Spot(cursor));
-        cursor.PreviousLine(lines);
-        Assert.Equal((0, 0), Spot(cursor));
-        cursor.PreviousLine(lines);
-        Assert.Equal((0, 0), Spot(cursor));
-    }
-
-    [Fact]
     public void FirstAndLastItem_GoToTheSongEnds()
     {
         var cursor = new EditorCursor(Song(), 0, StaffKind.Tab, 1, 1);

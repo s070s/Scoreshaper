@@ -18,9 +18,6 @@ public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityP
 {
     /// <summary>True when a property other than the pitch is on (these are the per-note MIDI values).</summary>
     public bool IsAnyValueOn => LengthPercent is not null || VelocityPoints is not null || StartTicks is not null || EndTicks is not null;
-
-    /// <summary>True when at least one property is on.</summary>
-    public bool IsAnyOn => IsAnyValueOn || Pitch is not null;
 }
 
 /// <summary>

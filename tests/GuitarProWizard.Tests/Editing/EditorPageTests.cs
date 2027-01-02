@@ -171,7 +171,7 @@ public class EditorPageTests(ITestOutputHelper output)
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
         var line = page.DrawWindow(0, 8)[0];
 
-        using var bitmap = EditorPage.ToBitmap(line, 2);
+        using var bitmap = EditorTestParts.Bitmap(line, 2);
 
         Assert.Equal((int)Math.Ceiling(line.Width * 2), bitmap.Width);
         Assert.Contains(Enumerable.Range(0, bitmap.Width).Select(x => bitmap.GetPixel(x, bitmap.Height / 2)), pixel => pixel != SKColors.White);
@@ -198,7 +198,7 @@ public class EditorPageTests(ITestOutputHelper output)
             var redrawn = page.RedrawChangedLine(line.FirstBar);
             double redrawMilliseconds = watch.Elapsed.TotalMilliseconds;
             watch.Restart();
-            using var bitmap = EditorPage.ToBitmap(redrawn, 1);
+            using var bitmap = EditorTestParts.Bitmap(redrawn, 1);
             if (edit > 0)
             {
                 redrawTimes.Add(redrawMilliseconds);

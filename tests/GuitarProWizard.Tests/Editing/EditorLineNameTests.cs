@@ -33,7 +33,7 @@ public class EditorLineNameTests
 
     private static byte[] Pixels(EditorLine line)
     {
-        using var bitmap = EditorPage.ToBitmap(line, 1);
+        using var bitmap = EditorTestParts.Bitmap(line, 1);
         return bitmap.Bytes;
     }
 

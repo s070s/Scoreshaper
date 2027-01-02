@@ -24,7 +24,6 @@ public static class ScaleRemapTool
 
     /// <summary>The hint of every row of note buttons for a custom scale.</summary>
     internal const string CustomNotesHint = "Press the notes of the scale; 1 is the root.";
-    internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
     /// <summary>The scale choices: "Song key" first (the song's own scale, major or natural minor), then the scales, then Custom.</summary>

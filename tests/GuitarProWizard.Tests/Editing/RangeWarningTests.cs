@@ -24,7 +24,6 @@ public sealed class RangeWarningTests
         var note = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
         Assert.True((int)note.RealValue > 88);
 
-        Assert.False(TrackRanges.IsOutside(note));
         Assert.Empty(TrackRanges.OutsideNotes(screen.Score));
         Assert.DoesNotContain(SongCheck.Run(screen.Score), problem => problem.Kind == SongCheckKind.OutOfRange);
         Assert.False(RollSaysOutside(screen));
@@ -37,7 +36,6 @@ public sealed class RangeWarningTests
         var screen = Open(HighHarmonic);
         Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 88))).Success);
 
-        Assert.True(TrackRanges.IsOutside(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]));
         Assert.Single(TrackRanges.OutsideNotes(screen.Score));
         Assert.True(RollSaysOutside(screen));
         Assert.True(IsDrawnRed(screen));

@@ -251,7 +251,7 @@ public class HitTestTests(ITestOutputHelper output)
         var found = new List<(FieldKind, int)>();
         foreach (var line in lines)
         {
-            using var bitmap = EditorPage.ToBitmap(line, Scale);
+            using var bitmap = EditorTestParts.Bitmap(line, Scale);
             foreach (var field in line.Fields)
             {
                 double x = (line.Left + field.Box.X + (field.Box.Width / 2)) * Scale;
@@ -338,7 +338,7 @@ public class HitTestTests(ITestOutputHelper output)
         var lines = page.DrawWindow(0);
         var line = lines[0];
         var tempo = line.Fields.First(field => field.Kind == FieldKind.Tempo);
-        using var bitmap = EditorPage.ToBitmap(line, 1);
+        using var bitmap = EditorTestParts.Bitmap(line, 1);
 
         // The tempo mark is the only ink in its columns above the capo text (which sits just over the staff, from 22 units down); the title frame, when the line has one, is above the bar.
         const int CapoTop = 22;

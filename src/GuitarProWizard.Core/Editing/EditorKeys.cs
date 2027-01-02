@@ -751,10 +751,6 @@ public static class EditorKeys
     /// <summary>A tooltip that ends with the key in brackets: "Save the song (Ctrl+S)".</summary>
     public static string WithKey(string words, EditorAction action) => ShortcutOf(action) is { Length: > 0 } shortcut ? $"{words} ({shortcut})" : words;
 
-    /// <summary>The text of the shortcuts window: each group with a line per key.</summary>
-    public static string HelpText() => string.Join("\n\n", All.Where(HasKey).GroupBy(row => row.Group)
-        .Select(group => group.Key + "\n" + string.Join("\n", group.Select(row => $"{Shortcut(row)}  {LineWords(row)}"))));
-
     /// <summary>What a key's line says: the words, and for a registered tool its menu name first ("Quantize: move the notes onto a grid"), so a search for the name finds the key.</summary>
     public static string LineWords(EditorKey row) =>
         EditorTools.Registry.ForAction(row.Action) is { } tool && row.Words.Length > 0

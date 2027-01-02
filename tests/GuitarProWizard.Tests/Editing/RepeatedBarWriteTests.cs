@@ -156,7 +156,7 @@ public class RepeatedBarWriteTests
         var before = EditTestHelper.SavedContent(score);
 
         Assert.False(new SetFretCommand(At(2), 9, 0).Apply(score).Success);
-        Assert.False(MoveNoteCommand.ByFrets(At(2), LowestString, 1).Apply(score).Success);
+        Assert.False(MoveNoteCommand.ToFret(At(2), LowestString, 1).Apply(score).Success);
         Assert.False(new RemoveNoteCommand(At(2), LowestString).Apply(score).Success);
 
         Assert.Equal(before, EditTestHelper.SavedContent(score));

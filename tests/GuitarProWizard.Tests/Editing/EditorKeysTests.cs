@@ -45,8 +45,8 @@ public class EditorKeysTests
     {
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.SplitPianoRoll));
         Assert.Equal("Piano roll under the score", EditorKeys.WithKey("Piano roll under the score", EditorAction.SplitPianoRoll));
-        Assert.DoesNotContain("No key", EditorKeys.HelpText());
-        Assert.DoesNotContain("Piano roll under the score (split view)", EditorKeys.HelpText());
+        Assert.DoesNotContain("No key", EditorTestParts.KeyListText());
+        Assert.DoesNotContain("Piano roll under the score (split view)", EditorTestParts.KeyListText());
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class EditorKeysTests
     [Fact]
     public void RollKeys_ShowUnderAPianoRollHeading_InTheHelpText()
     {
-        string help = EditorKeys.HelpText();
+        string help = EditorTestParts.KeyListText();
 
         Assert.Contains("\n\nPiano roll\nV  Pencil tool", help);
         Assert.Contains("X  Erase tool while the key is held", help);
@@ -139,7 +139,7 @@ public class EditorKeysTests
     [Fact]
     public void HelpText_GivesATool_ItsMenuNameBeforeItsWords()
     {
-        string help = EditorKeys.HelpText();
+        string help = EditorTestParts.KeyListText();
 
         Assert.Contains("Ctrl+Shift+0  Quantize: move the notes onto a grid", help);
         Assert.Contains("Ctrl+Shift+J  Transpose: move the notes up or down, higher or lower, by semitones and octaves", help);
@@ -149,7 +149,7 @@ public class EditorKeysTests
     [Fact]
     public void HelpText_ListsEveryKeyFromTheTable()
     {
-        string help = EditorKeys.HelpText();
+        string help = EditorTestParts.KeyListText();
 
         Assert.All(EditorKeys.All.Where(EditorKeys.HasKey), row => Assert.Contains(EditorKeys.LineWords(row), help));
         Assert.Contains("Ctrl+Z  Undo", help);
@@ -392,7 +392,7 @@ public class EditorKeysTests
 
         Assert.All(new[] { EditorAction.OpenSong, EditorAction.Save, EditorAction.RenameSong, EditorAction.SaveAs, EditorAction.CloseSong }, action => Assert.Equal("File", groupOf[action]));
         Assert.All(new[] { EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.AcceptAllUnsure }, action => Assert.Equal("Check", groupOf[action]));
-        Assert.Contains("\n\nFile\nCtrl+O  Open a song", EditorKeys.HelpText());
+        Assert.Contains("\n\nFile\nCtrl+O  Open a song", EditorTestParts.KeyListText());
     }
 
     [Fact]
@@ -420,7 +420,7 @@ public class EditorKeysTests
 
         Assert.Equal(EditorAction.InsertBarAfter, row?.Action);
         Assert.Equal("Alt+Insert", EditorKeys.ShortcutOf(EditorAction.InsertBarAfter));
-        Assert.Contains("Alt+Insert  Insert bars after this one", EditorKeys.HelpText());
+        Assert.Contains("Alt+Insert  Insert bars after this one", EditorTestParts.KeyListText());
         Assert.Equal(EditorAction.InsertBar, EditorKeys.Find("Insert", true, false)?.Action);
         Assert.Equal("Insert a bar before this one", EditorKeys.All.Single(key => key.Action == EditorAction.InsertBar).Words);
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.InsertBarAfter));
@@ -699,7 +699,7 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.ToggleFretboard, row?.Action);
         Assert.Equal("Ctrl+F6", EditorKeys.ShortcutOf(EditorAction.ToggleFretboard));
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleFretboard));
-        Assert.Contains("Ctrl+F6  Show or hide the fretboard and keyboard", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+F6  Show or hide the fretboard and keyboard", EditorTestParts.KeyListText());
         var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.ToggleFretboard);
         Assert.Equal("Ctrl+F6", line.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(line, new EditorMenuState(true, false, false, false, false, false, false, false, true)));
@@ -714,7 +714,7 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.TogglePercussion, row?.Action);
         Assert.Equal("Ctrl+0", EditorKeys.ShortcutOf(EditorAction.TogglePercussion));
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.TogglePercussion));
-        Assert.Contains("Ctrl+0  Show or hide the percussion pane", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+0  Show or hide the percussion pane", EditorTestParts.KeyListText());
         var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.TogglePercussion);
         Assert.Equal("Ctrl+0", line.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(line, new EditorMenuState(true, false, false, false, false, false, false, false, true)));
@@ -729,7 +729,7 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.ToggleMixer, row?.Action);
         Assert.Equal("Ctrl+Shift+B", EditorKeys.ShortcutOf(EditorAction.ToggleMixer));
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleMixer));
-        Assert.Contains("Ctrl+Shift+B  Show or hide the volume and pan sliders in the track strip", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+Shift+B  Show or hide the volume and pan sliders in the track strip", EditorTestParts.KeyListText());
         var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.ToggleMixer);
         Assert.Equal("Mixer", line.Label);
         Assert.Equal("Ctrl+Shift+B", line.KeyText);
@@ -769,7 +769,7 @@ public class EditorKeysTests
 
         Assert.Equal(tool.Action, row?.Action);
         Assert.True(EditorKeys.IsRunByWindow(tool.Action));
-        Assert.Contains($"{EditorKeys.ShortcutOf(tool.Action)}  {tool.Label}:", EditorKeys.HelpText());
+        Assert.Contains($"{EditorKeys.ShortcutOf(tool.Action)}  {tool.Label}:", EditorTestParts.KeyListText());
     }
 
     [Theory]
@@ -879,7 +879,7 @@ public class EditorKeysTests
         Assert.Equal(EditorAction.Print, row?.Action);
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.Print));
         Assert.Equal("Ctrl+P", EditorKeys.ShortcutOf(EditorAction.Print));
-        Assert.Contains("Ctrl+P  Print the song", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+P  Print the song", EditorTestParts.KeyListText());
         Assert.Equal("Ctrl+P", EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Label == EditorMenuBar.PrintLine).KeyText);
     }
 

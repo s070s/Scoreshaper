@@ -111,33 +111,6 @@ public class SelectionTests
     }
 
     [Fact]
-    public void Rectangle_SelectsTheNotesInsideItsTrackBarBeatAndStringRanges()
-    {
-        var score = Song();
-        var selection = new Selection();
-
-        selection.SelectRectangle(score, new SelectionRectangle(0, 0, 0, 0, 0, 1, 1, 2));
-
-        // alphaTab numbers strings from the lowest: beat 0 holds strings 1 and 2; beat 1 is on string 3, outside the range.
-        Assert.Equal<int>([0, 0], Beats(selection));
-        Assert.Equal<int?>([1, 2], selection.Items.Select(item => item.NoteKey).ToArray());
-    }
-
-    [Fact]
-    public void Rectangle_WithAddKeepsTheEarlierSelection_AndSkipsRests()
-    {
-        var score = Song();
-        var selection = new Selection();
-        selection.SelectBeat(BeatAt(score, 1, 1, 3));
-
-        selection.SelectRectangle(score, new SelectionRectangle(0, 0, 0, 0, 2, 3, 1, 6), add: true);
-
-        // The rest (beat 2) has no string; the note on string 4 (beat 3) joins.
-        Assert.Equal(2, selection.Items.Count);
-        Assert.Contains(selection.Items, item => item.Position == new BeatPosition(0, 0, 0, 0, 3) && item.NoteKey == 4);
-    }
-
-    [Fact]
     public void SelectBars_TakesEveryBeatOfTheBarsInTheTrackRange()
     {
         var score = Song();
@@ -183,14 +156,10 @@ public class SelectionTests
     }
 
     [Fact]
-    public void SelectTrack_AndSelectSong_TakeEveryBeat()
+    public void SelectSong_TakesEveryBeat()
     {
         var score = Song();
         var selection = new Selection();
-
-        selection.SelectTrack(score.Tracks[1]);
-        Assert.Equal(8, selection.Items.Count);
-        Assert.All(selection.Items, item => Assert.Equal(1, item.Position.Track));
 
         selection.SelectSong(score);
         Assert.Equal(16, selection.Items.Count);

@@ -25,7 +25,7 @@ public class TempoFieldTests
     /// <summary>The first and last column with ink in the tempo rows of the line, between the two x.</summary>
     private static (int Left, int Right) InkColumns(EditorLine line, double from, double to)
     {
-        using var bitmap = EditorPage.ToBitmap(line, 1);
+        using var bitmap = EditorTestParts.Bitmap(line, 1);
         int barTop = (int)line.Bars[0].Box.Y;
         var columns = Enumerable.Range((int)from, (int)(to - from))
             .Where(x => x >= 0 && x < bitmap.Width && Enumerable.Range(barTop, TempoRows).Any(y => bitmap.GetPixel(x, y).Red < 128))

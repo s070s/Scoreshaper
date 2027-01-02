@@ -51,7 +51,7 @@ public class Stage3VoiceLockTests
     private static int DarkPixels(Score score, int? editedVoice = null, bool hideEmptyRests = false)
     {
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, editedVoice: editedVoice, hideEmptyRests: hideEmptyRests);
-        using var bitmap = EditorPage.ToBitmap(page.DrawWindow(0, 2)[0], 1);
+        using var bitmap = EditorTestParts.Bitmap(page.DrawWindow(0, 2)[0], 1);
         int count = 0;
         for (int y = 0; y < bitmap.Height; y++)
         {
@@ -354,9 +354,6 @@ public class Stage3VoiceLockTests
         Assert.Equal("1:2 3:2", SelectedPlaces(screen));
 
         screen.Selection.Clear();
-        screen.Selection.SelectTrack(screen.Score.Tracks[0]);
-        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
-
         screen.Selection.SelectSong(screen.Score);
         Assert.Equal("1:2 3:2", SelectedPlaces(screen));
 

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -154,11 +155,11 @@ public class ClipboardSilentBarTests
     }
 
     [Fact]
-    public void Paste_OfABoxOfNotesAroundAnEmptyBar_LeavesThatBarAsItIs()
+    public void Paste_OfTheNotesAroundAnEmptyBar_LeavesThatBarAsItIs()
     {
         var score = SongWithEmptyBars(Header + $":4 {Notes} | r | {Notes} | {Old} | {Old} | {Old} |", (0, 1));
         var selection = new Selection();
-        selection.SelectRectangle(score, new SelectionRectangle(0, 0, 0, 2, 0, 3, 1, 6));
+        selection.SelectNotes(ScoreFacts.AllNotes(score).Where(note => note.Beat.Voice.Bar.Index <= 2));
 
         var pasted = Pasted(score, new PasteCommand(Copy(score, [.. selection.Items]), new BeatPosition(0, 0, 3, 0, 0)));
 

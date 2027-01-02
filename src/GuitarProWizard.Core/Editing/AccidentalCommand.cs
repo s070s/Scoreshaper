@@ -3,28 +3,21 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>What a note shows of its accidental: the sign always (a courtesy accidental; the dialog does not offer it, alphaTab 1.8.4 never draws it), no sign, or whatever the key and the bar say.</summary>
+/// <summary>What a note shows of its accidental: no sign, or whatever the key and the bar say (alphaTab 1.8.4 never draws a courtesy sign, so there is no "always").</summary>
 public enum AccidentalShow
 {
-    Shown,
     None,
     Automatic,
 }
 
 /// <summary>
-/// Sets whether the selected notes show their accidental: <see cref="AccidentalShow.Shown"/> always writes the sign (a natural sign for a white key, a sharp or a flat for a black
-/// key, by the key of the bar), <see cref="AccidentalShow.None"/> writes none, <see cref="AccidentalShow.Automatic"/> leaves it to the key and the bar. The sound is not changed.
-/// A Guitar Pro save keeps the shown sign; it brings back "no sign" as a natural sign (probe RHY-021), which the save check names in its warning. Brackets around the sign are not
+/// Sets whether the selected notes show their accidental: <see cref="AccidentalShow.None"/> writes none, <see cref="AccidentalShow.Automatic"/> leaves it to the key and the bar.
+/// The sound is not changed. A Guitar Pro save brings back "no sign" as a natural sign (probe RHY-021), which the save check names in its warning. Brackets around the sign are not
 /// built: alphaTab has no field for them. One undo step.
 /// </summary>
 public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, AccidentalShow show) : NoteEffectCommand(items)
 {
-    public override string Description => show switch
-    {
-        AccidentalShow.Shown => "Show accidental",
-        AccidentalShow.None => "Hide accidental",
-        _ => "Write accidental as the key says",
-    };
+    public override string Description => show == AccidentalShow.None ? "Hide accidental" : "Write accidental as the key says";
 
     protected override string NothingChangesSentence => "The selected notes show their accidental like this already.";
 
@@ -44,7 +37,7 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
     {
         foreach (var note in notes)
         {
-            note.AccidentalMode = ModeFor(note);
+            note.AccidentalMode = AskedMode;
         }
     }
 
@@ -55,7 +48,7 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
     /// </summary>
     private bool IsAlready(Note note)
     {
-        if (note.AccidentalMode == ModeFor(note))
+        if (note.AccidentalMode == AskedMode)
         {
             return true;
         }
@@ -64,13 +57,8 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
         return show == AccidentalShow.Automatic && !IsNamedAsItsNeighbour(note) && note.AccidentalMode == SignOf(note);
     }
 
-    /// <summary>The mode that gives the note the asked look.</summary>
-    private NoteAccidentalMode ModeFor(Note note) => show switch
-    {
-        AccidentalShow.None => NoteAccidentalMode.ForceNone,
-        AccidentalShow.Automatic => NoteAccidentalMode.Default,
-        _ => SignOf(note),
-    };
+    /// <summary>The mode that gives a note the asked look.</summary>
+    private NoteAccidentalMode AskedMode => show == AccidentalShow.None ? NoteAccidentalMode.ForceNone : NoteAccidentalMode.Default;
 
     /// <summary>A natural sign for a white key; for a black key a flat in a flat key, else a sharp. Both as the staff is written, not as it sounds.</summary>
     private static NoteAccidentalMode SignOf(Note note)

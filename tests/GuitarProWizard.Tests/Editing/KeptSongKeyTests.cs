@@ -19,7 +19,7 @@ public class KeptSongKeyTests
         key.Read(screen);
         Assert.Equal(0, key.Scale.Root);
 
-        screen.Selection.SelectTrack(screen.Score.Tracks[0]);
+        screen.Selection.SelectSong(screen.Score);
         Assert.True(screen.Apply(new TransposeNotesCommand(screen.Selection.Items, 2)).Success);
         Assert.True(key.IsOutOfDate(screen));
         Assert.True(key.IsOfSong(screen.Score));

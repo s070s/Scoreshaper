@@ -5,6 +5,9 @@ namespace GuitarProWizard.Tests.Editing;
 /// <summary>The Editor's music at 100 % against Guitar Pro 8's page view: 22 bars of eighths, 3 bars a line, about 110-115 pixels per staff and tab, the last line at its natural width.</summary>
 public sealed class EditorSheetTests
 {
+    /// <summary>The width the bars of a full line share, in drawing units.</summary>
+    private static double BarsWidthUnits => EditorSheet.WidthUnits - (2 * EditorSheet.InnerMarginUnits);
+
     private const int BarCount = 22;
     private const string BarOfEighths = ":8 0.3 2.3 4.3 0.2 1.2 3.2 5.2 3.2 |";
 
@@ -42,8 +45,8 @@ public sealed class EditorSheetTests
 
         static double BarsWidth(EditorLine line) => line.Bars.Sum(bar => bar.Box.Width);
         // alphaTab keeps a few units at the left of each line for the brace.
-        Assert.InRange(BarsWidth(lines[1]), EditorSheet.BarsWidthUnits * 0.98, EditorSheet.BarsWidthUnits + 1);
-        Assert.True(BarsWidth(lines[^1]) < EditorSheet.BarsWidthUnits / 2);
+        Assert.InRange(BarsWidth(lines[1]), BarsWidthUnits * 0.98, BarsWidthUnits + 1);
+        Assert.True(BarsWidth(lines[^1]) < BarsWidthUnits / 2);
         Assert.InRange(lines[1].Bars[0].Box.X, EditorSheet.InnerMarginUnits - 1, EditorSheet.InnerMarginUnits + 8);
     }
 
@@ -55,7 +58,7 @@ public sealed class EditorSheetTests
 
         var lines = page.DrawWindow(0, 4);
 
-        Assert.InRange(lines[^1].Bars.Sum(bar => bar.Box.Width), EditorSheet.BarsWidthUnits * 0.98, EditorSheet.BarsWidthUnits + 1);
+        Assert.InRange(lines[^1].Bars.Sum(bar => bar.Box.Width), BarsWidthUnits * 0.98, BarsWidthUnits + 1);
     }
 
     [Fact]

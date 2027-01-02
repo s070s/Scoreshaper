@@ -404,11 +404,11 @@ public sealed class MoveNoteCommand : NoteCommand
 {
     private readonly int fromString;
     private readonly int toString;
-    private readonly Func<int, int> newFret;
+    private readonly int newFret;
     private readonly string what;
     private StringPlace? otherString;
 
-    private MoveNoteCommand(BeatPosition position, int fromString, int toString, Func<int, int> newFret, string what)
+    private MoveNoteCommand(BeatPosition position, int fromString, int toString, int newFret, string what)
         : base(position)
     {
         this.fromString = fromString;
@@ -421,23 +421,19 @@ public sealed class MoveNoteCommand : NoteCommand
 
     protected override bool WritesNewNotes => false;
 
-    protected override bool GivesAnotherPitch(Note note) => toString == fromString && newFret((int)note.Fret) != (int)note.Fret;
+    protected override bool GivesAnotherPitch(Note note) => toString == fromString && newFret != (int)note.Fret;
 
     /// <summary>The note keeps its string and gets this fret.</summary>
     public static MoveNoteCommand ToFret(BeatPosition position, int stringNumber, int fret) =>
-        new(position, stringNumber, stringNumber, _ => fret, $"Move note to fret {fret}");
-
-    /// <summary>The note keeps its string and goes up (positive) or down (negative) by this many frets.</summary>
-    public static MoveNoteCommand ByFrets(BeatPosition position, int stringNumber, int frets) =>
-        new(position, stringNumber, stringNumber, oldFret => oldFret + frets, frets > 0 ? "Raise note" : "Lower note");
+        new(position, stringNumber, stringNumber, fret, $"Move note to fret {fret}");
 
     /// <summary>The note goes to another string with the given fret.</summary>
     public static MoveNoteCommand ToOtherString(BeatPosition position, int fromString, int toString, int fret) =>
-        new(position, fromString, toString, _ => fret, "Move note to another string");
+        new(position, fromString, toString, fret, "Move note to another string");
 
     /// <summary>The same for the place found for the note (<see cref="StringPlace"/>), which may set or take off its harmonic.</summary>
     internal static MoveNoteCommand ToPlace(BeatPosition position, int fromString, int toString, StringPlace place) =>
-        new(position, fromString, toString, _ => place.Fret, "Move note to another string") { otherString = place };
+        new(position, fromString, toString, place.Fret, "Move note to another string") { otherString = place };
 
     protected override string Check(Beat beat)
     {
@@ -453,7 +449,7 @@ public sealed class MoveNoteCommand : NoteCommand
         }
 
         var staff = beat.Voice.Bar.Staff;
-        if (problem.Length == 0 && beat.GetNoteOnString(fromString) is { } note && !StaffPitch.TrillFits(note, staff, newFret((int)note.Fret)))
+        if (problem.Length == 0 && beat.GetNoteOnString(fromString) is { } note && !StaffPitch.TrillFits(note, staff, newFret))
         {
             return StaffPitch.TrillRefusal(beat);
         }
@@ -464,18 +460,17 @@ public sealed class MoveNoteCommand : NoteCommand
     protected override void Change(Beat beat)
     {
         var note = beat.GetNoteOnString(fromString)!;
-        int fret = newFret((int)note.Fret);
         var staff = beat.Voice.Bar.Staff;
-        StaffPitch.ShiftTrill(note, StaffPitch.OpenPitch(staff, toString) + fret - StaffPitch.OpenPitch(staff, fromString) - (int)note.Fret);
+        StaffPitch.ShiftTrill(note, StaffPitch.OpenPitch(staff, toString) + newFret - StaffPitch.OpenPitch(staff, fromString) - (int)note.Fret);
         if (toString == fromString)
         {
-            note.Fret = fret;
+            note.Fret = newFret;
             BarreLine.TakeFingerOffOpenString(note);
         }
         else
         {
             var losses = new HandLosses();
-            PlaceNotes(beat, [(note, toString, fret)], losses: losses);
+            PlaceNotes(beat, [(note, toString, newFret)], losses: losses);
             otherString?.SetHarmonic(note);
             Notice = string.Join(" ", new[] { losses.Sentence(), otherString?.Notice ?? "" }.Where(sentence => sentence.Length > 0));
         }

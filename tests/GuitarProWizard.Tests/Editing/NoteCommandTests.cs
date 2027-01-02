@@ -89,23 +89,23 @@ public class NoteCommandTests
     {
         var score = TestSongs.FromAlphaTex(Song("x.6 2.6 3.6 0.6 |"));
 
-        Assert.True(MoveNoteCommand.ByFrets(Beat(0, 0), LowestString, 1).Apply(score).Success);
+        Assert.True(MoveNoteCommand.ToFret(Beat(0, 0), LowestString, 1).Apply(score).Success);
 
         Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].IsDead);
     }
 
     [Fact]
-    public void MoveNote_ChangesTheFretRaisesAndLowers()
+    public void MoveNote_ChangesTheFretUpAndDown()
     {
         AssertProven(TwoBars, () => MoveNoteCommand.ToFret(Beat(0, 0), LowestString, 4), "4.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        AssertProven(TwoBars, () => MoveNoteCommand.ByFrets(Beat(0, 1), LowestString, 1), "0.6 3.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        AssertProven(TwoBars, () => MoveNoteCommand.ByFrets(Beat(0, 2), LowestString, -1), "0.6 2.6 2.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => MoveNoteCommand.ToFret(Beat(0, 1), LowestString, 3), "0.6 3.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+        AssertProven(TwoBars, () => MoveNoteCommand.ToFret(Beat(0, 2), LowestString, 2), "0.6 2.6 2.6 0.6 | 5.6 5.6 5.6 5.6 |");
     }
 
     [Fact]
-    public void MoveNote_LoweringBelowFretZeroIsRefused()
+    public void MoveNote_BelowFretZeroIsRefused()
     {
-        AssertRefused(TwoBars, MoveNoteCommand.ByFrets(Beat(0, 0), LowestString, -1), "Bar 1: fret -1 cannot be played; frets go from 0 to 24.");
+        AssertRefused(TwoBars, MoveNoteCommand.ToFret(Beat(0, 0), LowestString, -1), "Bar 1: fret -1 cannot be played; frets go from 0 to 24.");
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class NoteCommandTests
     {
         string chord = Song("(0.6 3.5) 2.6 3.6 0.6 |");
         AssertRefused(chord, MoveNoteCommand.ToOtherString(Beat(0, 0), LowestString, SecondLowestString, 5), "String 5 already has a note on this beat.");
-        AssertRefused(TwoBars, MoveNoteCommand.ByFrets(Beat(0, 0), SecondLowestString, 1), "String 5 has no note on this beat.");
+        AssertRefused(TwoBars, MoveNoteCommand.ToFret(Beat(0, 0), SecondLowestString, 1), "String 5 has no note on this beat.");
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class NoteCommandTests
     {
         string tied = Song("3.6 -.6 0.6 0.6 |");
         AssertProven(tied, () => new SetFretCommand(Beat(0, 0), LowestString, 5), "5.6 3.6 0.6 0.6 |");
-        AssertProven(tied, () => MoveNoteCommand.ByFrets(Beat(0, 1), LowestString, 1), "3.6 4.6 0.6 0.6 |");
+        AssertProven(tied, () => MoveNoteCommand.ToFret(Beat(0, 1), LowestString, 4), "3.6 4.6 0.6 0.6 |");
         AssertProven(tied, () => new RemoveNoteCommand(Beat(0, 1), LowestString), "3.6 r 0.6 0.6 |");
     }
 

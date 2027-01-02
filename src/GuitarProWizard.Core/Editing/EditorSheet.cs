@@ -30,9 +30,6 @@ public static class EditorSheet
     /// <summary>The inner margin in drawing units.</summary>
     public static double InnerMarginUnits => InnerMarginPixels / BaseScale;
 
-    /// <summary>The width the bars of a full line share, in drawing units: the sheet less its two inner margins.</summary>
-    public static double BarsWidthUnits => WidthUnits - (2 * InnerMarginUnits);
-
     /// <summary>The space above and below each line of music, in drawing units (alphaTab's default is 10 each).</summary>
     public const double SystemPadding = 1;
 

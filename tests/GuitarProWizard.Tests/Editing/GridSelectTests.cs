@@ -253,7 +253,7 @@ public class GridSelectTests
         Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)!.Action);
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.SelectAlternating));
         Assert.Equal("Ctrl+Shift+L", EditorKeys.ShortcutOf(EditorAction.SelectAlternating));
-        Assert.Contains("Ctrl+Shift+L  Select with offset: select every Nth beat", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+Shift+L  Select with offset: select every Nth beat", EditorTestParts.KeyListText());
         Assert.DoesNotContain(EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines, item => item.Label.StartsWith("Select Alternating", StringComparison.Ordinal));
         Assert.Equal("Every Nth", started.Text("pattern"));
         Assert.Equal(0, started.Int("offset"));

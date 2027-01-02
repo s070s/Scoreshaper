@@ -211,9 +211,6 @@ public static class TrackRanges
         return after;
     }
 
-    /// <summary>True when the note is outside the range of its track.</summary>
-    public static bool IsOutside(Note note) => !note.IsDead && Of(note.Beat.Voice.Bar.Staff.Track) is { } range && !range.Contains(ComparedPitch(note));
-
     /// <summary>The pitch the range is compared with: the sounding pitch, without the lift of a harmonic (<see cref="HarmonicLift"/>).</summary>
     public static int ComparedPitch(Note note) => (int)note.RealValue - HarmonicLift(note);
 

@@ -73,7 +73,7 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open();
 
-        panel.StepBar(2);
+        screen.Cursor.GoToBar(2);
 
         Assert.Equal(("C", "Major"), (panel.Value(PanelField.Key), panel.Value(PanelField.KeyQuality)));
         Assert.Contains("F#", panel.Choices(PanelField.Key));
@@ -291,7 +291,7 @@ public class EditorSidePanelTests
     public void Repeat_StartWithNoEndAfterIt_AddsTheEndInTheSameStep()
     {
         var (screen, panel) = Open();
-        panel.StepBar(2);
+        screen.Cursor.GoToBar(2);
         var before = EditTestHelper.SavedContent(screen.Score);
 
         var result = panel.Set(PanelField.Repeat, EditorSidePanel.RepeatStart);
@@ -319,32 +319,13 @@ public class EditorSidePanelTests
     public void Tempo_InABarWithoutItsOwnMark_ShowsTheTempoBeforeAndSetsAMarkThere()
     {
         var (screen, panel) = Open();
-        panel.StepBar(1);
+        screen.Cursor.GoToBar(1);
         Assert.Equal("100", panel.Value(PanelField.Tempo));
 
         Assert.True(panel.Set(PanelField.Tempo, "90.5").Success);
 
         Assert.Equal("90.5", panel.Value(PanelField.Tempo));
         Assert.Equal(90.5, screen.Score.MasterBars[1].TempoAutomations[0].Value);
-    }
-
-    [Fact]
-    public void StepBar_MovesTheCursorAndStopsAtTheFirstAndLastBar()
-    {
-        var (screen, panel) = Open();
-        Assert.False(panel.HasPreviousBar);
-
-        panel.StepBar(-1);
-        Assert.Equal(0, screen.Cursor.Bar);
-
-        panel.StepBar(1);
-        panel.StepBar(1);
-        panel.StepBar(1);
-        panel.StepBar(1);
-
-        Assert.Equal(3, screen.Cursor.Bar);
-        Assert.Equal("Bar 4 of 4", panel.BarText);
-        Assert.False(panel.HasNextBar);
     }
 
     [Fact]
@@ -670,7 +651,7 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open();
         Assert.Equal("", panel.Value(PanelField.RepeatPlays));
-        panel.StepBar(1);
+        screen.Cursor.GoToBar(1);
         Assert.Equal("2", panel.Value(PanelField.RepeatPlays));
 
         Assert.True(panel.Set(PanelField.RepeatPlays, "3").Success);
@@ -689,7 +670,7 @@ public class EditorSidePanelTests
     public void Plays_TakesOnly2To99(string text)
     {
         var (screen, panel) = Open();
-        panel.StepBar(1);
+        screen.Cursor.GoToBar(1);
 
         var result = panel.Set(PanelField.RepeatPlays, text);
 
@@ -714,7 +695,7 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open();
         screen.Score.MasterBars[1].RepeatCount = 100;
-        panel.StepBar(1);
+        screen.Cursor.GoToBar(1);
 
         Assert.True(panel.Set(PanelField.RepeatPlays, "100").Success);
 

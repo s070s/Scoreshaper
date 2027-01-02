@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
@@ -23,12 +24,12 @@ public class ClipboardGapTests
     }
 
     [Fact]
-    public void Paste_OfABoxOverNoteRestNote_KeepsTheRest()
+    public void Paste_OfTheNotesOfNoteRestNote_KeepsTheRest()
     {
-        // The box (and the piano roll's copy) takes the notes only, never the rests.
+        // The piano roll's copy takes the notes only, never the rests.
         const string bars = "0.6 r 3.6 r | r r r r |";
         var selection = new Selection();
-        selection.SelectRectangle(TestSongs.FromAlphaTex(Song(bars)), new SelectionRectangle(0, 0, 0, 0, 0, 3, 1, 6));
+        selection.SelectNotes(ScoreFacts.AllNotes(TestSongs.FromAlphaTex(Song(bars))));
 
         ProvePaste(bars, [.. selection.Items], new BeatPosition(0, 0, 1, 0, 0), "0.6 r 3.6 r | 0.6 r 3.6 r |");
     }

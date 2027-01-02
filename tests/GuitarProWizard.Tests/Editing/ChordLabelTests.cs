@@ -61,12 +61,6 @@ public class ChordLabelTests
     }
 
     [Fact]
-    public void TheDefaultLabelIsTheChordName()
-    {
-        Assert.Equal(ChordLabelStyle.ChordName, default);
-    }
-
-    [Fact]
     public void RomanNumerals_FollowTheKey_UseSmallLettersForMinorSounds_AndWriteAccidentalsBefore()
     {
         Assert.Equal("IV", ChordLabel.Roman(Spec("Major", 5), Key("Major", 0), false));

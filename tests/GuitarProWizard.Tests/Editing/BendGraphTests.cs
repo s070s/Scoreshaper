@@ -223,7 +223,6 @@ public class BendGraphTests
         Assert.Equal(4, graph.ValueAt(15), 6);
         Assert.Equal(8, graph.ValueAt(30), 6);
         Assert.Equal(2, graph.ValueAt(52.5), 6);
-        Assert.Equal(8, graph.Peak);
     }
 
     [Fact]
@@ -316,7 +315,7 @@ public class BendGraphTests
         string applied = AssertKeptByASaveAndUndoneByUndo(score, new GuitarBendCommand(Beats(GuitarTrack, 1), GuitarBendSettings.ForCurve(graph.Points)), result => ReadBack(result, 1));
 
         Assert.Equal(curve, applied);
-        Assert.Equal(graph.Peak, GuitarBendSettings.ForCurve(graph.Points).Quarters);
+        Assert.Equal(graph.Points.Max(point => point.Value), GuitarBendSettings.ForCurve(graph.Points).Quarters);
     });
 
     [Fact]

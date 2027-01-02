@@ -48,7 +48,7 @@ public class Stage3TitleFrameTests
     {
         var lines = Draw(TestSongs.FromAlphaTex(FullFrame));
         var line = lines[0];
-        using var bitmap = EditorPage.ToBitmap(line, Scale);
+        using var bitmap = EditorTestParts.Bitmap(line, Scale);
 
         var fields = TitleFields(line);
 
@@ -92,7 +92,7 @@ public class Stage3TitleFrameTests
     {
         var lines = Draw(TestSongs.FromAlphaTex(FullFrame));
         var line = lines[0];
-        using var bitmap = EditorPage.ToBitmap(line, Scale);
+        using var bitmap = EditorTestParts.Bitmap(line, Scale);
         var tuning = Assert.Single(line.Fields, field => field.Kind == FieldKind.Tuning);
 
         Assert.True(InkIn(bitmap, tuning.Box) > 0, "the tuning box covers no drawn text");

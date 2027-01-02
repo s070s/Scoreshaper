@@ -12,7 +12,7 @@ public enum PlayLineStyle
     Bar,
 }
 
-/// <summary>A move of the cursor from the transport buttons: to the first or last bar, the bar before or after, or one beat.</summary>
+/// <summary>A move of the cursor from the transport buttons: to the first bar, the bar before or after, or one beat.</summary>
 public enum PlayStep
 {
     FirstBar,
@@ -20,7 +20,6 @@ public enum PlayStep
     PreviousBeat,
     NextBeat,
     NextBar,
-    LastBar,
 }
 
 /// <summary>
@@ -921,11 +920,8 @@ public sealed class EditorTransport : IDisposable
             case PlayStep.NextBeat:
                 cursor.NextBeat();
                 break;
-            case PlayStep.NextBar:
-                cursor.NextBar();
-                break;
             default:
-                cursor.LastItem();
+                cursor.NextBar();
                 break;
         }
     }
