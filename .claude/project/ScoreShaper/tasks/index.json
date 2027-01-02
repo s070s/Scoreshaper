@@ -20179,7 +20179,7 @@
     {
       "task_id": "SS-QB-C14-C06",
       "execution_order": 1228.695004396,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 4 small accessibility issues: Ticks of the Editor's menus are only pictures: screen readers are not told which lines are on; Two tool settings do not follo…"
@@ -22261,7 +22261,7 @@
     {
       "task_id": "SS-QB6-C13-C02",
       "execution_order": 1228.96760335825,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C14-C06"
@@ -29263,7 +29263,7 @@
     {
       "task_id": "SS-QB15-C14-C08",
       "execution_order": 1229.1668692018181,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C14-C06"

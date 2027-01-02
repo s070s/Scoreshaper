@@ -1,12 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB-C14-C06",
+  "task_id": "SS-QB6-C13-C02",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.695004396,
-    "status": "todo",
+    "execution_order": 1228.96760335825,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [],
+    "depends_on": [
+      "SS-QB-C14-C06"
+    ],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -19,27 +21,27 @@
       "max_attempts": 3,
       "last_attempt_at": null,
       "last_error": null,
-      "resume_note": "Done: menu ticks are icons that read On or Off, ticks by voice control update the preview, Space plays a sound in Add track, the roll's eyes are toggle buttons. Left (R1-U09-010): the lines Snap to grid, Scale lock, Degrees and chord preview in the View menu, Scale lock in the roll's right-click menu, and the test that every button has a command (EditorMenuBar.cs View menu, PianoRollViewModel)."
+      "resume_note": null
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "6f5cc78f",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-22T19:37:10Z",
-      "updated_at": "2027-01-01T02:17:30Z",
-      "completed_at": null
+      "created_at": "2026-12-22T23:47:12Z",
+      "updated_at": "2027-01-02T13:56:18Z",
+      "completed_at": "2027-01-02T13:56:18Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "6f5cc78f"
   },
   "task": {
-    "title": "Fix 4 small accessibility issues: Ticks of the Editor's menus are only pictures: screen readers are not told which lines are on; Two tool settings do not follo…",
-    "objective": "R1-C14-019: Do as the timing lists do: set IsCheckable and IsChecked instead of Icon at the three places in EditorView.xaml.cs, and IsCheckable in PianoRollView.xaml.cs:461 for the lines that can be on or off. The IconMenuItem style already draws the same tick for IsChecked (src/GuitarProWizard.App/App.xaml:658 and :684-686), and IconMenus keeps the icon column for checkable lines. Afterwards check that choosing such a line through UI Automation still runs it (a toggle may set the tick without a Click); if not, keep the icon and set AutomationProperties.ItemStatus to On or Off instead. R1-C14-020: Let WhenTicked take a ToggleButton (the base of both) and use it in both places. R1-C14-023: Play the picked sound also on Space in the list, with the same method, and say so in the list's tooltip. R1-U09-010: Add the four as lines to the roll's part of the View menu, with ticks, so Find a tool finds them too. Make the eye a toggle button, so its state is read. Test: every Focusable=False button of the roll has a command in the tool list.",
+    "title": "Fix R6-G13-009: Snap to grid is missing from the menus and Find a tool, and Scale lock from the right-click menu of an empty place in the roll",
+    "objective": "R6-G13-009: Do it in one change with R1-U09-010, which already gives Scale lock, Degrees, the chord preview and the eyes a line in the View menu and in Find a tool. Tests: the tool list has the snap switch and running it changes the setting once without an undo step; the empty menu has both lines with the right tick.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C14-019, R1-C14-020, R1-C14-023, R1-U09-010)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G13-009)"
     }
   },
   "context": {
@@ -61,39 +63,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/IconText.cs",
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/App.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ToolDialog.Pairs.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ToolDialog.Slots.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/AddTrackWindow.xaml",
-        "purpose": "named in the finding"
-      },
-      {
-        "path": "src/GuitarProWizard.App/AddTrackWindow.xaml.cs",
+        "path": "src/GuitarProWizard.Core/Editing/RollViewTools.cs",
         "purpose": "named in the finding"
       },
       {
@@ -107,19 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R1-C14-019 (low, accessibility): Lines such as Metronome, Fretboard, Split view, Velocity lane or Voice 2 show a tick when they are on. A screen reader reads only the name, so the person cannot tell whether choosing the line will switch it on or off. The lists of the status line have the same fault. Fix: Do as the timing lists do: set IsCheckable and IsChecked instead of Icon at the three places in EditorView.xaml.cs, and IsCheckable in PianoRollView.xaml.cs:461 for the lines that can be on or off. The IconMenuItem style already draws the same tick for IsChecked (src/GuitarProWizard.App/App.xaml:658 and :684-686), and IconMenus keeps the icon column for checkable lines. Afterwards check that choosing such a line through UI Automation still runs it (a toggle may set the tick without a Click); if not, keep the icon and set AutomationProperties.ItemStatus to On or Off instead."
-      },
-      {
-        "id": "FR-002",
-        "description": "R1-C14-020 (low, accessibility): In tools with a list of techniques and notes (keyswitches), and with the row of scale steps, a tick made by voice control or a screen reader does not update the preview line or the rows. The same fault was already fixed for the other tick boxes of the tool windows. Fix: Let WhenTicked take a ToggleButton (the base of both) and use it in both places."
-      },
-      {
-        "id": "FR-003",
-        "description": "R1-C14-023 (low, accessibility): A click on a sound in the list plays it. Moving through the list with the arrow keys plays nothing, and there is no Hear button, so a keyboard user has to choose a sound without hearing it. Fix: Play the picked sound also on Space in the list, with the same method, and say so in the list's tooltip."
-      },
-      {
-        "id": "FR-004",
-        "description": "R1-U09-010 (low, accessibility): Most roll buttons skip the keyboard on purpose, because the same command is in a menu. These four are in no menu and have no key, so a keyboard user cannot switch them. The eye buttons also never say whether a track's notes are shown: that is only a paler picture. Fix: Add the four as lines to the roll's part of the View menu, with ticks, so Find a tool finds them too. Make the eye a toggle button, so its state is read. Test: every Focusable=False button of the roll has a command in the tool list."
+        "description": "R6-G13-009 (low, ux): Both switches were to be in the right-click menu, the Tools menu and Find a tool. Snap to grid is in the right-click menu only; typing 'snap' in Find a tool finds other tools but not the switch. Scale lock is not in the right-click menu. Neither has a key, so someone without a mouse gets to Snap only through the menu key on an empty place. Fix: Do it in one change with R1-U09-010, which already gives Scale lock, Degrees, the chord preview and the eyes a line in the View menu and in Find a tool. Tests: the tool list has the snap switch and running it changes the setting once without an undo step; the empty menu has both lines with the right tick."
       }
     ],
     "non_functional": [],
@@ -128,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R1-C14-019: Do as the timing lists do: set IsCheckable and IsChecked instead of Icon at the three places in EditorView.xaml.cs, and IsCheckable in PianoRollView.xaml.cs:461 for the lines that can be on or off. The IconMenuItem style already draws the same tick for IsChecked (src/GuitarProWizard.App/App.xaml:658 and :684-686), and IconMenus keeps the icon column for checkable lines. Afterwards check that choosing such a line through UI Automation still runs it (a toggle may set the tick without a Click); if not, keep the icon and set AutomationProperties.ItemStatus to On or Off instead. R1-C14-020: Let WhenTicked take a ToggleButton (the base of both) and use it in both places. R1-C14-023: Play the picked sound also on Space in the list, with the same method, and say so in the list's tooltip. R1-U09-010: Add the four as lines to the roll's part of the View menu, with ticks, so Find a tool finds them too. Make the eye a toggle button, so its state is read. Test: every Focusable=False button of the roll has a command in the tool list."
+        "R6-G13-009: Do it in one change with R1-U09-010, which already gives Scale lock, Degrees, the chord preview and the eyes a line in the View menu and in Find a tool. Tests: the tool list has the snap switch and running it changes the setting once without an undo step; the empty menu has both lines with the right tick."
       ],
       "out_of_scope": []
     },
@@ -176,21 +142,14 @@
   },
   "implementation": {
     "guidance": [
-      "Root cause R1-C14-019: The tick is drawn as an icon and nothing else carries the state.",
-      "Root cause R1-C14-020: The helper takes only a CheckBox and was not used in the two other files.",
-      "Root cause R1-C14-023: The preview was tied to the mouse event.",
-      "Root cause R1-U09-010: The buttons were taken out of the Tab order without giving every one of them a menu line.",
-      "Proof R1-C14-019: src/GuitarProWizard.App/EditorView.xaml.cs:768 and :773 set MenuItem.Icon to CheckMarkIcon (:26), and :1126 does it for the status lists; IsCheckable and IsChecked are not set there, and src/GuitarProWizard.App/IconText.cs hides such picture letters from screen readers on purpose. The roll's right-click menu (src/GuitarProWizard.App/PianoRollView.xaml.cs:461) sets IsChecked but not IsCheckable, and WPF tells a screen reader the tick only for a checkable line. The Part list (EditorView.xaml.cs:794) and the timing and metronome lists (:644) do it right.",
-      "Proof R1-C14-020: src/GuitarProWizard.App/ToolDialog.Pairs.cs:75 (box.Click) and src/GuitarProWizard.App/ToolDialog.Slots.cs:145 (button.Click) call OnChanged only on Click. The comment and helper in src/GuitarProWizard.App/ToolDialog.xaml.cs:267-275 (WhenTicked) say that Click misses a tick set through UI Automation.",
-      "Proof R1-C14-023: src/GuitarProWizard.App/AddTrackWindow.xaml:49 sets only PreviewMouseLeftButtonUp to OnLineClick, and src/GuitarProWizard.App/AddTrackWindow.xaml.cs:91-104 is the only place that plays. The Tuning and Chord box windows have Hear buttons.",
-      "Proof R1-U09-010: src/GuitarProWizard.App/PianoRollView.xaml:55 (Scale lock), :77 (Degrees), :156 (chord preview) and :196 (eye) are Focusable=False. A search of src/GuitarProWizard.Core/Editing/EditorMenuBar.cs and EditorTools finds no line for them. The eye's name is always 'Show faint notes of [track]' (:197), and off is only an opacity of 0.3 (:209).",
-      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Do this after SS-QB-C14-C06: this fix stands on it.",
+      "Root cause R6-G13-009: The two switches were made as buttons of the roll and not as tools of the list from which the menus come.",
+      "Proof R6-G13-009: FR-H01 (.claude/project/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md line 854 and the 'where' line below it: 'Piano-roll right-click menu + Tools menu and Find a tool'), FR-I03 (:886, the same) and BR-GA20 (line 35: 'A menu with Paste, Select all, grid step, snap and Scale Lock'). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:640-651 (ShowEmptyMenu) adds Snap to grid and the grid step but no Scale lock. src/GuitarProWizard.Core/Editing/EditorTools.cs and src/GuitarProWizard.Core/Editing/RollViewTools.cs register no tool for the snap switch; the word appears there only for the list of notes outside the scale. The button in src/GuitarProWizard.App/PianoRollView.xaml:43 has Focusable=False. R1-U09-010 already asks for Scale lock in the View menu and Find a tool; it names neither Snap nor the right-click menu.",
+      "Other findings named here: R1-U09-010 = task SS-QB-C14-C06 (Scale lock, Degrees, the Stamp's chord preview and the track eyes of the piano roll can only be clicked).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
       "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R1-U09-010: Also Snap to grid as a line with a tick, so it is in the menu and in Find a tool; and Scale lock as a line with a tick in the right-click menu of an empty place, under Snap to grid, greyed without a chosen scale and on a drum track (R6-G13-009).",
-      "R1-U09-010: (R10-L26-009; goes before the plan where the two differ) Three lines, not four: Scale lock, Degrees and the chord preview (with Snap to grid as in the hint). The eyes get no line: there is one for each track, and the box Show of the track strip does the same by keyboard. The eye becomes a toggle button bound to IsShown one way, still with its command; after each click read the bound value again (UpdateTarget), because the button flips itself and the active track always stays shown. The test leaves out, by name, the eye and the track name of the track list and the buttons of the side tool bar. Live look: a click on the eye of the active track leaves it on.",
-      "R1-C14-019: (R14-Q19-002) The check whether a line still runs when UI Automation sets its tick is also needed for the two menus that are checkable already and listen to Click only: BuildChoiceMenu and FillPartLines in src/GuitarProWizard.App/EditorView.xaml.cs."
+      "R6-G13-009: (R13-P25-001; goes before the plan where the two differ) SS-QB-C14-C06 has built this already, for Snap to grid and for Scale lock. Compare the code with this text, repair only a difference, and add the tests named here that are missing. They may be green at once; that is right here."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -206,45 +165,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
+        "FR-001"
       ],
-      "description": "R1-C14-019 no longer happens. How to see it: With Narrator on, open View and move to Fretboard: Narrator says 'Fretboard' whether it is ticked or not. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C14-020 no longer happens. How to see it: Say 'click Palm mute' with Windows voice access in the Keyswitch tool and look at the preview line. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-003",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-C14-023 no longer happens. How to see it: Track > Add track, press the Down key in the list: silence. Click the same line: it sounds. A test pins the fixed behaviour where the Core library holds it.",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-004",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003",
-        "FR-004"
-      ],
-      "description": "R1-U09-010 no longer happens. How to see it: Show the piano roll with a scale lit and look for Scale lock and Degrees in the menus and with Ctrl+Q. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R6-G13-009 no longer happens. How to see it: Show the piano roll and press Ctrl+Q, type 'snap to grid': no such line. Right-click an empty place: Snap to grid is there, Scale lock is not. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
