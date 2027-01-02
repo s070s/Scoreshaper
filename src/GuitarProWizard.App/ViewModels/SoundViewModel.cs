@@ -16,11 +16,10 @@ public sealed partial class SoundViewModel : ObservableObject
 {
     public const string BuiltInBankName = "ScoreShaper's own sound bank (GeneralUser GS)";
 
-    private const string CheckingSentence = "Checking the sound bank…";
-
     private readonly Func<SoundSettings> settingsOf;
     private readonly Action saveSettings;
     private readonly SoundBankChoice bankChoice;
+    private readonly SoundPageLine line = new();
 
     public SoundViewModel(Func<SoundSettings> settingsOf, Action saveSettings)
     {
@@ -50,6 +49,8 @@ public sealed partial class SoundViewModel : ObservableObject
             settingsOf().Engine = engine;
             saveSettings();
             SoundDevice.ChoiceChanged();
+            line.SoundSwitched();
+            Message = line.Text;
             OnPropertyChanged();
             OnPropertyChanged(nameof(BankText));
         }
@@ -72,6 +73,8 @@ public sealed partial class SoundViewModel : ObservableObject
     /// <summary>The page came on screen: it shows what the settings say now.</summary>
     public void ShowChoice()
     {
+        line.PageShown();
+        Message = line.Text;
         OnPropertyChanged(nameof(EngineIndex));
         OnPropertyChanged(nameof(BankText));
         OnPropertyChanged(nameof(CanUseBuiltIn));
@@ -81,7 +84,7 @@ public sealed partial class SoundViewModel : ObservableObject
     public void ShowReset()
     {
         bankChoice.DropCheck();
-        Message = "";
+        line.Clear();
         ShowChoice();
     }
 
@@ -93,20 +96,25 @@ public sealed partial class SoundViewModel : ObservableObject
             return;
         }
 
-        Message = CheckingSentence;
+        line.BankIsChecked();
+        Message = line.Text;
         if (await bankChoice.Choose(path) is { } sentence)
         {
-            ShowChoice();
-            Message = sentence;
+            ShowAnswer(sentence);
         }
     }
 
     [RelayCommand]
     private void UseBuiltInBank()
     {
-        string sentence = bankChoice.UseBuiltIn();
+        ShowAnswer(bankChoice.UseBuiltIn());
+    }
+
+    private void ShowAnswer(string sentence)
+    {
         ShowChoice();
-        Message = sentence;
+        line.BankAnswered(sentence);
+        Message = line.Text;
     }
 
     private static string NameOfFile(string bankPath)
@@ -118,6 +126,10 @@ public sealed partial class SoundViewModel : ObservableObject
     /// <summary>A sentence from the sound (any thread): the page shows it, so a problem is read where the choice is made.</summary>
     private void ShowNotice(string sentence)
     {
-        Application.Current?.Dispatcher.BeginInvoke(() => Message = BankLoads.MessageAfter(Message, sentence, SampledSound.LoadingSentence));
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            line.SoundSaid(sentence, SampledSound.LoadingSentence);
+            Message = line.Text;
+        });
     }
 }
