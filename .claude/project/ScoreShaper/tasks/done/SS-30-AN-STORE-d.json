@@ -1,20 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-COUNT",
+  "task_id": "SS-30-AN-STORE-d",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253,
-    "status": "todo",
+    "execution_order": 1252.8057142857142,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-COUNT-a",
-      "SS-30-AN-COUNT-b",
-      "SS-30-AN-COUNT-c",
-      "SS-30-AN-COUNT-d",
-      "SS-30-AN-COUNT-e",
-      "SS-30-AN-COUNT-f",
-      "SS-30-AN-COUNT-g"
+      "SS-30-AN-STORE-b"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -32,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "4f7413ab",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-26T14:50:31Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:50:27Z",
+      "updated_at": "2027-01-02T17:22:53Z",
+      "completed_at": "2027-01-02T17:22:53Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "4f7413ab"
   },
   "task": {
-    "title": "3.0 Analyzer: counts with up to three rules",
-    "objective": "Count any one to three properties together over a bar range, track, song or folder, also with the note before or after.",
+    "title": "3.0 Analyzer: results on disk for very large folders - older versions and damage",
+    "objective": "Start empty when the version differs, and throw damaged parts away without a crash.",
     "source": {
-      "type": "user_request",
-      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2"
+      "type": "technical_design",
+      "reference": "split from SS-30-AN-STORE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
     }
   },
   "context": {
@@ -75,15 +69,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Counted by notes or sounding time; quantity, percentage, ratio, per second, per bar; top or bottom N; only-where filters."
-      },
-      {
-        "id": "FR-002",
-        "description": "Number properties can be grouped (tempo by 10, loudness by dynamic mark)."
-      },
-      {
-        "id": "FR-003",
-        "description": "Folder results are added up from the stored results of the files."
+        "description": "Start empty when the version differs, and throw damaged parts away without a crash."
       }
     ],
     "non_functional": [],
@@ -92,9 +78,15 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Count any one to three properties together over a bar range, track, song or folder, also with the note before or after."
+        "Start empty when the version differs, and throw damaged parts away without a crash."
       ],
-      "out_of_scope": []
+      "out_of_scope": [
+        "Own subtask: a table as bytes",
+        "Own subtask: data files and index",
+        "Own subtask: new, changed and moved files",
+        "Own subtask: size and empty in the settings",
+        "Own subtask: 100,000 songs"
+      ]
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -140,10 +132,11 @@
   },
   "implementation": {
     "guidance": [
-      "Read section 1 (rules) and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
-      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
-      "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
-      "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest)."
+      "Part of SS-30-AN-STORE (results on disk for very large folders). Read section 1 and section 5.1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Only one process writes: a lock file; a second one reads and keeps its new results in memory.",
+      "Shared design: AnalysisStore.Open(folder), TryGet(SongStamp, StoreKind) gives bytes, Put(SongStamp, StoreKind, bytes), Empty(), Size. SongStamp(Path, Size, ModifiedUtc, Checksum).",
+      "Shared design: On disk: data files up to 256 MB that are only added to, and one index file. The index is written after the data; what the index does not name does not exist. Folder: %LocalAppData%/ScoreShaper/analysis.",
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -159,21 +152,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003"
+        "FR-001"
       ],
-      "description": "Hand-counted small songs give the same numbers for one, two and three rules and for 'followed by'",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003"
-      ],
-      "description": "A three-rule table over 20,000 notes takes at most 0.1 s, or the measured value is recorded with the reason",
+      "description": "Cut-off and garbage files give an empty or shorter store and one line in the log",
       "verification_method": "automated_test"
     }
   ],
@@ -185,8 +166,8 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CountTableTests\"",
-        "purpose": "tests of this task (name the new test class like this)",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AnalysisStoreTests\"",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],

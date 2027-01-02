@@ -1,14 +1,20 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STORE-c",
+  "task_id": "SS-30-AN-COUNT",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.7942857142857,
-    "status": "todo",
+    "execution_order": 1253,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-STORE-b"
+      "SS-30-AN-COUNT-a",
+      "SS-30-AN-COUNT-b",
+      "SS-30-AN-COUNT-c",
+      "SS-30-AN-COUNT-d",
+      "SS-30-AN-COUNT-e",
+      "SS-30-AN-COUNT-f",
+      "SS-30-AN-COUNT-g"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +32,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "4f7413ab",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:50:27Z",
-      "updated_at": "2026-12-26T14:50:27Z",
-      "completed_at": null
+      "created_at": "2026-12-26T13:27:49Z",
+      "updated_at": "2027-01-02T17:22:57Z",
+      "completed_at": "2027-01-02T17:22:57Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "4f7413ab"
   },
   "task": {
-    "title": "3.0 Analyzer: results on disk for very large folders - new, changed and moved files",
-    "objective": "Decide for a song file whether its stored result still counts.",
+    "title": "3.0 Analyzer: counts with up to three rules",
+    "objective": "Count any one to three properties together over a bar range, track, song or folder, also with the note before or after.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-AN-STORE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2"
     }
   },
   "context": {
@@ -62,23 +68,22 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [
-      {
-        "path": "src/GuitarProWizard.Core/Library/FileSum.cs",
-        "purpose": "checksum"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/FileStamp.cs",
-        "purpose": "size and date"
-      }
-    ],
+    "relevant_files": [],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Decide for a song file whether its stored result still counts."
+        "description": "Counted by notes or sounding time; quantity, percentage, ratio, per second, per bar; top or bottom N; only-where filters."
+      },
+      {
+        "id": "FR-002",
+        "description": "Number properties can be grouped (tempo by 10, loudness by dynamic mark)."
+      },
+      {
+        "id": "FR-003",
+        "description": "Folder results are added up from the stored results of the files."
       }
     ],
     "non_functional": [],
@@ -87,15 +92,9 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Decide for a song file whether its stored result still counts."
+        "Count any one to three properties together over a bar range, track, song or folder, also with the note before or after."
       ],
-      "out_of_scope": [
-        "Own subtask: a table as bytes",
-        "Own subtask: data files and index",
-        "Own subtask: older versions and damage",
-        "Own subtask: size and empty in the settings",
-        "Own subtask: 100,000 songs"
-      ]
+      "out_of_scope": []
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -141,11 +140,10 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-AN-STORE (results on disk for very large folders). Read section 1 and section 5.1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Same path, size and date: valid without reading. Otherwise the checksum is worked out: known checksum: valid, path updated; unknown: new.",
-      "Shared design: AnalysisStore.Open(folder), TryGet(SongStamp, StoreKind) gives bytes, Put(SongStamp, StoreKind, bytes), Empty(), Size. SongStamp(Path, Size, ModifiedUtc, Checksum).",
-      "Shared design: On disk: data files up to 256 MB that are only added to, and one index file. The index is written after the data; what the index does not name does not exist. Folder: %LocalAppData%/ScoreShaper/analysis.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Read section 1 (rules) and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
+      "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest)."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -161,9 +159,21 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003"
       ],
-      "description": "Tests: unchanged, touched, changed, moved, renamed, copied",
+      "description": "Hand-counted small songs give the same numbers for one, two and three rules and for 'followed by'",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "A three-rule table over 20,000 notes takes at most 0.1 s, or the measured value is recorded with the reason",
       "verification_method": "automated_test"
     }
   ],
@@ -175,8 +185,8 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AnalysisStoreTests\"",
-        "purpose": "tests of this task; add the cases of this subtask to that test class",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CountTableTests\"",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],

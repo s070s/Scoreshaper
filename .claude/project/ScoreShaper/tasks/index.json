@@ -39717,7 +39717,7 @@
     {
       "task_id": "SS-30-AN-STORE-a",
       "execution_order": 1252.7714285714285,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE"
@@ -39727,7 +39727,7 @@
     {
       "task_id": "SS-30-AN-STORE-b",
       "execution_order": 1252.7828571428572,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39738,7 +39738,7 @@
     {
       "task_id": "SS-30-AN-STORE-c",
       "execution_order": 1252.7942857142857,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39749,7 +39749,7 @@
     {
       "task_id": "SS-30-AN-STORE-d",
       "execution_order": 1252.8057142857142,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39760,7 +39760,7 @@
     {
       "task_id": "SS-30-AN-STORE-e",
       "execution_order": 1252.8171428571427,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39771,7 +39771,7 @@
     {
       "task_id": "SS-30-AN-STORE-f",
       "execution_order": 1252.8285714285714,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39783,7 +39783,7 @@
     {
       "task_id": "SS-30-AN-STORE",
       "execution_order": 1252.84,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39910,7 +39910,7 @@
     {
       "task_id": "SS-30-AN-COUNT-f",
       "execution_order": 1252.98,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",
@@ -39934,7 +39934,7 @@
     {
       "task_id": "SS-30-AN-COUNT",
       "execution_order": 1253,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-TABLE",

@@ -1,14 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STORE-d",
+  "task_id": "SS-30-AN-COUNT-f",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.8057142857142,
-    "status": "todo",
+    "execution_order": 1252.98,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-STORE-b"
+      "SS-30-AN-COUNT-b",
+      "SS-30-AN-COUNT-c",
+      "SS-30-AN-COUNT-d"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "4f7413ab",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:50:27Z",
-      "updated_at": "2026-12-26T14:50:27Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:50:31Z",
+      "updated_at": "2027-01-02T17:22:56Z",
+      "completed_at": "2027-01-02T17:22:56Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "4f7413ab"
   },
   "task": {
-    "title": "3.0 Analyzer: results on disk for very large folders - older versions and damage",
-    "objective": "Start empty when the version differs, and throw damaged parts away without a crash.",
+    "title": "3.0 Analyzer: counts with up to three rules - a whole folder",
+    "objective": "Add up the counts of many stored songs.",
     "source": {
       "type": "technical_design",
-      "reference": "split from SS-30-AN-STORE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
+      "reference": "split from SS-30-AN-COUNT (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2)"
     }
   },
   "context": {
@@ -69,7 +71,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Start empty when the version differs, and throw damaged parts away without a crash."
+        "description": "Add up the counts of many stored songs."
       }
     ],
     "non_functional": [],
@@ -78,14 +80,15 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Start empty when the version differs, and throw damaged parts away without a crash."
+        "Add up the counts of many stored songs."
       ],
       "out_of_scope": [
-        "Own subtask: a table as bytes",
-        "Own subtask: data files and index",
-        "Own subtask: new, changed and moved files",
-        "Own subtask: size and empty in the settings",
-        "Own subtask: 100,000 songs"
+        "Own subtask: count one to three rules",
+        "Own subtask: group number values",
+        "Own subtask: the note before and after",
+        "Own subtask: filters and scope",
+        "Own subtask: measures and order",
+        "Own subtask: speed"
       ]
     },
     "technical": [
@@ -132,10 +135,10 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-AN-STORE (results on disk for very large folders). Read section 1 and section 5.1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Only one process writes: a lock file; a second one reads and keeps its new results in memory.",
-      "Shared design: AnalysisStore.Open(folder), TryGet(SongStamp, StoreKind) gives bytes, Put(SongStamp, StoreKind, bytes), Empty(), Size. SongStamp(Path, Size, ModifiedUtc, Checksum).",
-      "Shared design: On disk: data files up to 256 MB that are only added to, and one index file. The index is written after the data; what the index does not name does not exist. Folder: %LocalAppData%/ScoreShaper/analysis.",
+      "Part of SS-30-AN-COUNT (counts with up to three rules). Read section 1 and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Count each song by itself and add; the answer to a request is kept in the store under the request's text.",
+      "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
+      "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest).",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
@@ -154,7 +157,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Cut-off and garbage files give an empty or shorter store and one line in the log",
+      "description": "The folder result equals the sum of the songs, whatever the order",
       "verification_method": "automated_test"
     }
   ],
@@ -166,7 +169,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AnalysisStoreTests\"",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CountTableTests\"",
         "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }

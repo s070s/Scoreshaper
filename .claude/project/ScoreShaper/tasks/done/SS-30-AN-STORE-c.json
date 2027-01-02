@@ -1,13 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-STORE-a",
+  "task_id": "SS-30-AN-STORE-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.7714285714285,
-    "status": "todo",
+    "execution_order": 1252.7942857142857,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-AN-TABLE"
+      "SS-30-AN-TABLE",
+      "SS-30-AN-STORE-b"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "4f7413ab",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:50:27Z",
-      "updated_at": "2026-12-26T14:50:27Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T17:22:52Z",
+      "completed_at": "2027-01-02T17:22:52Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "4f7413ab"
   },
   "task": {
-    "title": "3.0 Analyzer: results on disk for very large folders - a table as bytes",
-    "objective": "Write and read a NoteTable as a small block with a version number and a checksum.",
+    "title": "3.0 Analyzer: results on disk for very large folders - new, changed and moved files",
+    "objective": "Decide for a song file whether its stored result still counts.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-AN-STORE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
@@ -63,8 +64,12 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Analyzer/NoteTableFile.cs",
-        "purpose": "create"
+        "path": "src/GuitarProWizard.Core/Library/FileSum.cs",
+        "purpose": "checksum"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FileStamp.cs",
+        "purpose": "size and date"
       }
     ],
     "existing_components": []
@@ -73,7 +78,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Write and read a NoteTable as a small block with a version number and a checksum."
+        "description": "Decide for a song file whether its stored result still counts."
       }
     ],
     "non_functional": [],
@@ -82,11 +87,11 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Write and read a NoteTable as a small block with a version number and a checksum."
+        "Decide for a song file whether its stored result still counts."
       ],
       "out_of_scope": [
+        "Own subtask: a table as bytes",
         "Own subtask: data files and index",
-        "Own subtask: new, changed and moved files",
         "Own subtask: older versions and damage",
         "Own subtask: size and empty in the settings",
         "Own subtask: 100,000 songs"
@@ -137,7 +142,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-AN-STORE (results on disk for very large folders). Read section 1 and section 5.1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Each column as differences to the row before, in 7-bit groups; no compression package.",
+      "Same path, size and date: valid without reading. Otherwise the checksum is worked out: known checksum: valid, path updated; unknown: new.",
       "Shared design: AnalysisStore.Open(folder), TryGet(SongStamp, StoreKind) gives bytes, Put(SongStamp, StoreKind, bytes), Empty(), Size. SongStamp(Path, Size, ModifiedUtc, Checksum).",
       "Shared design: On disk: data files up to 256 MB that are only added to, and one index file. The index is written after the data; what the index does not name does not exist. Folder: %LocalAppData%/ScoreShaper/analysis.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
@@ -158,15 +163,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Read equals written for the test songs and an empty table",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001"
-      ],
-      "description": "A changed byte is noticed",
+      "description": "Tests: unchanged, touched, changed, moved, renamed, copied",
       "verification_method": "automated_test"
     }
   ],

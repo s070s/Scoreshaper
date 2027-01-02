@@ -1,16 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-COUNT-f",
+  "task_id": "SS-30-AN-STORE-e",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1252.98,
-    "status": "todo",
+    "execution_order": 1252.8171428571427,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-TABLE",
-      "SS-30-AN-COUNT-b",
-      "SS-30-AN-COUNT-c",
-      "SS-30-AN-COUNT-d"
+      "SS-30-AN-STORE-b"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "4f7413ab",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:50:31Z",
-      "updated_at": "2026-12-26T14:50:31Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:50:27Z",
+      "updated_at": "2027-01-02T17:22:53Z",
+      "completed_at": "2027-01-02T17:22:53Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "4f7413ab"
   },
   "task": {
-    "title": "3.0 Analyzer: counts with up to three rules - a whole folder",
-    "objective": "Add up the counts of many stored songs.",
+    "title": "3.0 Analyzer: results on disk for very large folders - size and empty in the settings",
+    "objective": "Show the size of the store and a button that empties it.",
     "source": {
       "type": "technical_design",
-      "reference": "split from SS-30-AN-COUNT (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.2)"
+      "reference": "split from SS-30-AN-STORE (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.1)"
     }
   },
   "context": {
@@ -64,14 +62,19 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs",
+        "purpose": "library settings"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Add up the counts of many stored songs."
+        "description": "Show the size of the store and a button that empties it."
       }
     ],
     "non_functional": [],
@@ -80,15 +83,14 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Add up the counts of many stored songs."
+        "Show the size of the store and a button that empties it."
       ],
       "out_of_scope": [
-        "Own subtask: count one to three rules",
-        "Own subtask: group number values",
-        "Own subtask: the note before and after",
-        "Own subtask: filters and scope",
-        "Own subtask: measures and order",
-        "Own subtask: speed"
+        "Own subtask: a table as bytes",
+        "Own subtask: data files and index",
+        "Own subtask: new, changed and moved files",
+        "Own subtask: older versions and damage",
+        "Own subtask: 100,000 songs"
       ]
     },
     "technical": [
@@ -135,10 +137,9 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-AN-COUNT (counts with up to three rules). Read section 1 and section 5.2 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Count each song by itself and add; the answer to a request is kept in the store under the request's text.",
-      "Shared design: CountRule(NoteProperty Property, int NoteOffset, CountGrouping Grouping): offset -1, 0, 1 for the note before, itself, after, in the same track. CountRequest(Rules (1 to 3), Filters, Scope, CountBy { Notes, SoundingTime }).",
-      "Shared design: CountTable: rows CountRow(int[] Values, long Notes, long Ticks) and Totals. CountEngine.Count(NoteTable, CountRequest).",
+      "Part of SS-30-AN-STORE (results on disk for very large folders). Read section 1 and section 5.1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Shared design: AnalysisStore.Open(folder), TryGet(SongStamp, StoreKind) gives bytes, Put(SongStamp, StoreKind, bytes), Empty(), Size. SongStamp(Path, Size, ModifiedUtc, Checksum).",
+      "Shared design: On disk: data files up to 256 MB that are only added to, and one index file. The index is written after the data; what the index does not name does not exist. Folder: %LocalAppData%/ScoreShaper/analysis.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
@@ -157,7 +158,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "The folder result equals the sum of the songs, whatever the order",
+      "description": "Emptying while an analysis runs is refused with a sentence",
       "verification_method": "automated_test"
     }
   ],
@@ -169,7 +170,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CountTableTests\"",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AnalysisStoreTests\"",
         "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
