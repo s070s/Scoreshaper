@@ -29,6 +29,8 @@ public sealed class SongCheckWindowState
 {
     private readonly EditorScreen screen;
     private readonly bool onlyBarLengths;
+    private int wrongCount;
+    private int unusualCount;
 
     public SongCheckWindowState(EditorScreen screen, bool onlyBarLengths = false)
     {
@@ -40,8 +42,8 @@ public sealed class SongCheckWindowState
     /// <summary>The first <see cref="SongCheck.MostLines"/> problems, in the order of <see cref="SongCheckKind"/>, then song order.</summary>
     public IReadOnlyList<SongCheckRow> Rows { get; private set; } = [];
 
-    /// <summary>How many problems the song has, also those that are not listed.</summary>
-    public int Total { get; private set; }
+    /// <summary>How many lines there are, also those that are not listed.</summary>
+    public int Total => wrongCount + unusualCount;
 
     /// <summary>True when some listed bar length can be fixed (the Fix all button works).</summary>
     public bool CanFix { get; private set; }
@@ -53,13 +55,10 @@ public sealed class SongCheckWindowState
         {
             string name = onlyBarLengths ? "Song check, bar lengths only" : "Song check";
             string otherFaults = onlyBarLengths ? $" {EditorMenuBar.CheckSongLine} looks for other faults." : "";
-            return Total switch
-            {
-                0 => $"{name}: no problems found.{otherFaults}",
-                > SongCheck.MostLines => $"{name}: {Total} problems. Showing the first {SongCheck.MostLines}.",
-                1 => $"{name}: 1 problem.",
-                _ => $"{name}: {Total} problems.",
-            };
+            string problems = wrongCount == 0 ? "no problems found" : Counts.Of(wrongCount, "problem");
+            string unusual = unusualCount == 0 ? "" : $", {Counts.Of(unusualCount, "unusual place")}";
+            string listed = Total > SongCheck.MostLines ? $" Showing the first {SongCheck.MostLines}." : "";
+            return $"{name}: {problems}{unusual}.{listed}{(Total == 0 ? otherFaults : "")}";
         }
     }
 
@@ -97,7 +96,8 @@ public sealed class SongCheckWindowState
     public void Refresh()
     {
         var problems = onlyBarLengths ? SongCheck.BarLengths(screen.Score) : SongCheck.Run(screen.Score);
-        Total = problems.Count;
+        wrongCount = problems.Count(problem => problem.IsWrong);
+        unusualCount = problems.Count - wrongCount;
         CanFix = problems.Any(problem => problem.IsFixable);
         var names = ShownTrackNames.Of(screen.Score);
         Rows = [.. problems.Take(SongCheck.MostLines).Select(problem => new SongCheckRow(problem, names[problem.TrackIndex]))];

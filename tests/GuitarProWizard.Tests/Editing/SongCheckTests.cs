@@ -345,7 +345,7 @@ public sealed class SongCheckTests
         var names = Enum.GetValues<SongCheckKind>().Select(SongCheck.NameOf).ToList();
 
         Assert.Equal(names.Count, names.Distinct().Count());
-        Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range", "Two frets on one string"], names);
+        Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range", "Two frets on one string", "Empty track", "Unusual: loudness", "Unusual: far note"], names);
         Assert.Empty(KindsOf(TestSongs.FromAlphaTex(Clean)));
     }
 

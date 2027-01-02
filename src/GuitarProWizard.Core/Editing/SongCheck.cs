@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Analyzer;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -17,6 +18,11 @@ public enum SongCheckKind
     OverlappingNotes,
     OutOfRange,
     TwoFretsOnOneString,
+    EmptyTrack,
+
+    // The kinds from here on are unusual, not wrong.
+    LoudnessJump,
+    FarNote,
 }
 
 /// <summary>
@@ -29,7 +35,10 @@ public sealed record SongCheckProblem(
     /// <summary>The words of the kind, as the list names it.</summary>
     public string KindName => SongCheck.NameOf(Kind);
 
-    /// <summary>The beat's place in its voice; -1 for a bar length, which is about the whole voice.</summary>
+    /// <summary>False for a place that is only unusual and can be meant that way.</summary>
+    public bool IsWrong => Kind < SongCheckKind.LoudnessJump;
+
+    /// <summary>The beat's place in its voice; -1 for a line about a whole bar or track.</summary>
     public int BeatIndex { get; init; } = -1;
 
     /// <summary>The beat's number as the status line counts it.</summary>
@@ -51,7 +60,8 @@ public sealed record SongCheckProblem(
 /// The Song check (Check menu): every problem of the opened song in one list that names its kind. It only reads the song. Bar lengths: a voice that does not fill
 /// its time signature, except a short first bar (a pickup), a short bar that ends a repeat, and a voice with empty space (<see cref="BarRules.HasEmptySpace"/>),
 /// which is valid. The other kinds: a tuplet that is not complete, a hammer-on that does not go to a higher fret of the same string, a fret above the
-/// track's highest fret, notes of the same pitch that sound at once in one staff, and notes outside the track's range (the red notes).
+/// track's highest fret, notes of the same pitch that sound at once in one staff, notes outside the track's range (the red notes), and a track without a note.
+/// Places that are only unusual (<see cref="SongProblems"/>) come last.
 /// </summary>
 public static class SongCheck
 {
@@ -69,10 +79,13 @@ public static class SongCheck
         SongCheckKind.HighFret => "Fret too high",
         SongCheckKind.OverlappingNotes => "Overlapping notes",
         SongCheckKind.TwoFretsOnOneString => "Two frets on one string",
+        SongCheckKind.EmptyTrack => "Empty track",
+        SongCheckKind.LoudnessJump => "Unusual: loudness",
+        SongCheckKind.FarNote => "Unusual: far note",
         _ => "Out of range",
     };
 
-    /// <summary>Every problem of every kind, kind by kind.</summary>
+    /// <summary>Every problem of every kind, kind by kind, and after them what is only unusual.</summary>
     public static List<SongCheckProblem> Run(Score score) =>
     [
         .. BarLengths(score),
@@ -82,6 +95,8 @@ public static class SongCheck
         .. OverlappingNotes(score),
         .. OutOfRange(score),
         .. TwoFretsOnOneString(score),
+        .. EmptyTracks(score),
+        .. SongProblems.Unusual(NoteTable.Read(score)),
     ];
 
     /// <summary>The voices that do not fill their bar and are not allowed to (pickup, repeat end, empty space).</summary>
@@ -347,11 +362,20 @@ public static class SongCheck
 
     // ----- Notes outside the track's range: the red notes -----
 
-    private static List<SongCheckProblem> OutOfRange(Score score)
+    internal static List<SongCheckProblem> OutOfRange(Score score)
     {
         var names = ShownTrackNames.Of(score);
         return [.. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
             $"{KeySpelling.NameWithOctave((int)note.RealValue, note.Beat.Voice.Bar)} is outside the range of {names[(int)note.Beat.Voice.Bar.Staff.Track.Index]} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note))];
+    }
+
+    /// <summary>The tracks without a note in a song that has notes: a new song is no fault.</summary>
+    internal static List<SongCheckProblem> EmptyTracks(Score score)
+    {
+        var empty = score.Tracks.Where(track => !track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Any(beat => beat.Notes.Count > 0)).ToList();
+        return empty.Count == score.Tracks.Count
+            ? []
+            : [.. empty.Select(track => new SongCheckProblem(SongCheckKind.EmptyTrack, (int)track.Index, 0, 0, 0, "the track has no notes"))];
     }
 
     private static IEnumerable<Note> AllNotes(Score score) =>
