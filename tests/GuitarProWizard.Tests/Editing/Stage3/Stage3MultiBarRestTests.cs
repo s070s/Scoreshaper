@@ -251,6 +251,76 @@ public class Stage3MultiBarRestTests
         Assert.Equal("", screen.History.UndoText);
     }
 
+    private static string Times(string bar, int count) => string.Concat(Enumerable.Repeat(bar + " ", count));
+
+    // Each part is bars with notes and then empty bars; the song ends with one more bar with notes.
+    private static Score LongRests(params (int Full, int Empty)[] parts) =>
+        Song($"\\title \"T\" . \\track \"G\" {string.Concat(parts.Select(part => Times(FullBar, part.Full) + Times(EmptyBar, part.Empty)))}{FullBar}");
+
+    [Fact]
+    public void TheWindow_CountsAJoinedRestAsOneBar()
+    {
+        var score = LongRests((1, 50), (1, 20), (6, 30));
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, openMultiBarRestAt: () => 0);
+
+        Assert.Equal(score.MasterBars.Count - 1, page.DrawWindow(0)[^1].LastBar);
+        Assert.Equal(score.MasterBars.Count - 1, page.ProbeLines(0)[^1].Last);
+    }
+
+    [Theory]
+    [InlineData(38, 54)]
+    [InlineData(39, 53)]
+    [InlineData(40, 39)]
+    public void TheWindow_NeverEndsInsideAJoinedRest(int barsBefore, int lastBar)
+    {
+        // 40 boxes: the bars with notes, the rest as one and, when there is room, the bar after it.
+        var score = LongRests((barsBefore, 54 - barsBefore), (20, 0));
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, openMultiBarRestAt: () => 0);
+
+        Assert.Equal(lastBar, page.DrawWindow(0)[^1].LastBar);
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(48)]
+    public void TheRestUnderTheCursor_CountsWithAllItsBars_AndStaysOpenInEveryWindow(int cursorBar)
+    {
+        var score = LongRests((1, 50), (10, 0));
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, openMultiBarRestAt: () => cursorBar);
+
+        foreach (int first in new[] { 0, 10 })
+        {
+            var lines = page.DrawWindow(first);
+
+            Assert.Equal(first + EditorPage.MostBarsPerStep - 1, lines[^1].LastBar);
+            Assert.Equal(EditorPage.MostBarsPerStep, lines.Sum(line => line.Bars.Count));
+        }
+    }
+
+    [Theory]
+    [InlineData(EditorLayout.Page)]
+    [InlineData(EditorLayout.HorizontalLine)]
+    public void WhenTheCursorLeavesALongRest_ThePageStartsWithTheWholeRest_AndScrollsPastIt(EditorLayout layout)
+    {
+        var screen = new EditorScreen(new EditorSong(LongRests((3, 90), (30, 0)), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 400, 1);
+        screen.SetLayout(layout);
+        screen.SetMultiBarRests(true);
+        screen.Cursor.GoToBar(50);
+        screen.Draw().Dispose();
+        screen.ScrollToBar(60);
+        screen.Draw().Dispose();
+        Assert.InRange(screen.FirstBar, 4, 60);
+
+        screen.Cursor.GoToBar(0);
+        screen.Draw().Dispose();
+        Assert.Equal(3, screen.FirstBar);
+
+        screen.ScrollToBar(screen.FirstBar + 1);
+        screen.Draw().Dispose();
+        Assert.True(screen.FirstBar > 92, $"bar {screen.FirstBar}");
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

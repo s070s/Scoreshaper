@@ -149,14 +149,18 @@ public sealed class EditorPage : IDisposable
     /// <summary>Tells the page that a bar changed, so the line holding it is drawn again.</summary>
     public void MarkChanged(int bar) => changedBars.Add(bar);
 
+    /// <summary>The multi-bar rest drawn as one number that holds this bar, by its first and last bar; null when the bar is drawn on its own.</summary>
+    public (int First, int Last)? JoinedRestAt(int bar) => JoinsRests && RestAt(bar) is { } rest && rest != OpenRest() ? rest : null;
+
     /// <summary>
     /// Draws the window of bars. Every line is the one just drawn, except the first: its fresh picture knows nothing of the line before it
     /// (a tie from there is cut off), so its kept picture stays while it shows the same, unchanged bars.
     /// </summary>
+    /// <param name="barCount">How many bars as they are drawn: a multi-bar rest counts as one. 0 for <see cref="BarsPerStep"/>.</param>
     public IReadOnlyList<EditorLine> DrawWindow(int firstBar, int barCount = 0)
     {
         int start = Math.Clamp(firstBar, 0, score.MasterBars.Count - 1);
-        int count = Math.Min(barCount > 0 ? barCount : BarsPerStep, score.MasterBars.Count - start);
+        int count = BarsOfWindow(start, barCount > 0 ? barCount : BarsPerStep);
         var drawn = Render(start, count, BarsPerRow());
         if (drawn.Count > 0)
         {
@@ -174,7 +178,7 @@ public sealed class EditorPage : IDisposable
     /// <summary>The first and last bar of every line a window drawn from this bar has; nothing is kept. The first line starts at the given bar, so the bar must be a start of a line for the answer to be the song's own line breaks.</summary>
     public List<(int First, int Last)> ProbeLines(int firstBar)
     {
-        int count = Math.Min(BarsPerStep, score.MasterBars.Count - firstBar);
+        int count = BarsOfWindow(firstBar, BarsPerStep);
         var probed = Render(firstBar, count, BarsPerRow());
         probed.ForEach(line => line.Picture.Dispose());
         return probed.Select(line => (line.FirstBar, line.LastBar)).ToList();
@@ -258,6 +262,39 @@ public sealed class EditorPage : IDisposable
         TitleFrame.Show(settings, true);
         return settings;
     }
+
+    private bool JoinsRests => openMultiBarRestAt is not null && SimileRests.CanCountAsMusic;
+
+    /// <summary>
+    /// The bars of the song that a window of this many drawn bars takes: a multi-bar rest counts as one and is never cut, so its number is right. The rest
+    /// under the cursor is drawn bar by bar and counts so.
+    /// </summary>
+    private int BarsOfWindow(int firstBar, int drawnBars)
+    {
+        int barCount = score.MasterBars.Count;
+        if (!JoinsRests)
+        {
+            return Math.Min(drawnBars, barCount - firstBar);
+        }
+
+        var open = OpenRest();
+        var lastBarOfRest = MultiBarRestRuns.Runs(score, ShownTracks(), firstBar, barCount - 1)
+            .Where(rest => open is not { } opened || rest.First > opened.Last || rest.Last < opened.First)
+            .ToDictionary(rest => rest.First, rest => rest.Last);
+        int next = firstBar;
+        for (int drawn = 0; drawn < drawnBars && next < barCount; drawn++)
+        {
+            next = lastBarOfRest.GetValueOrDefault(next, next) + 1;
+        }
+
+        return next - firstBar;
+    }
+
+    /// <summary>The rest the cursor is in, drawn bar by bar; null when it is in none.</summary>
+    private (int First, int Last)? OpenRest() => RestAt(openMultiBarRestAt!());
+
+    // Looked for in the whole song: a window holds only a part of a long rest, and the cursor may be in another part.
+    private (int First, int Last)? RestAt(int bar) => MultiBarRestRuns.RunAt(score, ShownTracks(), 0, score.MasterBars.Count - 1, bar);
 
     /// <summary>The song's own bars per line when it has one, else as many as fit.</summary>
     private int BarsPerRow() => BarsPerLineChoice.Of(score) is > 0 and var bars ? bars : AutomaticBarsPerRow;
@@ -353,7 +390,7 @@ public sealed class EditorPage : IDisposable
             // A song can bring its own switches from its file; with the choice off every bar is drawn.
             style.MultiTrackMultiBarRest = false;
             style.PerTrackMultiBarRest = null;
-            if (openMultiBarRestAt is not null && SimileRests.CanCountAsMusic)
+            if (JoinsRests)
             {
                 style.MultiTrackMultiBarRest = true;
                 style.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>(trackIndexes);
@@ -452,13 +489,14 @@ public sealed class EditorPage : IDisposable
     private List<MasterBar> OpenRunOfCursor(int firstBar, int barCount)
     {
         int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
-        var run = MultiBarRestRuns.RunAt(score, ShownTracks(), firstBar, lastBar, openMultiBarRestAt!());
-        if (run is not { } found)
+        if (OpenRest() is not { } rest)
         {
             return [];
         }
 
-        var opened = Enumerable.Range(found.First, found.Last - found.First + 1).Select(bar => score.MasterBars[bar]).Where(masterBar => !masterBar.IsAnacrusis).ToList();
+        int first = Math.Max(firstBar, rest.First);
+        int last = Math.Min(lastBar, rest.Last);
+        var opened = score.MasterBars.Where(masterBar => masterBar.Index >= first && masterBar.Index <= last && !masterBar.IsAnacrusis).ToList();
         opened.ForEach(masterBar => masterBar.IsAnacrusis = true);
         return opened;
     }

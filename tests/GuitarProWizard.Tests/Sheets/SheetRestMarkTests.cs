@@ -170,7 +170,8 @@ public class SheetRestMarkTests
         AssertDrawnAlone(Song, 0, 1, 2);
         SheetPictures.Draw(score);
         using var page = new EditorPage(score, [0], EditorLayout.Page, 1200, openMultiBarRestAt: () => 3);
-        var lines = page.DrawWindow(0, 4);
+        // Three bars as they are joined (the first rest, the two after it, the notes) are four bars of the song.
+        var lines = page.DrawWindow(0, 3);
 
         Assert.Equal(4, lines.Sum(line => line.Bars.Count));
         Assert.All(score.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));

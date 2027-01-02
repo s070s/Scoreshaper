@@ -525,7 +525,7 @@ public sealed class EditorScreen : IDisposable
         int target = Math.Clamp(bar, 0, score.MasterBars.Count - 1);
         if (Layout != EditorLayout.Page)
         {
-            FirstBar = target;
+            FirstBar = PastTheFirstRest(target);
             return;
         }
 
@@ -536,6 +536,17 @@ public sealed class EditorScreen : IDisposable
         }
 
         FirstBar = lineStart;
+    }
+
+    /// <summary>In the one-line layout a step forward that stays inside the multi-bar rest at the start of the window goes to the bar after it, or nothing would move.</summary>
+    private int PastTheFirstRest(int target)
+    {
+        if (target <= FirstBar || EnsurePage().JoinedRestAt(target) is not { } rest || rest.First > FirstBar)
+        {
+            return target;
+        }
+
+        return Math.Min(rest.Last + 1, score.MasterBars.Count - 1);
     }
 
     /// <summary>
@@ -1495,7 +1506,7 @@ public sealed class EditorScreen : IDisposable
         }
 
         var drawing = EnsurePage();
-        int from = Math.Max(0, bar - (drawing.BarsPerStep / 2));
+        int from = StartOfRest(Math.Max(0, StartOfRest(bar) - (drawing.BarsPerStep / 2)));
         FixLineStartsAt(from);
         if (AddLineStartsAfter(drawing, from) is null)
         {
@@ -1504,6 +1515,9 @@ public sealed class EditorScreen : IDisposable
 
         return lineStarts.Last(start => start <= bar);
     }
+
+    /// <summary>The first bar of the multi-bar rest drawn as one number that holds the bar, or the bar itself: no line starts inside such a rest.</summary>
+    private int StartOfRest(int bar) => EnsurePage().JoinedRestAt(bar)?.First ?? bar;
 
     private int FixLineStartsAt(int bar)
     {
@@ -1541,6 +1555,13 @@ public sealed class EditorScreen : IDisposable
 
     private void EnsureWindow()
     {
+        int restStart = StartOfRest(FirstBar);
+        if (restStart < FirstBar)
+        {
+            // The rest was open bar by bar and closed, or a bar inside it was asked for: its number is right only from its first bar.
+            FirstBar = FixLineStartsAt(restStart);
+        }
+
         ScrollToBar(FirstBar);
         var drawing = EnsurePage();
         if (windowStart != FirstBar)
