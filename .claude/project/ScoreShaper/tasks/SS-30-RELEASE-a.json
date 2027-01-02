@@ -7,7 +7,8 @@
     "status": "todo",
     "owner_required": false,
     "depends_on": [
-      "SS-30-PICTURES"
+      "SS-30-PICTURES",
+      "SS-QB-RELEASE"
     ],
     "blocked_by": [],
     "human_intervention": {

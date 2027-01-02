@@ -7,7 +7,8 @@
     "status": "todo",
     "owner_required": false,
     "depends_on": [
-      "SS-30-GUIDE"
+      "SS-30-GUIDE",
+      "SS-3"
     ],
     "blocked_by": [],
     "human_intervention": {

@@ -1,20 +1,17 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-MODEL",
+  "task_id": "SS-30-MAP-CHORDS",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1251.48,
-    "status": "todo",
+    "execution_order": 1251.72,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-START",
-      "SS-30-MAP-MODEL-a",
-      "SS-30-MAP-MODEL-b",
-      "SS-30-MAP-MODEL-c",
-      "SS-30-MAP-MODEL-d",
-      "SS-30-MAP-MODEL-e",
-      "SS-30-MAP-MODEL-f",
-      "SS-30-MAP-MODEL-g"
+      "SS-30-MAP-MODEL",
+      "SS-30-MAP-CHORDS-a",
+      "SS-30-MAP-CHORDS-b",
+      "SS-30-MAP-CHORDS-c",
+      "SS-30-MAP-CHORDS-d"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -32,20 +29,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-26T14:49:48Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T15:58:50Z",
+      "completed_at": "2027-01-02T15:58:50Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 song maps: scales and chords along the song",
-    "objective": "Add one song map to the core that gives tempo, time signature, section, scale and chord at any moment of the song, reading the first three from what the song already holds and adding scale changes and chords on any beat.",
+    "title": "3.0 song maps: map chords and printed chord names are one",
+    "objective": "Chords of the map are the chord names printed above the notes: changing one changes the other, and tools that read chord names read the map.",
     "source": {
       "type": "user_request",
       "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
@@ -70,16 +67,12 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Music/TempoCurve.cs",
-        "purpose": "tempo along the song"
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "bar edits"
       },
       {
-        "path": "src/GuitarProWizard.Core/Pitch/ScaleTable.cs",
-        "purpose": "scales"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Pitch/ChordSpec.cs",
-        "purpose": "chords"
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "chord names"
       }
     ],
     "existing_components": []
@@ -88,15 +81,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Scales come from the scale list and from My scales; a scale has a root and notes without octave."
+        "description": "Old songs with chord names show them in the chord lane without any step."
       },
       {
         "id": "FR-002",
-        "description": "A scale is kept as text in the song (its name above the bar; a custom scale with its notes), so that it is still there after a save and a new load as Guitar Pro."
-      },
-      {
-        "id": "FR-003",
-        "description": "The map is one for the song, not per track, and every change to it is an undo step."
+        "description": "Ostinato, Random pattern and the other readers of chord names give the same result as before on old songs."
       }
     ],
     "non_functional": [],
@@ -105,7 +94,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Add one song map to the core that gives tempo, time signature, section, scale and chord at any moment of the song, reading the first three from what the song already holds and adding scale changes and chords on any beat."
+        "Chords of the map are the chord names printed above the notes: changing one changes the other, and tools that read chord names read the map."
       ],
       "out_of_scope": []
     },
@@ -155,10 +144,7 @@
     "guidance": [
       "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
       "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
-      "Shared design: New folder and namespace Core/Maps. MapPlace(int Bar, int Tick): bar from 0, tick inside the bar, 960 per quarter.",
-      "Shared design: Records: MapTempo(Place, double BeatsPerMinute, bool IsSlope), MapMeter(int Bar, int Beats, int Unit), MapSection(int Bar, string Name), MapScale(Place, ScaleChoice Choice), MapChord(Place, ChordSpec Chord, string Name).",
-      "Shared design: SongMap.Read(Score) gives sorted lists Tempos, Meters, Sections, Scales, Chords and TempoAt, MeterAt, SectionAt, ScaleAt, ChordAt; ScaleAt and ChordAt give null before the first entry.",
-      "Shared design: SongMap is read from the song and never kept apart from it: the song itself holds everything."
+      "Shared design: The chord names of the song are the map's chords: SongMap.Chords reads them, the commands write them. A chord where no beat starts is kept as text 'Am (beat 3)' with MapAnchor."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -175,20 +161,18 @@
       "id": "AC-001",
       "requirement_ids": [
         "FR-001",
-        "FR-002",
-        "FR-003"
+        "FR-002"
       ],
-      "description": "E Lydian, 3/4, 140 for 12 bars, then E major, 4/4, 150 survives save and load",
+      "description": "Adding, moving and deleting a chord in the map changes the printed name, and the other way round",
       "verification_method": "automated_test"
     },
     {
       "id": "AC-002",
       "requirement_ids": [
         "FR-001",
-        "FR-002",
-        "FR-003"
+        "FR-002"
       ],
-      "description": "The map answers correctly at the first and the last beat of every change",
+      "description": "The existing tests of the chord readers pass unchanged",
       "verification_method": "automated_test"
     }
   ],
@@ -200,7 +184,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongMapTests\"",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapChordTests\"",
         "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }

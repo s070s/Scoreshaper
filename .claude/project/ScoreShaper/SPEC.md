@@ -87,6 +87,7 @@ Planned (see `TASKS.md` for order and detail):
 Ideas not chosen: licence keys checked by the app (for example through Lemon Squeezy); Mac version (not until Windows sales show demand); paid ads and price below EUR 12 / USD 14 (sales plan section 10).
 
 Decided against: downloading tabs from Ultimate Guitar or Songsterr (terms forbid it); code signing (too costly).
+- 3.0 (in work since 2027-01-02, tasks `SS-30-*`, `docs/specs/2026-12-26-scoreshaper-3.0.md`): dashboard, song maps, pitch wheel and CC lanes, Analyzer, Generator, instrument views, more features, command line. Everything ships together.
 
 ## 6. Owner rules and decisions
 
@@ -95,7 +96,7 @@ The full list is in `HANDOFF.md` ("Owner rules") and in the memory file `project
 - Transpose, key detection, retune, duplicates and difficulty must be 100% correct; an unplayable note in a track that is saved fails the song and nothing is written (a track left out of the saved file does not stop it; owner 2027-01-01). Sheets are checked note by note, but a failed sheet is only a warning.
 - Exact copies go to the Recycle Bin, never permanent delete. Same-music songs are only skipped.
 - Practice speeds: both separate files per speed and a speed-up file. Any input alphaTab reads is accepted.
-- No tab scraping. No code signing or licence checks for now. Start tab stays at 3 steps. Settings labels use 1-3 plain musician words.
+- No tab scraping. No code signing or licence checks for now. The page Process (called Start before 3.0) stays at 3 steps. Settings labels use 1-3 plain musician words.
 - Name ScoreShaper only (rejected: TabWizard, ScoreForge, PartForge, SongForge, LoopForge). Price USD 17 on itch.io; the "sell for EUR 100" request only meant "make it maximally professional".
 - Marketing: honest itch.io AI disclosure (Yes: graphics, text, code); never buy the own product or fake reviews; promo uses generated demo songs only.
 - Sheets: "Printable practice sheets per instrument" is the main sheets preset; "Fit at least 2 bars per line" is on by default from 1.2.2 (owner answer 2026-11-20, task SS-FIX-AUD-23; it was off before).
@@ -107,6 +108,7 @@ The full list is in `HANDOFF.md` ("Owner rules") and in the memory file `project
 - Score tools (owner list and answers 2026-12-09, tasks SS-TL-*, gate SS-TL-GO): 58 editor tools in 16 groups (selection, pitch remap, melodic, harmony, playing techniques, pitch bend, velocity, humanize, timing, note length, bars, repeat, generators, tracks, instrument setup, interface), written as tasks only; building waits for the owner's go. Editor only (no Start tab batch); each tool works on the selection, from the menu bar, the right-click menu and a key, one undo step. MIDI-only values (exact velocity, timing offsets, longer sound, pitch-wheel curves, keyswitch notes) are exact in MIDI saves and drags; a Guitar Pro save rounds them to the nearest notation and warns once. Remap rules apply at once from the original pitches and a note landing on a same-time note stays separate. "Reverse Selection" is "Reverse Pitch Only" (rhythm kept); Retrograde mirrors notes, lengths and rests. Rotate turns pitches over the rhythm. "Duplicate Operations" = Repeat last tool. Ramp influence = ramp plus a 0-100 % blend. Remove Gaps = two tools (Lengthen into gaps, Close gaps). Soloize keeps highest/lowest/loudest/first (dialog). Selection to new Track (copy) or new Part (new song file). The app window always opens maximized. Generators fill the selected bars or a new track; Odd/Even/Alternating/Offset pick grid steps inside the selection; Rhythmic Displacement stays inside the selection; Ostinato follows each bar's chord; the Pattern Library holds user and built-in patterns incl. drums; Strum custom = strum rhythm and string order; "with overlap" = longer MIDI sound, let ring in Guitar Pro. Overlapping EDITOR-FEATURES rows moved from SS-ED-STAGE2/3/4 to these tasks (notes on those tasks).
 - Working style: "work until everything is done" means build, tests, live run, docs, commit and push; short commands are full jobs; ask once before downloading or installing a tool; clean up temp drives and scratch.
 - Audio 2 go (owner, 2026-12-20): the owner accepts the training-music doubt of Basic Pitch and beat_this (their licences allow selling, but part of their training music was research-only or copyrighted), so Audio 2 may be built and shipped.
+- 3.0 order (owner 2027-01-02): the features of 3.0 are built before the PC steps of the release with the fixes. They stay on the working branch: main holds the fixes and the tighter Demo only (`b983d2b`), and 3.0 reaches main after that release. The tasks that need the accuracy pass (SS-3) still wait for it.
 
 ## 7. How to set up, build, test, run and release
 

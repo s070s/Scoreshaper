@@ -1,13 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-KEYSIG-a",
+  "task_id": "SS-30-MAP-MODEL-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1251.58,
-    "status": "todo",
+    "execution_order": 1251.43,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-MAP-MODEL"
+      "SS-30-START"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -25,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:49:52Z",
-      "updated_at": "2026-12-26T14:49:52Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:49:48Z",
+      "updated_at": "2027-01-02T15:58:39Z",
+      "completed_at": "2027-01-02T15:58:39Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 song maps: key signature from the scale - signature of a scale",
-    "objective": "Work out the key signature for every scale and root.",
+    "title": "3.0 song maps: scales and chords along the song - a scale as text",
+    "objective": "Write and read a scale as the text that is kept in the song.",
     "source": {
       "type": "technical_design",
-      "reference": "split from SS-30-MAP-KEYSIG (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
+      "reference": "split from SS-30-MAP-MODEL (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
     }
   },
   "context": {
@@ -63,15 +63,15 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
-        "purpose": "signatures"
+        "path": "src/GuitarProWizard.Core/Pitch/ScaleCatalog.cs",
+        "purpose": "all scales"
       },
       {
-        "path": "src/GuitarProWizard.Core/Pitch/ScaleTable.cs",
-        "purpose": "scales"
+        "path": "src/GuitarProWizard.Core/Editing/ScaleText.cs",
+        "purpose": "note names of a scale"
       },
       {
-        "path": "src/GuitarProWizard.Core/Maps/MapKeySignature.cs",
+        "path": "src/GuitarProWizard.Core/Maps/MapScaleText.cs",
         "purpose": "create"
       }
     ],
@@ -81,7 +81,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Work out the key signature for every scale and root."
+        "description": "Write and read a scale as the text that is kept in the song."
       }
     ],
     "non_functional": [],
@@ -90,11 +90,15 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Work out the key signature for every scale and root."
+        "Write and read a scale as the text that is kept in the song."
       ],
       "out_of_scope": [
-        "Own subtask: sharps or flats",
-        "Own subtask: signature at the bar of the change"
+        "Own subtask: places and entries",
+        "Own subtask: read tempo, time signature and sections",
+        "Own subtask: place scale marks in the song",
+        "Own subtask: scale changes as undo steps",
+        "Own subtask: one map for each state of the song",
+        "Own subtask: save, load and copy"
       ]
     },
     "technical": [
@@ -141,8 +145,13 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-MAP-KEYSIG (key signature from the scale). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Shared design: MapKeySignature.For(ScaleChoice) gives -7..7; MapKeySignature.UseFlats(ScaleChoice) gives the spelling. Seven-note scales whose notes equal a major scale take its signature; others take the signature with the fewest accidentals, ties go to the one nearest the plain major or minor of the root.",
+      "Part of SS-30-MAP-MODEL (scales and chords along the song). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Built-in scale: 'E Lydian'. Custom scale: 'E My scale: E F# G# B'. Not on a beat that starts there: ' (beat 3)' or ' (beat 3.5)' is added.",
+      "MapScaleText.Format(ScaleChoice, double? beat) and Parse(string); a text that is no scale gives null and is left alone.",
+      "Shared design: New folder and namespace Core/Maps. MapPlace(int Bar, int Tick): bar from 0, tick inside the bar, 960 per quarter.",
+      "Shared design: Records: MapTempo(Place, double BeatsPerMinute, bool IsSlope), MapMeter(int Bar, int Beats, int Unit), MapSection(int Bar, string Name), MapScale(Place, ScaleChoice Choice), MapChord(Place, ChordSpec Chord, string Name).",
+      "Shared design: SongMap.Read(Score) gives sorted lists Tempos, Meters, Sections, Scales, Chords and TempoAt, MeterAt, SectionAt, ScaleAt, ChordAt; ScaleAt and ChordAt give null before the first entry.",
+      "Shared design: SongMap is read from the song and never kept apart from it: the song itself holds everything.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
@@ -161,7 +170,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Table test: seven modes on 12 roots; E Lydian gives five sharps",
+      "description": "Every built-in scale on all 17 roots comes back the same",
       "verification_method": "automated_test"
     },
     {
@@ -169,7 +178,15 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "Harmonic minor, blues and pentatonic scales give the expected nearest signature",
+      "description": "A custom scale that this PC does not know is read from its notes",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "Ordinary words such as 'E major feeling' are not taken for a scale",
       "verification_method": "automated_test"
     }
   ],
@@ -181,7 +198,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapKeySignatureTests\"",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongMapTests\"",
         "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }

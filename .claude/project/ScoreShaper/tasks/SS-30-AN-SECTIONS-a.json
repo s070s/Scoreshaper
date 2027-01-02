@@ -8,7 +8,8 @@
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-HARMONY",
-      "SS-30-AN-PHRASES"
+      "SS-30-AN-PHRASES",
+      "SS-3"
     ],
     "blocked_by": [],
     "human_intervention": {

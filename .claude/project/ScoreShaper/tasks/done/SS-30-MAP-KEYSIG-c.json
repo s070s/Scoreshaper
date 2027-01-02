@@ -1,17 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-CHORDS",
+  "task_id": "SS-30-MAP-KEYSIG-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1251.72,
-    "status": "todo",
+    "execution_order": 1251.6200000000001,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-MAP-CHORDS-a",
-      "SS-30-MAP-CHORDS-b",
-      "SS-30-MAP-CHORDS-c",
-      "SS-30-MAP-CHORDS-d"
+      "SS-30-MAP-KEYSIG-b"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -29,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-26T14:49:54Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:49:52Z",
+      "updated_at": "2027-01-02T15:58:45Z",
+      "completed_at": "2027-01-02T15:58:45Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 song maps: map chords and printed chord names are one",
-    "objective": "Chords of the map are the chord names printed above the notes: changing one changes the other, and tools that read chord names read the map.",
+    "title": "3.0 song maps: key signature from the scale - signature at the bar of the change",
+    "objective": "Set the bar's key signature when a scale entry is added, moved or deleted.",
     "source": {
-      "type": "user_request",
-      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
+      "type": "technical_design",
+      "reference": "split from SS-30-MAP-KEYSIG (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
     }
   },
   "context": {
@@ -67,12 +64,8 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
-        "purpose": "bar edits"
-      },
-      {
-        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
-        "purpose": "chord names"
+        "path": "src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs",
+        "purpose": "written signature"
       }
     ],
     "existing_components": []
@@ -81,11 +74,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Old songs with chord names show them in the chord lane without any step."
-      },
-      {
-        "id": "FR-002",
-        "description": "Ostinato, Random pattern and the other readers of chord names give the same result as before on old songs."
+        "description": "Set the bar's key signature when a scale entry is added, moved or deleted."
       }
     ],
     "non_functional": [],
@@ -94,9 +83,12 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Chords of the map are the chord names printed above the notes: changing one changes the other, and tools that read chord names read the map."
+        "Set the bar's key signature when a scale entry is added, moved or deleted."
       ],
-      "out_of_scope": []
+      "out_of_scope": [
+        "Own subtask: signature of a scale",
+        "Own subtask: sharps or flats"
+      ]
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -142,9 +134,11 @@
   },
   "implementation": {
     "guidance": [
-      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
-      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
-      "Shared design: The chord names of the song are the map's chords: SongMap.Chords reads them, the commands write them. A chord where no beat starts is kept as text 'Am (beat 3)' with MapAnchor."
+      "Part of SS-30-MAP-KEYSIG (key signature from the scale). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Always at the start of the bar in which the scale changes; with several changes in one bar the last one counts.",
+      "It is part of the same undo step as the scale change; deleting the entry brings back the signature of the scale before.",
+      "Shared design: MapKeySignature.For(ScaleChoice) gives -7..7; MapKeySignature.UseFlats(ScaleChoice) gives the spelling. Seven-note scales whose notes equal a major scale take its signature; others take the signature with the fewest accidentals, ties go to the one nearest the plain major or minor of the root.",
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -160,19 +154,17 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "Adding, moving and deleting a chord in the map changes the printed name, and the other way round",
+      "description": "Change on beat 3: signature at that bar's start",
       "verification_method": "automated_test"
     },
     {
       "id": "AC-002",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "The existing tests of the chord readers pass unchanged",
+      "description": "Two changes in one bar: one signature, that of the last",
       "verification_method": "automated_test"
     }
   ],
@@ -184,8 +176,8 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapChordTests\"",
-        "purpose": "tests of this task (name the new test class like this)",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapKeySignatureTests\"",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],

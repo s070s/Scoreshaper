@@ -1,14 +1,20 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-START-a",
+  "task_id": "SS-30-MAP-MODEL",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1250.1666666666667,
-    "status": "todo",
+    "execution_order": 1251.48,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-3",
-      "SS-QB-RELEASE"
+      "SS-30-START",
+      "SS-30-MAP-MODEL-a",
+      "SS-30-MAP-MODEL-b",
+      "SS-30-MAP-MODEL-c",
+      "SS-30-MAP-MODEL-d",
+      "SS-30-MAP-MODEL-e",
+      "SS-30-MAP-MODEL-f",
+      "SS-30-MAP-MODEL-g"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +32,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:49:33Z",
-      "updated_at": "2026-12-26T14:49:33Z",
-      "completed_at": null
+      "created_at": "2026-12-26T13:27:49Z",
+      "updated_at": "2027-01-02T15:58:43Z",
+      "completed_at": "2027-01-02T15:58:43Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 start: check the plan against the code - list the names the tasks use",
-    "objective": "Write a small script that lists every file, class and method name in the open SS-30 task files that does not exist in the code of that day.",
+    "title": "3.0 song maps: scales and chords along the song",
+    "objective": "Add one song map to the core that gives tempo, time signature, section, scale and chord at any moment of the song, reading the first three from what the song already holds and adding scale changes and chords on any beat.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-START (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 1)"
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
     }
   },
   "context": {
@@ -62,14 +68,35 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Music/TempoCurve.cs",
+        "purpose": "tempo along the song"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ScaleTable.cs",
+        "purpose": "scales"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ChordSpec.cs",
+        "purpose": "chords"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Write a small script that lists every file, class and method name in the open SS-30 task files that does not exist in the code of that day."
+        "description": "Scales come from the scale list and from My scales; a scale has a root and notes without octave."
+      },
+      {
+        "id": "FR-002",
+        "description": "A scale is kept as text in the song (its name above the bar; a custom scale with its notes), so that it is still there after a save and a new load as Guitar Pro."
+      },
+      {
+        "id": "FR-003",
+        "description": "The map is one for the song, not per track, and every change to it is an undo step."
       }
     ],
     "non_functional": [],
@@ -78,14 +105,9 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Write a small script that lists every file, class and method name in the open SS-30 task files that does not exist in the code of that day."
+        "Add one song map to the core that gives tempo, time signature, section, scale and chord at any moment of the song, reading the first three from what the song already holds and adding scale changes and chords on any beat."
       ],
-      "out_of_scope": [
-        "Own subtask: correct dashboard, maps and lanes",
-        "Own subtask: correct Analyzer and Process",
-        "Own subtask: correct Generator, humanizing and finish",
-        "Own subtask: rules and specification"
-      ]
+      "out_of_scope": []
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -131,11 +153,12 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-START (check the plan against the code). Read section 1 and section 1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "The script lives in the temp folder, reads tasks/SS-30-*.json and checks relevant_files, and names in backticks or with a dot against rg results.",
-      "Names marked 'create' are skipped.",
-      "Shared design: Only task files and texts of the .claude/project folder change here; no app code.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Shared design: New folder and namespace Core/Maps. MapPlace(int Bar, int Tick): bar from 0, tick inside the bar, 960 per quarter.",
+      "Shared design: Records: MapTempo(Place, double BeatsPerMinute, bool IsSlope), MapMeter(int Bar, int Beats, int Unit), MapSection(int Bar, string Name), MapScale(Place, ScaleChoice Choice), MapChord(Place, ChordSpec Chord, string Name).",
+      "Shared design: SongMap.Read(Score) gives sorted lists Tempos, Meters, Sections, Scales, Chords and TempoAt, MeterAt, SectionAt, ScaleAt, ChordAt; ScaleAt and ChordAt give null before the first entry.",
+      "Shared design: SongMap is read from the song and never kept apart from it: the song itself holds everything."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -151,17 +174,34 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003"
       ],
-      "description": "The script prints one line for each missing name with its task id, and 'none' for a set without gaps",
-      "verification_method": "manual_review"
+      "description": "E Lydian, 3/4, 140 for 12 bars, then E major, 4/4, 150 survives save and load",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "The map answers correctly at the first and the last beat of every change",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
     "commands": [
       {
-        "command": "node tools/tasks.mjs check ScoreShaper",
-        "purpose": "task files stay valid (run in the .claude/project folder)",
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongMapTests\"",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],

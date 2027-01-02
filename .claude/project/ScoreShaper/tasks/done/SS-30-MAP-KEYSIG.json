@@ -1,15 +1,16 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-START-c",
+  "task_id": "SS-30-MAP-KEYSIG",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1250.5,
-    "status": "todo",
+    "execution_order": 1251.64,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-3",
-      "SS-QB-RELEASE",
-      "SS-30-START-a"
+      "SS-30-MAP-MODEL",
+      "SS-30-MAP-KEYSIG-a",
+      "SS-30-MAP-KEYSIG-b",
+      "SS-30-MAP-KEYSIG-c"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +28,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:49:33Z",
-      "updated_at": "2026-12-26T14:49:33Z",
-      "completed_at": null
+      "created_at": "2026-12-26T13:27:49Z",
+      "updated_at": "2027-01-02T15:58:46Z",
+      "completed_at": "2027-01-02T15:58:46Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 start: check the plan against the code - correct Analyzer and Process",
-    "objective": "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day.",
+    "title": "3.0 song maps: key signature from the scale",
+    "objective": "The key signature follows the scale of the map: the one that fits the notes, placed at the start of the bar in which the scale changes.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-START (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 1)"
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
     }
   },
   "context": {
@@ -63,14 +64,27 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ScaleTable.cs",
+        "purpose": "scales"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day."
+        "description": "E Lydian gives five sharps; a scale that no signature fits exactly gets the nearest one, and the rest are accidentals."
+      },
+      {
+        "id": "FR-002",
+        "description": "A change inside a bar puts the signature at the start of that same bar; with two changes in one bar the last one counts."
+      },
+      {
+        "id": "FR-003",
+        "description": "Note spelling (sharps or flats) follows the scale."
       }
     ],
     "non_functional": [],
@@ -79,14 +93,9 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day."
+        "The key signature follows the scale of the map: the one that fits the notes, placed at the start of the bar in which the scale changes."
       ],
-      "out_of_scope": [
-        "Own subtask: list the names the tasks use",
-        "Own subtask: correct dashboard, maps and lanes",
-        "Own subtask: correct Generator, humanizing and finish",
-        "Own subtask: rules and specification"
-      ]
+      "out_of_scope": []
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -132,10 +141,9 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-START (check the plan against the code). Read section 1 and section 1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Take over what SS-3 built: the accuracy project, its label format and the points of SectionFinder replace what these tasks assume.",
-      "Shared design: Only task files and texts of the .claude/project folder change here; no app code.",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Shared design: MapKeySignature.For(ScaleChoice) gives -7..7; MapKeySignature.UseFlats(ScaleChoice) gives the spelling. Seven-note scales whose notes equal a major scale take its signature; others take the signature with the fewest accidentals, ties go to the one nearest the plain major or minor of the root."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -151,17 +159,34 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002",
+        "FR-003"
       ],
-      "description": "The script finds no missing name in these tasks",
-      "verification_method": "manual_review"
+      "description": "Every mode on every root gives the expected signature (table test)",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "Changes on beat 3, and two in one bar, put one signature at the start of that bar",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
     "commands": [
       {
-        "command": "node tools/tasks.mjs check ScoreShaper",
-        "purpose": "task files stay valid (run in the .claude/project folder)",
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapKeySignatureTests\"",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],

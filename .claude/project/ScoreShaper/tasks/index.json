@@ -38091,22 +38091,17 @@
     {
       "task_id": "SS-30-START-a",
       "execution_order": 1250.1666666666667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
-      "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE"
-      ],
+      "depends_on": [],
       "title": "3.0 start: check the plan against the code - list the names the tasks use"
     },
     {
       "task_id": "SS-30-START-b",
       "execution_order": 1250.3333333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-a"
       ],
       "title": "3.0 start: check the plan against the code - correct dashboard, maps and lanes"
@@ -38114,11 +38109,9 @@
     {
       "task_id": "SS-30-START-c",
       "execution_order": 1250.5,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-a"
       ],
       "title": "3.0 start: check the plan against the code - correct Analyzer and Process"
@@ -38126,11 +38119,9 @@
     {
       "task_id": "SS-30-START-d",
       "execution_order": 1250.6666666666667,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-a"
       ],
       "title": "3.0 start: check the plan against the code - correct Generator, humanizing and finish"
@@ -38138,11 +38129,9 @@
     {
       "task_id": "SS-30-START-e",
       "execution_order": 1250.8333333333333,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-b",
         "SS-30-START-c",
         "SS-30-START-d"
@@ -38152,11 +38141,9 @@
     {
       "task_id": "SS-30-START-f",
       "execution_order": 1250.9166666666665,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-a",
         "SS-30-START-b",
         "SS-30-START-c",
@@ -38168,11 +38155,9 @@
     {
       "task_id": "SS-30-START",
       "execution_order": 1251,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
-        "SS-3",
-        "SS-QB-RELEASE",
         "SS-30-START-a",
         "SS-30-START-b",
         "SS-30-START-c",
@@ -38458,7 +38443,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-a",
       "execution_order": 1251.41,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START"
@@ -38468,7 +38453,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-b",
       "execution_order": 1251.42,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38479,7 +38464,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-c",
       "execution_order": 1251.43,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START"
@@ -38489,7 +38474,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-d",
       "execution_order": 1251.44,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38501,7 +38486,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-e",
       "execution_order": 1251.45,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38513,7 +38498,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-f",
       "execution_order": 1251.46,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38524,7 +38509,7 @@
     {
       "task_id": "SS-30-MAP-MODEL-g",
       "execution_order": 1251.47,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38535,7 +38520,7 @@
     {
       "task_id": "SS-30-MAP-MODEL",
       "execution_order": 1251.48,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-START",
@@ -38632,7 +38617,7 @@
     {
       "task_id": "SS-30-MAP-KEYSIG-a",
       "execution_order": 1251.58,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL"
@@ -38642,7 +38627,7 @@
     {
       "task_id": "SS-30-MAP-KEYSIG-b",
       "execution_order": 1251.6,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38653,7 +38638,7 @@
     {
       "task_id": "SS-30-MAP-KEYSIG-c",
       "execution_order": 1251.6200000000001,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38664,7 +38649,7 @@
     {
       "task_id": "SS-30-MAP-KEYSIG",
       "execution_order": 1251.64,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38677,7 +38662,7 @@
     {
       "task_id": "SS-30-MAP-CHORDS-a",
       "execution_order": 1251.6560000000002,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL"
@@ -38687,7 +38672,7 @@
     {
       "task_id": "SS-30-MAP-CHORDS-b",
       "execution_order": 1251.672,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38698,7 +38683,7 @@
     {
       "task_id": "SS-30-MAP-CHORDS-c",
       "execution_order": 1251.688,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38709,7 +38694,7 @@
     {
       "task_id": "SS-30-MAP-CHORDS-d",
       "execution_order": 1251.704,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -38720,7 +38705,7 @@
     {
       "task_id": "SS-30-MAP-CHORDS",
       "execution_order": 1251.72,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-MAP-MODEL",
@@ -40574,7 +40559,8 @@
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-HARMONY",
-        "SS-30-AN-PHRASES"
+        "SS-30-AN-PHRASES",
+        "SS-3"
       ],
       "title": "3.0 Analyzer: sections, names and form - every bar against every bar"
     },
@@ -40638,7 +40624,8 @@
         "SS-30-AN-SECTIONS-b",
         "SS-30-AN-SECTIONS-c",
         "SS-30-AN-SECTIONS-d",
-        "SS-30-AN-SECTIONS-e"
+        "SS-30-AN-SECTIONS-e",
+        "SS-3"
       ],
       "title": "3.0 Analyzer: sections, names and form"
     },
@@ -50209,7 +50196,8 @@
       "status": "todo",
       "owner_required": false,
       "depends_on": [
-        "SS-30-GUIDE"
+        "SS-30-GUIDE",
+        "SS-3"
       ],
       "title": "3.0 finish: full test suite and measurements - full suite"
     },
@@ -50268,7 +50256,8 @@
         "SS-30-SUITE-b",
         "SS-30-SUITE-c",
         "SS-30-SUITE-d",
-        "SS-30-SUITE-e"
+        "SS-30-SUITE-e",
+        "SS-3"
       ],
       "title": "3.0 finish: full test suite and measurements"
     },
@@ -50407,7 +50396,8 @@
       "status": "todo",
       "owner_required": false,
       "depends_on": [
-        "SS-30-PICTURES"
+        "SS-30-PICTURES",
+        "SS-QB-RELEASE"
       ],
       "title": "3.0 finish: release 3.0.0 - version and changelog"
     },
@@ -50454,7 +50444,8 @@
         "SS-30-RELEASE-a",
         "SS-30-RELEASE-b",
         "SS-30-RELEASE-c",
-        "SS-30-RELEASE-d"
+        "SS-30-RELEASE-d",
+        "SS-QB-RELEASE"
       ],
       "title": "3.0 finish: release 3.0.0"
     },

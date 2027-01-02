@@ -1,15 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-START-b",
+  "task_id": "SS-30-MAP-CHORDS-b",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1250.3333333333333,
-    "status": "todo",
+    "execution_order": 1251.672,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-3",
-      "SS-QB-RELEASE",
-      "SS-30-START-a"
+      "SS-30-MAP-MODEL",
+      "SS-30-MAP-CHORDS-a"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:49:33Z",
-      "updated_at": "2026-12-26T14:49:33Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:49:54Z",
+      "updated_at": "2027-01-02T15:58:48Z",
+      "completed_at": "2027-01-02T15:58:48Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 start: check the plan against the code - correct dashboard, maps and lanes",
-    "objective": "Correct names, files, order and size of the HOME, SEND, MAP and LANE tasks after the code of that day.",
+    "title": "3.0 song maps: map chords and printed chord names are one - chord changes as undo steps",
+    "objective": "Add commands that add, change, move and delete a chord of the map.",
     "source": {
       "type": "technical_design",
-      "reference": "split from SS-30-START (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 1)"
+      "reference": "split from SS-30-MAP-CHORDS (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
     }
   },
   "context": {
@@ -63,14 +62,23 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "chord name command of today"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Maps/MapChordCommands.cs",
+        "purpose": "create"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Correct names, files, order and size of the HOME, SEND, MAP and LANE tasks after the code of that day."
+        "description": "Add commands that add, change, move and delete a chord of the map."
       }
     ],
     "non_functional": [],
@@ -79,13 +87,12 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Correct names, files, order and size of the HOME, SEND, MAP and LANE tasks after the code of that day."
+        "Add commands that add, change, move and delete a chord of the map."
       ],
       "out_of_scope": [
-        "Own subtask: list the names the tasks use",
-        "Own subtask: correct Analyzer and Process",
-        "Own subtask: correct Generator, humanizing and finish",
-        "Own subtask: rules and specification"
+        "Own subtask: read chord names into the map",
+        "Own subtask: chord name tools write the map",
+        "Own subtask: readers of chord names use the map"
       ]
     },
     "technical": [
@@ -132,9 +139,9 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-START (check the plan against the code). Read section 1 and section 1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Edit relevant_files, guidance and dependencies only; the owner's decisions in the specification stay as they are.",
-      "Shared design: Only task files and texts of the .claude/project folder change here; no app code.",
+      "Part of SS-30-MAP-CHORDS (map chords and printed chord names are one). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "SetMapChordCommand, MoveMapChordCommand, RemoveMapChordCommand; every track that shows the old name at that place gets the new one; the first track gets it when none does.",
+      "Shared design: The chord names of the song are the map's chords: SongMap.Chords reads them, the commands write them. A chord where no beat starts is kept as text 'Am (beat 3)' with MapAnchor.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
@@ -153,15 +160,20 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "The script finds no missing name in these tasks",
-      "verification_method": "manual_review"
+      "description": "Name above the notes and entry in the map are the same after each command and after undo",
+      "verification_method": "automated_test"
     }
   ],
   "validation": {
     "commands": [
       {
-        "command": "node tools/tasks.mjs check ScoreShaper",
-        "purpose": "task files stay valid (run in the .claude/project folder)",
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapChordTests\"",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],

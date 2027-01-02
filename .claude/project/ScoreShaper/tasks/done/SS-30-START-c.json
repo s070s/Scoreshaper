@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-START-d",
+  "task_id": "SS-30-START-c",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1250.6666666666667,
-    "status": "todo",
+    "execution_order": 1250.5,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-3",
-      "SS-QB-RELEASE",
       "SS-30-START-a"
     ],
     "blocked_by": [],
@@ -27,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "3088449a",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:49:33Z",
-      "updated_at": "2026-12-26T14:49:33Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T15:58:34Z",
+      "completed_at": "2027-01-02T15:58:34Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "3088449a"
   },
   "task": {
-    "title": "3.0 start: check the plan against the code - correct Generator, humanizing and finish",
-    "objective": "Correct names, files, order and size of the GEN, HUM and finish tasks after the code of that day.",
+    "title": "3.0 start: check the plan against the code - correct Analyzer and Process",
+    "objective": "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-START (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 1)"
@@ -70,7 +68,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Correct names, files, order and size of the GEN, HUM and finish tasks after the code of that day."
+        "description": "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day."
       }
     ],
     "non_functional": [],
@@ -79,12 +77,12 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Correct names, files, order and size of the GEN, HUM and finish tasks after the code of that day."
+        "Correct names, files, order and size of the AN, SIM and PR tasks after the code of that day."
       ],
       "out_of_scope": [
         "Own subtask: list the names the tasks use",
         "Own subtask: correct dashboard, maps and lanes",
-        "Own subtask: correct Analyzer and Process",
+        "Own subtask: correct Generator, humanizing and finish",
         "Own subtask: rules and specification"
       ]
     },
@@ -133,6 +131,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-START (check the plan against the code). Read section 1 and section 1 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Take over what SS-3 built: the accuracy project, its label format and the points of SectionFinder replace what these tasks assume.",
       "Shared design: Only task files and texts of the .claude/project folder change here; no app code.",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
