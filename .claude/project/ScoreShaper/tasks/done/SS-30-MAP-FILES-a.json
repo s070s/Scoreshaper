@@ -1,15 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FILES-f",
+  "task_id": "SS-30-MAP-FILES-a",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1251.5485714285714,
-    "status": "todo",
+    "execution_order": 1251.4914285714285,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-MAP-MODEL",
-      "SS-30-MAP-FILES-c",
-      "SS-30-MAP-FILES-d"
+      "SS-30-MAP-MODEL"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -27,20 +25,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "f463410e",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-26T14:49:50Z",
-      "updated_at": "2026-12-26T14:49:50Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T16:17:40Z",
+      "completed_at": "2027-01-02T16:17:40Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "f463410e"
   },
   "task": {
-    "title": "3.0 song maps: maps in MIDI and MusicXML - name what a format cannot hold",
-    "objective": "Say once at saving which entries of the map the format cannot hold.",
+    "title": "3.0 song maps: maps in MIDI and MusicXML - read markers from MIDI",
+    "objective": "Read section markers of a MIDI file into the song's sections.",
     "source": {
       "type": "technical_design",
       "reference": "split from SS-30-MAP-FILES (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
@@ -65,12 +63,20 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Editing/MidiSaveLosses.cs",
-        "purpose": "MIDI losses"
+        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+        "purpose": "reads the file"
       },
       {
-        "path": "src/GuitarProWizard.Core/Export/MusicXmlSongLosses.cs",
-        "purpose": "MusicXML losses"
+        "path": "src/GuitarProWizard.Core/Midi/MidiSong.cs",
+        "purpose": "song as read"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+        "purpose": "builds the song"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiLeftOut.cs",
+        "purpose": "names what is left out"
       }
     ],
     "existing_components": []
@@ -79,7 +85,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Say once at saving which entries of the map the format cannot hold."
+        "description": "Read section markers of a MIDI file into the song's sections."
       }
     ],
     "non_functional": [],
@@ -88,14 +94,14 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Say once at saving which entries of the map the format cannot hold."
+        "Read section markers of a MIDI file into the song's sections."
       ],
       "out_of_scope": [
-        "Own subtask: read markers from MIDI",
         "Own subtask: read scale and chord texts from MIDI",
         "Own subtask: write the map into MIDI",
         "Own subtask: write the map into MusicXML",
-        "Own subtask: read the map from MusicXML"
+        "Own subtask: read the map from MusicXML",
+        "Own subtask: name what a format cannot hold"
       ]
     },
     "technical": [
@@ -143,6 +149,7 @@
   "implementation": {
     "guidance": [
       "Part of SS-30-MAP-FILES (maps in MIDI and MusicXML). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "A marker inside a bar goes to the start of the nearest bar; two in one bar are joined with ' / '.",
       "Shared design: Scale and chord texts in MIDI are text events 'Scale: E Lydian' and 'Chord: Am7'; sections are marker events. MidiSong gets Markers and Texts lists of (long Tick, string Text).",
       "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
@@ -162,7 +169,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "A map that fits gives no message; one that does not gives exactly one, with the kinds that are lost",
+      "description": "Markers of a test file are sections at the right bars, and the 'left out' warning about them is gone",
       "verification_method": "automated_test"
     }
   ],

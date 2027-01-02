@@ -1,14 +1,19 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-MAP-FILES-b",
+  "task_id": "SS-30-MAP-FILES",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1251.5028571428572,
-    "status": "todo",
+    "execution_order": 1251.56,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-MAP-MODEL",
-      "SS-30-MAP-FILES-a"
+      "SS-30-MAP-FILES-a",
+      "SS-30-MAP-FILES-b",
+      "SS-30-MAP-FILES-c",
+      "SS-30-MAP-FILES-d",
+      "SS-30-MAP-FILES-e",
+      "SS-30-MAP-FILES-f"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,23 +31,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "f463410e",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T14:49:50Z",
-      "updated_at": "2026-12-26T14:49:50Z",
-      "completed_at": null
+      "created_at": "2026-12-26T13:27:49Z",
+      "updated_at": "2027-01-02T16:17:45Z",
+      "completed_at": "2027-01-02T16:17:45Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "f463410e"
   },
   "task": {
-    "title": "3.0 song maps: maps in MIDI and MusicXML - read scale and chord texts from MIDI",
-    "objective": "Read the texts ScoreShaper wrote back into the map.",
+    "title": "3.0 song maps: maps in MIDI and MusicXML",
+    "objective": "Read and write the maps in the other formats: markers, key signatures, time signatures, tempo changes and chord names.",
     "source": {
-      "type": "technical_design",
-      "reference": "split from SS-30-MAP-FILES (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3)"
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 3"
     }
   },
   "context": {
@@ -64,12 +69,12 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
-        "purpose": "reads the file"
+        "path": "src/GuitarProWizard.Core/Midi/MidiLeftOut.cs",
+        "purpose": "what the MIDI reader leaves out"
       },
       {
-        "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
-        "purpose": "builds the song"
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs",
+        "purpose": "MusicXML export"
       }
     ],
     "existing_components": []
@@ -78,7 +83,11 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Read the texts ScoreShaper wrote back into the map."
+        "description": "The MIDI reader keeps section markers, which it leaves out today; scale and chord texts written by ScoreShaper are read back."
+      },
+      {
+        "id": "FR-002",
+        "description": "What a format cannot hold is named once when saving."
       }
     ],
     "non_functional": [],
@@ -87,15 +96,9 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Read the texts ScoreShaper wrote back into the map."
+        "Read and write the maps in the other formats: markers, key signatures, time signatures, tempo changes and chord names."
       ],
-      "out_of_scope": [
-        "Own subtask: read markers from MIDI",
-        "Own subtask: write the map into MIDI",
-        "Own subtask: write the map into MusicXML",
-        "Own subtask: read the map from MusicXML",
-        "Own subtask: name what a format cannot hold"
-      ]
+      "out_of_scope": []
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -141,9 +144,9 @@
   },
   "implementation": {
     "guidance": [
-      "Part of SS-30-MAP-FILES (maps in MIDI and MusicXML). Read section 1 and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
-      "Shared design: Scale and chord texts in MIDI are text events 'Scale: E Lydian' and 'Chord: Am7'; sections are marker events. MidiSong gets Markers and Texts lists of (long Tick, string Text).",
-      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
+      "Read section 1 (rules) and section 3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
+      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
+      "Shared design: Scale and chord texts in MIDI are text events 'Scale: E Lydian' and 'Chord: Am7'; sections are marker events. MidiSong gets Markers and Texts lists of (long Tick, string Text)."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -159,17 +162,10 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001"
+        "FR-001",
+        "FR-002"
       ],
-      "description": "Texts of other programs stay untouched",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001"
-      ],
-      "description": "Scale and chord come back at the same place",
+      "description": "A map saved as MIDI and as MusicXML and read again is the same, or the missing part was named",
       "verification_method": "automated_test"
     }
   ],
@@ -182,7 +178,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongMapFilesTests\"",
-        "purpose": "tests of this task; add the cases of this subtask to that test class",
+        "purpose": "tests of this task (name the new test class like this)",
         "required": true
       }
     ],
