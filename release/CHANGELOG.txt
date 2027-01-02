@@ -1112,6 +1112,7 @@ Files
 - MIDI files ending in .rmi show up in the file lists.
 - Tab made from MIDI files and recordings stays near one hand position instead of climbing the thick strings, and a guitar that goes down to C gets six strings tuned lower instead of a seventh.
 - A piano, singer or string part written on six strings no longer stops Transpose or Move to key.
+- A note that cannot be played in a track you leave out no longer stops Retune, Transpose or Move to key; only the saved tracks have to fit.
 - Track colours, parts and pitch ranges stay with their tracks when another program changed the song file.
 - Transpose and Retune move hidden chord diagrams too, give each tab staff of a track its own tuning, and count percent bars when they look for the key.
 - Words of an old Guitar Pro song that belong to no track are now kept under Notice in Song information.

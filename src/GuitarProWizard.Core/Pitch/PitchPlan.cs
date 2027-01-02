@@ -18,7 +18,7 @@ public sealed record NewTuning(int[] LowToHigh, string Name)
 
 /// <summary>
 /// What a pitch change does to a song: every pitched note moves by Semitones, and the staves listed in NewTunings get
-/// that tuning (their notes keep sounding the same, only frets and strings change).
+/// that tuning (their notes keep sounding the same, only frets and strings change). The UnsavedTracks stay as they are.
 /// </summary>
 public sealed class PitchPlan
 {
@@ -26,6 +26,9 @@ public sealed class PitchPlan
 
     /// <summary>Track and staff index → new tuning; staves not listed keep theirs. A track with two tab staves can hold two different tunings.</summary>
     public IReadOnlyDictionary<(int Track, int Staff), NewTuning> NewTunings { get; init; } = new Dictionary<(int Track, int Staff), NewTuning>();
+
+    /// <summary>Indexes of the tracks that no saved file holds: they keep their notes and tuning, so a note of theirs cannot stop the song.</summary>
+    public IReadOnlySet<int> UnsavedTracks { get; init; } = new HashSet<int>();
 
     /// <summary>When moving to a chosen key: the song's key and the key it moves to (which also gives the spelling).</summary>
     public MusicalKey? FromKey { get; init; }

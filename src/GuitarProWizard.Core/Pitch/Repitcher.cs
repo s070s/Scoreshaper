@@ -31,7 +31,7 @@ public static class Repitcher
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];
-            if (track.IsPercussion)
+            if (track.IsPercussion || plan.UnsavedTracks.Contains(trackIndex))
             {
                 continue;
             }
@@ -48,7 +48,7 @@ public static class Repitcher
         }
 
         // Every note fits, so now the song changes.
-        var reaches = score.Tracks.Where(track => !track.IsPercussion).Select(ChordReach.Before).ToList();
+        var reaches = score.Tracks.Where((track, index) => !track.IsPercussion && !plan.UnsavedTracks.Contains(index)).Select(ChordReach.Before).ToList();
         changes.ForEach(change => change());
         warnings.AddRange(reaches.Select(reach => reach.Sentence()).Where(sentence => sentence.Length > 0));
         string notMoved = ChordNames.NotMovedSentence(unreadNames);

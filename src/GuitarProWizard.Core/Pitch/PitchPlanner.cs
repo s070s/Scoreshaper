@@ -22,8 +22,10 @@ public static class PitchPlanner
     private const int HalfOctave = 6;
 
     /// <param name="chosenKey">The key picked for this song with Choose keys in the results, or "".</param>
-    public static PlannedPitch Plan(Score score, KeyResult key, PitchSettings settings, string chosenKey)
+    /// <param name="unsavedTracks">Indexes of the tracks that no saved file holds (see <see cref="PitchPlan.UnsavedTracks"/>); null = every track is saved.</param>
+    public static PlannedPitch Plan(Score score, KeyResult key, PitchSettings settings, string chosenKey, IReadOnlySet<int>? unsavedTracks = null)
     {
+        unsavedTracks ??= new HashSet<int>();
         var warnings = new List<string>();
         var (semitones, fromKey, toKey, waitReason) = PlanMove(key, settings, chosenKey, warnings);
         if (waitReason.Length > 0)
@@ -31,9 +33,17 @@ public static class PitchPlanner
             return new PlannedPitch { NeedsKeyChoice = waitReason, Warnings = warnings };
         }
 
-        var tunings = PlanRetune(score, settings, semitones, warnings);
+        var tunings = PlanRetune(score, settings, semitones, unsavedTracks, warnings);
         bool isKeyAsked = settings.Mode == TransposeMode.ToKey && toKey is not null;
-        var plan = new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = fromKey, ToKey = toKey, IsKeyAsked = isKeyAsked };
+        var plan = new PitchPlan
+        {
+            Semitones = semitones,
+            NewTunings = tunings,
+            UnsavedTracks = unsavedTracks,
+            FromKey = fromKey,
+            ToKey = toKey,
+            IsKeyAsked = isKeyAsked,
+        };
         return new PlannedPitch { Plan = plan, Warnings = warnings };
     }
 
@@ -117,7 +127,8 @@ public static class PitchPlanner
     /// The new tunings; with Same frets every retuned track's strings move by the song's semitones. A track that is not played on strings
     /// (a piano or singer written as tab) goes with the song in the same way, unless the retune rule names it, so it never blocks a move.
     /// </summary>
-    public static Dictionary<(int Track, int Staff), NewTuning> PlanRetune(Score score, PitchSettings settings, int semitones, List<string> warnings)
+    public static Dictionary<(int Track, int Staff), NewTuning> PlanRetune(
+        Score score, PitchSettings settings, int semitones, IReadOnlySet<int> unsavedTracks, List<string> warnings)
     {
         var tunings = new Dictionary<(int Track, int Staff), NewTuning>();
         var rule = settings.Retune == RetuneTarget.Off ? null : TrackRule.Parse(settings.RetuneTracks);
@@ -135,7 +146,7 @@ public static class PitchPlanner
             bool chosen = isShifted || isNamed;
             // A track without tab notes (keys written as plain notes) has nothing to keep on its strings.
             bool hasTabNotes = staves.Count > 0 && Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsStringed));
-            if (track.IsPercussion || !chosen || !hasTabNotes)
+            if (track.IsPercussion || unsavedTracks.Contains(trackIndex) || !chosen || !hasTabNotes)
             {
                 continue;
             }

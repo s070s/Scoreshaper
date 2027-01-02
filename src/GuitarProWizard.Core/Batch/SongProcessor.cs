@@ -478,13 +478,13 @@ public sealed partial class SongProcessor
 
     /// <summary>
     /// Transposes, moves to a key or retunes the song (spec "Pitch"), then saves and re-opens it and checks every note
-    /// against the plan, so a song is only written when each pitch is exactly right. Null = the song stops here
+    /// against the plan, so a song is only written when each pitch is exactly right. Only the saved tracks have to fit. Null = the song stops here
     /// (failed, or waiting for a key choice).
     /// </summary>
     private LoadedSong? ChangePitch(FileReport report, LoadedSong song)
     {
         var key = report.Facts!.Key;
-        var planned = PitchPlanner.Plan(song.Score, key, settings.Pitch, KeyChoiceFor(report));
+        var planned = PitchPlanner.Plan(song.Score, key, settings.Pitch, KeyChoiceFor(report), UnsavedTracks.Find(song.Score, settings.Tracks));
         report.Warnings.AddRange(planned.Warnings);
         if (planned.NeedsKeyChoice.Length > 0)
         {
@@ -552,8 +552,16 @@ public sealed partial class SongProcessor
     private PitchPlan OtherWay(PitchPlan plan, Score score)
     {
         int semitones = plan.Semitones > 0 ? plan.Semitones - MusicLimits.SemitonesPerOctave : plan.Semitones + MusicLimits.SemitonesPerOctave;
-        var tunings = PitchPlanner.PlanRetune(score, settings.Pitch, semitones, []);
-        return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey, IsKeyAsked = plan.IsKeyAsked };
+        var tunings = PitchPlanner.PlanRetune(score, settings.Pitch, semitones, plan.UnsavedTracks, []);
+        return new PitchPlan
+        {
+            Semitones = semitones,
+            NewTunings = tunings,
+            UnsavedTracks = plan.UnsavedTracks,
+            FromKey = plan.FromKey,
+            ToKey = plan.ToKey,
+            IsKeyAsked = plan.IsKeyAsked,
+        };
     }
 
     private static Dictionary<(int Track, int Staff), string> TuningNamesByStaff(Score score)

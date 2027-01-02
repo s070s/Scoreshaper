@@ -260,8 +260,9 @@ Similar presets remove the bass or the drums.
 2. Process. The key is found from the notes played. When several keys fit equally or almost equally well (common in pentatonic
    riffs), the song is not moved but listed with all fitting keys. A notice above the results says so; press its button **Choose keys**, pick each song's key and press **Move chosen songs**.
 
-A song where any note cannot be played after the move (below the lowest string or above fret 24) fails with the
-bar and note named; nothing half-changed is ever written. Two voices of a track never get the same string at the same time,
+A song where any note of the saved tracks cannot be played after the move (below the lowest string or above fret 24) fails with the
+bar and note named; nothing half-changed is ever written. A track that **Keep tracks**, **Remove** or **Keep only** (**Before split**) leaves out
+does not stop the song, unless a **Merge** takes it in or another track change stands before it in the list. Two voices of a track never get the same string at the same time,
 unless the song already had them there.
 
 ### Retune to Drop D, Eb or your own tuning
@@ -2776,7 +2777,7 @@ security off for ScoreShaper. Write to scoreshaper@gmail.com or leave a comment 
 whether it starts on your PC before you pay.
 
 **Why does a song say Failed?** The results give the reason in the row: a damaged or unusual file that cannot be
-read, or a song in which a note cannot be played after a change (see the next question). The rest of the run carries
+read, or a song in which a note of a saved track cannot be played after a change (see the next question). The rest of the run carries
 on. When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other
 parts are saved, and the row names the part that failed. See [Which song files can I use?](#which-song-files-can-i-use).
 
@@ -2799,8 +2800,8 @@ stay. The Demo and the full version share these three folders.
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
 
-**Why does Retune or To key refuse so many songs?** Every note of a guitar or bass must still be playable after the change: on
-the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
+**Why does Retune or To key refuse so many songs?** Every note of a saved guitar or bass must still be playable after the change: on
+the lowest string, and not above fret 24. A song with such a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. A chord that one hand could reach before and cannot after the change does not fail the song: the song is written, and its row names the track, the number of such chords and the first bar. For a move to another key try
 **Same frets** under **Retune**, or another key; for a retune choose a tuning that is not higher than the song's own. See [Move every song to one key](#move-every-song-to-one-key).
 

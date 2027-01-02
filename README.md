@@ -80,7 +80,7 @@ How the key is found: every pitched note adds the time it sounds to its note nam
 
 How notes are placed: each note stays on its string when it fits there (fret 0 to 24 minus the capo, or the highest fret the song already uses); otherwise it moves to the free string with the lowest frets. Notes joined by a tie, slide or hammer-on/pull-off stay together on one string. When a note of a beat has to move, or a chord the hand could hold (frets at most four apart) would get wider, the notes starting on that beat are placed again together, with the smallest stretch between the fretted notes, then the lowest frets. A natural harmonic moves to the harmonic place that gives the new pitch, or becomes an artificial harmonic of the same pitch. Trills, chord names, chord diagrams and key signatures move along; forced sharps and flats are cleared because the old spelling no longer fits.
 
-Correctness: every changed song is saved, opened again and compared note by note with the plan (pitch, rhythm, playing techniques, strings within the frets, new tuning). A song where any note cannot be played after the change (below the lowest string, above the highest fret, or no free string) **fails** with the bar, track and note, and nothing is written for it; a failed change never leaves a half-changed song.
+Correctness: every changed song is saved, opened again and compared note by note with the plan (pitch, rhythm, playing techniques, strings within the frets, new tuning). A song where any note of a saved track cannot be played after the change (below the lowest string, above the highest fret, or no free string) **fails** with the bar, track and note, and nothing is written for it; a failed change never leaves a half-changed song.
 
 ## Printed sheets (PDF)
 

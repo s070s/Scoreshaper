@@ -96,7 +96,7 @@ GOOD TO KNOW
   well, the song waits for you: press "Choose keys" in the notice above the results, pick its key and press "Move chosen songs".
 - If less than 100 MB are free on the drive of the save folder, Process asks before it starts;
   below 10 MB it does not start.
-- A transposed or retuned song is checked note by note. If a note cannot be played after the change
+- A transposed or retuned song is checked note by note. If a note of a saved track cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
 
 NEW VERSION

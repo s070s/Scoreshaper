@@ -58,13 +58,13 @@ public sealed class PitchVerifier
             .SelectMany(key => Clashes(score.Tracks[key.Item1].Staves[key.Item2], key.Item1, key.Item2))
             .Select(clash => clash.Meeting)
             .ToHashSet();
-        return new PitchVerifier(Facts(score, plan.Semitones), tunings, limits, clashes);
+        return new PitchVerifier(Facts(score, plan.Semitones, plan.UnsavedTracks), tunings, limits, clashes);
     }
 
     /// <summary>A guitar or bass staff gets new frets when the song moves or it gets a tuning with as many strings.</summary>
     private static bool IsChangedByPlan(Staff staff, (int Track, int Staff) place, PitchPlan plan)
     {
-        if (!staff.IsStringed || staff.IsPercussion || staff.Track.IsPercussion)
+        if (!staff.IsStringed || staff.IsPercussion || staff.Track.IsPercussion || plan.UnsavedTracks.Contains(place.Track))
         {
             return false;
         }
@@ -78,7 +78,7 @@ public sealed class PitchVerifier
     /// <summary>"" when the changed song is exactly as planned, otherwise the first difference found.</summary>
     public string Check(Score changed)
     {
-        var actual = Facts(changed, 0);
+        var actual = Facts(changed, 0, new HashSet<int>());
         if (actual.Count != expected.Count)
         {
             return $"Pitch check failed: the song had {expected.Count} notes before the change and {actual.Count} after.";
@@ -208,17 +208,18 @@ public sealed class PitchVerifier
     private static bool IsFretted(Note note) => note.IsStringed && !note.IsDead && !note.IsTieDestination;
 
     /// <summary>Every note in song order; pitched notes are moved by the semitones, drums stay.</summary>
-    private static List<NoteFact> Facts(Score score, int semitones)
+    private static List<NoteFact> Facts(Score score, int semitones, IReadOnlySet<int> unmovedTracks)
     {
         var facts = new List<NoteFact>();
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];
+            int move = track.IsPercussion || unmovedTracks.Contains(trackIndex) ? 0 : semitones;
             for (int staffIndex = 0; staffIndex < track.Staves.Count; staffIndex++)
             {
                 foreach (var bar in track.Staves[staffIndex].Bars)
                 {
-                    AddBarFacts(bar, trackIndex, staffIndex, track.IsPercussion ? 0 : semitones, facts);
+                    AddBarFacts(bar, trackIndex, staffIndex, move, facts);
                 }
             }
         }
