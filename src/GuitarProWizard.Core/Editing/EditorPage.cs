@@ -111,6 +111,9 @@ public sealed class EditorPage : IDisposable
     private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
+
+    // Staves with a long text right before a chord name: found once, so a line drawn alone looks like the whole window.
+    private readonly HashSet<Staff> keepsChordNames = [];
     private List<EditorLine> lines = [];
 
     /// <param name="tracks">Indexes of the tracks shown.</param>
@@ -356,6 +359,7 @@ public sealed class EditorPage : IDisposable
         var writtenShifts = new List<(Staff Staff, double Shift)>();
         var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
         var writtenNames = new List<(Chord Chord, string Name)>();
+        ChordNameTexts? chordTexts = null;
         Action countRepeatsAsRests = () => { };
         try
         {
@@ -419,7 +423,21 @@ public sealed class EditorPage : IDisposable
             redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount), VoiceColours.IsDarkSheet(colours?.Sheet ?? SKColors.White));
             MultiBarRestRuns.DrawApart(score, ShownTracks(), apartBars, firstBar, lastBar, openMultiBarRestAt is not null, () => lastDrawnBar + 1, () =>
             {
-                // A drawing that failed leaves pieces behind.
+                chordTexts?.Restore();
+                chordTexts = ChordNameTexts.Show(score, BarsIn(firstBar, barCount), keepsChordNames);
+                DrawPieces();
+                if (chordTexts.IsOn && StavesWithoutRoom(chordTexts, renderer.BoundsLookup!, settings) is { Count: > 0 } cramped)
+                {
+                    keepsChordNames.UnionWith(cramped);
+                    chordTexts.Restore();
+                    chordTexts = ChordNameTexts.Show(score, BarsIn(firstBar, barCount), keepsChordNames);
+                    DrawPieces();
+                }
+            });
+
+            void DrawPieces()
+            {
+                // A drawing that failed or is made again leaves pieces behind.
                 pieces.ForEach(piece => piece.Picture.Dispose());
                 pieces.Clear();
                 failure = null;
@@ -429,7 +447,7 @@ public sealed class EditorPage : IDisposable
                 {
                     throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
                 }
-            });
+            }
 
             var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows, showsPageHeader, lastBar);
             return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);
@@ -443,6 +461,7 @@ public sealed class EditorPage : IDisposable
             TempoMarkRoom.Restore(hiddenMarks);
             ChordBoxRow.Restore(hiddenBoxes);
             SlashDrawing.Restore(hiddenSigns);
+            chordTexts?.Restore();
             EmptySpaceBarNumbers.Restore(redNumbers);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
             WrittenKeySignature.Restore(writtenKeys);
@@ -455,6 +474,13 @@ public sealed class EditorPage : IDisposable
             renderer.Destroy();
             hiddenLinks.ForEach(putBack => putBack());
         }
+    }
+
+    /// <summary>The page breaks no long text, so any text that is wider than its room keeps the chord names in their own row.</summary>
+    private static List<Staff> StavesWithoutRoom(ChordNameTexts chordTexts, AlphaTab.Rendering.Utils.BoundsLookup lookup, AlphaTab.Settings settings)
+    {
+        using var font = SheetRenderer.TextFont(settings);
+        return chordTexts.StavesWithoutRoom(lookup, double.MaxValue, text => SheetFonts.MeasureText(text, font));
     }
 
     /// <summary>

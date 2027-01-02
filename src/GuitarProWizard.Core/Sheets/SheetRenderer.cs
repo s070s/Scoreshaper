@@ -112,6 +112,9 @@ public static class SheetRenderer
         var hiddenMarks = new List<Automation>();
         var apartBars = new List<MasterBar>();
         var wrappedTexts = new List<(Beat Beat, string Text)>();
+        var barsDrawn = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        var keepsChords = new HashSet<Staff>();
+        ChordNameTexts? chordTexts = null;
         var showTranscriber = HideTranscriber(score);
         Action countRepeatsAsRests = () => { };
         RenderedScore? rendered = null;
@@ -134,8 +137,21 @@ public static class SheetRenderer
                 rendered = null;
                 BeatTextWrap.Restore(wrappedTexts);
                 wrappedTexts = [];
+                chordTexts?.Restore();
+                chordTexts = ChordNameTexts.Show(score, barsDrawn, keepsChords);
                 lastDrawnBar = -1;
                 rendered = Render(score, settings, width, numbers, bar => lastDrawnBar = Math.Max(lastDrawnBar, bar));
+                if (chordTexts.IsOn && StavesWithoutRoom(chordTexts, rendered, settings, sheet, width) is { Count: > 0 } cramped)
+                {
+                    keepsChords.UnionWith(cramped);
+                    chordTexts.Restore();
+                    chordTexts = ChordNameTexts.Show(score, barsDrawn, keepsChords);
+                    rendered.Discard();
+                    rendered = null;
+                    lastDrawnBar = -1;
+                    rendered = Render(score, settings, width, numbers, bar => lastDrawnBar = Math.Max(lastDrawnBar, bar));
+                }
+
                 wrappedTexts = WrapLongTexts(rendered, settings, sheet, width);
                 if (wrappedTexts.Count > 0)
                 {
@@ -163,6 +179,7 @@ public static class SheetRenderer
             Editing.WrittenKeySignature.Restore(writtenKeys);
             Editing.WrittenKeySignature.RestoreChordNames(writtenNames);
             BeatTextWrap.Restore(wrappedTexts);
+            chordTexts?.Restore();
             showTranscriber();
             countRepeatsAsRests();
             rendered?.Renderer.Destroy();
@@ -229,12 +246,31 @@ public static class SheetRenderer
             return [];
         }
 
-        var style = settings.Display.Resources.ElementFonts.Get(NotationElement.EffectText)!;
-        using var font = new SKFont(SheetFonts.TextTypeface(style), (float)style.Size);
         double rightEdge = width - settings.Display.Padding[0];
+        using var font = TextFont(settings);
+        return BeatTextWrap.Wrap(lookup, rightEdge, NarrowestText(sheet, width), text => SheetFonts.MeasureText(text, font));
+    }
+
+    private static List<Staff> StavesWithoutRoom(ChordNameTexts chordTexts, RenderedScore rendered, AlphaTab.Settings settings, SheetSettings sheet, double width)
+    {
+        using var font = TextFont(settings);
+        return rendered.Renderer.BoundsLookup is { } lookup
+            ? chordTexts.StavesWithoutRoom(lookup, NarrowestText(sheet, width), text => SheetFonts.MeasureText(text, font))
+            : [];
+    }
+
+    /// <summary>The letters of the beats' texts; the editor's page measures with them too.</summary>
+    internal static SKFont TextFont(AlphaTab.Settings settings)
+    {
+        var style = settings.Display.Resources.ElementFonts.Get(NotationElement.EffectText)!;
+        return new SKFont(SheetFonts.TextTypeface(style), (float)style.Size);
+    }
+
+    /// <summary>The narrowest a long text is broken to, in drawing units.</summary>
+    private static double NarrowestText(SheetSettings sheet, double width)
+    {
         double paperMillimetres = SheetPdfWriter.MusicWidth(sheet.Paper) / PointsPerMillimetre;
-        double narrowest = NarrowestTextMillimetres * width / paperMillimetres;
-        return BeatTextWrap.Wrap(lookup, rightEdge, narrowest, text => SheetFonts.MeasureText(text, font));
+        return NarrowestTextMillimetres * width / paperMillimetres;
     }
 
     /// <summary>
