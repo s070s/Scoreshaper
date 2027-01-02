@@ -14083,7 +14083,7 @@
     {
       "task_id": "SS-QB7-C03-B07",
       "execution_order": 1228.3086227978888,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R7-U10-005 + R7-H16-008: Tracks with the same name cannot be told apart: messages, lists and the spoken names of the mixer buttons give only the name"
