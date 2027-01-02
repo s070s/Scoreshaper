@@ -1,19 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-SEQUENCES",
+  "task_id": "SS-30-AN-SEQUENCES-e",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.16,
-    "status": "todo",
+    "execution_order": 1253.1371428571429,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
       "SS-30-AN-COUNT",
-      "SS-30-AN-SEQUENCES-a",
-      "SS-30-AN-SEQUENCES-b",
-      "SS-30-AN-SEQUENCES-c",
-      "SS-30-AN-SEQUENCES-d",
-      "SS-30-AN-SEQUENCES-e",
-      "SS-30-AN-SEQUENCES-f"
+      "SS-30-AN-SEQUENCES-a"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -31,23 +26,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "696dc0e0",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-26T14:50:36Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:50:36Z",
+      "updated_at": "2027-01-02T17:30:02Z",
+      "completed_at": "2027-01-02T17:30:02Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "696dc0e0"
   },
   "task": {
-    "title": "3.0 Analyzer: what follows what",
-    "objective": "Find what usually comes next (notes, intervals, rhythms, chords), the most frequent runs of 2 to 8, how varied and how predictable the music is, and the length after which it repeats.",
+    "title": "3.0 Analyzer: what follows what - length after which it repeats",
+    "objective": "Find the length in bars after which pitch and rhythm repeat.",
     "source": {
-      "type": "user_request",
-      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3"
+      "type": "technical_design",
+      "reference": "split from SS-30-AN-SEQUENCES (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.3)"
     }
   },
   "context": {
@@ -67,22 +62,19 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Analyzer/RepeatLength.cs",
+        "purpose": "create"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Runs are counted by pitch, by interval (any key) and by rhythm."
-      },
-      {
-        "id": "FR-002",
-        "description": "Predictability is shown as a scale from 0 to 100 with a sentence, based on entropy and conditional entropy."
-      },
-      {
-        "id": "FR-003",
-        "description": "The same chances are kept in a form that a style can use later."
+        "description": "Find the length in bars after which pitch and rhythm repeat."
       }
     ],
     "non_functional": [],
@@ -91,9 +83,15 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Find what usually comes next (notes, intervals, rhythms, chords), the most frequent runs of 2 to 8, how varied and how predictable the music is, and the length after which it repeats."
+        "Find the length in bars after which pitch and rhythm repeat."
       ],
-      "out_of_scope": []
+      "out_of_scope": [
+        "Own subtask: rows of symbols",
+        "Own subtask: what comes next",
+        "Own subtask: most frequent runs",
+        "Own subtask: varied and predictable",
+        "Own subtask: a whole folder"
+      ]
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -139,9 +137,10 @@
   },
   "implementation": {
     "guidance": [
-      "Read section 1 (rules) and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
-      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
-      "Shared design: SequenceKind { Pitch, Interval, Rhythm, Chord }. SequenceReader gives each track as a row of symbols (int). TransitionTable(kind, counts of 'from, to') is what a style keeps later."
+      "Part of SS-30-AN-SEQUENCES (what follows what). Read section 1 and section 5.3 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Compare the track with itself moved by 1 to 32 bars and by half bars; the shortest length within 5 % of the best wins.",
+      "Shared design: SequenceKind { Pitch, Interval, Rhythm, Chord }. SequenceReader gives each track as a row of symbols (int). TransitionTable(kind, counts of 'from, to') is what a style keeps later.",
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -157,11 +156,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002",
-        "FR-003"
+        "FR-001"
       ],
-      "description": "Known sequences give the expected chances, runs and repeat length",
+      "description": "Riffs of 1, 2 and 4 bars and one of a bar and a half are found; music without repeat gives none",
       "verification_method": "automated_test"
     }
   ],
@@ -174,7 +171,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SequenceAnalysisTests\"",
-        "purpose": "tests of this task (name the new test class like this)",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],
