@@ -182,20 +182,21 @@ public static class SheetPdfWriter
     }
 
     /// <param name="drawingScale">Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</param>
-    public static SheetFile Write(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale)
+    /// <param name="isDemo">True puts the Demo's line under every page number; null = the edition of this program.</param>
+    public static SheetFile Write(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale, bool? isDemo = null)
     {
         string title = string.Join(" – ", new[] { heading.Title, heading.PartLine }.Where(text => text.Length > 0));
-        return WriteSections([new SheetSection(drawing, heading)], paper, drawingScale, title, withBookmarks: false);
+        return WriteSections([new SheetSection(drawing, heading)], paper, drawingScale, title, withBookmarks: false, isDemo);
     }
 
     /// <summary>
     /// One PDF with every part: each part starts on a new page with its own heading, page numbers run through the whole
     /// file, and each part has a bookmark named like its part line.
     /// </summary>
-    public static SheetFile WriteBook(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title) =>
-        WriteSections(sections, paper, drawingScale, title, withBookmarks: true);
+    public static SheetFile WriteBook(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title, bool? isDemo = null) =>
+        WriteSections(sections, paper, drawingScale, title, withBookmarks: true, isDemo);
 
-    private static SheetFile WriteSections(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title, bool withBookmarks)
+    private static SheetFile WriteSections(IReadOnlyList<SheetSection> sections, PaperSize paper, double drawingScale, string title, bool withBookmarks, bool? isDemo)
     {
         var size = PageSize(paper);
         var plans = sections.Select(section => PlanPages(section.Drawing, section.Heading, size, drawingScale)).ToList();
@@ -224,7 +225,7 @@ public static class SheetPdfWriter
                 for (int pageIndex = 0; pageIndex < plans[sectionIndex].Count; pageIndex++)
                 {
                     var canvas = document.BeginPage(size.Width, size.Height);
-                    DrawPage(canvas, section.Drawing, section.Heading, size, plans[sectionIndex], pageIndex, drawingScale, $"Page {pagesBefore + pageIndex + 1} of {totalPages}", unprinted);
+                    DrawPage(canvas, section.Drawing, section.Heading, size, plans[sectionIndex], pageIndex, drawingScale, $"Page {pagesBefore + pageIndex + 1} of {totalPages}", DemoLineOf(isDemo), unprinted);
                     document.EndPage();
                 }
 
@@ -239,7 +240,7 @@ public static class SheetPdfWriter
     }
 
     /// <summary>One page as a PNG picture (for checking the look; the PDF is drawn by the same code).</summary>
-    public static byte[] PreviewPage(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale, int pageIndex, float dotsPerInch)
+    public static byte[] PreviewPage(SheetDrawing drawing, SheetHeading heading, PaperSize paper, double drawingScale, int pageIndex, float dotsPerInch, bool? isDemo = null)
     {
         var size = PageSize(paper);
         var pages = PlanPages(drawing, heading, size, drawingScale);
@@ -248,7 +249,7 @@ public static class SheetPdfWriter
         surface.Canvas.Clear(SKColors.White);
         surface.Canvas.Scale(zoom);
         int shownPage = Math.Min(pageIndex, pages.Count - 1);
-        DrawPage(surface.Canvas, drawing, heading, size, pages, shownPage, drawingScale, $"Page {shownPage + 1} of {pages.Count}", new HashSet<int>());
+        DrawPage(surface.Canvas, drawing, heading, size, pages, shownPage, drawingScale, $"Page {shownPage + 1} of {pages.Count}", DemoLineOf(isDemo), new HashSet<int>());
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
@@ -274,12 +275,12 @@ public static class SheetPdfWriter
     }
 
     private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale, string footer,
-        ISet<int> unprinted)
+        string demoLine, ISet<int> unprinted)
     {
         using var letters = new SheetText(unprinted);
         float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, letters, heading, size) : DrawOtherHeading(canvas, letters, heading, size);
         DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale, size.Width);
-        DrawFooter(canvas, letters, footer, size);
+        DrawFooter(canvas, letters, footer, demoLine, size);
     }
 
     private static float FirstPageHeadingHeight(SheetHeading heading, float musicWidth)
@@ -461,10 +462,14 @@ public static class SheetPdfWriter
         }
     }
 
-    private static void DrawFooter(SKCanvas canvas, SheetText letters, string text, SKSize size)
+    private static string DemoLineOf(bool? isDemo) => isDemo ?? ProductInfo.IsDemo ? DemoLimits.SheetLine : "";
+
+    /// <summary>The page number and, in the Demo, its line below it. That line is in the bottom margin, so the room for the music stays the same.</summary>
+    private static void DrawFooter(SKCanvas canvas, SheetText letters, string text, string demoLine, SKSize size)
     {
         using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: false, italic: false), SmallSize);
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         letters.Draw(canvas, text, size.Width / 2, size.Height - BottomMargin, SKTextAlign.Center, font, paint);
+        letters.Draw(canvas, demoLine, size.Width / 2, size.Height - BottomMargin + SmallSize * LineSpacing, SKTextAlign.Center, font, paint);
     }
 }

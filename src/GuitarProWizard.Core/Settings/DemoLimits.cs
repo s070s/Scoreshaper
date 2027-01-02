@@ -34,6 +34,9 @@ public static class DemoLimits
     /// <summary>"Demo: 3 of 5 songs used".</summary>
     public static string CountLine(int used, int places) => $"Demo: {UsedText(used, places)}";
 
+    /// <summary>The small line on every page of a printed sheet of the Demo.</summary>
+    public static string SheetLine { get; } = $"{ProductInfo.Name} Demo · {ProductInfo.StoreLink}";
+
     /// <summary>The line of the Start page: the count, and what is still possible when every place is used.</summary>
     public static string StartPageLine(DemoCount count)
     {
