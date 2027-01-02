@@ -39,6 +39,25 @@ public sealed class PresetSearchTests
         Assert.Contains(expectedPreset, NamesFor(searchText));
     }
 
+    [Theory]
+    [InlineData("midi to guitar pro", "Whole songs as Guitar Pro files")]
+    [InlineData("guitar pro to midi", "Whole songs as MIDI files")]
+    [InlineData("midi to tab", "Whole songs as Guitar Pro files")]
+    [InlineData("drums midi", "MIDI backing track without drums")]
+    [InlineData("bass midi", null)]
+    [InlineData("bass pdf", BuiltInPresets.PrintableSheetsPerInstrumentPresetName)]
+    [InlineData("drums pdf", null)]
+    [InlineData("guitars bass", "Whole songs, one file per family")]
+    [InlineData("backing track drums", "MIDI backing track without drums")]
+    [InlineData("verse chorus", "Practice parts by section")]
+    public void SeveralWords_AreFoundInAnyOrder(string searchText, string? expectedPreset)
+    {
+        var found = NamesFor(searchText);
+
+        Assert.NotEmpty(found);
+        Assert.True(expectedPreset is null || found.Contains(expectedPreset), string.Join(", ", found));
+    }
+
     [Fact]
     public void ANonsenseWord_FindsNothing()
     {

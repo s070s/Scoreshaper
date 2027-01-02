@@ -40,7 +40,7 @@ that step is done.
    ticked by default). **Change…** picks another folder.
 2. **What to do** – pick a preset, for example **Practice parts of about 16 bars, repeats left out** (parts of about 16 bars;
    music that repeats is left out) or **Printable practice sheets, one per family**. The line below the list says what the
-   preset does. Open the list and type in its search box to find a preset ("drop d", "midi", "tab", "sheet"); the buttons under
+   preset does. Open the list and type in its search box to find a preset ("drop d", "midi", "bass pdf"; the words may stand in any order); the buttons under
    the list (**Practice parts**, **Whole songs**, **Instruments**, **Key and tuning**) open the list with only that kind.
 3. **Where to save** – filled in by itself as a new folder next to your songs, named like the songs folder followed by
    " - ScoreShaper" (for a whole drive such as `E:\`, the folder `E:\ScoreShaper results`). **Change…** picks another folder,
