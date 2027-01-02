@@ -444,7 +444,7 @@ Nothing changes in a song file until you save.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
   into it, to the same moment of the bar, and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it (a new, duplicated or restored track is shown and the hidden ones stay hidden, and at least one track always stays shown), **M** mutes it, **S** solos
   it and **…** opens its track menu. When two tracks have the same name, lists and messages add the number, **Lead (track 2)**; a track without a name is **Track 2**. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
-  track list the eye shows or hides a track's **faint notes** in the roll; a click on the name makes it the active track, as in the strip.
+  track list the eye does the same as the check box of the track in the track strip: it shows or hides the track in the score and its **faint notes** in the roll; a click on the name makes it the active track, as in the strip.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
@@ -2041,6 +2041,7 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. In a new song the guess comes after you have written a few different notes; until then no guessed scale is lit. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
+- **Snap to grid**, **Scale lock**, **Scale degrees** and **Stamp chord preview** are also lines with a tick in the **View** menu and in **Find a tool**; **Snap to grid** and **Scale lock** are in the right-click menu of an empty place too.
 - The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
 - The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on (a note you move off the scale is hidden until you move it back or switch **Fold** off; **Scale lock** keeps moved notes on the shown rows), and the **Point** tool is off, so **Select** is used. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.
 
@@ -2210,8 +2211,8 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 
 ### Several tracks
 
-- The **track list** at the right of the roll has a line for every track: its colour in the roll, an **eye** that shows or hides its faint notes
-  (the same as the **Tracks** box; the active track stays shown), and its name. Click a name to edit that track. A low roll scrolls
+- The **track list** at the right of the roll has a line for every track: its colour in the roll, an **eye** that does the same as the check box of the track in the track strip: it shows or hides the track in the score and its faint notes in the roll
+  (the active track stays shown; with **Mute hidden tracks** on, a hidden track is not heard), and its name. Click a name to edit that track. A low roll scrolls
   the list, and the side buttons beside it; a long name ends in dots and its tooltip has all of it.
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the

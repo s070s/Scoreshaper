@@ -39,6 +39,18 @@ public enum MenuSetting
     /// <summary>The piano roll shows its velocity lane under the notes.</summary>
     VelocityLane,
 
+    /// <summary>New and moved notes of the piano roll land on the grid lines.</summary>
+    RollSnap,
+
+    /// <summary>New and moved notes of the piano roll land on the lit scale.</summary>
+    RollScaleLock,
+
+    /// <summary>The piano roll numbers the rows of the lit scale.</summary>
+    RollDegrees,
+
+    /// <summary>The Stamp of the piano roll plays each chord it places.</summary>
+    RollStampPreview,
+
     // The next lines only show a tick for what their key does (choosing one runs the key's action, see IsTickOnly).
     InsertMode,
     FilesPanel,
@@ -188,7 +200,8 @@ public sealed record EditorMenuState(
     bool IsPageLayout = true,
     bool IsDrumTrack = false,
     bool HasItemUnderCursor = false,
-    bool IsOnTab = false);
+    bool IsOnTab = false,
+    bool HasRollScale = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -269,6 +282,10 @@ public static class EditorMenuBar
     /// <summary>The Note menu's switch for step entry from a MIDI keyboard, and the Play menu's line that records a take from it (neither has a key; Guitar Pro 8 has none).</summary>
     public const string MidiKeyboardLine = "MIDI keyboard";
     public const string RecordLine = "Record";
+
+    /// <summary>Two switches of the piano roll; the right-click menu of an empty place has them too.</summary>
+    public const string SnapToGridLine = "Snap to grid";
+    public const string ScaleLockLine = "Scale lock";
     public const string WriteTakeLine = "Write last take";
 
     /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3, FLAC or M4A); the audio's strip and its Audio row in the track strip show while one is added.</summary>
@@ -536,6 +553,10 @@ public static class EditorMenuBar
             Line("Piano roll", EditorAction.SwitchPianoRoll, setting: MenuSetting.PianoRoll),
             Line("Split view", EditorAction.SplitPianoRoll, setting: MenuSetting.PianoRollSplit),
             new("Velocity lane", Setting: MenuSetting.VelocityLane),
+            new(SnapToGridLine, Setting: MenuSetting.RollSnap),
+            new(ScaleLockLine, Setting: MenuSetting.RollScaleLock),
+            new("Scale degrees", Setting: MenuSetting.RollDegrees),
+            new("Stamp chord preview", Setting: MenuSetting.RollStampPreview),
             Separator,
             new("Keyboard shortcuts", App: AppKeyAction.Shortcuts),
         ]),
@@ -635,6 +656,11 @@ public static class EditorMenuBar
             return state.HasSong && state.IsPageLayout;
         }
 
+        if (item.Setting is MenuSetting.RollScaleLock or MenuSetting.RollDegrees)
+        {
+            return state.HasSong && state.HasRollScale;
+        }
+
         if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.AudioExport or MenuSetting.SaveTemplate)
         {
             return state.HasSong && state.CanSave;
@@ -645,7 +671,7 @@ public static class EditorMenuBar
             return state.HasSong && state.CanSave && state.IsStringedTrack;
         }
 
-        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
+        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane or MenuSetting.RollSnap or MenuSetting.RollStampPreview
             or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice or MenuSetting.Record or MenuSetting.WriteLastTake or MenuSetting.BackingAudio)
         {
             return state.HasSong;
@@ -715,6 +741,7 @@ public static class EditorMenuBar
     public const string NoFileReason = "This song has no saved file to change.";
     public const string NoReviewReason = "This song has no notes to check.";
     public const string NoUnsureNoteReason = "No unsure note is under the cursor.";
+    public const string NoRollScaleReason = "Choose a scale in the piano roll first.";
     public const string NoStringsReason = "This track has no strings.";
     public const string DrumTrackOnlyReason = "The kit map belongs to a drum track.";
     public const string NoSoundReason = "A drum track has no sound to change.";
@@ -745,6 +772,11 @@ public static class EditorMenuBar
         if (item.Setting == MenuSetting.FitWidth)
         {
             return PageLayoutOnlyReason;
+        }
+
+        if (item.Setting is MenuSetting.RollScaleLock or MenuSetting.RollDegrees)
+        {
+            return state.IsDrumTrack ? NotOnDrumTrackReason : NoRollScaleReason;
         }
 
         if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.AudioExport or MenuSetting.SaveTemplate)

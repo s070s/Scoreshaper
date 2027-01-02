@@ -192,7 +192,8 @@ public sealed partial class EditorViewModel
         IsPageLayout,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion,
         screen is not null && !IsRollTheMusicPart && TechniqueMenu.HasItemUnderCursor(screen.Cursor),
-        screen is not null && screen.Cursor.Kind == StaffKind.Tab);
+        screen is not null && screen.Cursor.Kind == StaffKind.Tab,
+        PianoRoll.CanLockScale);
 
     /// <summary>The part of the music that had the keyboard last; the view says so (an open menu takes the keyboard itself).</summary>
     public MusicPart LastMusicPart { get; set; } = MusicPart.Score;
@@ -222,6 +223,10 @@ public sealed partial class EditorViewModel
         MenuSetting.PianoRoll => MusicView == MusicViewKind.Roll,
         MenuSetting.PianoRollSplit => MusicView == MusicViewKind.Split,
         MenuSetting.VelocityLane => PianoRoll.IsLaneShown,
+        MenuSetting.RollSnap => PianoRoll.SnapsToGrid,
+        MenuSetting.RollScaleLock => PianoRoll.IsScaleLocked,
+        MenuSetting.RollDegrees => PianoRoll.ShowsDegrees,
+        MenuSetting.RollStampPreview => PianoRoll.IsStampPreviewOn,
         MenuSetting.MuteTrack => screen is not null && screen.Mixer.IsMuted(screen.Cursor.Track),
         MenuSetting.SoloTrack => screen is not null && screen.Mixer.IsSoloed(screen.Cursor.Track),
         MenuSetting.InsertMode => screen?.Entry.IsInsertMode == true,
@@ -398,6 +403,18 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.VelocityLane:
                 PianoRoll.IsLaneShown = !PianoRoll.IsLaneShown;
+                break;
+            case MenuSetting.RollSnap:
+                PianoRoll.SnapsToGrid = !PianoRoll.SnapsToGrid;
+                break;
+            case MenuSetting.RollScaleLock:
+                PianoRoll.IsScaleLocked = !PianoRoll.IsScaleLocked;
+                break;
+            case MenuSetting.RollDegrees:
+                PianoRoll.ShowsDegrees = !PianoRoll.ShowsDegrees;
+                break;
+            case MenuSetting.RollStampPreview:
+                PianoRoll.IsStampPreviewOn = !PianoRoll.IsStampPreviewOn;
                 break;
             case MenuSetting.MuteTrack when screen is not null:
                 screen.Mixer.SetMuted(screen.Cursor.Track, !screen.Mixer.IsMuted(screen.Cursor.Track));

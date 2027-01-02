@@ -39,7 +39,7 @@ public interface IPianoRollHost
     /// <summary>The velocity the Computer keyboard velocity tool last kept (100 before): the number its window shows, so the keys play at the shown value.</summary>
     int KeyboardVelocity { get; }
 
-    /// <summary>The eye of a track in the roll's track list was clicked (FR-S07): the track is shown or hidden as the Editor's Tracks box does it; the active track stays shown. Nothing is edited, so no undo step.</summary>
+    /// <summary>The eye of a track in the roll's track list was clicked (FR-S07): the track is shown or hidden as its check box in the track strip does it; the active track stays shown. Nothing is edited, so no undo step.</summary>
     void ToggleTrackShownFromRoll(int track) { }
 
     /// <summary>Changes the Editor's selection, which the score shares.</summary>

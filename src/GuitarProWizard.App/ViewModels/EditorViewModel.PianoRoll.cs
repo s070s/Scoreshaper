@@ -526,7 +526,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void ShowCursorFromRoll() => UpdateOverlay();
 
-    /// <summary>An eye of the roll's track list was clicked: the Tracks box's own check for that track changes, so the score and the roll follow.</summary>
+    /// <summary>An eye of the roll's track list was clicked: the check box of that track in the track strip changes, so the score and the roll follow.</summary>
     public void ToggleTrackShownFromRoll(int track)
     {
         if (screen is null || track < 0 || track >= TrackChoices.Count)

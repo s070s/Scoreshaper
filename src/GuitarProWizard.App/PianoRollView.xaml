@@ -213,7 +213,7 @@
             <DockPanel Margin="0,0,0,2">
               <Rectangle DockPanel.Dock="Left" Width="4" Margin="0,2,4,2" Fill="{Binding Swatch}" />
               <ToggleButton DockPanel.Dock="Left" Padding="3,2" MinWidth="0" Focusable="False" IsChecked="{Binding IsShown, Mode=OneWay}" Checked="OnTrackEyeToggled" Unchecked="OnTrackEyeToggled"
-                      AutomationProperties.Name="{Binding Name, StringFormat=Show faint notes of {0}}" ToolTip="Show this track's notes faintly in the piano roll, or hide them (the active track always shows).">
+                      AutomationProperties.Name="{Binding Name, StringFormat=Show or hide {0}}" ToolTip="Show or hide this track, here and in the score (the active track always shows).">
                 <Path x:Name="Eye" Width="16" Height="12" Stretch="Uniform" StrokeThickness="1.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
                       Data="M1,8 C4,3 12,3 15,8 C12,13 4,13 1,8 Z M8,6 A2,2 0 1 0 8,10 A2,2 0 1 0 8,6 Z" />
               </ToggleButton>

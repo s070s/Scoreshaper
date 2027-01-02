@@ -9,7 +9,7 @@ public sealed record RollTrackRow(int Index, string Name, bool IsShown, bool IsA
 
 /// <summary>
 /// The track list beside the roll (FR-S07): every track of the song with an eye that shows or hides its faint notes in the roll (the Editor's own shown
-/// tracks, so the score follows the eye as the Tracks box does). The rules: the active track is always shown (the roll edits it), and at least one track stays
+/// tracks, so the score follows the eye as the check box in the track strip does). The rules: the active track is always shown (the roll edits it), and at least one track stays
 /// shown. Nothing here changes the song.
 /// </summary>
 public static class RollTrackList

@@ -825,7 +825,8 @@ public sealed partial class PianoRollViewModel
         AddViewLines(lines);
         lines.Add(CurvePointsLine());
         lines.Add(PlayMenuLine());
-        lines.Add(new RollMenuLine("Snap to grid", IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
+        lines.Add(new RollMenuLine(EditorMenuBar.SnapToGridLine, IsChecked: SnapsToGrid, Run: () => SnapsToGrid = !SnapsToGrid));
+        lines.Add(new RollMenuLine(EditorMenuBar.ScaleLockLine, IsChecked: IsScaleLocked, Run: () => IsScaleLocked = !IsScaleLocked, IsEnabled: CanLockScale));
         var steps = RollGrid.Steps.Select(step => new RollMenuLine(step.Name, IsChecked: step == GridStep, Run: () => GridStep = step)).ToList();
         lines.Add(new RollMenuLine(GridStepMenuTitle, Children: steps));
         MenuRequested?.Invoke(lines);

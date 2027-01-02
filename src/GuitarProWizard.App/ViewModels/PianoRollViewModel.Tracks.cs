@@ -45,7 +45,7 @@ public sealed partial class PianoRollViewModel
         return brush;
     }
 
-    /// <summary>A click on an eye of the track list: the track is shown or hidden (the active track stays shown), the way the Tracks box does it.</summary>
+    /// <summary>A click on an eye of the track list: the track is shown or hidden (the active track stays shown), the way its check box in the track strip does it.</summary>
     [RelayCommand]
     private void ToggleTrackEye(RollTrackItem? item)
     {
