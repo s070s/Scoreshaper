@@ -10,6 +10,7 @@ One self-contained JSON file per task in `.agents/project/tasks/` (schema 2.3); 
 `T` below = `node "$HOME/.claude/scripts/tasks.mjs"`. Run it anywhere inside the repo. Git modes, what the requirements check reads, the lock and the migration of old files: `~/.claude/project/README.md`.
 
 ## Plan tasks
+A list for a whole project, or a request that names a size (prototype, MVP, complete), a number of tasks or a date → skill project-task-list, also for the next batch of a `TASK-PLAN.md`. Below: a few tasks.
 1. Read `REQUIREMENTS.md`, `CONVENTIONS.md`, `ARCHITECTURE.md`, `STACK.md` and `config.json` in `.agents/project/`. No `config.json` there yet → skill project-init first.
 2. Cut the work by the task rules below; a gap is asked (rules 4 and 5) before the rows are written.
 3. Write the rows as one JSON array in a scratch file outside the repo: `id` (`<prefix>-001`, prefix from `config.json`), `title` (imperative), `objective`, `order`, `depends_on`, requirements with the IDs from `REQUIREMENTS.md`, `ac` (every row: expected behaviour, each with its `verification_method`), `files`, `commands`, `guidance`, `out_of_scope` where the line is not obvious, `source_ref` (for example `REQUIREMENTS.md FR-003`). All row fields: Row fields below.

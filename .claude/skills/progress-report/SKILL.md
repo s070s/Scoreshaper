@@ -54,4 +54,5 @@ This skill only reads. It starts, changes and commits nothing, also when the fig
 - Counting tasks from headers or memory: boards drift. The script counts the files each time.
 - Large tasks at the end: the time left assumes that the remaining tasks are like the finished ones. When you know they are bigger, say so beside the figure.
 - Tasks finished in parallel by another session show under "done in this session", because only their time is known.
+- A `.agents/project/TASK-PLAN.md` with `planned` batches: the script counts only tasks that are written. Give the planned number beside the percentage ("40 of 42 written tasks, about 80 more planned") and count them in the time left at the same time per task.
 - Many tasks marked done at once (an import) make the pace look fast. The two paces in the output then differ widely: say so.
