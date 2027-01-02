@@ -150,7 +150,7 @@ public static class EditorSongs
                 var tab = TextTabReader.Read(bytes, Path.GetFileNameWithoutExtension(path));
                 if (tab.Score is null)
                 {
-                    return new EditorSongResult(null, tab.Message);
+                    return new EditorSongResult(null, NoticeNames.About(path, tab.Message));
                 }
 
                 score = tab.Score;
@@ -166,7 +166,7 @@ public static class EditorSongs
         }
         catch (Exception error)
         {
-            return new EditorSongResult(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path), writeLog));
+            return new EditorSongResult(null, NoticeNames.About(path, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path), writeLog)));
         }
 
         var place = OpenedPlaceOf(path, songsFolder, saveFolder, temporaryFolders);
@@ -176,6 +176,10 @@ public static class EditorSongs
         notice = NoticeOf(notice, warnings, isMidi);
         return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice, information, stamp), "");
     }
+
+    /// <summary>The message about a song that could not be read, with the song that stays on the screen ("" for none).</summary>
+    public static string WithOpenSong(string message, string openSongName) =>
+        openSongName.Length == 0 ? message : NoticeNames.WithName($"{message} {openSongName} is still open.", openSongName);
 
     /// <summary>The text tab's sentences and the first warnings of the opening; a MIDI file that lost something also says how to keep it.</summary>
     private static string NoticeOf(string textTabNotice, List<string> warnings, bool isMidi)

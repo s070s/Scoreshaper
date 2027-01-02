@@ -47,6 +47,23 @@ public class NoticeNamesTests
         Assert.Equal(damaged.IndexOf(". If you can open it", StringComparison.Ordinal), FirstStop(damaged));
     }
 
+    [Theory]
+    [InlineData("m/Tears.gp", "The file is damaged. Get it again.", "", "Tears.gp: The file is damaged. Get it again.")]
+    [InlineData("m/Tears.gp", "tears.gp is in use. Close it.", "", "tears.gp is in use. Close it.")]
+    [InlineData("m/Mr. C.gp", "It is damaged.", "No. 2.gp", "Mr.\u00A0C.gp: It is damaged. No.\u00A02.gp is still open.")]
+    public void ASongThatIsNotRead_IsNamedOnce_AndTheSongThatStaysToo(string path, string sentence, string openSong, string expected)
+    {
+        string about = NoticeNames.About(path, sentence);
+
+        Assert.Equal(expected, EditorSongs.WithOpenSong(about, openSong));
+    }
+
+    [Fact]
+    public void TheEditor_NamesTheSongThatIsStillOpen()
+    {
+        Assert.Contains("EditorSongs.WithOpenSong(result.Message, ", AppSource.File("ViewModels", "EditorViewModel.cs"));
+    }
+
     [Fact]
     public void TheEditorsNotice_ShowsTheMessageWithItsTrackNamesKeptTogether()
     {

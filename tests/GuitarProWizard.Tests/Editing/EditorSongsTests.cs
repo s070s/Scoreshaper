@@ -159,7 +159,7 @@ public class EditorSongsTests
         var result = EditorSongs.Open(path, "", "");
 
         Assert.Null(result.Song);
-        Assert.Equal(ReadFailures.Empty, result.Message);
+        Assert.Equal("empty.gp: " + ReadFailures.Empty, result.Message);
     }
 
     [Fact]

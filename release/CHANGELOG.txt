@@ -1721,7 +1721,7 @@ Windows
 - Compare links now show the Editor from any page.
 - Track names has Keep as it is, so hiding the tunings no longer changes the names.
 - The Jump window shows what the typed bar holds, so OK no longer takes away a sign that was never shown.
-- The message for a song that cannot be opened in the Editor says what to do there.
+- The message for a song that cannot be opened in the Editor names the file, says what to do there and which song is still open.
 - The piano roll button looks pressed only when the piano roll is shown alone.
 - The keys page uses the names of the menus, lines that open a window first end in "…", and numbers of one read right.
 - Find a tool also finds a line by everyday words, such as PDF, WAV, add bar or drop D.

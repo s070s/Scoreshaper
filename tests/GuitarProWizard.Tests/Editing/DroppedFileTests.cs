@@ -77,8 +77,8 @@ public sealed class DroppedFileTests : IDisposable
         string songs = FileOf("songs.zip", Zip(("one.gp", "a"), ("two.gp", "b")));
         string xml = FileOf("xml.zip", Zip(("one.xml", "<score-partwise version=\"4.0\"><part-list/></score-partwise>")));
 
-        Assert.Equal(ReadFailures.ZipOfSongs, EditorSongs.Open(songs, "", "").Message);
-        Assert.Equal(ReadFailures.ZipOfSongs, EditorSongs.Open(xml, "", "").Message);
+        Assert.Equal("songs.zip: " + ReadFailures.ZipOfSongs, EditorSongs.Open(songs, "", "").Message);
+        Assert.Equal("xml.zip: " + ReadFailures.ZipOfSongs, EditorSongs.Open(xml, "", "").Message);
     }
 
     [Fact]
@@ -88,9 +88,9 @@ public sealed class DroppedFileTests : IDisposable
         string powerTab = FileOf("song.ptb", [.. Encoding.ASCII.GetBytes("ptab"), 4, 0, 1, 2, 3, 200]);
         string word = FileOf("letter.docx", Zip(("word/document.xml", "<w:document xmlns:w=\"w\"/>")));
 
-        Assert.Equal(ReadFailures.CannotReadKind(".mscz"), EditorSongs.Open(museScore, "", "").Message);
-        Assert.Equal(ReadFailures.CannotReadKind(".ptb"), EditorSongs.Open(powerTab, "", "").Message);
-        Assert.Equal(ReadFailures.NotASong(""), EditorSongs.Open(word, "", "").Message);
+        Assert.Equal("song.mscz: " + ReadFailures.CannotReadKind(".mscz"), EditorSongs.Open(museScore, "", "").Message);
+        Assert.Equal("song.ptb: " + ReadFailures.CannotReadKind(".ptb"), EditorSongs.Open(powerTab, "", "").Message);
+        Assert.Equal("letter.docx: " + ReadFailures.NotASong(""), EditorSongs.Open(word, "", "").Message);
     }
 
     [Fact]

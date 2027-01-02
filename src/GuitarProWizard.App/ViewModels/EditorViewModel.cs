@@ -1489,7 +1489,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         catch (Exception error)
         {
             // EditorSongs.Open answers a reading problem itself; this is the same sentence for anything it did not expect.
-            result = new EditorSongResult(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path)));
+            result = new EditorSongResult(null, NoticeNames.About(path, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path))));
         }
 
         string? oldPlace = await Task.Run(() => OldPlaceFinder.FindFor(result.Song, listedSongs, songsFolder, saveFolder));
@@ -1525,6 +1525,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             whenShown?.Invoke();
             return;
+        }
+
+        if (result.Song is null)
+        {
+            result = result with { Message = EditorSongs.WithOpenSong(result.Message, HasSong ? SongTitle : "") };
         }
 
         // Before the song is shown: showing it puts the new path into Recent and reads what is kept for it.

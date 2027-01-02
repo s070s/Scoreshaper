@@ -77,15 +77,14 @@ public static class AudioChoice
     /// </summary>
     public static string Refused(string refusedPath, string sentence, string stayingPath, string stayingEnd)
     {
-        string name = Path.GetFileName(refusedPath);
-        string named = sentence.Contains(name, StringComparison.OrdinalIgnoreCase) ? sentence : $"{name}: {sentence}";
+        string named = NoticeNames.About(refusedPath, sentence);
         string staying = Path.GetFileName(stayingPath);
         if (staying.Length == 0 || stayingPath.Equals(refusedPath, StringComparison.OrdinalIgnoreCase))
         {
-            return NoticeNames.WithName(named, name);
+            return named;
         }
 
-        return NoticeNames.WithName(NoticeNames.WithName($"{named} {staying} {stayingEnd}", name), staying);
+        return NoticeNames.WithName($"{named} {staying} {stayingEnd}", staying);
     }
 
     /// <summary>What became of a file with more than two channels; "" for one or two.</summary>

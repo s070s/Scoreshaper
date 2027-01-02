@@ -8,6 +8,13 @@ public static class NoticeNames
 {
     private const char NoBreakSpace = '\u00A0';
 
+    /// <summary>A sentence about a file where no row shows its name: the name stands in front, unless the sentence has it already.</summary>
+    public static string About(string path, string sentence)
+    {
+        string name = Path.GetFileName(path);
+        return WithName(sentence.Contains(name, StringComparison.OrdinalIgnoreCase) ? sentence : $"{name}: {sentence}", name);
+    }
+
     /// <summary><see cref="WithName"/> for each name of a track; the longest first, so a name inside a longer one does not hide it.</summary>
     public static string WithTrackNames(string sentence, IEnumerable<string> names) =>
         names.OrderByDescending(name => name.Length).Aggregate(sentence, WithName);

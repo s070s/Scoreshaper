@@ -517,7 +517,7 @@ public class PianoRollInputTests
             var read = RollMidiImport.Read(path);
 
             Assert.Null(read.Song);
-            Assert.NotEmpty(read.Problem);
+            Assert.StartsWith(Path.GetFileName(path) + ": ", read.Problem, StringComparison.Ordinal);
         }
         finally
         {

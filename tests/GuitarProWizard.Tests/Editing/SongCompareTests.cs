@@ -170,7 +170,7 @@ public class SongCompareTests
         Assert.Equal(firstBefore, File.ReadAllBytes(firstPath));
         Assert.Equal(secondBefore, File.ReadAllBytes(secondPath));
         Assert.Equal(SongCompare.SameFile, SongCompare.Run(firstPath, firstPath.ToUpperInvariant()).Message);
-        Assert.NotEqual("", SongCompare.Run(firstPath, brokenPath).Message);
+        Assert.StartsWith(Path.GetFileName(brokenPath) + ": ", SongCompare.Run(firstPath, brokenPath).Message, StringComparison.Ordinal);
         Assert.Empty(SongCompare.Run(brokenPath, firstPath).Differences);
     }
 
