@@ -100,7 +100,7 @@ Paste this file's path into a new Claude Code session opened in the project's ow
 ## Owner rules (from memory)
 - No GitHub Actions (owner 2026-11-06): strip them completely (task SS-STRIP-GHA) and never add workflows or CI again; checks run locally.
 - Key rule: "a major key and its relative minor are one key, shown major first ("C/Am")", decided by the notes played; tied keys listed for the owner, never guessed.
-- Transpose, key detection, retune, duplicates and difficulty must be 100% correct; an unplayable note fails the song and nothing is written.
+- Transpose, key detection, retune, duplicates and difficulty must be 100% correct; an unplayable note in a track that is saved fails the song and nothing is written (a track left out of the saved file does not stop it; owner 2027-01-01).
 - Exact copies go to the Recycle Bin, never permanent delete; same-music songs only skipped. No tab scraping (Ultimate Guitar, Songsterr).
 - No code signing or license checks for now; Demo is a separate build. Start tab stays at 3 steps. Name ScoreShaper only.
 - Honest AI disclosure on itch.io; every post says openly that the owner made the tool; never buy the product or fake reviews; promo uses generated demo songs only (never `input/`).

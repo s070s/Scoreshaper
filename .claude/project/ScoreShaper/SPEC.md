@@ -92,7 +92,7 @@ Decided against: downloading tabs from Ultimate Guitar or Songsterr (terms forbi
 
 The full list is in `HANDOFF.md` ("Owner rules") and in the memory file `project-decisions.md` (no decision IDs exist; entries are dated 2026-10-03 to 2026-10-10). In short:
 - Key rule: a major key and its relative minor are one key, shown major first ("C/Am"); the notes played decide; ties are listed for the owner, never guessed.
-- Transpose, key detection, retune, duplicates and difficulty must be 100% correct; an unplayable note fails the song and nothing is written. Sheets are checked note by note, but a failed sheet is only a warning.
+- Transpose, key detection, retune, duplicates and difficulty must be 100% correct; an unplayable note in a track that is saved fails the song and nothing is written (a track left out of the saved file does not stop it; owner 2027-01-01). Sheets are checked note by note, but a failed sheet is only a warning.
 - Exact copies go to the Recycle Bin, never permanent delete. Same-music songs are only skipped.
 - Practice speeds: both separate files per speed and a speed-up file. Any input alphaTab reads is accepted.
 - No tab scraping. No code signing or licence checks for now. Start tab stays at 3 steps. Settings labels use 1-3 plain musician words.
