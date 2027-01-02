@@ -1,19 +1,14 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB7-C04-C",
+  "task_id": "SS-QB8-C02-B",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.997871249,
-    "status": "todo",
+    "execution_order": 1228.379800911,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB7-C04-C01",
-      "SS-QB7-C04-C02",
-      "SS-QB7-C04-C03",
-      "SS-QB7-C04-C04",
-      "SS-QB7-C04-C05",
-      "SS-QB7-C04-C06",
-      "SS-QB7-C04-C07"
+      "SS-QB8-C02-B01",
+      "SS-QB8-C02-B02"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -31,20 +26,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "56774057",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-23T02:56:42Z",
-      "updated_at": "2026-12-23T02:57:09Z",
-      "completed_at": null
+      "created_at": "2026-12-23T04:59:47Z",
+      "updated_at": "2027-01-02T10:55:42Z",
+      "completed_at": "2027-01-02T10:55:42Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "56774057"
   },
   "task": {
-    "title": "Audit 2 fixes: Sheets, layout, exports (PDF, MusicXML, text tab, audio) (Low)",
-    "objective": "Fix the 9 findings of SS-QB7-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Medium)",
+    "objective": "Fix the 2 findings of SS-QB8-C02-B (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -74,7 +69,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB7-C04-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB8-C02-B is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -83,7 +78,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 9 findings of SS-QB7-C04-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 2 findings of SS-QB8-C02-B (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

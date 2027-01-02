@@ -1,14 +1,22 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB8-C02-B",
+  "task_id": "SS-QB12-C01-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.379800911,
-    "status": "todo",
+    "execution_order": 1229.147899264,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB8-C02-B01",
-      "SS-QB8-C02-B02"
+      "SS-QB12-C01-C01",
+      "SS-QB12-C01-C02",
+      "SS-QB12-C01-C03",
+      "SS-QB12-C01-C04",
+      "SS-QB12-C01-C05",
+      "SS-QB12-C01-C06",
+      "SS-QB12-C01-C07",
+      "SS-QB12-C01-C08",
+      "SS-QB12-C01-C09",
+      "SS-QB12-C01-C10"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -26,20 +34,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "56774057",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-23T04:59:47Z",
-      "updated_at": "2026-12-23T04:59:50Z",
-      "completed_at": null
+      "created_at": "2026-12-23T19:42:38Z",
+      "updated_at": "2027-01-02T10:55:41Z",
+      "completed_at": "2027-01-02T10:55:41Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "56774057"
   },
   "task": {
-    "title": "Audit 2 fixes: Batch run, splitting, duplicates, library, watch folder, command line (Medium)",
-    "objective": "Fix the 2 findings of SS-QB8-C02-B (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Reading songs: loading, MIDI, validation, building (Low)",
+    "objective": "Fix the 14 findings of SS-QB12-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -69,7 +77,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB8-C02-B is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB12-C01-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -78,7 +86,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 2 findings of SS-QB8-C02-B (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 14 findings of SS-QB12-C01-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
