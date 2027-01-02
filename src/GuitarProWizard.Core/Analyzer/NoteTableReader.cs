@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -14,7 +15,7 @@ internal sealed class NoteTableReader
     // Tick values are cut to whole numbers, so a tuplet's note can end one tick beside the next one.
     private const int RoundingTicks = 1;
 
-    private sealed record BarFacts(long Start, int Bar, int Shift, int Meter, int BeatTicks, long WrittenStart);
+    private sealed record BarFacts(long Start, int Bar, int Shift, int Meter, int BeatTicks, long WrittenStart, TableBar Length);
 
     private readonly NoteTableBuilder builder = new();
     private readonly TempoCurve tempos;
@@ -44,20 +45,26 @@ internal sealed class NoteTableReader
             }
         }
 
-        return reader.builder.Build().WithMap(map);
+        var song = new NoteTableSong([.. bars.Select(bar => bar.Length)], [.. score.Tracks.Select(track => ShownTrackNames.Of(track))], []);
+        return reader.builder.Build(song).WithMap(map);
     }
 
     private List<BarFacts> BarsOf(Score score, List<int> order)
     {
         var bars = new List<BarFacts>(order.Count);
         long start = 0;
+        var seconds = SongTiming.Read(score).BarSeconds;
         foreach (int bar in order)
         {
             var masterBar = score.MasterBars[bar];
             var meter = ((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator);
             int shift = NoteTable.PickupShift(meter, ruler.BarTicks(bar));
-            bars.Add(new BarFacts(start, bar, shift, NoteTable.MeterValue(meter.Item1, meter.Item2), ruler.BeatTicks(bar), ruler.SongTick(new MapPlace(bar, 0))));
-            start += ruler.BarTicks(bar);
+            int ticks = ruler.BarTicks(bar);
+            // A pickup bar sounds for its own part of the measure only.
+            double sounds = ticks == 0 ? 0 : seconds[bar] * ticks / (ticks + shift);
+            bars.Add(new BarFacts(
+                start, bar, shift, NoteTable.MeterValue(meter.Item1, meter.Item2), ruler.BeatTicks(bar), ruler.SongTick(new MapPlace(bar, 0)), new TableBar(bar, ticks, sounds)));
+            start += ticks;
         }
 
         return bars;

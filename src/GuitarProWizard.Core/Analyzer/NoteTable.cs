@@ -8,6 +8,15 @@ namespace GuitarProWizard.Core.Analyzer;
 /// <param name="AsPlayed">Repeats, endings and jumps are played out; else every written bar counts once.</param>
 public sealed record NoteTableOptions(bool AsPlayed = false);
 
+/// <summary>One bar in the order of a table: the bar as written (from 0), its length and how long it sounds.</summary>
+public readonly record struct TableBar(int Bar, int Ticks, double Seconds);
+
+/// <summary>What a table knows beside its notes: the bars in their order, and the names its numbers stand for.</summary>
+public sealed record NoteTableSong(IReadOnlyList<TableBar> Bars, IReadOnlyList<string> TrackNames, IReadOnlyList<string> SectionNames)
+{
+    public static NoteTableSong Empty { get; } = new([], [], []);
+}
+
 /// <summary>
 /// All sounding notes of a song, one row for each, sorted by track, start and pitch. It is made of plain numbers and keeps nothing of the song it was read
 /// from, so it can be stored and used on any thread. Everything the Analyzer shows is counted from it.
@@ -26,7 +35,7 @@ public sealed class NoteTable
 
     private readonly int[][] columns;
 
-    internal NoteTable(int[][] columns, IReadOnlyList<string> sectionNames)
+    internal NoteTable(int[][] columns, NoteTableSong song)
     {
         if (columns.Length != PropertyCount || columns.Any(column => column.Length != columns[0].Length))
         {
@@ -34,13 +43,12 @@ public sealed class NoteTable
         }
 
         this.columns = columns;
-        SectionNames = sectionNames;
+        Song = song;
     }
 
     public int RowCount => columns[0].Length;
 
-    /// <summary>The sections of the song in their order; several may have the same name.</summary>
-    public IReadOnlyList<string> SectionNames { get; }
+    public NoteTableSong Song { get; }
 
     public int Value(NoteProperty property, int row) => columns[(int)property][row];
 
@@ -81,7 +89,7 @@ public sealed class NoteTable
             changed[(int)NoteProperty.Section][row] = sections.TryAt(place, out int section) ? section : None;
         }
 
-        return new NoteTable(changed, [.. map.Sections.Select(section => section.Name)]);
+        return new NoteTable(changed, Song with { SectionNames = [.. map.Sections.Select(section => section.Name)] });
     }
 
     private static readonly NoteProperty[] MapProperties = [NoteProperty.ScaleStep, NoteProperty.ChordRoot, NoteProperty.ChordKind, NoteProperty.Section];

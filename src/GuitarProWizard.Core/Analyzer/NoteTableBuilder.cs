@@ -25,7 +25,7 @@ internal sealed class NoteTableBuilder
     }
 
     /// <summary>The table, sorted by track, start and pitch; the intervals are filled in here, because they need the sorted rows.</summary>
-    public NoteTable Build()
+    public NoteTable Build(NoteTableSong? song = null)
     {
         // OrderBy keeps the order of equal rows, so the same song always gives the same table.
         var sorted = rows.OrderBy(Of(NoteProperty.Track)).ThenBy(Of(NoteProperty.Start)).ThenBy(Of(NoteProperty.Pitch)).ThenBy(Of(NoteProperty.DrumPiece)).ToList();
@@ -40,7 +40,7 @@ internal sealed class NoteTableBuilder
         }
 
         FillIntervals(columns);
-        return new NoteTable(columns, []);
+        return new NoteTable(columns, song ?? NoteTableSong.Empty);
     }
 
     private static Func<int[], int> Of(NoteProperty property) => row => row[(int)property];

@@ -55,7 +55,7 @@ public enum NoteProperty
     /// <summary>The bar as written, from 0.</summary>
     Bar,
 
-    /// <summary>The place in <see cref="NoteTable.SectionNames"/>; none before the first section.</summary>
+    /// <summary>The place in <see cref="NoteTableSong.SectionNames"/>; none before the first section.</summary>
     Section,
 
     /// <summary>Beats per minute where it starts, rounded.</summary>

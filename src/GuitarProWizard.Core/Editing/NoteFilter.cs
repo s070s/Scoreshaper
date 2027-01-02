@@ -76,8 +76,8 @@ public enum NoteTechnique
 public sealed record NoteFilter
 {
     // alphaTab's dynamics ppp to fff are the velocities 15, 31, ... 127: 16 apart.
-    private const int PppVelocity = 15;
-    private const int VelocityStep = 16;
+    internal const int PppVelocity = 15;
+    internal const int VelocityStep = 16;
     private const double GridToleranceTicks = 0.5;
 
     public NoteFilterTarget Target { get; init; } = NoteFilterTarget.Notes;

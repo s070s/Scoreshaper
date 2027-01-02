@@ -169,7 +169,7 @@ public static class SelectBy
         ("1/64", 60), ("1/32", 120), ("1/16", 240), ("1/8", 480), ("1/4", 960), ("1/2", 1920), ("Whole", 3840),
     ];
 
-    private static readonly (string Name, NoteTechnique Technique)[] Techniques =
+    internal static readonly (string Name, NoteTechnique Technique)[] Techniques =
     [
         ("Hammer-on or pull-off", NoteTechnique.HammerOnOrPullOff), ("Slide", NoteTechnique.Slide), ("Bend", NoteTechnique.Bend),
         ("Vibrato", NoteTechnique.Vibrato), ("Palm mute", NoteTechnique.PalmMute), ("Let ring", NoteTechnique.LetRing),

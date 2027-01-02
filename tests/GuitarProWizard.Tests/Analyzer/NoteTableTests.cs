@@ -117,7 +117,7 @@ public class NoteTableTests(ITestOutputHelper output)
         Assert.All(Column(bare, NoteProperty.ScaleStep), step => Assert.Equal(X, step));
         Assert.Equal([X, X, 9, 9, 9, 9], Column(bare, NoteProperty.ChordRoot));
         Assert.Equal([X, X, X, X, 0, 0], Column(bare, NoteProperty.Section));
-        Assert.Equal(["Verse"], bare.SectionNames);
+        Assert.Equal(["Verse"], bare.Song.SectionNames);
 
         Assert.True(new SetMapScaleCommand(new MapPlace(0, 960), new ScaleChoice(ScaleTable.Find("Major")!, 0)).Apply(score).Success);
         Assert.True(new SetMapScaleCommand(new MapPlace(0, 2880), new ScaleChoice(ScaleTable.Find("Natural Minor")!, 9)).Apply(score).Success);
