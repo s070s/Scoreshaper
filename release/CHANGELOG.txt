@@ -1110,6 +1110,7 @@ Files
 - Falls, scoops and the marks of very short notes of a MusicXML song are kept, and one sentence names the marks that are not.
 - A text tab says which tuning or capo line it did not use and where to set it; .tab, .btab and .crd files open too.
 - MIDI files ending in .rmi show up in the file lists.
+- A Guitar Pro 6 file (.gpx) that was only partly downloaded says that it ends too early, and is no longer called damaged.
 - Tab made from MIDI files and recordings stays near one hand position instead of climbing the thick strings, and a guitar that goes down to C gets six strings tuned lower instead of a seventh.
 - A piano, singer or string part written on six strings no longer stops Transpose or Move to key.
 - A note that cannot be played in a track you leave out no longer stops Retune, Transpose or Move to key; only the saved tracks have to fit.

@@ -19,6 +19,10 @@ public static class NestingGuard
     /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
     public const int LargestUnpackedGpx = 200 * 1024 * 1024;
 
+    // A packed .gpx begins with its mark and the unpacked length.
+    private const int GpxLengthOffset = 4;
+    private const int GpxHeaderLength = 8;
+
     /// <summary>For all entries of a zip together. A song file has at most 200 MB (recorded audio hardly shrinks), so real songs stay well below.</summary>
     public const long LargestUnpackedZip = 512L * 1024 * 1024;
 
@@ -208,25 +212,42 @@ public static class NestingGuard
         }
     }
 
+    /// <summary>True for a packed Guitar Pro 6 file that gives fewer bytes than its header says: its end is missing.</summary>
+    internal static bool IsCutGpx(byte[] bytes)
+    {
+        if (!FileSignatures.IsPackedGpx(bytes))
+        {
+            return false;
+        }
+
+        try
+        {
+            return bytes.Length < GpxHeaderLength || UnpackGpx(bytes).Length < BitConverter.ToInt32(bytes, GpxLengthOffset);
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Unpacks a Guitar Pro 6 (.gpx) file: "BCFZ", the unpacked length, then bit-packed chunks that either hold up to 3
     /// new bytes or copy earlier bytes (the same steps as alphaTab's own reader).
     /// </summary>
     internal static byte[] UnpackGpx(byte[] bytes)
     {
-        const int HeaderLength = 8;
-        if (bytes.Length < HeaderLength)
+        if (bytes.Length < GpxHeaderLength)
         {
             return [];
         }
 
-        int expectedLength = BitConverter.ToInt32(bytes, 4);
+        int expectedLength = BitConverter.ToInt32(bytes, GpxLengthOffset);
         if (expectedLength < 0 || expectedLength > LargestUnpackedGpx)
         {
             throw new InvalidDataException(ReadFailures.UnpacksTooBig);
         }
 
-        var bits = new BitReader(bytes, HeaderLength);
+        var bits = new BitReader(bytes, GpxHeaderLength);
         var unpacked = new List<byte>(expectedLength);
         while (unpacked.Count < expectedLength && !bits.AtEnd)
         {
@@ -252,6 +273,12 @@ public static class NestingGuard
         int wordSize = bits.ReadBits(4);
         int offset = bits.ReadBitsReversed(wordSize);
         int size = bits.ReadBitsReversed(wordSize);
+        if (bits.RanOut)
+        {
+            // The file was cut inside this step: what came before it is all there is, as in the other steps.
+            return;
+        }
+
         int start = unpacked.Count - offset;
         if (offset == 0 || start < 0)
         {
@@ -271,6 +298,9 @@ public static class NestingGuard
         private long position = (long)startByte * 8;
 
         public bool AtEnd => position >= (long)bytes.Length * 8;
+
+        /// <summary>True when a bit behind the end of the file was asked for.</summary>
+        public bool RanOut { get; private set; }
 
         public int ReadBits(int count)
         {
@@ -299,6 +329,7 @@ public static class NestingGuard
             if (AtEnd)
             {
                 // alphaTab stops quietly at the end of a cut-off file, so the check does too.
+                RanOut = true;
                 return 0;
             }
 

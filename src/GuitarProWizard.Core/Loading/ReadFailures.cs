@@ -188,7 +188,8 @@ public static class ReadFailures
         if (error is InvalidDataException && IsFromScoreShaper(error))
         {
             // Our own checks already say it in a plain sentence; the zip library's InvalidDataException does not.
-            return error.Message;
+            // The check of a .gpx takes a missing end for damage.
+            return error.Message == Damaged && bytes != null && NestingGuard.IsCutGpx(bytes) ? CutShort : error.Message;
         }
 
         if (IsCapella(path, bytes))
@@ -294,7 +295,12 @@ public static class ReadFailures
             return OldFileTooLong;
         }
 
-        if (FileSignatures.IsPackedGpx(bytes) || IsOldGuitarPro(bytes))
+        if (FileSignatures.IsPackedGpx(bytes))
+        {
+            return NestingGuard.IsCutGpx(bytes) ? CutShort : Damaged;
+        }
+
+        if (IsOldGuitarPro(bytes))
         {
             return endOfData ? CutShort : Damaged;
         }
