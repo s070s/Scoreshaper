@@ -1,16 +1,13 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-30-AN-PHRASES",
+  "task_id": "SS-30-AN-PHRASES-a",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1253.72,
-    "status": "todo",
+    "execution_order": 1253.66,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-30-AN-SEQUENCES",
-      "SS-30-AN-PHRASES-a",
-      "SS-30-AN-PHRASES-b",
-      "SS-30-AN-PHRASES-c"
+      "SS-30-AN-SEQUENCES"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -28,23 +25,23 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "8b086ca3",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-26T13:27:49Z",
-      "updated_at": "2026-12-26T14:50:53Z",
-      "completed_at": null
+      "created_at": "2026-12-26T14:50:53Z",
+      "updated_at": "2027-01-02T17:35:03Z",
+      "completed_at": "2027-01-02T17:35:03Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "8b086ca3"
   },
   "task": {
-    "title": "3.0 Analyzer: phrases",
-    "objective": "Find where phrases begin and end in a melody track, and their lengths in bars.",
+    "title": "3.0 Analyzer: phrases - signs of a border",
+    "objective": "Give every gap between two notes a strength from its signs.",
     "source": {
-      "type": "user_request",
-      "reference": "ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.5"
+      "type": "technical_design",
+      "reference": "split from SS-30-AN-PHRASES (ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md section 5.5)"
     }
   },
   "context": {
@@ -64,18 +61,19 @@
     ],
     "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
-    "relevant_files": [],
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Analyzer/PhraseSigns.cs",
+        "purpose": "create"
+      }
+    ],
     "existing_components": []
   },
   "requirements": {
     "functional": [
       {
         "id": "FR-001",
-        "description": "Uses rests, long notes, leaps, repeats and slurs; markers and section borders are always phrase borders."
-      },
-      {
-        "id": "FR-002",
-        "description": "Shows the most common phrase length of a song."
+        "description": "Give every gap between two notes a strength from its signs."
       }
     ],
     "non_functional": [],
@@ -84,9 +82,12 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Find where phrases begin and end in a melody track, and their lengths in bars."
+        "Give every gap between two notes a strength from its signs."
       ],
-      "out_of_scope": []
+      "out_of_scope": [
+        "Own subtask: choose the borders",
+        "Own subtask: lengths and reasons"
+      ]
     },
     "technical": [
       "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
@@ -132,9 +133,10 @@
   },
   "implementation": {
     "guidance": [
-      "Read section 1 (rules) and section 5.5 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md first; it holds the owner's decisions of 2026-12-26 and marks what was only an agent's default.",
-      "Closing step: the subtasks are done first. Then check the joined change against the acceptance criteria below, close gaps and run this task's tests.",
-      "Shared design: PhraseFinder.Find(NoteTable, int track, SongMap) gives Phrase(int Start, int End, double Bars, IReadOnlyList<PhraseSign> Signs)."
+      "Part of SS-30-AN-PHRASES (phrases). Read section 1 and section 5.5 of ScoreShaper/docs/specs/2026-12-26-scoreshaper-3.0.md.",
+      "Signs: rest, long note, leap of a fifth or more, start of a repeated run, end of a slur, bar line. Each has a named weight.",
+      "Shared design: PhraseFinder.Find(NoteTable, int track, SongMap) gives Phrase(int Start, int End, double Bars, IReadOnlyList<PhraseSign> Signs).",
+      "Logic goes into the core with tests; the App only shows it. A name above that changed in the code since 2026-12-26 is replaced by the present one."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -150,19 +152,9 @@
     {
       "id": "AC-001",
       "requirement_ids": [
-        "FR-001",
-        "FR-002"
+        "FR-001"
       ],
-      "description": "Made-up melodies with clear phrases are cut correctly",
-      "verification_method": "automated_test"
-    },
-    {
-      "id": "AC-002",
-      "requirement_ids": [
-        "FR-001",
-        "FR-002"
-      ],
-      "description": "Every border can say why it is there",
+      "description": "Each sign alone gives a strength in a small example",
       "verification_method": "automated_test"
     }
   ],
@@ -175,7 +167,7 @@
       },
       {
         "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PhraseTests\"",
-        "purpose": "tests of this task (name the new test class like this)",
+        "purpose": "tests of this task; add the cases of this subtask to that test class",
         "required": true
       }
     ],

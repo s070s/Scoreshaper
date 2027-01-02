@@ -40510,7 +40510,7 @@
     {
       "task_id": "SS-30-AN-PHRASES-a",
       "execution_order": 1253.66,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-SEQUENCES"
@@ -40520,7 +40520,7 @@
     {
       "task_id": "SS-30-AN-PHRASES-b",
       "execution_order": 1253.68,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-SEQUENCES",
@@ -40531,7 +40531,7 @@
     {
       "task_id": "SS-30-AN-PHRASES-c",
       "execution_order": 1253.7,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-SEQUENCES",
@@ -40542,7 +40542,7 @@
     {
       "task_id": "SS-30-AN-PHRASES",
       "execution_order": 1253.72,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-30-AN-SEQUENCES",
