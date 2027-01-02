@@ -1,14 +1,12 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB9-C12-C01",
+  "task_id": "SS-QB9-C08-C07",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.1056044732,
-    "status": "todo",
+    "execution_order": 1229.100542913,
+    "status": "done",
     "owner_required": false,
-    "depends_on": [
-      "SS-QB-C12-A02"
-    ],
+    "depends_on": [],
     "blocked_by": [],
     "human_intervention": {
       "required": false,
@@ -17,31 +15,31 @@
       "resume_condition": null
     },
     "execution_history": {
-      "attempt_count": 0,
+      "attempt_count": 1,
       "max_attempts": 3,
-      "last_attempt_at": null,
+      "last_attempt_at": "2026-12-27T17:50:52Z",
       "last_error": null,
-      "resume_note": null
+      "resume_note": "Done: RestCommand.Insert removed with its tests, ToolSearch.Find was gone already. Left: DragMidi.Collect and its tests; the unused values and members only tests use in the other files the task names; FretRange.Contains, RollPlayOrder EndMilliseconds, ClipboardCommands BeatCount; TrackRanges.Describe and HiHatStates.IndexOf move to the tests."
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "bca781bf",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-23T09:41:14Z",
-      "updated_at": "2026-12-23T09:41:14Z",
-      "completed_at": null
+      "created_at": "2026-12-23T09:41:08Z",
+      "updated_at": "2027-01-02T14:52:33Z",
+      "completed_at": "2027-01-02T14:52:33Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "bca781bf"
   },
   "task": {
-    "title": "Fix R9-K13-008: Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests",
-    "objective": "R9-K13-008: Delete what nothing uses, and OutputMusic with the lines that fill it (three test files set it: tests/GuitarProWizard.Tests/Splitting/SplitTestData.cs:46, tests/GuitarProWizard.Tests/Duplicates/DuplicateTestHelpers.cs:52 and tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:223); in src/GuitarProWizard.Core/Batch/SongPlanner.cs:121 the local value stays, it is still needed for the empty tracks. Leave AudioReview.Change to the task of R1-U08-002 (SS-QB-C12-A02), which removes it together with ChangeUnsureNoteCommand. With RemovesDuplicates goes the line that raises it (src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:67), with NeedsAttention its helper NeedsAttentionOf (src/GuitarProWizard.App/ViewModels/ResultRow.cs:299), with OnnxModel.InputNames the InputNames of its inner Session (src/GuitarProWizard.AudioAddon/OnnxModel.cs:201). LeftOutCount is filled in three places (DragMidi, DragSelection, MainViewModel.Drag). The comment in SampledSynth.cs:16 names RenderSong. Let AudioView.xaml keep its own words. Move pure test helpers into the test project (SustainOn, SustainOff, DescribesEveryBuiltInPreset, MinimumTextContrast, ToBytes, RenderSong); delete the other parts only tests use with those tests. No new test that searches the built program for unused members: XAML bindings and JSON names would need a long list of exceptions.",
+    "title": "Fix R9-VK13-001: Tests of 'Find a tool' and of dragging results check an older copy of the code that the program does not use, and about twenty other small par…",
+    "objective": "R9-VK13-001: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check.",
     "source": {
       "type": "technical_design",
-      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K13-008)"
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-VK13-001)"
     }
   },
   "context": {
@@ -63,43 +61,43 @@
     "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
     "relevant_files": [
       {
-        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "path": "src/GuitarProWizard.Core/Editing/ToolSearch.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "path": "tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Audio/AudioReview.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/TechniqueMenuTests.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs",
+        "path": "src/GuitarProWizard.Core/Export/DragMidi.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+        "path": "tests/GuitarProWizard.Tests/Export/DragMidiTests.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.App/Sound/WavFile.cs",
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "path": "src/GuitarProWizard.Core/Export/DragSelection.cs",
         "purpose": "named in the finding"
       },
       {
-        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
         "purpose": "named in the finding"
       }
     ],
@@ -109,7 +107,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "R9-K13-008 (low, maintainability): The same as in the Editor, in the rest of the program: words for buttons that the page writes itself, counts nobody shows, and functions that only tests call. One of them is filled for every song of a run and never read. Fix: Delete what nothing uses, and OutputMusic with the lines that fill it (three test files set it: tests/GuitarProWizard.Tests/Splitting/SplitTestData.cs:46, tests/GuitarProWizard.Tests/Duplicates/DuplicateTestHelpers.cs:52 and tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:223); in src/GuitarProWizard.Core/Batch/SongPlanner.cs:121 the local value stays, it is still needed for the empty tracks. Leave AudioReview.Change to the task of R1-U08-002 (SS-QB-C12-A02), which removes it together with ChangeUnsureNoteCommand. With RemovesDuplicates goes the line that raises it (src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:67), with NeedsAttention its helper NeedsAttentionOf (src/GuitarProWizard.App/ViewModels/ResultRow.cs:299), with OnnxModel.InputNames the InputNames of its inner Session (src/GuitarProWizard.AudioAddon/OnnxModel.cs:201). LeftOutCount is filled in three places (DragMidi, DragSelection, MainViewModel.Drag). The comment in SampledSynth.cs:16 names RenderSong. Let AudioView.xaml keep its own words. Move pure test helpers into the test project (SustainOn, SustainOff, DescribesEveryBuiltInPreset, MinimumTextContrast, ToBytes, RenderSong); delete the other parts only tests use with those tests. No new test that searches the built program for unused members: XAML bindings and JSON names would need a long list of exceptions."
+        "description": "R9-VK13-001 (low, test-health): Four tests of the box Find a tool and five tests of dragging parts out of the results table run a method that only the tests call. The program uses a second, newer one. If the newer one breaks, for example the sentence about rows that are left out, these tests stay green. Besides these two there are about twenty more small parts that nothing in the program uses; one of them keeps the whole analysis of each song in memory although nobody reads it. Fix: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check."
       }
     ],
     "non_functional": [],
@@ -118,7 +116,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "R9-K13-008: Delete what nothing uses, and OutputMusic with the lines that fill it (three test files set it: tests/GuitarProWizard.Tests/Splitting/SplitTestData.cs:46, tests/GuitarProWizard.Tests/Duplicates/DuplicateTestHelpers.cs:52 and tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:223); in src/GuitarProWizard.Core/Batch/SongPlanner.cs:121 the local value stays, it is still needed for the empty tracks. Leave AudioReview.Change to the task of R1-U08-002 (SS-QB-C12-A02), which removes it together with ChangeUnsureNoteCommand. With RemovesDuplicates goes the line that raises it (src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:67), with NeedsAttention its helper NeedsAttentionOf (src/GuitarProWizard.App/ViewModels/ResultRow.cs:299), with OnnxModel.InputNames the InputNames of its inner Session (src/GuitarProWizard.AudioAddon/OnnxModel.cs:201). LeftOutCount is filled in three places (DragMidi, DragSelection, MainViewModel.Drag). The comment in SampledSynth.cs:16 names RenderSong. Let AudioView.xaml keep its own words. Move pure test helpers into the test project (SustainOn, SustainOff, DescribesEveryBuiltInPreset, MinimumTextContrast, ToBytes, RenderSong); delete the other parts only tests use with those tests. No new test that searches the built program for unused members: XAML bindings and JSON names would need a long list of exceptions."
+        "R9-VK13-001: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check."
       ],
       "out_of_scope": []
     },
@@ -166,14 +164,12 @@
   },
   "implementation": {
     "guidance": [
-      "Do this after SS-QB-C12-A02: this fix stands on it.",
-      "Root cause R9-K13-008: Parts stayed behind when a page or a rule was changed, and their own tests kept them alive.",
-      "Proof R9-K13-008: Not used by any other line of src or tests: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:33 and :34 (LaterButton, BringInAnotherButton; src/GuitarProWizard.App/AudioView.xaml:250 writes 'Later' itself) and :179 (KeyIsChosen), src/GuitarProWizard.Core/Audio/AudioReview.cs:41 and :54 (PositionOf, Change), src/GuitarProWizard.App/ViewModels/ResultRow.cs:129 with :247 and :279 (NeedsAttention), src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:78 (RemovesDuplicates), src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs:25 (IsPrepared), src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:156 (Reset), src/GuitarProWizard.App/Sound/WavFile.cs:27 (LengthOf), src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:25 (the short Write), src/GuitarProWizard.Core/Playback/ClickTrack.cs:16 (PlayedBar.IsShort), src/GuitarProWizard.AudioAddon/OnnxModel.cs:94 (InputNames). Written but never read: src/GuitarProWizard.Core/Analysis/AnalysisTypes.cs:60 (OutputMusic, filled in src/GuitarProWizard.Core/Batch/SongPlanner.cs:121). Used only by tests: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:133 (FoundTimeSignatureIndex), src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:47 (StageNames), src/GuitarProWizard.Core/Building/BarPool.cs:59 (CopiesLoaded), src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:66 (Descriptions), src/GuitarProWizard.Core/Export/DragMidi.cs:25 (LeftOutCount), src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs:31 (FileSecondsAt), src/GuitarProWizard.Core/Playback/ClickTrack.cs:50 (CountInFor), src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:38 (OnNames), src/GuitarProWizard.Core/Playback/MidiInput.cs:29 and :33 (SustainOn, SustainOff), src/GuitarProWizard.Core/Settings/CrashLog.cs:30 (FolderForSupport; the support details stopped naming the folder in commit 65c6b552), src/GuitarProWizard.Core/Settings/PresetGuide.cs:114 (DescribesEveryBuiltInPreset), src/GuitarProWizard.Core/Settings/ContrastColours.cs:10 (MinimumTextContrast), src/GuitarProWizard.App/Sound/SampledSynth.cs:122 (RenderSong), src/GuitarProWizard.App/Sound/WavFile.cs:29 (ToBytes).",
-      "Other findings named here: R1-U08-002 = task SS-QB-C12-A02 (Correcting an unsure note does not make it sure, although the guide says so).",
+      "Root cause R9-VK13-001: When a newer way replaced an older one, the older one stayed because its tests still used it.",
+      "Proof R9-VK13-001: 1) src/GuitarProWizard.Core/Editing/ToolSearch.cs:37 (Find) is called only by tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs:7, tests/GuitarProWizard.Tests/Editing/TechniqueMenuTests.cs:34 and tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs:119; the box uses FindItems (src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:82). 2) src/GuitarProWizard.Core/Export/DragMidi.cs:80 (Collect) is called only by tests/GuitarProWizard.Tests/Export/DragMidiTests.cs:266 to :309; the app uses DragSelection.Collect (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:120, src/GuitarProWizard.Core/Export/DragSelection.cs:23). 3) src/GuitarProWizard.Core/Editing/RhythmCommands.cs:562 (RestCommand.Insert, with its branches in Check, Change and Description) is called only by tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:148 and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:128; typing in Insert mode uses InsertBeatCommand (src/GuitarProWizard.Core/Editing/NoteEntry.cs:418). 4) Used by nothing: src/GuitarProWizard.Core/Batch/SongPlanner.cs:17 (SongJob.Analysis, filled at :39), src/GuitarProWizard.Core/Batch/TimeEstimator.cs:37 (Elapsed), src/GuitarProWizard.Core/Editing/Fretboard.cs:22 (FretRange.Contains), src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:9 (EndMilliseconds, filled but never read), src/GuitarProWizard.Core/Analysis/AnalysisTypes.cs:6 and :41 (RepeatBlock.RepeatCount, PatternOccurrence.TrackIndex, filled but never read), src/GuitarProWizard.AudioAddon/Pyin.cs:19 (FrameToSeconds), src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:40 and :379 (MatchAcrossTracks and ShowAllSettings, bound by no window). 5) Used only by tests: src/GuitarProWizard.Core/Batch/ResultFilter.cs:15 (Of), src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs:83 (Clear), src/GuitarProWizard.Core/Editing/PianoKeyboard.cs:78 (KeyOf), src/GuitarProWizard.Core/Pitch/KeyPick.cs:53 (Signature), src/GuitarProWizard.Core/Settings/SettingsStore.cs:155 (the short LoadFile), src/GuitarProWizard.Core/Batch/TimeEstimator.cs:123 (the short TimeLeftText), src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:47 (IndexOf), src/GuitarProWizard.Core/Editing/TrackRanges.cs:218 (Describe), src/GuitarProWizard.Core/Editing/HitTest.cs:12 (PlaybackStart), src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:43 (StandardKitSize), src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:65 (BeatCount), src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:32 (MusicSize), src/GuitarProWizard.AudioAddon/BasicPitchInput.cs:40 (OverlapSeconds), src/GuitarProWizard.Core/Settings/ContrastColours.cs:29 (Over). None of them stands in R9-K13-006 to 008 or in an older finding of this kind.",
+      "Other findings named here: R9-K13-006 = task SS-QB9-C07-C01 (Score editor: twenty small parts are used by nothing or only by tests).",
       "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
       "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
-      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
-      "R9-K13-008: (R14-VQ20-002) Also delete Motion.FadeTime in src/GuitarProWizard.App/Motion.cs, which nothing uses."
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
     ],
     "rules": [
       "Inspect the existing implementation before modifying files.",
@@ -191,7 +187,7 @@
       "requirement_ids": [
         "FR-001"
       ],
-      "description": "R9-K13-008 no longer happens. How to see it: Search src for each name together with its class: only its own line comes up, or only lines that fill it. A test pins the fixed behaviour where the Core library holds it.",
+      "description": "R9-VK13-001 no longer happens. How to see it: Search src for ToolSearch.Find( and for DragMidi.Collect: no line of the program calls them. Search tests: only the tests do. A test pins the fixed behaviour where the Core library holds it.",
       "verification_method": "automated_test"
     }
   ],
@@ -203,7 +199,7 @@
         "required": true
       },
       {
-        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DuplicateRemoverTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolSearchTests|FullyQualifiedName~TechniqueMenuTests|FullyQualifiedName~SlideMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
         "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
         "required": true
       }

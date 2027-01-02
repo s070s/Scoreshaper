@@ -24017,7 +24017,7 @@
     {
       "task_id": "SS-QB9-C08-C07",
       "execution_order": 1229.100542913,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R9-VK13-001: Tests of 'Find a tool' and of dragging results check an older copy of the code that the program does not use, and about twenty other small par…"
@@ -24196,7 +24196,7 @@
     {
       "task_id": "SS-QB9-C12-C01",
       "execution_order": 1229.1056044732,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C12-A02"
@@ -27976,7 +27976,7 @@
     {
       "task_id": "SS-QB14-C08-C03",
       "execution_order": 1229.16292049,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB9-C08-C05",
