@@ -309,7 +309,7 @@
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
           <Border Grid.Column="2" MaxWidth="240" HorizontalAlignment="Left" BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                   Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLocation}" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Where the song lives: {0}'}" />
+            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileTip}" AutomationProperties.HelpText="{Binding FileTip}" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Where the song lives: {0}'}" />
           </Border>
           </Grid>
         </DockPanel>

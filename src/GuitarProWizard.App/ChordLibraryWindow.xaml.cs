@@ -13,10 +13,10 @@ namespace GuitarProWizard.App;
 public partial class ChordLibraryWindow : Window
 {
     private readonly ChordLibraryState state;
-    private readonly Func<byte[], string> hear;
+    private readonly Action<byte[]> hear;
     private bool isLoading;
 
-    public ChordLibraryWindow(ChordLibraryState state, Func<byte[], string> hear)
+    public ChordLibraryWindow(ChordLibraryState state, Action<byte[]> hear)
     {
         this.state = state;
         this.hear = hear;
@@ -139,6 +139,10 @@ public partial class ChordLibraryWindow : Window
     private void Hear(ChordFingering fingering)
     {
         byte[]? bytes = state.HearMidi(fingering);
-        ShowProblem(bytes is null ? "This fingering cannot be played as sound here." : hear(bytes));
+        ShowProblem(bytes is null ? "This fingering cannot be played as sound here." : "");
+        if (bytes is not null)
+        {
+            hear(bytes);
+        }
     }
 }

@@ -310,6 +310,50 @@ public class EditorTransportTests : IDisposable
     }
 
     [Fact]
+    public void Pause_WhileTheCursorIsHeld_LeavesItAndTheSelection_AndPlayGoesOnFromThere()
+    {
+        const int ThirdBar = 2000 + 4000;
+        const int ThirdBarLength = 4000;
+        var (screen, transport) = Open();
+        transport.Begin();
+        using var hold = transport.HoldCursor();
+        screen.Cursor.GoToBar(2);
+        screen.Selection.SelectRange(BeatAt(screen, 2, 0), BeatAt(screen, 2, 1));
+        var chosen = screen.Selection.ItemsInMusicOrder.ToList();
+        transport.Tick(ThirdBar + ThirdBarLength + 10);
+        Assert.Equal(3, transport.Highlight!.Bar);
+
+        transport.Pause();
+
+        Assert.NotEmpty(chosen);
+        Assert.Equal(chosen, screen.Selection.ItemsInMusicOrder);
+        Assert.Equal((2, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Equal(ThirdBar, transport.Begin().Start!.Milliseconds);
+    }
+
+    [Theory]
+    [InlineData("ViewModels/EditorViewModel.Panes.cs", "private void HearInWindow(", "PauseForWindow();", "entryPlayer.Play(")]
+    [InlineData("ViewModels/EditorViewModel.Panes.cs", "private void PauseForWindow(", "transport?.IsPlaying == true", "EndSound(backToStart: false);")]
+    [InlineData("ViewModels/EditorViewModel.Panes.cs", "private string ShowTuner(", "if (IsTakeRunning)", "PauseForWindow();")]
+    [InlineData("ViewModels/EditorViewModel.Panes.cs", "private string ShowTuner(", "PauseForWindow();", "Dialogs.ShowTuner(")]
+    public void AShortSoundFromAWindowAndTheTuner_PauseTheSongFirst(string file, string method, string first, string then)
+    {
+        string body = AppSource.Method(AppSource.File(file), method);
+
+        Assert.Contains(first, body);
+        Assert.Contains(then, body);
+        Assert.True(body.IndexOf(first, StringComparison.Ordinal) < body.IndexOf(then, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ASoundTakenAway_PausesTheSong_AndNoWindowHasAPlayerOfItsOwn()
+    {
+        Assert.Contains("player.TakenAway += () => EndSound(backToStart: false);", AppSource.File("ViewModels/EditorViewModel.cs"));
+        string[] windows = ["TuningWindow", "ChordBoxWindow", "AddTrackWindow", "ChordLibraryWindow", "TunerWindow"];
+        Assert.All(windows, window => Assert.DoesNotContain("SongPlayer", AppSource.File(window + ".xaml.cs")));
+    }
+
+    [Fact]
     public void Follow_WhileTheCursorIsHeld_ShowsTheBarThatSounds()
     {
         var (screen, transport) = Open(string.Join(" | ", Enumerable.Repeat(":4 1.6 1.6 1.6 1.6", 45)) + " |");

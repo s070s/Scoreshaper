@@ -194,17 +194,17 @@ public static class Dialogs
         return isCreated ? window.Result : null;
     }
 
-    /// <summary>The Add track window: the track to add, or null after Cancel.</summary>
-    public static AddTrackCommand? AskNewTrack(AlphaTab.Model.Score score)
+    /// <summary>The Add track window: the track to add, or null after Cancel. A click on a sound gives a short MIDI to <paramref name="hear"/>.</summary>
+    public static AddTrackCommand? AskNewTrack(AlphaTab.Model.Score score, Action<byte[]> hear)
     {
-        var window = new AddTrackWindow(score) { Owner = CurrentOwner() };
+        var window = new AddTrackWindow(score, hear) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Command : null;
     }
 
     /// <summary>The Sound window of one track (its menu's Sound line): the General MIDI program chosen, or null after Cancel.</summary>
-    public static int? AskSound(AlphaTab.Model.Score score, AlphaTab.Model.Track track)
+    public static int? AskSound(AlphaTab.Model.Score score, AlphaTab.Model.Track track, Action<byte[]> hear)
     {
-        var window = new AddTrackWindow(score, track) { Owner = CurrentOwner() };
+        var window = new AddTrackWindow(score, hear, track) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.SoundProgram : null;
     }
 
@@ -317,16 +317,16 @@ public static class Dialogs
     }
 
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
-    public static bool AskTuning(TuningWindowState state)
+    public static bool AskTuning(TuningWindowState state, Action<byte[]> hear)
     {
-        var window = new TuningWindow(state) { Owner = CurrentOwner() };
+        var window = new TuningWindow(state, hear) { Owner = CurrentOwner() };
         return window.ShowDialog() == true;
     }
 
     /// <summary>The Chord box window: true when the musician pressed OK (the state then holds the box to write).</summary>
-    public static bool AskChordBox(ChordBoxWindowState state)
+    public static bool AskChordBox(ChordBoxWindowState state, Action<byte[]> hear)
     {
-        var window = new ChordBoxWindow(state) { Owner = CurrentOwner() };
+        var window = new ChordBoxWindow(state, hear) { Owner = CurrentOwner() };
         return window.ShowDialog() == true;
     }
 
@@ -345,12 +345,12 @@ public static class Dialogs
     public static void ShowScaleFinder(ScaleFinderState state, Action<ScaleChoice> chosen) =>
         new ScaleFinderWindow(state, chosen) { Owner = CurrentOwner() }.ShowDialog();
 
-    /// <summary>The Chord library window: a click on a fingering writes it through the state; Hear gives its short MIDI to <paramref name="hear"/>, which says in a sentence why it did not play.</summary>
-    public static void ShowChordLibrary(ChordLibraryState state, Func<byte[], string> hear) =>
+    /// <summary>The Chord library window: a click on a fingering writes it through the state; Hear gives its short MIDI to <paramref name="hear"/>.</summary>
+    public static void ShowChordLibrary(ChordLibraryState state, Action<byte[]> hear) =>
         new ChordLibraryWindow(state, hear) { Owner = CurrentOwner() }.ShowDialog();
 
-    /// <summary>The Tuner window: the microphone's note and cents, and a button for each string's reference note, which <paramref name="hear"/> plays (it says in a sentence why it did not).</summary>
-    public static void ShowTuner(TunerState state, Func<byte[], string> hear) =>
+    /// <summary>The Tuner window: the microphone's note and cents, and a button for each string's reference note, which <paramref name="hear"/> plays.</summary>
+    public static void ShowTuner(TunerState state, Action<byte[]> hear) =>
         new TunerWindow(state, hear) { Owner = CurrentOwner() }.ShowDialog();
 
     /// <summary>The Song check window: a click on a line calls <paramref name="goTo"/> after the cursor moved; Fix all changes the song and calls <paramref name="fixedAll"/> with its result.</summary>

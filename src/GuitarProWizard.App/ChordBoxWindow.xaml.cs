@@ -4,9 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
-using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
@@ -15,21 +13,22 @@ namespace GuitarProWizard.App;
 /// move the cell, Space clicks), the first fret, one barre, a "Looks like" line, From notes, From name and Hear. ChordBoxWindowState holds the logic; the window only shows it.
 /// OK closes the window with true after the state accepts the box; the Editor then writes it as one undo step.
 /// </summary>
-public partial class ChordBoxWindow : Window, IDisposable
+public partial class ChordBoxWindow : Window
 {
     private const string NoBarreText = "No barre";
 
     private static readonly Core.Settings.WindowPlacementStore placeStore = new(fileName: "chord-box-window.json");
 
     private readonly ChordBoxWindowState state;
-    private readonly SongPlayer player = new() { LogsPlays = false };
+    private readonly Action<byte[]> hear;
     private bool isRefreshing;
 
     // The frets of the barre list as it is on screen: line 1 is the first of them.
     private List<int> listedBarres = [];
 
-    public ChordBoxWindow(ChordBoxWindowState state)
+    public ChordBoxWindow(ChordBoxWindowState state, Action<byte[]> hear)
     {
+        this.hear = hear;
         this.state = state;
         InitializeComponent();
         TrackText.Text = state.TrackName;
@@ -41,8 +40,6 @@ public partial class ChordBoxWindow : Window, IDisposable
         BoxGrid.Changed += Refresh;
         BoxGrid.Changed += () => ProblemText.Text = "";
         BoxGrid.Changed += () => LiveText.SayAgain(CellText, state.CellSentence());
-        player.Finished += _ => player.Stop();
-        Closed += (sender, eventArgs) => Dispose();
         Loaded += (sender, eventArgs) => NameBox.Focus();
         Refresh();
     }
@@ -58,13 +55,6 @@ public partial class ChordBoxWindow : Window, IDisposable
     {
         base.OnClosing(e);
         WindowPlacementKeeper.Save(this, placeStore);
-    }
-
-    /// <summary>Stops a shape that is still sounding and deletes its temporary MIDI.</summary>
-    public void Dispose()
-    {
-        player.Dispose();
-        GC.SuppressFinalize(this);
     }
 
     /// <summary>Shows what the state holds: the first fret, the barre choices, the "Looks like" line and the grid.</summary>
@@ -158,7 +148,7 @@ public partial class ChordBoxWindow : Window, IDisposable
         }
 
         ProblemText.Text = "";
-        player.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        hear(bytes);
     }
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)

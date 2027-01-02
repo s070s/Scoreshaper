@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private readonly Core.Settings.WindowPlacementStore windowStore = new();
 
     private const string TitlePart = "Title";
+
+    private readonly string productTitle;
     private const string HintPart = "Hint";
     private const string BodyPart = "Body";
     private const string ExtraPart = "Extra";
@@ -79,7 +81,8 @@ public partial class MainWindow : Window
         SettingsArea.CreatePage = () => new SettingsPage();
         // The version in the title helps when someone asks for help with a problem.
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        Title = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
+        productTitle = $"{Core.Settings.ProductInfo.EditionName} {version?.ToString(3)}";
+        ShowWindowTitle();
         DataContext = viewModel;
         BindEverywhereKeys();
         viewModel.PropertyChanged += OnViewModelChanged;
@@ -119,9 +122,21 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>The title names the open file while the Editor is on show; a screen reader reads it when asked where it is.</summary>
+    private void ShowWindowTitle()
+    {
+        var editor = viewModel.Editor;
+        Title = Core.Editing.EditorSaving.WindowTitle(viewModel.ShowEditorArea && editor.HasSong, editor.ShownFilePath, editor.SongTitle, productTitle);
+    }
+
     /// <summary>Full screen (the Editor's View menu): the window loses its frame and covers the screen; turned off, it gets its frame, size and state back.</summary>
     private void OnEditorChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        if (eventArgs.PropertyName is nameof(EditorViewModel.HasSong) or nameof(EditorViewModel.SongTitle) or nameof(EditorViewModel.ShownFilePath))
+        {
+            ShowWindowTitle();
+        }
+
         if (eventArgs.PropertyName != nameof(EditorViewModel.IsFullScreen))
         {
             return;
@@ -1393,6 +1408,11 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName is nameof(MainViewModel.ShowSteps) or nameof(MainViewModel.ShowEditorArea))
         {
             FitHeader();
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.ShowEditorArea))
+        {
+            ShowWindowTitle();
         }
 
         // The View menu that ends full screen is the Editor's, so leaving the Editor ends it.

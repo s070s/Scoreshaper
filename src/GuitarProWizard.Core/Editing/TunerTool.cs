@@ -228,6 +228,7 @@ public static class TunerTool
     public const string Id = "tuner";
 
     public const string Group = TuningTool.Group;
+    public const string RecordingRuns = "Stop the recording to use the Tuner.";
 
     /// <summary>The window's state for the track under the cursor.</summary>
     public static TunerState Open(EditorScreen screen) => new(screen.Score.Tracks[screen.Cursor.Track]);

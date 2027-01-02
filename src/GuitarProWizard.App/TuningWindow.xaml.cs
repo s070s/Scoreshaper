@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
-using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
-using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
@@ -12,15 +10,16 @@ namespace GuitarProWizard.App;
 /// on the track's instrument) and whether the notes keep their sound or their frets. TuningWindowState holds the logic;
 /// the window only shows it. Apply closes the window with true; the Editor then runs the change.
 /// </summary>
-public partial class TuningWindow : Window, IDisposable
+public partial class TuningWindow : Window
 {
     private readonly TuningWindowState state;
-    private readonly SongPlayer player = new() { LogsPlays = false };
+    private readonly Action<byte[]> hear;
     private readonly List<TextBox> boxes = [];
     private bool isRefreshing;
 
-    public TuningWindow(TuningWindowState state)
+    public TuningWindow(TuningWindowState state, Action<byte[]> hear)
     {
+        this.hear = hear;
         this.state = state;
         InitializeComponent();
         TrackText.Text = state.TrackName;
@@ -32,15 +31,6 @@ public partial class TuningWindow : Window, IDisposable
         KeepFretsButton.IsChecked = state.Keep == TuningKeep.Frets;
         KeepSoundButton.IsChecked = state.Keep == TuningKeep.Sound;
         Loaded += (sender, eventArgs) => CountBox.Focus();
-        player.Finished += _ => player.Stop();
-        Closed += (sender, eventArgs) => Dispose();
-    }
-
-    /// <summary>Stops a string that is still sounding and deletes its temporary MIDI.</summary>
-    public void Dispose()
-    {
-        player.Dispose();
-        GC.SuppressFinalize(this);
     }
 
     /// <summary>Makes one row per string, the highest on top (again after the number of strings changed).</summary>
@@ -238,6 +228,6 @@ public partial class TuningWindow : Window, IDisposable
             return;
         }
 
-        player.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        hear(bytes);
     }
 }

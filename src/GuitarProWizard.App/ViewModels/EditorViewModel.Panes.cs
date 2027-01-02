@@ -97,7 +97,7 @@ public sealed partial class EditorViewModel
     {
         state.RunEdit = RunShownEdit;
         state.WriteInRoll = ShowsRoll ? PianoRoll.EnterChordAtPlayLine : null;
-        Dialogs.ShowChordLibrary(state, HearPaneSound);
+        Dialogs.ShowChordLibrary(state, HearInWindow);
     }
 
     /// <summary>A click on a drum pad while the piano roll shows the drum track: the roll puts the hit at its cursor and plays it (FR-R14). False when the pane does it.</summary>
@@ -119,6 +119,37 @@ public sealed partial class EditorViewModel
         }
 
         entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        return "";
+    }
+
+    /// <summary>
+    /// A short sound from a window: Stop cannot be pressed while the window is open, so a playing song pauses. The cursor stays at the place the window was opened
+    /// for, the selection is left alone, and Play goes on from there.
+    /// </summary>
+    private void HearInWindow(byte[] bytes)
+    {
+        PauseForWindow();
+        entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+    }
+
+    private void PauseForWindow()
+    {
+        if (transport?.IsPlaying == true)
+        {
+            EndSound(backToStart: false);
+        }
+    }
+
+    /// <summary>The Tuner listens to the microphone, so a playing song is paused first; a take that is being recorded is not ended by it.</summary>
+    private string ShowTuner(TunerState state)
+    {
+        if (IsTakeRunning)
+        {
+            return TunerTool.RecordingRuns;
+        }
+
+        PauseForWindow();
+        Dialogs.ShowTuner(state, HearInWindow);
         return "";
     }
 

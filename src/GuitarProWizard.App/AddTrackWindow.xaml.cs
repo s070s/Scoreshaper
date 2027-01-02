@@ -4,10 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using AlphaTab.Model;
-using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
-using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
@@ -16,22 +14,21 @@ namespace GuitarProWizard.App;
 /// a short chord with that sound. Add track also asks the new track's name (it follows the sound until the musician types one) and, for a guitar or bass, its tuning.
 /// The Sound line of one track's menu opens the same window for that track: no name, tuning or Drums, and the chord is on the track's middle note.
 /// </summary>
-public partial class AddTrackWindow : Window, IDisposable
+public partial class AddTrackWindow : Window
 {
     private readonly Score score;
     private readonly Track? soundOf;
-    private readonly SongPlayer player = new() { LogsPlays = false };
+    private readonly Action<byte[]> hear;
     private bool isNameTyped;
     private bool isSettingName;
 
     /// <summary>The Add track window (<paramref name="soundOf"/> null), or the Sound window of that track.</summary>
-    public AddTrackWindow(Score score, Track? soundOf = null)
+    public AddTrackWindow(Score score, Action<byte[]> hear, Track? soundOf = null)
     {
+        this.hear = hear;
         this.score = score;
         this.soundOf = soundOf;
         InitializeComponent();
-        player.Finished += _ => player.Stop();
-        Closed += (sender, eventArgs) => Dispose();
         if (soundOf is not null)
         {
             Title = "Sound";
@@ -56,13 +53,6 @@ public partial class AddTrackWindow : Window, IDisposable
     public int? SoundProgram { get; private set; }
 
     private SoundLine? Selected => SoundList.SelectedItem as SoundLine;
-
-    /// <summary>Stops a chord that is still sounding and deletes its temporary MIDI.</summary>
-    public void Dispose()
-    {
-        player.Dispose();
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>Shows the lines with the Find text in their name, keeping <paramref name="select"/> (or else the line that was selected, or else the first line) selected.</summary>
     private void ShowLines(SoundLine? select)
@@ -113,7 +103,7 @@ public partial class AddTrackWindow : Window, IDisposable
         byte[]? bytes = AddTrackChoices.PreviewMidi(soundOf, line.Choice);
         if (bytes is not null)
         {
-            player.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+            hear(bytes);
         }
     }
 

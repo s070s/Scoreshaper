@@ -24,7 +24,7 @@ public partial class TunerWindow : Window
     private const string AimedStatus = "Tuning to this string";
 
     private readonly TunerState state;
-    private readonly Func<byte[], string> hear;
+    private readonly Action<byte[]> hear;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(ShowEveryMilliseconds) };
     private Action stopListening = () => { };
     private double heardHertz = double.NaN;
@@ -37,7 +37,7 @@ public partial class TunerWindow : Window
     private bool isLoading = true;
     private Button? markedButton;
 
-    public TunerWindow(TunerState state, Func<byte[], string> hear)
+    public TunerWindow(TunerState state, Action<byte[]> hear)
     {
         this.state = state;
         this.hear = hear;
@@ -200,9 +200,10 @@ public partial class TunerWindow : Window
         state.Aim(tuned);
         Mark(button);
         byte[]? bytes = state.ReferenceMidi(tuned);
-        string sentence = bytes is null ? "This note cannot be played as sound here." : hear(bytes);
-        if (sentence.Length == 0)
+        string sentence = bytes is null ? "This note cannot be played as sound here." : "";
+        if (bytes is not null)
         {
+            hear(bytes);
             state.NoteStarted(TimeSpan.FromMilliseconds(Environment.TickCount64));
         }
 

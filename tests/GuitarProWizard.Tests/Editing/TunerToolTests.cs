@@ -250,7 +250,7 @@ public class TunerToolTests
         var screen = Open(Standard);
         var tool = EditorTools.Registry.ForAction(EditorAction.Tuner)!;
         TunerState? shown = null;
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values) { ShowTuner = state => shown = state };
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values) { ShowTuner = state => { shown = state; return ""; } };
 
         var result = runner.Run(tool, screen);
 

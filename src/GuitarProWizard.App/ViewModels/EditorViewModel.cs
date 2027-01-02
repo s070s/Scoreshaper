@@ -113,11 +113,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolRunner.IsKeyboardInRoll = () => IsRollTheMusicPart;
         toolRunner.HoldCursor = () => transport?.HoldCursor();
         toolRunner.Confirm = (question, button, removes) => Dialogs.Ask(question, button, removesFiles: removes);
-        toolRunner.ShowChordBox = Dialogs.AskChordBox;
+        toolRunner.ShowChordBox = state => Dialogs.AskChordBox(state, HearInWindow);
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
         toolRunner.ShowScaleFinder = state => Dialogs.ShowScaleFinder(state, ShowScaleInPane);
         toolRunner.ShowChordLibrary = ShowChordLibrary;
-        toolRunner.ShowTuner = state => Dialogs.ShowTuner(state, HearPaneSound);
+        toolRunner.ShowTuner = ShowTuner;
         playTimer.Tick += (_, _) => OnPlayTick();
         waveformTimer.Tick += (_, _) => OnWaveformTick();
         prepareTimer.Tick += (_, _) =>
@@ -127,6 +127,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RequestWaveformBars();
         };
         player.Finished += OnSoundFinished;
+        player.TakenAway += () => EndSound(backToStart: false);
         entryPlayer.Finished += _ => entryPlayer.Stop();
         LengthChoices = EditorToolbar.Lengths.Zip(LengthWords, (length, words) => new ToolbarChoice(words.Label, words.Name, () => $"{words.Name} note length ({EditorKeys.LengthKeys()})",
             () => toolbar?.Length == length, () => Run(current => current.SetLength(length)))).ToList();
@@ -345,6 +346,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Where the open song lives: "Your songs", "Made by ScoreShaper", "Other folder" or "New song".</summary>
     [ObservableProperty]
     private string fileLocation = "";
+
+    /// <summary>The path of the open song, "" for a new one; the window's title and the tip of the place beside the song's title come from it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FileTip))]
+    private string shownFilePath = "";
+
+    public string FileTip => EditorSaving.FileTip(ShownFilePath);
 
     /// <summary>The blue dot of the file name: the song has changes that are not saved.</summary>
     [ObservableProperty]
@@ -1241,7 +1249,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private bool AskTuningWithCursorHeld(TuningWindowState state)
     {
         using var hold = transport?.HoldCursor();
-        return Dialogs.AskTuning(state);
+        return Dialogs.AskTuning(state, HearInWindow);
     }
 
     /// <summary>The playing song leaves the cursor alone from now until the menu that opens next is closed.</summary>
@@ -1606,7 +1614,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenAddTrack()
     {
-        if (screen is null || Dialogs.AskNewTrack(screen.Score) is not { } command)
+        if (screen is null || Dialogs.AskNewTrack(screen.Score, HearInWindow) is not { } command)
         {
             return;
         }
@@ -1850,14 +1858,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = EditorClipboard, ChoosePiece = pieces => PastePieceChooser.Choose(pieces, toolRunner, screen) };
         sidePanel = new EditorSidePanel(screen, toolbar) { SettingsSource = editorSettings };
-        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw), askBarCount: Dialogs.AskBarCount, askSound: track => Dialogs.AskSound(screen.Score, track), askEnding: Dialogs.AskEnding);
+        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw), askBarCount: Dialogs.AskBarCount, askSound: track => Dialogs.AskSound(screen.Score, track, HearInWindow), askEnding: Dialogs.AskEnding);
         songOverview = new SongOverview(screen);
         Overview = songOverview;
         IsGoToOpen = false;
-        FileLocation = PlaceName(result.Song.Place);
         screen.SetColours(CurrentColours());
         screen.SetViewport((int)viewport.Width, (int)viewport.Height, viewport.Scale);
-        SongTitle = TitleOf(result.Song);
+        ShowNamesOf(result.Song);
         TrackChoices.Clear();
         AddTrackChoicesOf(result.Song.Score);
 
@@ -2387,8 +2394,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var history = screen.History;
         ShowStatus();
-        // The shown name is a copy: a new title or a new file name changes it.
-        SongTitle = TitleOf(openSong!);
+        // The shown names are copies: a new title or a new file name changes them.
+        ShowNamesOf(openSong!);
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
@@ -2441,6 +2448,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             TrackChoices.Add(new TrackChoice(track.Name, shownName, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
         }
+    }
+
+    /// <summary>The names at the top of the Editor and in the window's title: the title of the music, where its file lives and the file itself.</summary>
+    private void ShowNamesOf(EditorSong song)
+    {
+        ShownFilePath = song.FilePath;
+        FileLocation = PlaceName(song.Place);
+        SongTitle = TitleOf(song);
     }
 
     /// <summary>The song's own title; a song without one (a song made from audio has none) shows its file name, a new song "Untitled".</summary>
@@ -2638,7 +2653,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RemoveBackups();
             backups.RemoveFor(path);
             openSong = SongSaver.MovedTo(openSong!, path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
-            FileLocation = PlaceName(openSong.Place);
+            ShowNamesOf(openSong);
             RefreshFileCommands();
             screen.History.MarkSaved();
             screen.Review?.Saved();

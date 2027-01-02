@@ -49,6 +49,7 @@ public static class EditorSaving
     public static readonly IReadOnlyList<string> SaveEndings = [GuitarProWriter.Extension, MidiWriter.Extension];
 
     private const string CopyWord = " copy";
+    private const string NewSongTip = "New song, not saved yet";
     private const string UnnamedSong = "Untitled";
 
     /// <summary>
@@ -185,6 +186,13 @@ public static class EditorSaving
 
         return string.IsNullOrWhiteSpace(title) ? UnnamedSong : title;
     }
+
+    /// <summary>The title of the window: the open file first while the Editor shows a song ("Solo 2.gp - ScoreShaper 2.10.0"), else only the product and its version.</summary>
+    public static string WindowTitle(bool showsSong, string filePath, string title, string productAndVersion) =>
+        showsSong ? $"{NameOf(filePath, title)} - {productAndVersion}" : productAndVersion;
+
+    /// <summary>What the place beside the song's title says about the file: its whole path.</summary>
+    public static string FileTip(string filePath) => filePath.Length > 0 ? filePath : NewSongTip;
 
     /// <summary>The name the Save as dialog starts with: the song's file name (a copy gets " copy"), or its title as a .gp file.</summary>
     public static string SuggestedName(string filePath, string title, bool isCopy)

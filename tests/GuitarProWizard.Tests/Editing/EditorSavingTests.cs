@@ -215,6 +215,23 @@ public class EditorSavingTests
     }
 
     [Theory]
+    [InlineData(true, "m/Song easy 1.gp", "Song", "Song easy 1.gp - ScoreShaper 2.10.0")]
+    [InlineData(true, "m/Song easy 2.gp", "Song", "Song easy 2.gp - ScoreShaper 2.10.0")]
+    [InlineData(true, "", "My tune", "My tune - ScoreShaper 2.10.0")]
+    [InlineData(false, "m/Song easy 1.gp", "Song", "ScoreShaper 2.10.0")]
+    [InlineData(false, "", "", "ScoreShaper 2.10.0")]
+    public void TheWindowTitle_NamesTheOpenFileFirst(bool showsSong, string path, string title, string expected) =>
+        Assert.Equal(expected, EditorSaving.WindowTitle(showsSong, path, title, "ScoreShaper 2.10.0"));
+
+    [Fact]
+    public void ThePlaceBesideTheTitle_TellsTheWholePath()
+    {
+        Assert.Equal("m/Song.gp", EditorSaving.FileTip("m/Song.gp"));
+        Assert.Equal("New song, not saved yet", EditorSaving.FileTip(""));
+        Assert.Contains("ToolTip=\"{Binding FileTip}\" AutomationProperties.HelpText=\"{Binding FileTip}\"", AppSource.File("EditorView.xaml"));
+    }
+
+    [Theory]
     [InlineData(@"C:\Music\Song.gp", "T", false, "Song.gp")]
     [InlineData(@"C:\Music\Song.mid", "T", false, "Song.mid")]
     [InlineData(@"C:\Music\Song.gp", "T", true, "Song copy.gp")]
