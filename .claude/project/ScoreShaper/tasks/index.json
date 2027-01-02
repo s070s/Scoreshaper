@@ -22645,7 +22645,7 @@
     {
       "task_id": "SS-QB7-C04-C02",
       "execution_order": 1228.995088362,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R7-H15-007: A note held into the first bar of a repeat or into a second ending is silent when the music comes there from somewhere else"
