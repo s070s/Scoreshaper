@@ -15,6 +15,9 @@ public static class ScaleCatalog
     public const string SongKeyWord = "Song key";
     public const string SelectedNotesWord = "Selected notes";
 
+    /// <summary>The last line of every scale list: it opens the My scales window.</summary>
+    public const string MyScalesLine = "My scales…";
+
     private static CustomScaleStore? customScales;
 
     public static IReadOnlyList<string> BuiltInNames { get; } = [.. ScaleTable.All.Select(scale => scale.Name)];
@@ -33,6 +36,21 @@ public static class ScaleCatalog
     /// <summary>A live list: the words before, every scale name, then the words after ("Custom").</summary>
     public static IReadOnlyList<string> Listed(string[] before, string[] after) =>
         new LiveList(() => [.. before, .. BuiltInNames, .. customScales?.Names ?? [], .. after]);
+
+    /// <summary>Whether these choices are scales.</summary>
+    public static bool IsScaleList(IReadOnlyList<string> choices) => choices.Contains(ScaleTable.All[0].Name);
+
+    /// <summary>The choices as a drop-down shows them: a scale list ends with <see cref="MyScalesLine"/>, every other list stays as it is.</summary>
+    public static IReadOnlyList<string> WithMyScalesLine(IReadOnlyList<string> choices) => IsScaleList(choices) ? [.. choices, MyScalesLine] : choices;
+
+    /// <summary>
+    /// The choice of a scale list after the My scales window: the scale saved there, else the one chosen before; the first of the list when that one was deleted.
+    /// </summary>
+    public static string ChoiceAfterMyScales(IReadOnlyList<string> choices, string? savedScale, string before)
+    {
+        string? Listed(string? name) => choices.FirstOrDefault(choice => string.Equals(choice, name, StringComparison.OrdinalIgnoreCase));
+        return Listed(savedScale) ?? Listed(before) ?? choices[0];
+    }
 
     /// <summary>A list whose items are read again on every use.</summary>
     private sealed class LiveList(Func<IReadOnlyList<string>> read) : IReadOnlyList<string>

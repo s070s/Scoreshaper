@@ -405,7 +405,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         string gone = values.Text(field.Key);
-        bool isScaleList = field.CurrentChoices().Contains(ScaleTable.All[0].Name);
+        bool isScaleList = ScaleCatalog.IsScaleList(field.CurrentChoices());
         return isScaleList
             ? $"The scale {gone} is no longer saved: open the tool and choose a scale."
             : $"{field.Label}: {gone} is no longer in the list. Open the tool and choose again.";

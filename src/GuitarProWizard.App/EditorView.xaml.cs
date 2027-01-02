@@ -133,6 +133,10 @@ public partial class EditorView : UserControl
             model.PropertyChanged += OnEditorPropertyChanged;
             model.PianoRoll.MyScalesRequested -= OpenMyScales;
             model.PianoRoll.MyScalesRequested += OpenMyScales;
+            model.PianoRoll.MyScalesPicked -= ChooseRollScale;
+            model.PianoRoll.MyScalesPicked += ChooseRollScale;
+            model.FretboardPane.MyScalesPicked -= ChoosePaneScale;
+            model.FretboardPane.MyScalesPicked += ChoosePaneScale;
             ApplyMusicView();
             if (filesNeedFirstLook)
             {
@@ -702,16 +706,24 @@ public partial class EditorView : UserControl
     private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs) => OpenMyScales();
 
     /// <summary>The My scales window of the button and of the roll's right-click menu.</summary>
-    private void OpenMyScales()
-    {
-        if (ScaleCatalog.CustomScales is not { } store)
-        {
-            return;
-        }
+    private void OpenMyScales() => OpenMyScales(_ => { });
 
-        new MyScalesWindow(store) { Owner = Window.GetWindow(this) }.ShowDialog();
+    /// <summary>The line My scales… of the piano roll's Scale list: a scale saved in the window is chosen.</summary>
+    private void ChooseRollScale() => Dispatcher.BeginInvoke(() => OpenMyScales(name => Model!.PianoRoll.ScaleChoice = name));
+
+    /// <summary>The same for the Scale list of the Fretboard pane.</summary>
+    private void ChoosePaneScale() => Dispatcher.BeginInvoke(() => OpenMyScales(name => Model!.FretboardPane.ChooseScale(name)));
+
+    private void OpenMyScales(Action<string> choose)
+    {
+        string? saved = MyScalesWindow.Open(Window.GetWindow(this), Model?.FretboardPane.ShownRoot ?? 0);
         Model?.FretboardPane.RefreshScaleChoices();
         Model?.PianoRoll.RefreshScaleChoices();
+        if (saved is not null && Model is not null)
+        {
+            choose(saved);
+        }
+
         FocusMusic();
     }
 

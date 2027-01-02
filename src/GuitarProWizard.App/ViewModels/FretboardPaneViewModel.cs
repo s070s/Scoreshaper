@@ -44,9 +44,15 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
         get
         {
             var matching = ScaleText.Matching(PaneHighlight.ScaleChoices, ScaleFind);
-            return [.. PaneHighlight.ScaleChoices.Where(name => name == ScaleName || matching.Contains(name))];
+            return [.. PaneHighlight.ScaleChoices.Where(name => name == ScaleName || matching.Contains(name)), ScaleCatalog.MyScalesLine];
         }
     }
+
+    /// <summary>The last line of the Scale list was chosen: the view opens the My scales window.</summary>
+    public event Action? MyScalesPicked;
+
+    /// <summary>The root of the scale the pane shows, 0 (C) when it shows none.</summary>
+    public int ShownRoot => CurrentScale()?.Root ?? 0;
 
     /// <summary>My scales changed: the Scale list is read again.</summary>
     public void RefreshScaleChoices()
@@ -210,9 +216,15 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     /// <summary>A scale found for the selected notes was clicked: the Scale and Root boxes show it (a scale of My scales or a built-in one).</summary>
     public void UseScale(ScaleChoice choice)
     {
-        ScaleFind = "";
-        ScaleName = choice.Scale.Name;
+        ChooseScale(choice.Scale.Name);
         ScaleRoot = PaneHighlight.RootChoices[choice.Root];
+    }
+
+    /// <summary>The Scale box shows the scale; the Find box is emptied, so it cannot hide it.</summary>
+    public void ChooseScale(string name)
+    {
+        ScaleFind = "";
+        ScaleName = name;
     }
 
     /// <summary>The Hear button: the chosen scale, up one octave, with the sound of the track under the cursor. A scale the strings cannot play is refused in a sentence.</summary>
@@ -240,9 +252,14 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     partial void OnScaleNameChanged(string value)
     {
         // A drop-down whose list is made again (the Find box, My scales) lets go of its choice for a moment and says "nothing"; the choice stays.
-        if (value is null)
+        if (value is null || value == ScaleCatalog.MyScalesLine)
         {
             ScaleName = keptScaleName;
+            if (value is not null)
+            {
+                MyScalesPicked?.Invoke();
+            }
+
             return;
         }
 

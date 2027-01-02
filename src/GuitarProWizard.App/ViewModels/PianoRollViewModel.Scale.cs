@@ -32,7 +32,10 @@ public sealed partial class PianoRollViewModel
     // ----- Scale -----
 
     /// <summary>The words of the Scale drop-down: no scale, the song's key, then every scale of the list (the built-in ones and "My scales").</summary>
-    public IReadOnlyList<string> ScaleChoices => [ScaleOffChoice, ScaleFollowChoice, .. ScaleCatalog.Names];
+    public IReadOnlyList<string> ScaleChoices => [ScaleOffChoice, ScaleFollowChoice, .. ScaleCatalog.Names, ScaleCatalog.MyScalesLine];
+
+    /// <summary>The last line of the Scale list was chosen: the view opens the My scales window.</summary>
+    public event Action? MyScalesPicked;
 
     /// <summary>
     /// My scales closed: the Scale list is read again, so a scale saved or renamed there is offered and a deleted one is not. A chosen scale that is gone
@@ -80,6 +83,13 @@ public sealed partial class PianoRollViewModel
         {
             if (value is null)
             {
+                return;
+            }
+
+            if (value == ScaleCatalog.MyScalesLine)
+            {
+                OnPropertyChanged(nameof(ScaleChoice)); // the box goes back to the choice from before
+                MyScalesPicked?.Invoke();
                 return;
             }
 

@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.App;
 
@@ -241,10 +242,35 @@ public partial class ToolDialog : Window
 
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeChoice(ToolField field, string text)
     {
-        var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : field.CurrentChoices();
+        var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : field.ShownChoices();
         var box = new ComboBox { ItemsSource = choices, SelectedItem = text };
-        box.SelectionChanged += (sender, eventArgs) => OnChanged();
-        return (box, box, () => box.SelectedItem as string ?? "", text => box.SelectedItem = text);
+        string chosen = text;
+        box.SelectionChanged += (sender, eventArgs) =>
+        {
+            if (box.SelectedItem is not string picked)
+            {
+                return;
+            }
+
+            if (picked == ScaleCatalog.MyScalesLine)
+            {
+                // Once the list has closed: a window that opens inside its click would keep it open.
+                Dispatcher.BeginInvoke(() => OpenMyScales(field, box, chosen));
+                return;
+            }
+
+            chosen = picked;
+            OnChanged();
+        };
+        return (box, box, () => box.SelectedItem is ScaleCatalog.MyScalesLine ? chosen : box.SelectedItem as string ?? "", text => box.SelectedItem = text);
+    }
+
+    /// <summary>The line My scales… of a scale list: its window, then the list read again with the scale saved there, or the one from before.</summary>
+    private void OpenMyScales(ToolField field, ComboBox box, string before)
+    {
+        string? saved = MyScalesWindow.Open(this);
+        box.ItemsSource = field.ShownChoices();
+        box.SelectedItem = ScaleCatalog.ChoiceAfterMyScales(field.CurrentChoices(), saved, before);
     }
 
     /// <summary>A tick box for each choice the song gives (the tracks, "2: Bass"); kept as the ticked numbers with spaces between ("2 3").</summary>

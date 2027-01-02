@@ -1,5 +1,6 @@
 using System.Globalization;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -332,6 +333,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
 
     /// <summary>The drop-down's choices now: the live source when there is one.</summary>
     public IReadOnlyList<string> CurrentChoices() => ChoicesSource?.Invoke() ?? Choices ?? [];
+
+    /// <summary>The choices as the drop-down shows them: a scale list has the line that opens My scales.</summary>
+    public IReadOnlyList<string> ShownChoices() => ScaleCatalog.WithMyScalesLine(CurrentChoices());
 
     /// <summary>The choices of one slot of a step pattern or an order list (the steps, or the numbers 1 to Max).</summary>
     public IReadOnlyList<string> SlotChoices => Kind == ToolFieldKind.OrderList

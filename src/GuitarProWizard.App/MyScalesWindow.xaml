@@ -15,6 +15,11 @@
       <TextBlock Text="Saved scales" Margin="0,0,0,6" />
       <ListBox x:Name="SavedList" MaxHeight="160" MinHeight="60" AutomationProperties.Name="Saved scales" SelectionChanged="OnSavedScaleSelected" />
       <TextBlock x:Name="EmptyHint" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" Text="No saved scales yet. Tick the notes, type a name and press Save." />
+      <TextBlock Text="Start from a copy of" Margin="0,16,0,6" />
+      <DockPanel KeyboardNavigation.TabNavigation="Local">
+        <Button x:Name="CopyButton" TabIndex="1" DockPanel.Dock="Right" Content="Copy" MinWidth="90" Margin="8,0,0,0" Click="OnCopyClick" ToolTip="Fill in the notes of this scale under a free name. The scale itself stays as it is." />
+        <ComboBox x:Name="CopyList" TabIndex="0" AutomationProperties.Name="Scale to copy" ToolTip="Any scale of the list, built-in or saved." />
+      </DockPanel>
       <TextBlock Text="Name" Margin="0,16,0,6" />
       <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Scale name" ToolTip="The name the scale lists show, for example &quot;My minor&quot;." />
       <TextBlock Text="Notes above the root" Margin="0,16,0,6" />
@@ -25,8 +30,13 @@
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
       </ItemsControl>
+      <TextBlock Text="Steps from note to note" Margin="0,16,0,6" />
+      <DockPanel KeyboardNavigation.TabNavigation="Local">
+        <Button x:Name="HearButton" TabIndex="1" DockPanel.Dock="Right" Content="Hear" MinWidth="90" Margin="8,0,0,0" Click="OnHearClick" ToolTip="Play the scale up and down. Press again to stop." />
+        <TextBox x:Name="StepsBox" TabIndex="0" TextChanged="OnStepsChanged" AutomationProperties.Name="Steps from note to note" ToolTip="Semitones from each note to the next, for example 2 2 1 2 2 2 1 for major. They add up to 12." />
+      </DockPanel>
       <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
-                 Text="The root is always in the scale. Pick a saved scale to change it: tick its notes, then press Save; type a new name and press Rename to rename it." />
+                 Text="The root is always in the scale. The notes and the steps are the same scale: change one and the other follows. Pick a saved scale to change it: tick its notes, then press Save; type a new name and press Rename to rename it." />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
       <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,12,0,0" />
     </StackPanel>

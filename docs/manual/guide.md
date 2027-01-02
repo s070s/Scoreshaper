@@ -470,7 +470,9 @@ Nothing changes in a song file until you save.
     built on the lowest of them. **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
     of the key the notes suggest (natural minor when the song is written in that minor key). **My scales…** makes scales of your
-    own: a name and the notes above the root, ticked; they are listed after the built-in scales here and in every tool. Click a fret or a key to put that note at the cursor; click it again to take it away. A
+    own: a name and the notes above the root, ticked or typed as steps ("2 2 1 2 2 2 1" is major; the steps add up to 12). **Copy** starts from any scale
+    of the list under a free name, such as "Lydian (2)", and **Hear** plays the scale up and down (press it again to stop). Your scales are listed after the built-in
+    scales here and in every tool. The last line of every scale list is **My scales…** too: a scale you save there is chosen at once. Click a fret or a key to put that note at the cursor; click it again to take it away. A
     track without strings (piano, strings, flute) has no fretboard and says so, but its keyboard still puts notes in; a
     drum track takes its hits from the **Percussion** pane.
   - The **Percussion** pane has a button for each drum of the active drum track (the 18 pieces of the standard kit, and any piece

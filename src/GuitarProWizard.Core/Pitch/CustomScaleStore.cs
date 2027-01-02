@@ -21,7 +21,7 @@ public sealed class CustomScaleStore
     private const int AllTwelveNotes = (1 << MusicLimits.SemitonesPerOctave) - 1;
 
     /// <summary>Words the scale lists use for choices of their own ("Custom", "Song key", "Selected notes", "Off").</summary>
-    private static readonly string[] ListWords = [ScaleTable.CustomName, ScaleCatalog.SongKeyWord, ScaleCatalog.SelectedNotesWord, ScaleCatalog.OffWord];
+    private static readonly string[] ListWords = [ScaleTable.CustomName, ScaleCatalog.SongKeyWord, ScaleCatalog.SelectedNotesWord, ScaleCatalog.OffWord, ScaleCatalog.MyScalesLine];
 
     private readonly KeptFile<SortedDictionary<string, int>> file;
     private SortedDictionary<string, int> scales;
@@ -70,6 +70,20 @@ public sealed class CustomScaleStore
     /// <summary>What a rename leaves open: "" when the ticked notes are those saved under the name, else that they still need Save.</summary>
     public string UnsavedNotesSentence(string name, int mask) =>
         Find(name) is { } saved && MaskOf(saved.Intervals) != mask ? "Renamed. The changed notes are not saved yet: press Save." : "";
+
+    /// <summary>A free name for a copy of the scale: "Lydian (2)".</summary>
+    public string CopyNameOf(string name)
+    {
+        for (int number = 2; ; number++)
+        {
+            string ending = $" ({number})";
+            string copy = TextCut.At(name.Trim(), LongestName - ending.Length).TrimEnd() + ending;
+            if (Find(copy) is null && CheckName(copy).Length == 0)
+            {
+                return copy;
+            }
+        }
+    }
 
     /// <summary>Gives a saved scale another name; the new name must be free. "" or the sentence that says why not.</summary>
     public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
