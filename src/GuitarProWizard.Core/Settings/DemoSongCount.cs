@@ -29,6 +29,8 @@ public sealed class DemoSongCount(string? settingsFolder = null, bool? isDemo = 
     /// <summary>False in the full version: then every song may be saved and nothing is counted.</summary>
     public bool IsLimited { get; } = isDemo ?? ProductInfo.IsDemo;
 
+    public int Places => places;
+
     /// <summary>The sentence for a count that cannot be kept.</summary>
     public string Problem => DemoLimits.CountProblem(path);
 

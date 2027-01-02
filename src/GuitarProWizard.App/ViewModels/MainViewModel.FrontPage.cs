@@ -580,6 +580,7 @@ public sealed partial class MainViewModel
         if (value == AppArea.Start)
         {
             LookAtFoldersAgain();
+            ShowDemoPlaces();
             ShowPreviewAgainWhenItsFileChanged();
         }
     }

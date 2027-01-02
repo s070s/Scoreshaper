@@ -43,10 +43,10 @@ public static class AudioChoice
     public static string SavePlace { get; } = $"Your songs \\ {EditorFiles.FromAudioFolder}";
 
     /// <summary>The Demo's line instead: the checks cannot be saved in the Demo, so a song with notes to check never enters a run.</summary>
-    public const string DemoCheckLine = "Demo: you can check the notes, but saving the checks needs the full version.";
+    public static string DemoCheckLine { get; } = $"{DemoAudioLine} You can check the notes, but saving the checks needs the full version.";
 
-    /// <summary>What the Demo does with sound files, said where no checking follows (Drums).</summary>
-    public const string DemoAudioLine = "The Demo makes songs from audio like the full version, one sound file at a time, without a limit; your checks cannot be saved.";
+    /// <summary>What the Demo does with sound files.</summary>
+    public static string DemoAudioLine => $"Demo: each sound file made into a song uses one of its {DemoLimits.SongsInTotal} songs.";
 
     /// <summary>The line under the choices: checking comes before any run; in the Demo it says the checks cannot be saved.</summary>
     public static string CheckLine { get; } = ProductInfo.IsDemo

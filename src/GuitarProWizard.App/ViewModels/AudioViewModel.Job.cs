@@ -147,6 +147,13 @@ public sealed partial class AudioViewModel
         }
 
         string path = SoundFilePath;
+        string limitProblem = await Task.Run(() => new AudioSongSaver().LimitProblem(path));
+        if (limitProblem.Length > 0)
+        {
+            ChoiceProblem = limitProblem;
+            return;
+        }
+
         AudioKind kind = AudioChoice.KindFor(Card, Card == AudioCard.Chords ? SelectedChordInstrument : SelectedInstrument);
         using var jobCancellation = new CancellationTokenSource();
         cancellation = jobCancellation;

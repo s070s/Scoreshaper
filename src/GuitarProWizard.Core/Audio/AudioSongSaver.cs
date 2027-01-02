@@ -15,16 +15,39 @@ public sealed record AudioSaveResult(string Path, string Problem)
 /// <summary>
 /// Saves the songs of one audio run as .gp files in the "From audio" folder of the songs folder, named after the sound file. The
 /// song and its check entry (the unsure notes) are written in one safe write. A song from audio saved in the Demo cannot be opened
-/// for saving in the editor (see <c>EditorSaving</c>).
+/// for saving in the editor (see <c>EditorSaving</c>). In the Demo the song takes one of its places; the saved song shares it, so a run may use the
+/// song, and the same sound file may be made into a song again.
 /// </summary>
-public sealed class AudioSongSaver
+/// <param name="demoSongs">The Demo's count of saved songs; null = the one of this PC (no limit in the full version).</param>
+public sealed class AudioSongSaver(DemoSongCount? demoSongs = null)
 {
+    private readonly DemoSongCount places = demoSongs ?? new DemoSongCount();
     // Shared by the saves of one run, so two sound files with the same name never take the same file name.
     private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>"" when the songs folder is a full path; else the plain sentence that asks for one (a relative folder would save next to the program).</summary>
     public static string FolderProblem(string songsFolder) =>
         Path.IsPathFullyQualified(songsFolder.Trim()) ? "" : AudioChoice.NoSongsFolder;
+
+    /// <summary>Why the Demo cannot make a song from this sound file, said before the long work; "" when it can, and always in the full version.</summary>
+    public string LimitProblem(string soundFilePath)
+    {
+        if (!places.IsLimited)
+        {
+            return "";
+        }
+
+        DemoCount count = places.Read();
+        if (count.Problem.Length > 0)
+        {
+            return count.Problem;
+        }
+
+        return count.Left > 0 || count.Has(soundFilePath) ? "" : AllPlacesUsed(count.Places);
+    }
+
+    private static string AllPlacesUsed(int songs) =>
+        $"The {songs} songs of the Demo are used, so it cannot make a song from this sound file. {DemoLimits.FullVersionSentence("has no such limit")}";
 
     /// <param name="songsFolder">The songs folder as it is now; the "From audio" folder is made inside it when needed.</param>
     public AudioSaveResult Save(AudioSong song, string soundFilePath, string songsFolder)
@@ -42,13 +65,32 @@ public sealed class AudioSongSaver
             return new AudioSaveResult("", SongSaver.PathTooLongMessage);
         }
 
-        string problem = Write(song, folder, path);
-        if (problem.Length > 0)
+        string problem = places.IsLimited ? WriteInTheDemo(song, folder, path, soundFilePath) : Write(song, folder, path);
+        return new AudioSaveResult(problem.Length > 0 ? "" : path, problem);
+    }
+
+    private string WriteInTheDemo(AudioSong song, string folder, string path, string soundFilePath)
+    {
+        string soundId = DemoSongCount.IdOf(soundFilePath);
+        // A sound file that is gone since it was listened to is known by its name.
+        string id = soundId.Length > 0 ? soundId : soundFilePath;
+        PlaceTaken taken = places.Take(id);
+        if (taken is PlaceTaken.None or PlaceTaken.CountNotKept)
         {
-            return new AudioSaveResult("", problem);
+            return taken == PlaceTaken.None ? AllPlacesUsed(places.Places) : places.Problem;
         }
 
-        return new AudioSaveResult(path, "");
+        string problem = Write(song, folder, path);
+        if (problem.Length == 0)
+        {
+            places.Keep(DemoSongCount.IdOf(path), id);
+        }
+        else if (taken == PlaceTaken.New)
+        {
+            places.GiveBack(id);
+        }
+
+        return problem;
     }
 
     /// <summary>The name the song gets in the songs folder, without ".gp" and before a number for a taken name.</summary>
