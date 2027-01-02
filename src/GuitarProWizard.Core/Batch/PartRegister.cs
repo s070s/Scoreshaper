@@ -41,9 +41,6 @@ public sealed class PartRegister
     private const string PartStart = " Part ";
 
     // Another PC can share the save folder: its run holds the lock for a moment, so this one waits a few seconds.
-    private const string LockEnding = ".lock";
-    private const int TriesWhileTheListIsInUse = 50;
-    private static readonly TimeSpan PauseBetweenTries = TimeSpan.FromMilliseconds(100);
 
     private readonly ConcurrentDictionary<(string Instrument, string Music), (PartOrder Order, string Description)> claims = new();
     private readonly Dictionary<(string Instrument, string Music), IndexEntry> earlierRuns;
@@ -176,7 +173,7 @@ public sealed class PartRegister
         string[] extraFiles = ExtraListFiles(outputFolder);
         // The list itself comes last, so its line wins over one of another PC with the same music.
         string[] listFiles = File.Exists(path) ? [.. extraFiles, path] : extraFiles;
-        var lines = listFiles.SelectMany(file => WhenFree(() => File.ReadAllLines(file)));
+        var lines = listFiles.SelectMany(file => SharedFile.WhenFree(() => File.ReadAllLines(file)));
         var listed = lines.Select(line => line.Split(Separator))
             .Where(columns => columns.Length == ColumnsPerLine && IsInside(outputFolder, columns[3]));
         foreach (string[] columns in listed)
@@ -205,32 +202,6 @@ public sealed class PartRegister
     /// </summary>
     private static bool IsInside(string outputFolder, string file) =>
         !Path.IsPathRooted(file) && SourceScanner.IsSameOrInside(Path.GetFullPath(Path.Combine(outputFolder, file)), outputFolder);
-
-    /// <summary>Holds the list for this run alone until it is disposed; the lock file goes away with it.</summary>
-    private static FileStream LockList(string outputFolder)
-    {
-        string path = IndexPath(outputFolder);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        return WhenFree(() => new FileStream(path + LockEnding, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose));
-    }
-
-    /// <summary>Tries again for a few seconds while another run has the file; the last problem goes to the caller.</summary>
-    private static T WhenFree<T>(Func<T> open)
-    {
-        for (int attempt = 1; attempt < TriesWhileTheListIsInUse; attempt++)
-        {
-            try
-            {
-                return open();
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                Thread.Sleep(PauseBetweenTries);
-            }
-        }
-
-        return open();
-    }
 
     // Version 2.10.0 takes the first and the last piece, so it reads past the mark.
     private string FirstColumn(string instrument) => $"{KeyVersion}{VersionSeparator}{compareMark}{VersionSeparator}{instrument}";
@@ -363,7 +334,7 @@ public sealed class PartRegister
         {
             try
             {
-                using var listLock = LockList(outputFolder);
+                using var listLock = SharedFile.Lock(IndexPath(outputFolder));
                 string path = IndexPath(outputFolder);
                 // A line break first: the last line of a run that was cut off can lack its own.
                 File.AppendAllText(path, Environment.NewLine + line, new UTF8Encoding(false));
@@ -389,7 +360,7 @@ public sealed class PartRegister
                 .Select(output => (File: Path.GetFullPath(output), Music: (entry.Part.InstrumentKey, entry.Part.MusicKey))))
             .ToLookup(file => file.File, file => file.Music, StringComparer.OrdinalIgnoreCase);
         // Read again while no other run can write: a run on another PC may have added lines since this one started.
-        using var listLock = LockList(outputFolder);
+        using var listLock = SharedFile.Lock(IndexPath(outputFolder));
         string path = IndexPath(outputFolder);
         bool isListThere = File.Exists(path) || ExtraListFiles(outputFolder).Length > 0;
         // A list that was cleared meanwhile does not get its missing lines back.
