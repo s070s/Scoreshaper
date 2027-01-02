@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using GuitarProWizard.Core.Maps;
 
 namespace GuitarProWizard.Core.Analyzer;
 
@@ -222,63 +221,5 @@ public static class CountEngine
         }
 
         public int ValueOf(int number) => steps[number];
-    }
-}
-
-/// <summary>
-/// For each row of a table the note before and after it: the highest note of the nearest other start in the same track. All notes of a chord have the same
-/// neighbours. Where a track rests for a whole bar or more, the notes on both sides are no neighbours.
-/// </summary>
-internal sealed class NoteNeighbours
-{
-    private const int Nobody = -1;
-
-    private readonly int[] before;
-    private readonly int[] after;
-
-    public NoteNeighbours(NoteTable table)
-    {
-        before = new int[table.RowCount];
-        after = new int[table.RowCount];
-        Array.Fill(before, Nobody);
-        Array.Fill(after, Nobody);
-        var tracks = table.Column(NoteProperty.Track);
-        var starts = table.Column(NoteProperty.Start);
-        int earlierFirst = Nobody;
-        long soundsUntil = 0;
-        for (int first = 0; first < table.RowCount;)
-        {
-            int end = first + 1;
-            while (end < table.RowCount && tracks[end] == tracks[first] && starts[end] == starts[first])
-            {
-                end++;
-            }
-
-            bool isNewTrack = first == 0 || tracks[first - 1] != tracks[first];
-            soundsUntil = isNewTrack ? 0 : soundsUntil;
-            if (!isNewTrack && starts[first] - soundsUntil < MeasureTicks(table, first - 1))
-            {
-                // The rows are sorted by pitch, so the last one of a start is its highest note.
-                Array.Fill(before, first - 1, first, end - first);
-                Array.Fill(after, end - 1, earlierFirst, first - earlierFirst);
-            }
-
-            for (int row = first; row < end; row++)
-            {
-                soundsUntil = Math.Max(soundsUntil, (long)starts[row] + table.Value(NoteProperty.Length, row));
-            }
-
-            earlierFirst = first;
-            first = end;
-        }
-    }
-
-    /// <summary>The row of the neighbour, or -1.</summary>
-    public int RowAt(int row, int offset) => offset < 0 ? before[row] : after[row];
-
-    private static int MeasureTicks(NoteTable table, int row)
-    {
-        var (beats, unit) = NoteTable.MeterOf(table.Value(NoteProperty.Meter, row));
-        return beats * MapRuler.TicksPerWhole / unit;
     }
 }
