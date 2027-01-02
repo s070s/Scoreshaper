@@ -28059,7 +28059,7 @@
     {
       "task_id": "SS-QB14-C09-C05",
       "execution_order": 1229.1631512305,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R14-Q12-003: With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its last rest shows too small a number, such as 4 i…"
@@ -28908,7 +28908,7 @@
     {
       "task_id": "SS-QB15-C09-C01",
       "execution_order": 1229.166060697714,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB14-C14-C03"

@@ -4,7 +4,7 @@
   "tracking": {
     "project_id": "ScoreShaper",
     "execution_order": 1229.1631512305,
-    "status": "todo",
+    "status": "done",
     "owner_required": false,
     "depends_on": [],
     "blocked_by": [],
@@ -23,16 +23,16 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "eb89edcd",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-24T01:39:43Z",
-      "updated_at": "2027-01-01T01:31:45Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T13:29:44Z",
+      "completed_at": "2027-01-02T13:29:44Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "eb89edcd"
   },
   "task": {
     "title": "Fix R14-Q12-003: With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its last rest shows too small a number, such as 4 i…",
