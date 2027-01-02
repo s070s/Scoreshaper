@@ -131,7 +131,7 @@ public static class OutputValidator
 
     private static void CheckScoreXml(byte[] bytes)
     {
-        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes), System.IO.Compression.ZipArchiveMode.Read);
+        using var zip = SongZip.OpenRead(bytes);
         if (zip.GetEntry(Export.GpifText.EntryName) is not { } entry)
         {
             return;

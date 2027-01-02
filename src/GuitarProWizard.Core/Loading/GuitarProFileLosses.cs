@@ -66,7 +66,9 @@ public static class GuitarProFileLosses
         ReadAsFarAsPossible(() =>
         {
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var zip = new ZipArchive(file, ZipArchiveMode.Read);
+            using var content = new MemoryStream();
+            file.CopyTo(content);
+            using var zip = SongZip.OpenRead(content.ToArray());
             ReadAsFarAsPossible(() => ReadStylesheet(zip, losses));
             ReadScore(zip, losses, laterNotes);
         });
@@ -86,7 +88,7 @@ public static class GuitarProFileLosses
 
         ReadAsFarAsPossible(() =>
         {
-            using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            using var zip = SongZip.OpenRead(bytes);
             var names = TracksWithPartialCapo(zip);
             warnings.AddRange(names.Select(name => $"{name}: the partial capo is not supported, so some strings sound lower than in Guitar Pro."));
         });

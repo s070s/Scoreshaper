@@ -50,7 +50,7 @@ internal static class BendPlaceFixer
     /// <summary>The file's score text as XML, or null when it has no bend with a middle (found without parsing).</summary>
     private static XDocument? ReadScore(byte[] fileBytes)
     {
-        using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var zip = SongZip.OpenRead(fileBytes);
         var entry = zip.GetEntry(ScoreEntryName);
         if (entry is null)
         {
@@ -120,7 +120,7 @@ internal static class BendPlaceFixer
     /// <summary>The file packed again with the changed score; stored without compression, which alphaTab reads for every file.</summary>
     private static byte[] WithScore(byte[] fileBytes, XDocument score)
     {
-        using var input = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var input = SongZip.OpenRead(fileBytes);
         using var output = new MemoryStream();
         using (var packed = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {

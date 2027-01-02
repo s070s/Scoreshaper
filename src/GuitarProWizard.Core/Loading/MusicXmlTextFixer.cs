@@ -48,7 +48,7 @@ internal static partial class MusicXmlTextFixer
     /// <summary>The compressed file packed again with its song texts fixed; stored without compression, which alphaTab reads for every file.</summary>
     private static byte[] FixEntries(byte[] fileBytes)
     {
-        using var input = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var input = SongZip.OpenRead(fileBytes);
         var scoreNames = FileSignatures.ScoreEntries(input).Select(entry => entry.FullName).ToHashSet(StringComparer.Ordinal);
         using var output = new MemoryStream();
         bool isChanged = false;

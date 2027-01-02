@@ -76,7 +76,7 @@ public static class MusicXmlFile
             return XDocument.Load(reader);
         }
 
-        using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var zip = SongZip.OpenRead(fileBytes);
         using var container = zip.GetEntry(FileSignatures.ContainerEntry)!.Open();
         string? songPath = Named(XDocument.Load(container).Descendants(), "rootfile").FirstOrDefault()?.Attribute("full-path")?.Value;
         var entry = zip.GetEntry(songPath ?? "") ?? throw new InvalidDataException("The compressed MusicXML file names no song.");

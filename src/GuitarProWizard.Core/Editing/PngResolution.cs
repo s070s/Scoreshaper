@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -14,8 +15,6 @@ public static class PngResolution
     private const int DataBytes = 9;
     private const byte PerMetre = 1;
     private const double MetresPerInch = 0.0254;
-    private const uint CrcPolynomial = 0xEDB88320;
-    private const int BitsPerByte = 8;
 
     /// <summary>The picture with its dots per inch in it; the dots themselves are unchanged.</summary>
     public static byte[] Mark(byte[] png, int dotsPerInch) => [.. png.AsSpan(0, AfterHeader), .. SizeBlock(dotsPerInch), .. png.AsSpan(AfterHeader)];
@@ -30,22 +29,7 @@ public static class PngResolution
         BinaryPrimitives.WriteInt32BigEndian(block.AsSpan(8), dotsPerMetre);
         BinaryPrimitives.WriteInt32BigEndian(block.AsSpan(12), dotsPerMetre);
         block[16] = PerMetre;
-        BinaryPrimitives.WriteUInt32BigEndian(block.AsSpan(17), Crc(block.AsSpan(4, LengthBytes + DataBytes)));
+        BinaryPrimitives.WriteUInt32BigEndian(block.AsSpan(17), Crc32.Of(block.AsSpan(4, LengthBytes + DataBytes)));
         return block;
-    }
-
-    private static uint Crc(ReadOnlySpan<byte> bytes)
-    {
-        uint crc = uint.MaxValue;
-        foreach (byte value in bytes)
-        {
-            crc ^= value;
-            for (int bit = 0; bit < BitsPerByte; bit++)
-            {
-                crc = (crc & 1) == 0 ? crc >> 1 : (crc >> 1) ^ CrcPolynomial;
-            }
-        }
-
-        return ~crc;
     }
 }

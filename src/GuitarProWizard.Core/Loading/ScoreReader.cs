@@ -497,7 +497,7 @@ public static class ScoreReader
     /// <summary>The same entries packed again with the .NET zip classes (which store the right CRC-32 for each).</summary>
     public static byte[] Repack(byte[] bytes, CompressionLevel level)
     {
-        using var input = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        using var input = SongZip.OpenRead(bytes);
         using var output = new MemoryStream();
         using (var repacked = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {

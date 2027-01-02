@@ -46,7 +46,7 @@ internal static class ScoreText
 
     private static string? TextOfZip(byte[] fileBytes)
     {
-        using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var zip = SongZip.OpenRead(fileBytes);
         var entry = zip.GetEntry(ZipEntryName);
         if (entry is null)
         {

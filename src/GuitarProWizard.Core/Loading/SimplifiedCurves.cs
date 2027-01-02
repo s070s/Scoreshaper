@@ -37,7 +37,7 @@ public static class SimplifiedCurves
 
     private static XDocument? ReadScore(byte[] fileBytes)
     {
-        using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
+        using var zip = SongZip.OpenRead(fileBytes);
         var entry = zip.GetEntry(ScoreEntryName);
         if (entry is null)
         {
