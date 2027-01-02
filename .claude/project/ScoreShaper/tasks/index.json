@@ -1,5 +1,5 @@
 {
-  "resume_task_id": "SS-QB-C06-D02",
+  "resume_task_id": "SS-QB-C06-D03",
   "resume_label": "next task",
   "tasks": [
     {
@@ -8539,7 +8539,7 @@
     {
       "task_id": "SS-QB-C06-D02",
       "execution_order": 1227.7161339806,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [
         "SS-QB-C06-D01",
