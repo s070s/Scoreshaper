@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -174,8 +175,8 @@ public class RandomPatternToolTests
     {
         var screen = OpenWithCIn(0);
 
-        Assert.Contains("Bars 2 and 4 have no chord yet", RandomPatternTool.Preview(screen, ChordToneValues("C -")));
-        Assert.True(RandomPatternTool.Run(screen, ChordToneValues("C -")).Success);
+        Assert.Contains("Bars 2 and 4 have no chord yet", RandomPatternTool.Preview(screen, ChordToneValues("C -").With(FollowMaps.Key, "")));
+        Assert.True(RandomPatternTool.Run(screen, ChordToneValues("C -").With(FollowMaps.Key, "")).Success);
 
         Assert.All(Pitches(screen, 0, 2), pitch => Assert.Contains(pitch % 12, CClasses));
         Assert.Contains(Pitches(screen, 0, 1).Concat(Pitches(screen, 0, 3)), pitch => !CClasses.Contains(pitch % 12));
@@ -312,7 +313,7 @@ public class RandomPatternToolTests
 
         var run = Screen();
 
-        var result = RandomPatternTool.Run(run, Values(("source", "Chord tones only"), ("lowest", "C3"), ("highest", "C5")));
+        var result = RandomPatternTool.Run(run, Values(("source", "Chord tones only"), ("lowest", "C3"), ("highest", "C5"), (FollowMaps.Key, "")));
 
         Assert.Equal("Bar 1 has more than one chord: the first one is used for the whole bar.", result.Message);
         Assert.All(Pitches(run, 0, 0), pitch => Assert.Contains(pitch % 12, CClasses));

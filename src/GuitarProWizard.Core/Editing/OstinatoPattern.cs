@@ -20,7 +20,14 @@ public static class OstinatoPattern
     }
 
     /// <summary>The pattern over the bars (their lengths in ticks), one chord (or null) for each bar.</summary>
-    public static PatternNotes Build(PatternNotes motif, IReadOnlyList<int> barTicks, IReadOnlyList<ChordSpec?> chords, ScaleChoice key)
+    public static PatternNotes Build(PatternNotes motif, IReadOnlyList<int> barTicks, IReadOnlyList<ChordSpec?> chords, ScaleChoice key) =>
+        Build(motif, key, barTicks, (bar, _) => (key, chords[bar]));
+
+    /// <summary>
+    /// The pattern over the bars with the scale and the chord of each note, asked for by the bar (from 0) and the tick of the pattern. <paramref name="motifKey"/> is the
+    /// key the motif is written in; in another scale it is moved there degree by degree first.
+    /// </summary>
+    public static PatternNotes Build(PatternNotes motif, ScaleChoice motifKey, IReadOnlyList<int> barTicks, Func<int, int, (ScaleChoice Scale, ChordSpec? Chord)> harmonyAt)
     {
         // A motif without length would repeat for ever.
         if (motif.LengthTicks <= 0)
@@ -32,28 +39,33 @@ public static class OstinatoPattern
         int barStart = 0;
         for (int bar = 0; bar < barTicks.Count; bar++)
         {
-            int moved = chords[bar] is { } chord ? StepsTo(chord.Root, key) : 0;
+            int barIndex = bar;
             for (int repeat = 0; repeat * motif.LengthTicks < barTicks[bar]; repeat++)
             {
-                AddRepeat(steps, motif, barStart, barTicks[bar], repeat * motif.LengthTicks, step => Move(step, key, moved));
+                AddRepeat(steps, motif, barStart, barTicks[bar], repeat * motif.LengthTicks, (step, tick) => Move(step, motifKey, harmonyAt(barIndex, tick)));
             }
 
             barStart += barTicks[bar];
         }
 
-        return new PatternNotes(barTicks.Sum(), false, key.Root, key.Scale.Name, steps);
+        return new PatternNotes(barTicks.Sum(), false, motifKey.Root, motifKey.Scale.Name, steps);
     }
 
-    private static void AddRepeat(List<PatternStep> steps, PatternNotes motif, int barStart, int barLength, int offset, Func<PatternStep, PatternStep> move)
+    private static void AddRepeat(List<PatternStep> steps, PatternNotes motif, int barStart, int barLength, int offset, Func<PatternStep, int, PatternStep> move)
     {
         foreach (var step in motif.Steps.Where(step => offset + step.Start < barLength))
         {
-            var moved = move(step);
-            steps.Add(moved with { Start = barStart + offset + step.Start, Length = Math.Min(step.Length, barLength - offset - step.Start) });
+            int start = barStart + offset + step.Start;
+            var moved = move(step, start);
+            steps.Add(moved with { Start = start, Length = Math.Min(step.Length, barLength - offset - step.Start) });
         }
     }
 
-    private static PatternStep Move(PatternStep step, ScaleChoice key, int scaleSteps) =>
+    private static PatternStep Move(PatternStep step, ScaleChoice motifKey, (ScaleChoice Scale, ChordSpec? Chord) harmony)
+    {
+        var inScale = harmony.Scale == motifKey ? step : step.Moved(pitch => ScaleRemap.Map(pitch, motifKey, harmony.Scale, OutOfScaleRule.Keep));
+        int scaleSteps = harmony.Chord is { } chord ? StepsTo(chord.Root, harmony.Scale) : 0;
         // No step keeps a note outside the scale as it was written.
-        scaleSteps == 0 ? step : step.Moved(pitch => DiatonicStep.Step(pitch, key, scaleSteps, OutsideDirection.Up));
+        return scaleSteps == 0 ? inScale : inScale.Moved(pitch => DiatonicStep.Step(pitch, harmony.Scale, scaleSteps, OutsideDirection.Up));
+    }
 }

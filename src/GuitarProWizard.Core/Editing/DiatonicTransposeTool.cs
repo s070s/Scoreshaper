@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -25,22 +26,23 @@ public static class DiatonicTransposeTool
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down"),
+        FollowMaps.Field(MapKinds.Scale),
     ];
 
     /// <summary>Moves the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var (scale, steps, outside) = Read(screen, values);
-        return screen.Apply(new TransposeDiatonicallyCommand(screen.Selection.Items, scale, steps, outside));
+        var (scales, steps, outside) = Read(screen, values);
+        return screen.Apply(new TransposeDiatonicallyCommand(screen.Selection.Items, scales, steps, outside));
     }
 
     /// <summary>The sentence under the settings: how many selected notes change pitch and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var (scale, steps, outside) = Read(screen, values);
-        return new TransposeDiatonicallyCommand(screen.Selection.Items, scale, steps, outside).Preview(screen.Score).ChangingSentence();
+        var (scales, steps, outside) = Read(screen, values);
+        return new TransposeDiatonicallyCommand(screen.Selection.Items, scales, steps, outside).Preview(screen.Score).ChangingSentence();
     }
 
-    private static (ScaleChoice Scale, int Steps, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values) =>
-        (ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey), values.Int(StepsKey), Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
+    private static (NoteScales Scales, int Steps, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values) =>
+        (ScaleRemapTool.ReadScales(screen, values, ScaleKey, RootKey, CustomKey), values.Int(StepsKey), Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
 }

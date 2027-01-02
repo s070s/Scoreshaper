@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -47,6 +48,7 @@ public static class ScaleRemapTool
         ToolField.NoteSet(TargetCustomKey, "To custom notes", MajorScaleMask).Explained(CustomNotesHint).ShownOnlyWhen(TargetScaleKey, ScaleTable.CustomName),
         ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)).WithKeys("nearest", "keep"),
         ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames).WithKeys("automatic", "step-by-step", "nearest-note"),
+        FollowMaps.Field(MapKinds.Scale).Explained("To scale is the scale of the song map at each note. Where the map says nothing, the settings of this window count."),
     ];
 
     /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
@@ -63,10 +65,10 @@ public static class ScaleRemapTool
         return new RemapScaleCommand(screen.Selection.Items, source, target, rule, match).Preview(screen.Score).ChangingSentence();
     }
 
-    private static (ScaleChoice Source, ScaleChoice Target, OutOfScaleRule Rule, NoteMatch Match) Read(EditorScreen screen, ToolValues values)
+    private static (ScaleChoice Source, NoteScales Target, OutOfScaleRule Rule, NoteMatch Match) Read(EditorScreen screen, ToolValues values)
     {
         var source = ReadChoice(screen, values, SourceScaleKey, SourceRootKey, SourceCustomKey);
-        var target = ReadChoice(screen, values, TargetScaleKey, TargetRootKey, TargetCustomKey);
+        var target = ReadScales(screen, values, TargetScaleKey, TargetRootKey, TargetCustomKey);
         var match = (NoteMatch)Math.Max(0, Array.IndexOf(MatchNames, values.Text(MatchKey)));
         return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)), match);
     }
@@ -76,6 +78,10 @@ public static class ScaleRemapTool
         var bars = TouchedBars(screen);
         return ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score, bars), DiatonicStep.SongScaleOf(screen.Score, bars).Scale.Name);
     }
+
+    /// <summary>The scale of each note: the one of the song map where the tool follows it, else the one the values name.</summary>
+    internal static NoteScales ReadScales(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey) =>
+        HarmonySource.Of(screen, values, ReadChoice(screen, values, scaleKey, rootKey, customKey)).Scales;
 
     /// <summary>The bars (counted from 0) whose key "Song key" means: those the selection touches, else the cursor's bar.</summary>
     internal static List<int> TouchedBars(EditorScreen screen) => [.. ChordNameTool.Positions(screen).Select(position => position.Bar).Distinct()];

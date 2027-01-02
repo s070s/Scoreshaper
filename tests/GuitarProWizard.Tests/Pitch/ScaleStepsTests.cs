@@ -67,6 +67,7 @@ public class ScaleStepsTests
         Assert.Contains("field.ShownChoices()", AppSource.Method(AppSource.File("ToolDialog.xaml.cs"), "Action<string>) MakeChoice(ToolField field"));
         Assert.Contains("ScaleCatalog.MyScalesLine", AppSource.File("ViewModels", "FretboardPaneViewModel.cs"));
         Assert.Contains("ScaleCatalog.MyScalesLine", AppSource.File("ViewModels", "PianoRollViewModel.Scale.cs"));
+        Assert.All(EditorTools.Registry.ForId("chord-builder")!.Fields, field => Assert.DoesNotContain(ScaleCatalog.MyScalesLine, field.ShownChoices()));
         string[] otherList = ["Up", "Down"];
         Assert.Same(otherList, ScaleCatalog.WithMyScalesLine(otherList));
     }

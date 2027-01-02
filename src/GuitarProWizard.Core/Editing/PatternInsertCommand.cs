@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -20,6 +21,9 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
     private const int MostBarsNamed = 5;
 
     private PasteCommand? paste;
+
+    /// <summary>The scale of the song map so many ticks after the place the pattern starts at, which wins over the target; null for a tool that does not follow it.</summary>
+    internal Func<MapPlace, int, ScaleChoice?>? MapScaleAt { get; init; }
 
     public string Description => $"Insert pattern {pattern.Name}";
 
@@ -45,7 +49,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             return EditResult.Refused(notes.IsDrum ? "A drum pattern goes into a drum track." : "A melodic pattern goes into a track with strings.");
         }
 
-        var builder = new PatternBeats(score, cursor, notes, target);
+        var builder = new PatternBeats(score, cursor, notes, step => MapScaleAt?.Invoke(HarmonySource.PlaceOf(cursor), step.Start) ?? target);
         string problem = builder.Build(out var groups);
         if (problem.Length > 0)
         {
@@ -67,7 +71,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
     public void Undo(Score score) => paste?.Undo(score);
 
     /// <summary>Cuts a pattern into the beats of each bar it covers and tells what it had to leave out or shorten.</summary>
-    private sealed class PatternBeats(Score score, Beat cursor, PatternNotes notes, ScaleChoice? target)
+    private sealed class PatternBeats(Score score, Beat cursor, PatternNotes notes, Func<PatternStep, ScaleChoice?> targetOf)
     {
         private readonly List<int> skippedBars = [];
         private readonly List<string> missingDrums = [];
@@ -158,6 +162,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
         private List<int>? Moved(Staff staff, PatternStep step)
         {
             var scale = ScaleCatalog.Find(notes.Scale);
+            var target = targetOf(step);
             bool moves = target is { } key && scale is not null && (key.Root != notes.Root || key.Scale.Name != scale.Name);
             var pitches = step.Pitches.Select(pitch => moves ? ScaleRemap.Map(pitch, new ScaleChoice(scale!, notes.Root), target!.Value, OutOfScaleRule.Keep) : pitch).ToList();
             bool inRange = pitches.All(pitch => pitch is >= 0 and <= 127);

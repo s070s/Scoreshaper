@@ -168,6 +168,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     /// <summary>The label of each beat, where it differs from beat to beat (a Roman numeral in the key of the bar); null uses the one label.</summary>
     public Func<Beat, string>? LabelOf { get; init; }
 
+    /// <summary>The chord of each beat, where it differs from beat to beat (the chords of the song map); null uses the one chord.</summary>
+    public Func<Beat, ChordSpec>? SpecOf { get; init; }
+
     /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
     internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
         : this(items, spec, label)
@@ -197,8 +200,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         string voicingNote = "";
         foreach (var beat in beats)
         {
-            var usedVoicing = spec.Voicing;
-            var places = exactPlaces is null ? ChordWriting.PlaceOn(beat, spec, out usedVoicing, shapes) : ChordWriting.CanTakeChord(beat) ? exactPlaces : null;
+            var beatSpec = SpecOf?.Invoke(beat) ?? spec;
+            var usedVoicing = beatSpec.Voicing;
+            var places = exactPlaces is null ? ChordWriting.PlaceOn(beat, beatSpec, out usedVoicing, shapes) : ChordWriting.CanTakeChord(beat) ? exactPlaces : null;
             if (places is null)
             {
                 skipped.Add(beat);
@@ -207,7 +211,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             {
                 if (voicingNote.Length == 0)
                 {
-                    voicingNote = ChordBuilderTool.FallbackNote(spec.Voicing, usedVoicing);
+                    voicingNote = ChordBuilderTool.FallbackNote(beatSpec.Voicing, usedVoicing);
                 }
 
                 plan.Add(new BeatChange(beat, beat.Notes.ToList(), places, beat.Notes.FirstOrDefault()));

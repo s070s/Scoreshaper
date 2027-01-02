@@ -99,6 +99,7 @@ public partial class ToolDialog : Window
         {
             ToolFieldKind.Choice => MakeChoice(field, text),
             ToolFieldKind.SongTicks => MakeSongTicks(field, text),
+            ToolFieldKind.Ticks => MakeTicks(field, text, field.Choices!.Zip(field.ChoiceKeys!)),
             ToolFieldKind.Number => MakeNumber(field, text),
             ToolFieldKind.Pitch => MakePitch(field, text),
             ToolFieldKind.SavedName => MakeSavedName(field, text),
@@ -277,29 +278,34 @@ public partial class ToolDialog : Window
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeSongTicks(ToolField field, string text)
     {
         var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : [];
+        return MakeTicks(field, text, choices.Select(choice => (choice, new string([.. choice.TakeWhile(char.IsAsciiDigit)]))));
+    }
+
+    /// <summary>A tick box for each choice; kept as the saved words of the ticked ones with spaces between.</summary>
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeTicks(ToolField field, string text, IEnumerable<(string Choice, string Saved)> choices)
+    {
         // The field's label names the group; each box keeps its own track as its name (the first box was read as the label, without its track).
         var panel = new StackPanel();
         System.Windows.Automation.AutomationProperties.SetName(panel, field.Label);
-        var boxes = new List<(CheckBox Box, string Number)>();
-        foreach (string choice in choices)
+        var boxes = new List<(CheckBox Box, string Saved)>();
+        foreach (var (choice, saved) in choices)
         {
-            string number = new([.. choice.TakeWhile(char.IsAsciiDigit)]);
             var box = new CheckBox { Content = NameText.Of(choice), Margin = new Thickness(0, 2, 0, 2) };
             System.Windows.Automation.AutomationProperties.SetName(box, choice);
             Ticks.WhenTicked(box, OnChanged);
-            boxes.Add((box, number));
+            boxes.Add((box, saved));
             panel.Children.Add(box);
         }
 
         void Write(string ticked)
         {
-            var numbers = ticked.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            boxes.ForEach(entry => entry.Box.IsChecked = numbers.Contains(entry.Number));
+            string[] words = ticked.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            boxes.ForEach(entry => entry.Box.IsChecked = words.Contains(entry.Saved));
         }
 
         Write(text);
         Control focus = boxes.Count > 0 ? boxes[0].Box : new ContentControl();
-        return (panel, focus, () => string.Join(' ', boxes.Where(entry => entry.Box.IsChecked == true).Select(entry => entry.Number)), Write);
+        return (panel, focus, () => string.Join(' ', boxes.Where(entry => entry.Box.IsChecked == true).Select(entry => entry.Saved)), Write);
     }
 
     /// <summary>A note and its octave as two drop-downs (C4 is middle C); kept as the note's name, such as C#4.</summary>

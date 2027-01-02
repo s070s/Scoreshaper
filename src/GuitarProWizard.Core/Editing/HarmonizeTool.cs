@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -46,20 +47,21 @@ public static class HarmonizeTool
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down"),
+        FollowMaps.Field(MapKinds.Scale),
     ];
 
     /// <summary>Harmonizes the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped and the chords that were left.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var (kind, above, rebuild, scale, outside) = Read(screen, values);
-        return screen.Apply(new HarmonizeCommand(screen.Selection.Items, scale, kind, above, outside, rebuild));
+        var (kind, above, rebuild, scales, outside) = Read(screen, values);
+        return screen.Apply(new HarmonizeCommand(screen.Selection.Items, scales, kind, above, outside, rebuild));
     }
 
     /// <summary>The sentence under the settings: how many beats get the harmony, how many chords are left and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var (kind, above, rebuild, scale, outside) = Read(screen, values);
-        var (problem, harmonized, left, skipped) = new HarmonizeCommand(screen.Selection.Items, scale, kind, above, outside, rebuild).Preview(screen.Score);
+        var (kind, above, rebuild, scales, outside) = Read(screen, values);
+        var (problem, harmonized, left, skipped) = new HarmonizeCommand(screen.Selection.Items, scales, kind, above, outside, rebuild).Preview(screen.Score);
         if (problem.Length > 0)
         {
             return problem;
@@ -70,9 +72,10 @@ public static class HarmonizeTool
         string direction = isDyad ? (above ? " above" : " below") : "";
         string leftText = left > 0 ? $", {left} {(left == 1 ? "chord is" : "chords are")} left as {(left == 1 ? "it is" : "they are")}" : "";
         // Several keys can fit the notes, so the sentence says which one "Song key" stands for.
-        bool namesKey = harmonized > 0 && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
+        bool followsMap = FollowMaps.Read(values).HasFlag(MapKinds.Scale) && SongMapCache.Of(screen.History, screen.Score).Scales.Count > 0;
+        bool namesKey = harmonized > 0 && !followsMap && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
         var bars = ScaleRemapTool.TouchedBars(screen);
-        string keyText = namesKey ? $" in {DiatonicStep.KeyOfSong(screen.Score, bars).Text}" : "";
+        string keyText = namesKey ? $" in {DiatonicStep.KeyOfSong(screen.Score, bars).Text}" : followsMap ? " in the scales of the song map" : "";
         string sentence = $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{keyText}{leftText}.";
         string keyChange = namesKey ? KeyChangeSentence(screen.Score, bars) : "";
         return string.Join(" ", new[] { sentence, skipped, keyChange }.Where(part => part.Length > 0));
@@ -86,10 +89,10 @@ public static class HarmonizeTool
         return changed.Count == 0 ? "" : $"The key changes in bar {changed[0] + 1}. For the key of each part, select the bars before and after it on their own.";
     }
 
-    private static (HarmonyKind Kind, bool Above, bool Rebuild, ScaleChoice Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
+    private static (HarmonyKind Kind, bool Above, bool Rebuild, NoteScales Scales, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
     {
         var kind = Array.Find(Additions, addition => addition.Words == values.Text(AddKey)).Kind;
         return (kind, values.Text(DirectionKey) == AboveChoice, values.Text(ChordsKey) == RebuildChoice,
-            ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey), Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
+            ScaleRemapTool.ReadScales(screen, values, ScaleKey, RootKey, CustomKey), Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
     }
 }

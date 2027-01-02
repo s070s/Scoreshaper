@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -15,7 +16,7 @@ namespace GuitarProWizard.Core.Editing;
 /// A note held by a tie gets its harmony note held by a tie too, when the beat before got that harmony note; otherwise the new note is untied.
 /// A bent note gets its harmony note with the same bend; a beat whose harmony note would need a bend of another height is skipped and named.
 /// </summary>
-public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
+public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, NoteScales scales, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
 {
     /// <summary>A chord over more frets than this is not reached: the note itself changes its string, or the bar is named.</summary>
     private const int WidestStretch = 5;
@@ -135,6 +136,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     private bool NeedsOtherBend(Note source, int pitch)
     {
         int sourcePitch = (int)source.RealValue;
+        var scale = scales.Of(source);
         int interval = Harmonize.Added(sourcePitch, scale, kind, above, outside).ToList().IndexOf(pitch);
         var rule = new ScaleBendRule(
             reached => Harmonize.Added(reached, scale, kind, above, outside)[interval],
@@ -175,7 +177,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         int sourcePitch = (int)source.RealValue;
-        var pitches = Harmonize.Added(sourcePitch, scale, kind, above, outside)
+        var pitches = Harmonize.Added(sourcePitch, scales.Of(source), kind, above, outside)
             .Where(pitch => pitch != sourcePitch).Distinct().ToList();
         if (pitches.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
         {

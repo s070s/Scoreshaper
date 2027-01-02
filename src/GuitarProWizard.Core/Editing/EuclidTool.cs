@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Maps;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -45,7 +47,7 @@ public static class EuclidTool
     ];
 
     /// <summary>The settings a saved Euclidean pattern holds: everything.</summary>
-    private static readonly string[] SettingKeys = [HitsKey, StepsKey, RotationKey, GridKey, PitchKey, DrumKey, GeneratorSpan.TargetKey];
+    private static readonly string[] SettingKeys = [HitsKey, StepsKey, RotationKey, GridKey, PitchKey, DrumKey, FollowMaps.Key, GeneratorSpan.TargetKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Euclid, LibraryFolder, Fields, SettingKeys);
@@ -59,6 +61,7 @@ public static class EuclidTool
         ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
         ToolField.Pitch(PitchKey, "Pitch of a hit", "E2"),
         ToolField.Choice(DrumKey, "Drum sound", DrumSounds[0].Words, [.. DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys),
+        FollowMaps.Field(MapKinds.Scale | MapKinds.Chords, MapKinds.Scale | MapKinds.Chords).Explained("Each hit goes to the nearest note of the chord of the song map at its place, or of the scale there. Used in a track with strings."),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,
     ];
@@ -136,7 +139,7 @@ public static class EuclidTool
 
         int stepTicks = Array.Find(RandomRhythm.Grids, grid => grid.Words == values.Text(GridKey)).Ticks;
         var hitsByStep = Euclid.Pattern(hits, steps, values.Int(RotationKey));
-        var notes = HitNotes(span.BarTicks, stepTicks, hitsByStep, sound);
+        var notes = span.OnTheMap(screen, values, HitNotes(span.BarTicks, stepTicks, hitsByStep, sound));
         return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span);
     }
 

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -10,14 +11,14 @@ namespace GuitarProWizard.Core.Editing;
 /// and a note outside the scale first move to a scale note in the stated direction (<see cref="DiatonicStep.Snap"/>). Every new pitch is
 /// worked out from the original pitches, so a chord inverts note by note and the rhythm stays.
 /// </summary>
-public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : RemapNotesCommand(items)
+public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, int axis, NoteScales? scales, OutsideDirection outside) : RemapNotesCommand(items)
 {
     public override string Description => "Mirror pitches";
 
     protected override string NothingChangesSentence => "No selected note changes with this axis.";
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => Melodic.Invert((int)note.RealValue, axis, scale, outside)).ToList();
+        notes.Select(note => Melodic.Invert((int)note.RealValue, axis, scales?.Of(note), outside)).ToList();
 }
 
 /// <summary>

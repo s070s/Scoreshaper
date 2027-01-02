@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -52,6 +53,7 @@ public static class RandomizeTool
         ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleCatalog.Listed([ScaleRemapTool.SongKeyChoice], [])).Explained("Used for scale steps.").NamesAreData().ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).Explained("Used for scale steps.").WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
+        FollowMaps.Field(MapKinds.Scale).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
         HumanizeNotes.SeedField,
     ];
 
@@ -110,5 +112,5 @@ public static class RandomizeTool
         values.Flag(PitchOnKey) ? new RandomPitchRange(values.Int(PitchKey), values.Text(PitchUnitKey) == ScaleStepsChoice ? ReadScale(screen, values) : null) : null);
 
     // There is no custom-notes field here, so the scale choice never names the custom scale (it is not in the list).
-    private static ScaleChoice ReadScale(EditorScreen screen, ToolValues values) => ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, "");
+    private static NoteScales ReadScale(EditorScreen screen, ToolValues values) => ScaleRemapTool.ReadScales(screen, values, ScaleKey, RootKey, "");
 }

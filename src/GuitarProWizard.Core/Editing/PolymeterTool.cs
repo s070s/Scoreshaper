@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -48,13 +49,15 @@ public static class PolymeterTool
         ToolField.Number(DensityKey, "Density (%)", DefaultDensity, 1, PercentBase).Explained("The percent of steps that get a note.").ShownOnlyWhen(SourceKey, RandomSource),
         ToolField.Pitch(PitchKey, "Pitch of a hit", "E2").Explained("Used in a track with strings. A drum track uses Drum sound instead.").ShownOnlyWhen(SourceKey, EuclidSource, RandomSource),
         ToolField.Choice(DrumKey, "Drum sound", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(SourceKey, EuclidSource, RandomSource),
+        FollowMaps.Field(MapKinds.Scale | MapKinds.Chords, MapKinds.Scale | MapKinds.Chords).Explained("Each hit goes to the nearest note of the chord of the song map at its place, or of the scale there. Used in a track with strings.")
+            .ShownOnlyWhen(SourceKey, EuclidSource, RandomSource),
         ToolField.Choice(TracksKey, "Write into", OneTrack, OneTrack, TwoTracks).WithKeys("one-track", "two-tracks"),
         HumanizeNotes.SeedField.ShownOnlyWhen(SourceKey, RandomSource),
         .. ToolLibrary.Fields,
     ];
 
     /// <summary>The settings a saved polymeter holds: everything but the seed.</summary>
-    private static readonly string[] SettingKeys = [CycleKey, GridKey, SourceKey, HitsKey, RotationKey, DensityKey, PitchKey, DrumKey, TracksKey];
+    private static readonly string[] SettingKeys = [CycleKey, GridKey, SourceKey, HitsKey, RotationKey, DensityKey, PitchKey, DrumKey, FollowMaps.Key, TracksKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Polymeter, LibraryFolder, Fields, SettingKeys);
@@ -139,6 +142,8 @@ public static class PolymeterTool
         }
 
         var notes = CycleNotes(span.BarTicks, stepTicks, cycle);
+        // A cycle taken from the song keeps its own notes.
+        notes = values.Text(SourceKey) == SelectionSource ? notes : span.OnTheMap(screen, values, notes);
         string drawn = string.Concat(cycle.Select(step => step is null ? '.' : 'x'));
         return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span, drawn, leftOut);
     }

@@ -48,6 +48,9 @@ public enum ToolFieldKind
 
     /// <summary>Tick boxes for things of the open song (the tracks), listed when the dialog opens (<see cref="EditorTool.SongChoices"/>); kept as the numbers at the start of the ticked choices, with spaces between.</summary>
     SongTicks,
+
+    /// <summary>Tick boxes with fixed meanings (the maps a tool follows); kept as the fixed words of the ticked ones, with spaces between.</summary>
+    Ticks,
 }
 
 /// <summary>
@@ -113,6 +116,10 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>Tick boxes for the tracks (or other things) of the open song, listed by <see cref="EditorTool.SongChoices"/> as "number: name"; kept as the ticked numbers, such as "2 3". The tool reads the text and refuses a wrong one.</summary>
     public static ToolField SongTicks(string key, string label) =>
         new(key, label, ToolFieldKind.SongTicks, "") { ChoicesFromSong = true };
+
+    /// <summary>A tick box for each of <paramref name="choices"/>; <paramref name="saved"/> is the fixed word without spaces that is kept for each one.</summary>
+    public static ToolField Ticks(string key, string label, IReadOnlyList<string> choices, IReadOnlyList<string> saved, string defaultText) =>
+        new(key, label, ToolFieldKind.Ticks, defaultText, Choices: choices) { ChoiceKeys = saved };
 
     /// <summary>True for a <see cref="SongChoice"/>: the choices are not known to the field.</summary>
     public bool ChoicesFromSong { get; init; }
@@ -254,7 +261,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>The text the settings file keeps for a shown text: the choice's key, or the text itself for a field without keys.</summary>
     public string SavedTextOf(string shownText)
     {
-        int index = ChoiceKeys is null || Choices is null ? -1 : IndexOf(Choices, shownText);
+        int index = ChoiceKeys is null || Choices is null || Kind == ToolFieldKind.Ticks ? -1 : IndexOf(Choices, shownText);
         return index < 0 ? shownText : ChoiceKeys![index];
     }
 
@@ -265,7 +272,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public string ShownTextOf(string savedText)
     {
         string words = EuclidTool.NewWordsOf(savedText);
-        if (ChoiceKeys is null || Choices is null)
+        if (ChoiceKeys is null || Choices is null || Kind == ToolFieldKind.Ticks)
         {
             return words;
         }
@@ -371,6 +378,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         ToolFieldKind.Number when !IsWholeNumberInRange(text) => $"{Label}: type a whole number from {Min} to {Max}.",
         ToolFieldKind.NoteSet when !IsWholeNumberInRange(text) => $"{Label}: pick at least one note.",
         ToolFieldKind.Choice when !ChoicesFromSong && !CurrentChoices().Contains(text) => $"{Label}: pick one of the choices.",
+        ToolFieldKind.Ticks when text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Except(ChoiceKeys ?? []).Any() => $"{Label}: tick the boxes again.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: pick a note up to {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.",
         ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList

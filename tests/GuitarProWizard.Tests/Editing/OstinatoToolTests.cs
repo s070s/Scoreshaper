@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -12,6 +13,9 @@ public class OstinatoToolTests
     private static readonly int[] MajorRoots = [0, 2, 4, 5, 7, 9, 11];
     private static readonly int[] PentatonicRoots = [0, 2, 4, 7, 9];
     private static readonly ScaleChoice CMajor = new(ScaleTable.Find("Major")!, 0);
+
+    /// <summary>No tick under Follow the maps: the chords of the tool count, one for each bar.</summary>
+    private static readonly (string, string) NoMap = (FollowMaps.Key, "");
 
     private static ToolValues Values(params (string Key, string Value)[] changes) =>
         changes.Aggregate(ToolValues.Defaults(OstinatoTool.Fields).With("root", "C"), (values, change) => values.With(change.Key, change.Value));
@@ -81,13 +85,13 @@ public class OstinatoToolTests
     {
         var screen = Open();
 
-        var result = OstinatoTool.Run(screen, Values(("chords", "I IV V vi")));
+        var result = OstinatoTool.Run(screen, Values(NoMap, ("chords", "I IV V vi")));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([[52, 53, 55, 57], [57, 59, 60, 62], [47, 48, 50, 52], [48, 50, 52, 53]], Enumerable.Range(0, 4).Select(bar => Pitches(screen, 0, bar)));
 
         var bare = Open(1);
-        var message = OstinatoTool.Run(bare, Values(("chords", "- F"))).Message;
+        var message = OstinatoTool.Run(bare, Values(NoMap, ("chords", "- F"))).Message;
         Assert.Equal("Bar 1 has no chord yet: the motif stays as written there.", message);
         Assert.Equal([52, 53, 55, 57], Pitches(bare, 0, 0));
         Assert.Equal([57, 59, 60, 62], Pitches(bare, 0, 1));
@@ -106,7 +110,7 @@ public class OstinatoToolTests
     public void SeveralBarsWithoutAChord_AreNamedInOneSentence_AndARestFirstBarSaysSo()
     {
         var bare = Open(1);
-        Assert.Equal("Bars 1 and 2 have no chord yet: the motif stays as written there.", OstinatoTool.Run(bare, Values(("chords", "- -"))).Message);
+        Assert.Equal("Bars 1 and 2 have no chord yet: the motif stays as written there.", OstinatoTool.Run(bare, Values(NoMap, ("chords", "- -"))).Message);
 
         var rests = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :1 r | :4 2.4 3.4 5.4 7.4 |"), "", SongPlace.New, [], []));
         rests.Selection.SelectBars(rests.Score, 0, 0, 0, 1);
@@ -247,13 +251,13 @@ public class OstinatoToolTests
 
         const string sentence = "Bars 1 and 4 have more than one chord: the first one is used for the whole bar.";
         var run = Screen();
-        Assert.Equal("The motif repeats over 4 bars on the chords C F G Am and goes into the selected bars. " + sentence, OstinatoTool.Preview(run, Values()));
+        Assert.Equal("The motif repeats over 4 bars on the chords C F G Am and goes into the selected bars. " + sentence, OstinatoTool.Preview(run, Values(NoMap)));
 
-        var result = OstinatoTool.Run(run, Values());
+        var result = OstinatoTool.Run(run, Values(NoMap));
 
         Assert.Equal(sentence, result.Message);
         Assert.Equal([[52, 53, 55, 57], [57, 59, 60, 62], [47, 48, 50, 52], [48, 50, 52, 53]], Enumerable.Range(0, 4).Select(bar => Pitches(run, 0, bar)));
-        Assert.Equal("", OstinatoTool.Run(Screen(), Values(("chords", "I IV V vi"))).Message);
+        Assert.Equal("", OstinatoTool.Run(Screen(), Values(NoMap, ("chords", "I IV V vi"))).Message);
     }
 
     [Fact]

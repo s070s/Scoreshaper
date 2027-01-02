@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -53,6 +54,7 @@ public static class PatternLibraryTool
         ToolField.Choice(KeyKey, "Root note", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]).WithKeys(["as-saved", .. ScaleRemapTool.RootKeys]).ShownOnlyWhen(ActionKey, InsertAction),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleCatalog.Listed([ScaleRemapTool.SongKeyChoice], [])).NamesAreData()
             .ShownOnlyWhen(ActionKey, InsertAction).ShownOnlyWhen(values => values.Text(KeyKey) != AsSaved),
+        FollowMaps.Field(MapKinds.Scale).ShownOnlyWhen(ActionKey, InsertAction).ShownOnlyWhen(values => values.Text(KeyKey) != AsSaved),
     ];
 
     /// <summary>The Action is not remembered: the dialog opens on "Insert the pattern" every time, so a plain OK never deletes or overwrites a pattern.</summary>
@@ -115,7 +117,7 @@ public static class PatternLibraryTool
         if (action == InsertAction)
         {
             return Store.Find(PatternKinds.Notes, name) is { } pattern
-                ? screen.Apply(new InsertPatternCommand(pattern, screen.Selection.Items, Target(screen, values, pattern.Notes)))
+                ? screen.Apply(new InsertPatternCommand(pattern, screen.Selection.Items, Target(screen, values, pattern.Notes)) { MapScaleAt = MapScales(screen, values) })
                 : EditResult.Refused($"There is no saved pattern called {name.Trim()}.");
         }
 
@@ -220,6 +222,18 @@ public static class PatternLibraryTool
         // The list has no "Custom", so no custom notes are ever read.
         var target = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, KeyKey, ScaleKey);
         return IsSavedAsRelativeMajor(values, saved, target) ? null : target;
+    }
+
+    /// <summary>The scale of the song map so many ticks after a place, when the tool follows it; null when it does not.</summary>
+    private static Func<MapPlace, int, ScaleChoice?>? MapScales(EditorScreen screen, ToolValues values)
+    {
+        if (values.Text(KeyKey) == AsSaved || !FollowMaps.Read(values).HasFlag(MapKinds.Scale))
+        {
+            return null;
+        }
+
+        var harmony = HarmonySource.Of(screen, values, default);
+        return (start, ticks) => harmony.MapScaleAt(harmony.PlaceAfter(start, ticks))?.Choice;
     }
 
     /// <summary>

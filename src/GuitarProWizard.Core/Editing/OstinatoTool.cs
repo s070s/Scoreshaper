@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -31,7 +32,7 @@ public static class OstinatoTool
     private const int MostChordsNamed = 8;
 
     /// <summary>The settings a saved ostinato holds: everything.</summary>
-    private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
+    private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, FollowMaps.Key, GeneratorSpan.TargetKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Ostinato, LibraryFolder, Fields, SettingKeys);
@@ -45,6 +46,7 @@ public static class OstinatoTool
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used."),
+        FollowMaps.Field(MapKinds.Scale | MapKinds.Chords, MapKinds.Scale | MapKinds.Chords),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,
     ];
@@ -108,7 +110,10 @@ public static class OstinatoTool
         }
 
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
-        var motif = values.Text(MotifKey) == LibraryChoice ? LibraryMotif(values.Text(MotifNameKey), key, out problem) : BarMotif(screen, span, out problem);
+        var ownChords = new List<ChordSpec?>();
+        var harmony = HarmonySource.Of(screen, values, key, place => ownChords[place.Bar - span.Start.Bar]);
+        var motifKey = harmony.MapScaleAt(span.PlaceAt(0))?.Choice ?? key;
+        var motif = values.Text(MotifKey) == LibraryChoice ? LibraryMotif(values.Text(MotifNameKey), motifKey, out problem) : BarMotif(screen, span, out problem);
         if (motif is null)
         {
             return null;
@@ -117,14 +122,17 @@ public static class OstinatoTool
         var unknown = new List<string>();
         var severalChords = new List<int>();
         var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key, severalChords);
-        string several = SeveralChords(severalChords);
-        var chords = BarChords.CarryForward(named);
-        var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
+        ownChords.AddRange(BarChords.CarryForward(named));
+        // On the chord map each note takes the chord of its own place, so no chord of a bar is left out.
+        bool followsChords = harmony.MapChordAt(span.PlaceAt(span.Ticks - 1)) is not null;
+        string several = followsChords ? "" : SeveralChords(severalChords);
+        var chords = harmony.ChordsIn(span.Start.Bar, span.BarTicks.Count);
+        var bare = Enumerable.Range(span.Start.Bar, span.BarTicks.Count).Where(bar => harmony.ChordsIn(bar, 1).All(chord => chord is null)).Select(bar => bar + 1).ToList();
         var sentences = new List<string>();
         AddSentence(sentences, unknown.Count > 0, $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.");
         AddSentence(sentences, several.Length > 0, several);
         AddSentence(sentences, bare.Count > 0, $"{BarsWithoutChord(bare)}: the motif stays as written there.");
-        return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, several, string.Join(" ", sentences));
+        return (OstinatoPattern.Build(motif, motifKey, span.BarTicks, (_, tick) => harmony.At(span.PlaceAt(tick))), span, chords, several, string.Join(" ", sentences));
     }
 
     /// <summary>"Bars 1 and 2 have no chord yet" (five bars named at most, then "and 3 more"); "Bar 4 has no chord yet" for one.</summary>

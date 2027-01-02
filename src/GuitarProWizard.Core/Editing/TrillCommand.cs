@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -26,7 +27,7 @@ public enum TrillSecond
 /// What a trill sets: where the second note lies (<paramref name="Scale"/> is used by the scale steps, <paramref name="Fret"/> by the chosen fret) and
 /// how fast the two notes alternate (a note length: sixteenth, thirty-second or sixty-fourth).
 /// </summary>
-public sealed record TrillSettings(TrillSecond Second, Duration Speed, ScaleChoice Scale = default, int Fret = 0);
+public sealed record TrillSettings(TrillSecond Second, Duration Speed, NoteScales? Scales = null, int Fret = 0);
 
 /// <summary>
 /// Turns the selected notes into trills: Guitar Pro's trill mark with a second note on the note's own string and a speed, saved with the song; the MIDI
@@ -94,8 +95,8 @@ public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSetting
         int pitch = (int)note.RealValueWithoutHarmonic;
         return settings.Second switch
         {
-            TrillSecond.StepUp => DiatonicStep.Step(pitch, settings.Scale, 1, OutsideDirection.Up) - pitch,
-            TrillSecond.StepDown => DiatonicStep.Step(pitch, settings.Scale, -1, OutsideDirection.Down) - pitch,
+            TrillSecond.StepUp => DiatonicStep.Step(pitch, settings.Scales!.Of(note), 1, OutsideDirection.Up) - pitch,
+            TrillSecond.StepDown => DiatonicStep.Step(pitch, settings.Scales!.Of(note), -1, OutsideDirection.Down) - pitch,
             TrillSecond.SemitoneUp => 1,
             _ => -1,
         };

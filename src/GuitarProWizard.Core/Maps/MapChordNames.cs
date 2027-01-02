@@ -72,5 +72,5 @@ internal static class MapChordNames
         return beat is not null && BarChords.Parse(name) is { } chord ? ((chord, name), beat) : null;
     }
 
-    private static int StartOf(Beat beat) => (int)Math.Round(TupletTime.StartInBar(beat));
+    internal static int StartOf(Beat beat) => (int)Math.Round(TupletTime.StartInBar(beat));
 }

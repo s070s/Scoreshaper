@@ -1,4 +1,7 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -20,6 +23,48 @@ internal sealed record GeneratorSpan(Staff Staff, BeatPosition Start, IReadOnlyL
     public static ToolField TargetField { get; } = ToolField.Choice(TargetKey, "Write into", SelectedBars, SelectedBars, NewTrack).WithKeys("selected-bars", "new-track");
 
     public int Ticks => BarTicks.Sum();
+
+    /// <summary>The place in the song of a tick of the pattern.</summary>
+    public MapPlace PlaceAt(int tick)
+    {
+        int bar = 0;
+        while (bar < BarTicks.Count - 1 && tick >= BarTicks[bar])
+        {
+            tick -= BarTicks[bar];
+            bar++;
+        }
+
+        return new MapPlace(Start.Bar + bar, tick);
+    }
+
+    /// <summary>
+    /// The steps of a rhythm that plays one typed pitch, on the song map: each goes to the nearest note of the chord there, or without a chord to the nearest one of the
+    /// scale, that the track can play (the lower one of two as near). Drums, and places where nothing ticked says anything, keep what was typed.
+    /// </summary>
+    public List<PatternStep> OnTheMap(EditorScreen screen, ToolValues values, List<PatternStep> steps)
+    {
+        if (Staff.IsPercussion || FollowMaps.Read(values) == MapKinds.None)
+        {
+            return steps;
+        }
+
+        var harmony = HarmonySource.Of(screen, values, default);
+        return [.. steps.Select(step => step.Moved(pitch => NearestOnTheMap(harmony, PlaceAt(step.Start), pitch)))];
+    }
+
+    private int NearestOnTheMap(HarmonySource harmony, MapPlace place, int pitch)
+    {
+        var tones = harmony.MapChordAt(place) is { } chord ? ChordTones.PitchClasses(chord.Chord) : null;
+        var scale = harmony.MapScaleAt(place)?.Choice;
+        if (tones is null && scale is null)
+        {
+            return pitch;
+        }
+
+        bool Fits(int candidate) => (tones?.Contains(KeyNames.Modulo(candidate, MusicLimits.SemitonesPerOctave)) ?? scale!.Value.Scale.Contains(scale.Value.Root, candidate))
+            && IsPlayable(Staff, candidate);
+        return Enumerable.Range(0, MusicLimits.SemitonesPerOctave).SelectMany(distance => new[] { pitch - distance, pitch + distance }).Where(Fits).FirstOrDefault(pitch);
+    }
 
     /// <summary>The span of the selection, or null with the sentence that says why there is none.</summary>
     public static GeneratorSpan? From(Score score, IReadOnlyList<SelectedItem> items, out string problem)

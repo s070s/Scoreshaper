@@ -37,8 +37,8 @@ public static class ScaleCatalog
     public static IReadOnlyList<string> Listed(string[] before, string[] after) =>
         new LiveList(() => [.. before, .. BuiltInNames, .. customScales?.Names ?? [], .. after]);
 
-    /// <summary>Whether these choices are scales.</summary>
-    public static bool IsScaleList(IReadOnlyList<string> choices) => choices.Contains(ScaleTable.All[0].Name);
+    /// <summary>Whether these choices are scales. One name alone does not say it: "Major" is a chord too.</summary>
+    public static bool IsScaleList(IReadOnlyList<string> choices) => ScaleTable.All.All(scale => choices.Contains(scale.Name));
 
     /// <summary>The choices as a drop-down shows them: a scale list ends with <see cref="MyScalesLine"/>, every other list stays as it is.</summary>
     public static IReadOnlyList<string> WithMyScalesLine(IReadOnlyList<string> choices) => IsScaleList(choices) ? [.. choices, MyScalesLine] : choices;

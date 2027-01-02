@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -586,7 +587,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 /// no pitch it is left out without a word; when no note can be mirrored the range is only played backwards and the message says so and why.
 /// A refused retrograde undoes the inversion.
 /// </summary>
-public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : IEditCommand
+public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, NoteScales? scales, OutsideDirection outside) : IEditCommand
 {
     private readonly RetrogradeCommand retrograde = new(items);
     private readonly WrittenRepeats repeats = new();
@@ -599,7 +600,7 @@ public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items
     {
         // Written out before the inversion, so the notes of a bar with a percent sign are turned over too.
         repeats.Write(items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().Select(beat => beat.Voice.Bar));
-        invert = new InvertIntervalsCommand(repeats.WholeBars(score, items), axis, scale, outside);
+        invert = new InvertIntervalsCommand(repeats.WholeBars(score, items), axis, scales, outside);
         var inverted = invert.Apply(score);
         hasInverted = inverted.Success;
         var played = retrograde.Apply(score);

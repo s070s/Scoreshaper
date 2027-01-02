@@ -1,10 +1,11 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>How far a random pitch may move from the note's own pitch: up to Amount semitones either way, or (with a scale) up to Amount scale steps either way, so the result is a note of the scale.</summary>
-public sealed record RandomPitchRange(int Amount, ScaleChoice? Scale = null);
+public sealed record RandomPitchRange(int Amount, NoteScales? Scales = null);
 
 /// <summary>
 /// What a Randomize run changes: a property is off when its amount is null, and left alone then.
@@ -41,7 +42,7 @@ public sealed class RandomizePitchCommand(IReadOnlyList<SelectedItem> items, Ran
     }
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => Moved((int)note.RealValue, AmountFor(note))).ToList();
+        notes.Select(note => Moved(note, AmountFor(note))).ToList();
 
     // The draws are needed only while the run is planned, so the Undo list does not keep them.
     private protected override void WrittenBeats(IReadOnlyList<Beat> beats)
@@ -62,8 +63,11 @@ public sealed class RandomizePitchCommand(IReadOnlyList<SelectedItem> items, Ran
         return amount;
     }
 
-    private int Moved(int pitch, int amount) =>
-        range.Scale is { } scale ? DiatonicStep.Step(pitch, scale, amount, OutsideDirection.Up) : pitch + amount;
+    private int Moved(Note note, int amount)
+    {
+        int pitch = (int)note.RealValue;
+        return range.Scales is { } scales ? DiatonicStep.Step(pitch, scales.Of(note), amount, OutsideDirection.Up) : pitch + amount;
+    }
 }
 
 /// <summary>

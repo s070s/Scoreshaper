@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -34,20 +35,21 @@ public static class InvertTool
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(ModeKey, DiatonicChoice),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(ModeKey, DiatonicChoice).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down").ShownOnlyWhen(ModeKey, DiatonicChoice),
+        FollowMaps.Field(MapKinds.Scale).ShownOnlyWhen(ModeKey, DiatonicChoice),
     ];
 
     /// <summary>Inverts the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var (axis, scale, outside) = Read(screen, values);
-        return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scale, outside));
+        var (axis, scales, outside) = Read(screen, values);
+        return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scales, outside));
     }
 
     /// <summary>Retrograde inversion: inverts the selected notes with the dialog settings, then plays the range backwards, as one undo step.</summary>
     public static EditResult RunRetrograde(EditorScreen screen, ToolValues values)
     {
-        var (axis, scale, outside) = Read(screen, values);
-        return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, axis.Value, scale, outside));
+        var (axis, scales, outside) = Read(screen, values);
+        return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, axis.Value, scales, outside));
     }
 
     /// <summary>The sentence under the settings: how many selected notes change pitch and which beats cannot take it.</summary>
@@ -60,16 +62,16 @@ public static class InvertTool
             return problem;
         }
 
-        var (axis, scale, outside) = Read(screen, values);
-        return axis is null ? NoSelectedNote : new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scale, outside).Preview(screen.Score).ChangingSentence();
+        var (axis, scales, outside) = Read(screen, values);
+        return axis is null ? NoSelectedNote : new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scales, outside).Preview(screen.Score).ChangingSentence();
     }
 
-    private static (int? Axis, ScaleChoice? Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
+    private static (int? Axis, NoteScales? Scales, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
     {
         int? axis = values.Text(AxisKey) == FirstNoteChoice
             ? PitchSelect.SelectedNotePitch(screen.Score, screen.Selection)
             : (NoteNames.TryParse(values.Text(AxisPitchKey), out int typed) ? typed : null);
-        ScaleChoice? scale = values.Text(ModeKey) == DiatonicChoice ? ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey) : null;
-        return (axis, scale, Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
+        var scales = values.Text(ModeKey) == DiatonicChoice ? ScaleRemapTool.ReadScales(screen, values, ScaleKey, RootKey, CustomKey) : null;
+        return (axis, scales, Enum.Parse<OutsideDirection>(values.Text(OutsideKey)));
     }
 }

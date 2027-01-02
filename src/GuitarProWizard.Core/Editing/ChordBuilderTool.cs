@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -61,21 +62,32 @@ public static class ChordBuilderTool
         ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]).WithKeys(VoicingKeys),
         ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4.").ShownOnlyWhen(values => values.Text(VoicingKey) != Voicings[0].Words),
         ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel).WithKeys(LabelKeys),
+        FollowMaps.Field(MapKinds.Chords).Explained("Each beat gets the chord of the song map at its own place. Where the map has no chord yet, the chord of this window counts."),
     ];
 
     /// <summary>Builds the chord on the selected beats, as one undo step. A success message names the beats that were skipped.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var spec = Read(screen, values);
+        var specOf = SpecOfEachBeat(screen, values);
         var bars = ScaleRemapTool.TouchedBars(screen);
         bool useFlats = SongKey(screen.Score, bars).UseFlats;
         Func<Beat, string>? labelOfEachBeat = values.Text(LabelKey) switch
         {
-            NameLabel => beat => ChordLabel.Name(AsWritten(spec, beat), useFlats),
-            RomanLabel => NumeralOfEachBar(screen.Score, bars, spec, useFlats),
+            NameLabel => beat => ChordLabel.Name(AsWritten(specOf(beat), beat), useFlats),
+            RomanLabel => NumeralOfEachBar(screen.Score, bars, specOf, useFlats),
             _ => null,
         };
-        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec) { LabelOf = labelOfEachBeat });
+        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, Read(screen, values)) { LabelOf = labelOfEachBeat, SpecOf = specOf });
+    }
+
+    /// <summary>The chord of each beat: the one of the song map where the tool follows it, in the voicing and octave of the window, else the chord of the window.</summary>
+    private static Func<Beat, ChordSpec> SpecOfEachBeat(EditorScreen screen, ToolValues values)
+    {
+        var own = Read(screen, values);
+        var harmony = HarmonySource.Of(screen, values, default);
+        return beat => harmony.MapChordAt(HarmonySource.PlaceOf(beat)) is { } mark
+            ? mark.Chord with { Voicing = own.Voicing, RootOctave = own.RootOctave }
+            : own;
     }
 
     /// <summary>
@@ -93,12 +105,12 @@ public static class ChordBuilderTool
     /// The Roman numeral above each beat, counted in the key of its bar. A song written in minor counts from the minor key's first note (Am is "i" in A minor),
     /// as "Song key" does.
     /// </summary>
-    private static Func<Beat, string> NumeralOfEachBar(Score score, List<int> bars, ChordSpec spec, bool useFlats)
+    private static Func<Beat, string> NumeralOfEachBar(Score score, List<int> bars, Func<Beat, ChordSpec> specOf, bool useFlats)
     {
         var scales = new SongScales(score);
         // Read before the command writes, so that a redo names the same numerals.
         bars.ForEach(bar => scales.At(bar));
-        return beat => ChordLabel.Roman(AsWritten(spec, beat), scales.At((int)beat.Voice.Bar.Index), useFlats);
+        return beat => ChordLabel.Roman(AsWritten(specOf(beat), beat), scales.At((int)beat.Voice.Bar.Index), useFlats);
     }
 
     /// <summary>The sentence under the settings: the chord's name and how many selected beats can get it.</summary>
@@ -121,18 +133,23 @@ public static class ChordBuilderTool
         var shapes = new ShapeCache();
         int playable = 0;
         string fallback = "";
-        var placedVoicing = spec.Voicing;
+        var specOf = SpecOfEachBeat(screen, values);
+        bool useFlats = SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats;
+        var names = new List<string>();
         foreach (var beat in beats)
         {
-            if (ChordWriting.PlaceOn(beat, spec, out var usedVoicing, shapes) is null)
+            var beatSpec = specOf(beat);
+            if (ChordWriting.PlaceOn(beat, beatSpec, out var usedVoicing, shapes) is null)
             {
                 continue;
             }
 
             playable++;
-            if (playable == 1)
+            // The first beat with a chord names it: the name follows the voicing that was used.
+            string beatName = ChordLabel.Name(beatSpec with { Voicing = usedVoicing }, useFlats);
+            if (!names.Contains(beatName) && (names.Count == 0 || beatSpec != spec))
             {
-                placedVoicing = usedVoicing;
+                names.Add(beatName);
             }
 
             if (fallback.Length == 0)
@@ -141,7 +158,7 @@ public static class ChordBuilderTool
             }
         }
 
-        string name = ChordLabel.Name(spec with { Voicing = placedVoicing }, SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats);
+        string name = names.Count == 0 ? ChordLabel.Name(spec, useFlats) : Counts.Listed(names);
         string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
         return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{(fallback.Length > 0 ? " " + fallback : "")}{skipped}.";
     }

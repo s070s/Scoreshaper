@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Pitch;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
@@ -44,6 +45,7 @@ public static class TrillTool
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).Explained("Used for scale steps.").NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).Explained("Used for scale steps.").WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        FollowMaps.Field(MapKinds.Scale).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
     ];
 
     /// <summary>Turns the selected notes into trills with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
@@ -75,6 +77,6 @@ public static class TrillTool
     private static TrillSettings Read(EditorScreen screen, ToolValues values) => new(
         Array.Find(Seconds, entry => entry.Words == values.Text(SecondKey)).Second,
         Array.Find(Speeds, entry => entry.Words == values.Text(SpeedKey)).Speed,
-        ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey),
+        ScaleRemapTool.ReadScales(screen, values, ScaleKey, RootKey, CustomKey),
         values.Int(FretKey));
 }

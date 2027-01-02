@@ -2,6 +2,7 @@ using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -67,7 +68,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     private protected virtual List<BeatChange> PlanResizedBeats(List<Beat> skipped) => [];
 
     /// <summary>The command's rule for one pitch, which the height of a bend follows; null for a command that keeps every bend as it is.</summary>
-    private protected virtual ScaleBendRule? BendRule => null;
+    private protected virtual ScaleBendRule? BendRuleOf(Note note) => null;
 
     /// <summary>Whether notes joined by a hammer-on, pull-off or slide take one string together, and a join that ends on two strings is said.</summary>
     private protected virtual bool KeepsJoinsOnOneString => false;
@@ -305,12 +306,12 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The bends of these notes that need another height; a harmonic and a note of a track without strings have none to fit.</summary>
     private List<NewBend> NewBends(Beat beat, List<Note> notes, IReadOnlyList<int> pitches)
     {
-        if (BendRule is not { } rule || !beat.Voice.Bar.Staff.IsStringed)
+        if (!beat.Voice.Bar.Staff.IsStringed)
         {
             return [];
         }
 
-        return notes.Select((note, index) => StaffPitch.IsPlain(note) ? NewBend.Of(note, pitches[index], rule) : null).OfType<NewBend>().ToList();
+        return notes.Select((note, index) => StaffPitch.IsPlain(note) && BendRuleOf(note) is { } rule ? NewBend.Of(note, pitches[index], rule) : null).OfType<NewBend>().ToList();
     }
 
     /// <summary>The beats of the notes tied to a bent note: their release or hold may be written again, so an undo keeps them.</summary>
@@ -591,39 +592,42 @@ internal sealed record PitchPreview(string Problem, int Beats, int Notes, int Ch
 }
 
 /// <summary>Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>).</summary>
-public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, ScaleChoice target, OutOfScaleRule rule, NoteMatch match = NoteMatch.StepByStep)
+public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleChoice source, NoteScales target, OutOfScaleRule rule, NoteMatch match = NoteMatch.StepByStep)
     : RemapNotesCommand(items)
 {
     public override string Description => "Remap to another scale";
 
-    private protected override ScaleBendRule? BendRule =>
-        new(pitch => ScaleRemap.Map(pitch, source, target, rule, match), pitch => source.Scale.Contains(source.Root, pitch));
+    private protected override ScaleBendRule? BendRuleOf(Note note) =>
+        new(pitch => ScaleRemap.Map(pitch, source, target.Of(note), rule, match), pitch => source.Scale.Contains(source.Root, pitch));
 
     protected override string NothingChangesSentence => "No selected note changes with these scales.";
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target, rule, match)).ToList();
+        notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target.Of(note), rule, match)).ToList();
 
-    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => ScaleRemap.Map(second, source, target, rule, match);
+    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => ScaleRemap.Map(second, source, target.Of(note), rule, match);
 }
 
 /// <summary>
 /// Moves the selected notes by scale steps in a scale (<see cref="DiatonicStep"/>; two steps are a third). A note outside the scale first
 /// moves to the nearest scale note in the stated direction, then the steps are counted. The spelling stays the staff's own, by the key.
 /// </summary>
-public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, int steps, OutsideDirection outside) : RemapNotesCommand(items), ICarriesMarks
+public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> items, NoteScales scales, int steps, OutsideDirection outside) : RemapNotesCommand(items), ICarriesMarks
 {
     public override string Description => $"Move by {steps} scale {(Math.Abs(steps) == 1 ? "step" : "steps")}";
 
     protected override string NothingChangesSentence => "No selected note changes with these steps.";
 
-    private protected override ScaleBendRule? BendRule =>
-        new(pitch => DiatonicStep.Step(pitch, scale, steps, outside), pitch => scale.Scale.Contains(scale.Root, pitch));
+    private protected override ScaleBendRule? BendRuleOf(Note note)
+    {
+        var scale = scales.Of(note);
+        return new(pitch => DiatonicStep.Step(pitch, scale, steps, outside), pitch => scale.Scale.Contains(scale.Root, pitch));
+    }
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => DiatonicStep.Step((int)note.RealValue, scale, steps, outside)).ToList();
+        notes.Select(note => DiatonicStep.Step((int)note.RealValue, scales.Of(note), steps, outside)).ToList();
 
-    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => DiatonicStep.Step(second, scale, steps, outside);
+    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => DiatonicStep.Step(second, scales.Of(note), steps, outside);
 }
 
 /// <summary>
@@ -686,7 +690,7 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
     protected override bool CanUseSecondVoice => true;
 
     /// <summary>Only a table of single notes says what the pitch a bend reaches becomes: an interval rule reads the beat before.</summary>
-    private protected override ScaleBendRule? BendRule =>
+    private protected override ScaleBendRule? BendRuleOf(Note note) =>
         table.Rules.Any(rule => rule.Kind == RemapRuleKind.Interval) ? null : new(pitch => table.MapBeat([pitch], null)[0], _ => true);
 
     protected override string NothingChangesSentence => "No selected note changes with this table.";

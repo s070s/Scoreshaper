@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using Xunit.Abstractions;
@@ -46,6 +47,11 @@ public class UndoTests(ITestOutputHelper output)
     private static Case On(string song, Func<IEditCommand> make, Action<Score>? setup = null) => new(song, _ => make(), setup);
 
     private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
+
+    private static readonly ScaleChoice MapScale = new(ScaleTable.Find("Natural Minor")!, 9);
+
+    /// <summary>A change that the case starts from.</summary>
+    private static void Done(Score score, IEditCommand command) => Assert.True(command.Apply(score).Success);
 
     /// <summary>A reset of a track whose volume and pan were moved (the mixer that moved them knows the song's own values).</summary>
     private static ResetTrackMixCommand ResetOfChangedTrack(Score score)
@@ -310,6 +316,12 @@ public class UndoTests(ITestOutputHelper output)
             new SetSectionCommand(1, new SectionMarker("A", "")).Apply(score);
         }),
         OnThreeTracks(() => new SetChordBoxCommand([new SelectedItem(Beat(0, 0), null)], new ChordBox("Am", [-1, 0, 2, 2, 1, 0], 1, null))),
+        OnThreeTracks(() => new SetMapScaleCommand(default, MapScale)),
+        OnThreeTracks(() => new MoveMapScaleCommand(default, new MapPlace(1, 0)), score => Done(score, new SetMapScaleCommand(default, MapScale))),
+        OnThreeTracks(() => new RemoveMapScaleCommand(default), score => Done(score, new SetMapScaleCommand(default, MapScale))),
+        OnThreeTracks(() => new SetMapChordCommand(default, "Am7")),
+        OnThreeTracks(() => new MoveMapChordCommand(default, new MapPlace(1, 0)), score => Done(score, new SetMapChordCommand(default, "Am7"))),
+        OnThreeTracks(() => new RemoveMapChordCommand(default), score => Done(score, new SetMapChordCommand(default, "Am7"))),
         OnThreeTracks(() => new SetChordNameCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], "Am7")),
         OnThreeTracks(() => new SetLyricsCommand(0, 0, 0, "la le li")),
         On(Header + "\\track \"A\" :4 (0.6 2.5 2.4 0.3 0.2 0.1) 2.6.4 3.6.4 5.6.4 | 7.6.4 7.6.4 7.6.4 7.6.4 |", () => new NameFromNotesCommand([new SelectedItem(Beat(0, 0), null)])),

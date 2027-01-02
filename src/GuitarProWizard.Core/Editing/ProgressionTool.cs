@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -49,11 +50,12 @@ public static class ProgressionTool
         ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4.")
             .ShownOnlyWhen(values => values.Text(VoicingKey) != ChordBuilderTool.Voicings[0].Words),
         ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel).WithKeys(ChordBuilderTool.LabelKeys),
+        FollowMaps.Field(MapKinds.Scale, MapKinds.Scale).Explained("Roman numerals count in the scale of the song map at the place of each chord. Where the map says nothing, the scale of this window counts."),
         .. ToolLibrary.Fields,
     ];
 
     /// <summary>The settings a saved progression holds: everything.</summary>
-    private static readonly string[] SettingKeys = [ChordsKey, ScaleKey, RootKey, CustomKey, PerBarKey, RhythmKey, VoicingKey, OctaveKey, LabelKey];
+    private static readonly string[] SettingKeys = [ChordsKey, ScaleKey, RootKey, CustomKey, PerBarKey, RhythmKey, VoicingKey, OctaveKey, LabelKey, FollowMaps.Key];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Progression, LibraryFolder, Fields, SettingKeys);
@@ -116,23 +118,25 @@ public static class ProgressionTool
         }
 
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
-        var chords = ChordProgression.Parse(values.Text(ChordsKey), key, out problem);
-        if (chords is null)
-        {
-            return null;
-        }
+        return Slots(screen, span, key, values, out problem);
+    }
 
+    /// <summary>The typed chords with their numerals counted in this key, or null with the sentence that says what is wrong.</summary>
+    private static List<ChordSpec>? SpecsIn(ScaleChoice key, ToolValues values, out string problem)
+    {
         var voicing = Array.Find(ChordBuilderTool.Voicings, entry => entry.Words == values.Text(VoicingKey)).Voicing;
-        var specs = chords.Select(chord => chord with { Voicing = voicing, RootOctave = values.Int(OctaveKey) }).ToList();
-        return Slots(screen, span, key, specs, values, out problem);
+        return ChordProgression.Parse(values.Text(ChordsKey), key, out problem)?.Select(chord => chord with { Voicing = voicing, RootOctave = values.Int(OctaveKey) }).ToList();
     }
 
     /// <summary>The rhythm of the progression and a slot for each chord that can be played; a chord the track cannot play stays a rest and is named.</summary>
     private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes, string Fallback)? Slots(
-        EditorScreen screen, GeneratorSpan span, ScaleChoice key, List<ChordSpec> specs, ToolValues values, out string problem)
+        EditorScreen screen, GeneratorSpan span, ScaleChoice key, ToolValues values, out string problem)
     {
         int perBar = values.Int(PerBarKey);
-        bool useFlats = UsesFlats(screen, values, key);
+        var harmony = HarmonySource.Of(screen, values, key);
+        bool useFlats = UsesFlats(screen, values, key, harmony.MapScaleAt(span.PlaceAt(0))?.Choice);
+        // The same chords are read once for each scale they are counted in.
+        var specsOfKeys = new Dictionary<ScaleChoice, List<ChordSpec>>();
         var steps = new List<PatternStep>();
         var slots = new List<ProgressionSlot>();
         // Each chord name with the first bar it was left out of.
@@ -159,8 +163,22 @@ public static class ProgressionTool
 
             for (int slot = 0; slot < perBar; slot++)
             {
-                var spec = specs[(bar * perBar + slot) % specs.Count];
                 int slotStart = barStart + slot * slotTicks;
+                var mapScale = harmony.MapScaleAt(span.PlaceAt(slotStart))?.Choice;
+                var slotKey = mapScale ?? key;
+                if (!specsOfKeys.TryGetValue(slotKey, out var specs))
+                {
+                    specs = SpecsIn(slotKey, values, out problem);
+                    if (specs is null)
+                    {
+                        return null;
+                    }
+
+                    specsOfKeys[slotKey] = specs;
+                }
+
+                var spec = specs[(bar * perBar + slot) % specs.Count];
+                bool slotUsesFlats = mapScale is null ? useFlats : UsesFlats(screen, values, key, mapScale);
                 if (!placedChords.TryGetValue(spec, out var placed))
                 {
                     var found = ChordPlacement.Place(span.Staff, spec, 0, out var usedVoicing);
@@ -172,7 +190,7 @@ public static class ProgressionTool
                 var places = placed.Places;
                 if (places is null)
                 {
-                    _ = unplayable.TryAdd(ChordLabel.Name(spec, useFlats), span.Start.Bar + bar + 1);
+                    _ = unplayable.TryAdd(ChordLabel.Name(spec, slotUsesFlats), span.Start.Bar + bar + 1);
                     continue;
                 }
 
@@ -192,7 +210,7 @@ public static class ProgressionTool
                 }
 
                 starts.AddRange(tiedStarts);
-                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec with { Voicing = placed.Used }, isSongKey ? songScales.At(span.Start.Bar + bar) : key, useFlats), starts, tiedStarts));
+                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec with { Voicing = placed.Used }, mapScale ?? (isSongKey ? songScales.At(span.Start.Bar + bar) : key), slotUsesFlats), starts, tiedStarts));
             }
 
             barStart += span.BarTicks[bar];
@@ -219,7 +237,7 @@ public static class ProgressionTool
     /// Flats or sharps for every name the run writes. The signs of the typed chord names come first; without them, or with both, the chosen scale
     /// decides; with no root note or signs chosen, the key of the song as it is.
     /// </summary>
-    private static bool UsesFlats(EditorScreen screen, ToolValues values, ScaleChoice key)
+    private static bool UsesFlats(EditorScreen screen, ToolValues values, ScaleChoice key, ScaleChoice? mapScale)
     {
         var words = ChordToken.Words(values.Text(ChordsKey));
         bool hasFlat = words.Any(word => BarChords.HasSign(word, 'b'));
@@ -227,6 +245,11 @@ public static class ProgressionTool
         if (hasFlat != hasSharp)
         {
             return hasFlat;
+        }
+
+        if (mapScale is { } scale)
+        {
+            return ChordFit.UsesFlats(scale);
         }
 
         bool isScaleChosen = hasFlat || values.Text(RootKey) != ScaleRemapTool.SongKeyChoice;

@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -49,13 +50,14 @@ public static class RandomPatternTool
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
         ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords for chord tones", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used.").ShownOnlyWhen(SourceKey, ChordNotes),
+        FollowMaps.Field(MapKinds.Scale | MapKinds.Chords, MapKinds.Scale | MapKinds.Chords).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];
 
     /// <summary>The settings a saved random pattern holds: everything but the seed.</summary>
-    private static readonly string[] SettingKeys = [GridKey, DensityKey, LongestKey, LowestKey, HighestKey, SourceKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
+    private static readonly string[] SettingKeys = [GridKey, DensityKey, LongestKey, LowestKey, HighestKey, SourceKey, ScaleKey, RootKey, CustomKey, ChordsKey, FollowMaps.Key, GeneratorSpan.TargetKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Random, LibraryFolder, Fields, SettingKeys);
@@ -159,20 +161,31 @@ public static class RandomPatternTool
             chords = BarChords.CarryForward(chords);
         }
 
-        IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
+        var harmony = HarmonySource.Of(screen, values, scale, place => chords[place.Bar - span.Start.Bar]);
+        IReadOnlyList<int> AtTick(int bar, int tick)
+        {
+            var (scaleThere, chordThere) = harmony.At(span.PlaceAt(tick));
+            return RandomPitches.Candidates(lowest, highest, source, scaleThere, chordThere, pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
+        }
 
-        var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem, span.Start.Bar);
-        var named = source == PitchSource.ChordTones ? chords : null;
-        string bareBars = BareBarsSentence(named, span.Start.Bar);
+        var steps = RandomPitches.Assign(rhythm, span.BarTicks, AtTick, seed, out problem, span.Start.Bar);
+        bool usesChords = source == PitchSource.ChordTones;
+        var named = usesChords ? harmony.ChordsIn(span.Start.Bar, span.BarTicks.Count) : null;
+        string bareBars = usesChords ? BareBarsSentence(harmony, span) : "";
+        if (harmony.MapChordAt(span.PlaceAt(span.Ticks - 1)) is not null)
+        {
+            severalChords.Clear(); // each note takes the chord of its own place
+        }
+
         string notChords = unknown.Count == 0 ? "" : $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.";
         string notes = string.Join(" ", new[] { notChords, OstinatoTool.SeveralChords(severalChords), bareBars }.Where(part => part.Length > 0));
         return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, named, bareBars, notes);
     }
 
-    /// <summary>The sentence about the bars of a chord tone run that have no chord, or "" (also when the run uses no chords).</summary>
-    private static string BareBarsSentence(List<ChordSpec?>? chords, int firstBar)
+    /// <summary>The sentence about the bars of a chord tone run that have no chord, or "".</summary>
+    private static string BareBarsSentence(HarmonySource harmony, GeneratorSpan span)
     {
-        var bare = Enumerable.Range(0, chords?.Count ?? 0).Where(bar => chords![bar] is null).Select(bar => firstBar + bar + 1).ToList();
+        var bare = Enumerable.Range(span.Start.Bar, span.BarTicks.Count).Where(bar => harmony.ChordsIn(bar, 1).All(chord => chord is null)).Select(bar => bar + 1).ToList();
         return bare.Count == 0 ? "" : $"{OstinatoTool.BarsWithoutChord(bare)}: notes of the scale are used there.";
     }
 }

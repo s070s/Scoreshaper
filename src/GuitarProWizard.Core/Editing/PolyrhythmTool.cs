@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -59,11 +60,12 @@ public static class PolyrhythmTool
         ToolField.Pitch(PitchBKey, "Pitch of line B", "B2").ShownOnlyWhen(WritesLineB),
         ToolField.Choice(DrumAKey, "Drum sound of line A", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(WritesLineA),
         ToolField.Choice(DrumBKey, "Drum sound of line B", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(WritesLineB),
+        FollowMaps.Field(MapKinds.Scale | MapKinds.Chords, MapKinds.Scale | MapKinds.Chords).Explained("Each hit goes to the nearest note of the chord of the song map at its place, or of the scale there. Used in a track with strings."),
         .. ToolLibrary.Fields,
     ];
 
     /// <summary>The settings a saved polyrhythm holds: everything.</summary>
-    private static readonly string[] SettingKeys = [NotesAKey, NotesBKey, SpanKey, LinesKey, PitchAKey, PitchBKey, DrumAKey, DrumBKey];
+    private static readonly string[] SettingKeys = [NotesAKey, NotesBKey, SpanKey, LinesKey, PitchAKey, PitchBKey, DrumAKey, DrumBKey, FollowMaps.Key];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Polyrhythm, LibraryFolder, Fields, SettingKeys);
@@ -156,7 +158,7 @@ public static class PolyrhythmTool
         problem = "";
         var stepsA = needA ? LineSteps(screen.Score, span, values, perBeat, PitchAKey, DrumAKey, NotesAKey, "A", out problem) : noSteps;
         var stepsB = stepsA is null || !needB ? noSteps : LineSteps(screen.Score, span, values, perBeat, PitchBKey, DrumBKey, NotesBKey, "B", out problem);
-        return stepsA is null || stepsB is null ? null : (Notes(span, isDrum, stepsA), Notes(span, isDrum, stepsB), span);
+        return stepsA is null || stepsB is null ? null : (Notes(span, isDrum, span.OnTheMap(screen, values, stepsA)), Notes(span, isDrum, span.OnTheMap(screen, values, stepsB)), span);
     }
 
     /// <summary>One line over every bar: its sound first, then its notes; null and the sentence when either cannot be made.</summary>
