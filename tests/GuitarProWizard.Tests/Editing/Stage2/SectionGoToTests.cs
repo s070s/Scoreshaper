@@ -64,6 +64,26 @@ public class SectionGoToTests
         Assert.Equal(bar, screen.Cursor.Bar);
     }
 
+    [Theory]
+    [InlineData("ρεφρεν", 2)]
+    [InlineData("ΡΕΦΡΕΝ", 2)]
+    [InlineData("προ", 1)]
+    [InlineData("cafe", 3)]
+    public void ANameIsFoundWithoutItsAccents_TheWholeNameFirst(string text, int bar)
+    {
+        var screen = Open(withMarkers: false);
+        string[] names = ["Προ-Ρεφρέν", "[Ρεφρέν]", "Café"];
+        for (int index = 0; index < names.Length; index++)
+        {
+            Assert.True(screen.Apply(new SetSectionCommand(index + 1, new SectionMarker("", names[index]))).Success);
+        }
+
+        var result = EditorGoTo.Run(screen, text);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(bar, screen.Cursor.Bar);
+    }
+
     [Fact]
     public void ATextThatIsNoBarAndNoMarker_IsRefusedWithAPlainSentence_AndTheCursorStays()
     {

@@ -17,6 +17,9 @@ public static class ShownText
 
     public static bool Contains(string text, string search) => CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, search, Loose) >= 0;
 
+    /// <summary>The typed text is the whole name. For a search only: whether two names of the program are equal is an exact comparison.</summary>
+    public static bool IsSame(string text, string search) => CultureInfo.InvariantCulture.CompareInfo.Compare(text, search, Loose) == 0;
+
     /// <summary>
     /// The search of a row: the whole typed text in the name or in the part's text, or every word of it in the two together, where a
     /// number must be a whole number of the text. "part 3" is one condition of its own, so it never finds part 13 or a lone 3.

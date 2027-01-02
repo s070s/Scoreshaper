@@ -1190,7 +1190,7 @@ Files
 - Guitar Pro files name the instrument of each tuning and its sounds as Guitar Pro does.
 - An export whose name exists gets a number in brackets, such as "Song - Guitar (2)".
 - A text tab is written once per part, not once per practice speed.
-- Searches of songs and results find a name without its accents, and song lists sort 2 before 10.
+- Searches of songs and results, and Go to for a section, find a name without its accents, and song lists sort 2 before 10.
 - The catalogue page sorts by key fit and by tempo.
 - All parts of a song go into the same family folder.
 - Files of a run keep the bars per line and the title lines of the song.

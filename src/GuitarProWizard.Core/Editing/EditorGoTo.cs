@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -47,7 +48,7 @@ public static class EditorGoTo
     private static readonly char[] SignsAroundAName = ['[', ']', '(', ')', '{', '}', '"', '\'', '\u201C', '\u201D', ':', '.', '-', '\u2013', '\u2014', ' '];
 
     /// <summary>
-    /// The marker whose letter is the text, else whose name is the text, else whose name has the text in it; letters and capitals do not matter. Of
+    /// The marker whose letter is the text, else whose name is the text, else whose name has the text in it; capitals and the accents of a name do not matter. Of
     /// several the first after <paramref name="cursorBar"/>, so the same text again goes on; after the last one the first of the song. Null when none.
     /// </summary>
     private static int? FindSection(IReadOnlyList<SectionBar> sections, string text, int cursorBar)
@@ -59,8 +60,8 @@ public static class EditorGoTo
 
         string bare = text.Trim(SignsAroundAName);
         return NextAfter(sections, cursorBar, entry => string.Equals(entry.Letter, text, StringComparison.OrdinalIgnoreCase))
-            ?? NextAfter(sections, cursorBar, entry => bare.Length > 0 && string.Equals(entry.Name.Trim(SignsAroundAName), bare, StringComparison.OrdinalIgnoreCase))
-            ?? NextAfter(sections, cursorBar, entry => entry.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+            ?? NextAfter(sections, cursorBar, entry => bare.Length > 0 && ShownText.IsSame(entry.Name.Trim(SignsAroundAName), bare))
+            ?? NextAfter(sections, cursorBar, entry => ShownText.Contains(entry.Name, text));
     }
 
     private static int? NextAfter(IReadOnlyList<SectionBar> sections, int cursorBar, Func<SectionBar, bool> fits)
