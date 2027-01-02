@@ -288,6 +288,61 @@ public class SongCompareTests
         Assert.Equal([LongName], comparison.TracksOnlyInFirst);
     }
 
+    // ----- Several tracks of one name (SS-QB14-C09-C08) -----
+
+    /// <summary>Four bars of quarters for each track: each bar has its own fret, counted on from the track's first one.</summary>
+    private static string Played(string name, int firstFret, string clef = "") =>
+        $"\\track \"{name}\" {clef}:4 " + string.Join(" | ", Enumerable.Range(firstFret, 4).Select(fret => $"{fret}.6 {fret}.6 {fret}.6 {fret}.6")) + " |";
+
+    private static Score Yuhkis(params int[] firstFrets) => Song(string.Join(" ", firstFrets.Select(fret => Played("Yuhki", fret))));
+
+    [Fact]
+    public void Find_OfThreeTracksOfOneName_TheFirstDeleted_NamesItAndFindsNoDifference()
+    {
+        var comparison = SongCompare.Find(Yuhkis(0, 6, 12), Yuhkis(6, 12));
+
+        Assert.Empty(comparison.Differences);
+        Assert.Equal(["Yuhki (track 1)"], comparison.TracksOnlyInFirst);
+        Assert.Empty(comparison.TracksOnlyInSecond);
+    }
+
+    [Fact]
+    public void Find_TheFirstDeletedAndABarPutIn_KeepsTheRightPairs()
+    {
+        var shorter = Yuhkis(6, 12);
+        Assert.True(new InsertBarsCommand(1, 1).Apply(shorter).Success);
+
+        var comparison = SongCompare.Find(Yuhkis(0, 6, 12), shorter);
+
+        Assert.Equal(["Bar 2 is only in the second song."], comparison.Differences.Select(difference => difference.What));
+        Assert.Equal(["Yuhki (track 1)"], comparison.TracksOnlyInFirst);
+    }
+
+    [Fact]
+    public void Find_TwoTracksOfOneNameThatChangedPlaces_FindsNoDifference() =>
+        Assert.Empty(SongCompare.Find(Yuhkis(0, 6, 12), Yuhkis(12, 6, 0)).Differences);
+
+    [Fact]
+    public void Find_TwoTracksOfOneName_BothTransposed_ArePairedInOrder()
+    {
+        var comparison = SongCompare.Find(Yuhkis(0, 6), Yuhkis(12, 18));
+
+        Assert.Equal(8, comparison.Differences.Count);
+        Assert.All(comparison.Differences, difference => Assert.Equal(difference.FirstTrack, difference.SecondTrack));
+    }
+
+    [Fact]
+    public void Find_ADrumTrackAndAGuitarOfOneName_AreNeverPaired()
+    {
+        const string Drums = "\\track \"Band\" \\instrument percussion \\clef neutral :4 42 42 42 42 |";
+        const string Guitar = "\\track \"Band\" :4 0.6 0.6 0.6 0.6 |";
+
+        var comparison = SongCompare.Find(Song($"{Drums} {Guitar}"), Song(Guitar));
+
+        Assert.Equal((1, 0), (comparison.TracksCompared, comparison.Differences.Count));
+        Assert.Equal(["Band (track 1)"], comparison.TracksOnlyInFirst);
+    }
+
     // ----- Grace notes and swapped voices (SS-QB10-C03-C01, SS-QB9-C03-C02) -----
 
     private const string Riff = "0.6 2.6 3.6 5.6";

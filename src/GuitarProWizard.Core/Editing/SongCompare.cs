@@ -117,6 +117,9 @@ public static class SongCompare
     private const int CutNameLength = 40;
     private const int LettersACutNameCanLose = 4;
 
+    // Tracks of one name belong together when at least one bar in this many is the same in both.
+    private const int SameBarShare = 4;
+
     /// <summary>What the status line says when the two songs could not be compared.</summary>
     public const string FailedSentence = "The songs could not be compared.";
 
@@ -170,7 +173,8 @@ public static class SongCompare
     }
 
     /// <summary>
-    /// The differing bars of the tracks both songs have by name (names match without regard to capitals; a name that repeats pairs the tracks in order).
+    /// The differing bars of the tracks both songs have by name (names match without regard to capitals; of the tracks of a name that repeats, those with the most
+    /// equal bars belong together, and the rest is paired in order).
     /// A name that an older format cut off matches the long one too, after every equal name has its partner.
     /// </summary>
     public static SongComparison Find(Score first, Score second)
@@ -194,20 +198,66 @@ public static class SongCompare
         return [.. tracks.Select(track => names[track.TrackIndex])];
     }
 
-    /// <summary>Pairs each track of the first song, in order, with the first track left in the second one whose name belongs to it; both leave their list.</summary>
+    /// <summary>
+    /// Pairs the tracks whose names belong together; both leave their list. A track that has the choice takes the one with the most equal bars, since a track that
+    /// was deleted or moved shifts the order; tracks with too few equal bars (a transposed copy) are paired in order. A drum track has only drum tracks to choose from.
+    /// </summary>
     private static void TakePairs(List<TrackMusic> first, List<TrackMusic> second, Func<string, string, bool> belong, List<(TrackMusic First, TrackMusic Second)> pairs)
     {
-        foreach (var track in first.ToList())
+        var byName = first.SelectMany(_ => second, (track, other) => (First: track, Second: other)).Where(pair => belong(pair.First.Name, pair.Second.Name)).ToList();
+        var choicesOfFirst = byName.CountBy(pair => pair.First).ToDictionary();
+        var choicesOfSecond = byName.CountBy(pair => pair.Second).ToDictionary();
+        bool HasChoice((TrackMusic First, TrackMusic Second) pair) => choicesOfFirst[pair.First] > 1 || choicesOfSecond[pair.Second] > 1;
+
+        var repeating = byName.Where(HasChoice).Where(pair => pair.First.IsDrums == pair.Second.IsDrums).ToList();
+        // A stable sort: equal counts stay in track order.
+        var byMusic = repeating.Select(pair => (Pair: pair, Count: EqualBars(pair.First, pair.Second))).Where(choice => choice.Count > 0).OrderByDescending(choice => choice.Count);
+        foreach (var pair in byMusic.Select(choice => choice.Pair).Concat(repeating).Concat(byName.Where(pair => !HasChoice(pair))))
         {
-            var partner = second.FirstOrDefault(other => belong(track.Name, other.Name));
-            if (partner is null)
+            if (first.Contains(pair.First) && second.Contains(pair.Second))
             {
-                continue;
+                first.Remove(pair.First);
+                second.Remove(pair.Second);
+                pairs.Add(pair);
+            }
+        }
+    }
+
+    /// <summary>How many bars with notes the two tracks share, wherever they stand, each counted once; 0 when they are too few to say that the tracks belong together.</summary>
+    private static int EqualBars(TrackMusic first, TrackMusic second)
+    {
+        var firstBars = first.Bars.Where(bar => !bar.IsEmpty).ToList();
+        var left = second.Bars.Where(bar => !bar.IsEmpty).CountBy(bar => bar, SameNotes.Comparer).ToDictionary(SameNotes.Comparer);
+        int fewestBars = Math.Min(firstBars.Count, left.Values.Sum());
+        int equal = 0;
+        foreach (var bar in firstBars)
+        {
+            if (left.TryGetValue(bar, out int count) && count > 0)
+            {
+                left[bar] = count - 1;
+                equal++;
+            }
+        }
+
+        return equal * SameBarShare >= fewestBars ? equal : 0;
+    }
+
+    /// <summary>Two bars are the same when their notes are.</summary>
+    private sealed class SameNotes : IEqualityComparer<BarMusic>
+    {
+        public static SameNotes Comparer { get; } = new();
+
+        public bool Equals(BarMusic? first, BarMusic? second) => first is not null && second is not null && first.Notes.SequenceEqual(second.Notes);
+
+        public int GetHashCode(BarMusic bar)
+        {
+            var hash = new HashCode();
+            foreach (var note in bar.Notes)
+            {
+                hash.Add(note);
             }
 
-            first.Remove(track);
-            second.Remove(partner);
-            pairs.Add((track, partner));
+            return hash.ToHashCode();
         }
     }
 
