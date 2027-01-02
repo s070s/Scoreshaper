@@ -34,6 +34,7 @@ public sealed class BarMarker
 {
     private int? anchorBar;
     private int? activeBar;
+    private (int? Anchor, int? Active) beforeDrag;
 
     /// <summary>The marked bars, smaller bar first; null while nothing is marked.</summary>
     public BarRange? Range => anchorBar == null || activeBar == null
@@ -45,6 +46,11 @@ public sealed class BarMarker
         anchorBar = fromBar;
         activeBar = toBar;
     }
+
+    /// <summary>A press that may become a drag: the mark of now is what <see cref="CancelDrag"/> brings back.</summary>
+    public void StartDrag() => beforeDrag = (anchorBar, activeBar);
+
+    public void CancelDrag() => (anchorBar, activeBar) = beforeDrag;
 
     public void Clear()
     {

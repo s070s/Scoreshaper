@@ -252,6 +252,7 @@ public sealed class PartPreview : FrameworkElement
         lastSentSeconds = -1;
         isDragging = CaptureMouse();
         isMarking = false;
+        marker.StartDrag();
         pressX = e.GetPosition(this).X;
         pressBar = StripBars.BarAtX(Preview, pressX, ActualWidth);
     }
@@ -300,6 +301,13 @@ public sealed class PartPreview : FrameworkElement
         base.OnKeyDown(e);
         if (Preview == null)
         {
+            return;
+        }
+
+        if (e.Key == Key.Escape && isDragging)
+        {
+            e.Handled = true;
+            CancelDrag();
             return;
         }
 
@@ -416,6 +424,18 @@ public sealed class PartPreview : FrameworkElement
 
         MarkedBars = reached;
         InvalidateVisual();
+    }
+
+    /// <summary>Esc while the button is down: the mark from before the press is back. The drag is ended before the mouse is let go, so nothing of it is kept.</summary>
+    private void CancelDrag()
+    {
+        marker.CancelDrag();
+        markDrag.Finish();
+        isDragging = false;
+        isMarking = false;
+        ReleaseMouseCapture();
+        InvalidateVisual();
+        Tell(StripWords.Marked(MarkedBars));
     }
 
     private void ClearMark()

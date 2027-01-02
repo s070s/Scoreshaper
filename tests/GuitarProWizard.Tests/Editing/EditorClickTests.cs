@@ -342,7 +342,7 @@ public class EditorClickTests
 
         Assert.Contains("mouse?.FollowLines();", AppSource.Method(viewModel, "private void ShowFrame()"));
         Assert.Contains("else if (!MusicArea.IsMouseCaptured)", AppSource.Method(view, "private void OnMusicWheel("));
-        Assert.Contains("eventArgs.Key == Key.Escape && CancelScoreDrag()", AppSource.Method(view, "private void OnEditorKeyDown("));
+        Assert.Contains("eventArgs.Key == Key.Escape && (CancelScoreDrag()", AppSource.Method(view, "private void OnEditorKeyDown("));
         Assert.Contains("Model?.CancelClick()", AppSource.Method(view, "private bool CancelScoreDrag()"));
     }
 }

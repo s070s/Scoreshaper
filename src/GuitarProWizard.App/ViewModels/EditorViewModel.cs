@@ -853,6 +853,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
+    /// <summary>Esc during a drag on the overview strip: false when none is under way.</summary>
+    public bool CancelOverviewDrag()
+    {
+        if (songOverview?.Cancel() != true)
+        {
+            return false;
+        }
+
+        UpdateOverlay();
+        return true;
+    }
+
     public void OverviewRelease()
     {
         songOverview?.Release();

@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests.Playback;
 
@@ -207,4 +208,36 @@ public sealed class PracticeMarkingTests
     [Fact]
     public void WithoutALoop_TheSoundStartsAtTheLine() =>
         Assert.Equal(TimeSpan.FromSeconds(6), PracticeLoopStart.Of(null, TimeSpan.FromSeconds(6), fromLoopStart: true));
+
+    [Fact]
+    public void ACancelledDrag_BringsBackTheMarkFromBeforeIt()
+    {
+        var marker = new BarMarker();
+        marker.Set(5, 3);
+
+        marker.StartDrag();
+        marker.Set(8, 9);
+        marker.CancelDrag();
+
+        Assert.Equal(new BarRange(3, 5), marker.Range);
+        // The far end is bar 3 again, so the keys go on from there.
+        Assert.Equal(new BarRange(2, 5), marker.Extend(-1, 1, 20));
+
+        marker.Clear();
+        marker.StartDrag();
+        marker.Set(1, 2);
+        marker.CancelDrag();
+        Assert.Null(marker.Range);
+    }
+
+    [Fact]
+    public void Esc_EndsADragOnTheNotesStrip_BeforeTheMouseIsLetGo()
+    {
+        string strip = AppSource.File("PartPreview.cs");
+
+        Assert.Contains("e.Key == Key.Escape && isDragging", strip, StringComparison.Ordinal);
+        int cancel = strip.IndexOf("private void CancelDrag()", StringComparison.Ordinal);
+        Assert.True(strip.IndexOf("markDrag.Finish();", cancel, StringComparison.Ordinal) < strip.IndexOf("ReleaseMouseCapture();", cancel, StringComparison.Ordinal));
+        Assert.Contains("CancelScoreDrag() || CancelOverviewDrag()", AppSource.File("EditorView.xaml.cs"), StringComparison.Ordinal);
+    }
 }

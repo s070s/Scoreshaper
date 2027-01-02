@@ -64,6 +64,10 @@ public sealed class SongOverview(EditorScreen screen)
     // With Add or Subtract on the Select switch: the selection from before the press, which each step of a drag joins anew.
     private IReadOnlyList<SelectedItem> selectedAtPress = [];
     private BeatPosition? anchorAtPress;
+
+    // The choice from before the press, which only Cancel reads: a press with New on the Select switch empties the choice.
+    private IReadOnlyList<SelectedItem> selectedBefore = [];
+    private BeatPosition? anchorBefore;
     private bool wasPressedInBand;
     private int builtRevision = -1;
 
@@ -219,6 +223,8 @@ public sealed class SongOverview(EditorScreen screen)
 
         anchor = cell;
         wasPressedInBand = y < TopHeight;
+        selectedBefore = [.. screen.Selection.Items];
+        anchorBefore = screen.Selection.Anchor;
         if (screen.Selection.Mode == SelectionMode.New)
         {
             screen.Selection.Clear();
@@ -283,6 +289,20 @@ public sealed class SongOverview(EditorScreen screen)
     }
 
     public void Release() => anchor = null;
+
+    /// <summary>Esc while the button is down: the choice and the anchor from before the press come back and the press is over; the cursor stays. False when no press is under way.</summary>
+    public bool Cancel()
+    {
+        if (anchor is null)
+        {
+            return false;
+        }
+
+        screen.Selection.Restore(selectedBefore, anchorBefore);
+        Release();
+        RefreshSelection();
+        return true;
+    }
 
     private static bool HasNotes(Track track, int bar) => track.Staves.Any(staff => PlaysNotes(staff.Bars.ElementAtOrDefault(bar)));
 

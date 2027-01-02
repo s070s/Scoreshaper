@@ -1338,6 +1338,18 @@ public partial class EditorView : UserControl
         return true;
     }
 
+    /// <summary>The same for a drag on the overview strip.</summary>
+    private bool CancelOverviewDrag()
+    {
+        if (!Overview.IsMouseCaptured || Model?.CancelOverviewDrag() != true)
+        {
+            return false;
+        }
+
+        Overview.ReleaseMouseCapture();
+        return true;
+    }
+
     /// <summary>Another program, the lock screen or a menu took the mouse: the press on the music is over, so the page turns again.</summary>
     private void OnMusicLostCapture(object sender, MouseEventArgs eventArgs) => Model?.ReleaseClick();
 
@@ -1850,8 +1862,8 @@ public partial class EditorView : UserControl
             return;
         }
 
-        // Asked here, so Esc ends a drag on the score wherever the keyboard is (the roll too).
-        if (eventArgs.Key == Key.Escape && CancelScoreDrag())
+        // Asked here, so Esc ends a drag on the score or the overview strip wherever the keyboard is (the roll too).
+        if (eventArgs.Key == Key.Escape && (CancelScoreDrag() || CancelOverviewDrag()))
         {
             eventArgs.Handled = true;
             return;

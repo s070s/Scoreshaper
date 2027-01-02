@@ -260,6 +260,8 @@ Editing
 - The Windows Magnifier follows the cursor in the score and the piano roll.
 - When several keys fit equally well, "Song key" takes the one the notes centre on, and Harmonize names it.
 - "Find scale of selection" no longer puts 8-tone scales first just because they hold a few passing notes.
+- With "Multi-bar rests" on, the page is full also where a track rests for long, and a long rest shows its whole number of bars.
+- Esc during a drag on the song overview or on the notes strip of the Start page brings back what was marked before.
 - With "Multi-bar rests" off, every empty bar is drawn, also in songs saved with them on.
 - A technique mark now works on the note under the cursor when nothing is selected.
 - Ghost note can be chosen from the menus on a drum track.

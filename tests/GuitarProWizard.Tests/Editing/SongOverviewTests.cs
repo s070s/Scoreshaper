@@ -225,6 +225,32 @@ public class SongOverviewTests(ITestOutputHelper output)
         Assert.Equal([new BarRun(0, 1)], overview.SelectedRuns(0));
     }
 
+    [Theory]
+    [InlineData(SelectionMode.New)]
+    [InlineData(SelectionMode.Add)]
+    public void Cancel_BringsBackTheChoiceFromBeforeThePress(SelectionMode mode)
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 3, 3);
+        var before = screen.Selection.Items.ToList();
+        var anchorBefore = screen.Selection.Anchor;
+        screen.Selection.Mode = mode;
+        var (startX, startY) = Centre(overview, 0, 1);
+        var (endX, endY) = Centre(overview, 1, 2);
+        overview.Press(startX, startY, StripWidth);
+        overview.Drag(endX, endY, StripWidth);
+
+        Assert.True(overview.Cancel());
+
+        Assert.Equal(before, screen.Selection.Items);
+        Assert.Equal(anchorBefore, screen.Selection.Anchor);
+        Assert.Equal([new BarRun(3, 3)], overview.SelectedRuns(0));
+        Assert.Equal(1, screen.Cursor.Bar);
+        overview.Drag(endX, endY, StripWidth);
+        Assert.Equal(before, screen.Selection.Items);
+        Assert.False(overview.Cancel());
+    }
+
     [Fact]
     public void Drag_WithoutAPress_DoesNothing()
     {
