@@ -1,5 +1,5 @@
 {
-  "resume_task_id": "SS-QB-C16-B01",
+  "resume_task_id": "SS-QB-C16-B",
   "resume_label": "next task",
   "tasks": [
     {
@@ -12227,7 +12227,7 @@
     {
       "task_id": "SS-QB-C16-B01",
       "execution_order": 1227.95207864625,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix R1-C16-001: The licence texts of the parts inside the drawing library are not shipped"
@@ -18798,7 +18798,7 @@
     {
       "task_id": "SS-QB-C02-C11",
       "execution_order": 1228.5557253216296,
-      "status": "todo",
+      "status": "done",
       "owner_required": false,
       "depends_on": [],
       "title": "Fix 4 small functional issues: Search does not find Greek and French names when the accent is left out, and accented names stand in the wrong place in the list…"
