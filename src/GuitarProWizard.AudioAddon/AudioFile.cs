@@ -28,6 +28,9 @@ public static class AudioFile
 
     private const int SamplesPerReadPerChannel = 4096;
 
+    // A mix with less than this share of the loudest channel's energy (20 dB below it) was cancelled out.
+    private const double LeastShareOfTheLoudest = 0.01;
+
     /// <summary>The length the head of the file claims, in seconds (cheap; it can be wrong, so only the expected time goes by it).</summary>
     public static double ReadSeconds(string path)
     {
@@ -43,7 +46,13 @@ public static class AudioFile
         using MediaFoundationReader reader = Open(path);
         try
         {
-            float[] samples = DecodeToMono(reader.ToSampleProvider(), cancellation);
+            float[] samples = DecodeToMono(reader.ToSampleProvider(), null, out int? lostChannel, cancellation);
+            if (lostChannel is not null)
+            {
+                using MediaFoundationReader again = Open(path);
+                samples = DecodeToMono(again.ToSampleProvider(), lostChannel, out _, cancellation);
+            }
+
             int sourceSampleRate = reader.WaveFormat.SampleRate;
             if (samples.Length == 0)
             {
@@ -99,14 +108,20 @@ public static class AudioFile
     }
 
     /// <summary>All of the source as one channel at <see cref="SampleRate"/>, no louder than full level.</summary>
+    /// <param name="onlyChannel">The one channel to take; null for the mix of all.</param>
+    /// <param name="lostChannel">
+    /// The loudest channel, when the mix lost nearly all of it because another one is its mirror image (a balanced cable in a stereo input): read the
+    /// source again with that channel alone. Null when the mix is good.
+    /// </param>
     /// <exception cref="InvalidDataException">The sound is longer than <see cref="MostSeconds"/>.</exception>
-    internal static float[] DecodeToMono(ISampleProvider source, CancellationToken cancellation)
+    internal static float[] DecodeToMono(ISampleProvider source, int? onlyChannel, out int? lostChannel, CancellationToken cancellation)
     {
         // Counted while reading: the length in the head of a file can be wrong either way.
         long mostFrames = (long)((MostSeconds + SparedSeconds) * source.WaveFormat.SampleRate);
         int channels = source.WaveFormat.Channels;
         var mono = new List<float>();
         var loudestOfChannel = new float[channels];
+        var energyOfChannel = new double[channels];
         var buffer = new float[SamplesPerReadPerChannel * channels];
 
         int count;
@@ -118,11 +133,13 @@ public static class AudioFile
                 float sum = 0;
                 for (int channel = 0; channel < channels; channel++)
                 {
-                    sum += buffer[frame + channel];
-                    loudestOfChannel[channel] = Math.Max(loudestOfChannel[channel], Math.Abs(buffer[frame + channel]));
+                    float sample = buffer[frame + channel];
+                    sum += sample;
+                    loudestOfChannel[channel] = Math.Max(loudestOfChannel[channel], Math.Abs(sample));
+                    energyOfChannel[channel] += sample * sample;
                 }
 
-                mono.Add(sum);
+                mono.Add(onlyChannel is { } taken ? buffer[frame + taken] : sum);
             }
 
             if (mono.Count > mostFrames)
@@ -133,12 +150,15 @@ public static class AudioFile
 
         float[] samples = [.. mono];
         // One and two channels are averaged; of more, the empty inputs do not count, or they would make the instrument quiet.
-        int divisor = channels > 2 ? Math.Max(1, loudestOfChannel.Count(loudest => loudest > AudioChoice.SilentChannelLevel)) : channels;
+        int divisor = onlyChannel is not null ? 1 : channels > 2 ? Math.Max(1, loudestOfChannel.Count(loudest => loudest > AudioChoice.SilentChannelLevel)) : channels;
         for (int index = 0; index < samples.Length; index++)
         {
             samples[index] /= divisor;
         }
 
+        double loudestEnergy = energyOfChannel.Max();
+        bool isLost = onlyChannel is null && samples.Sum(sample => (double)sample * sample) < loudestEnergy * LeastShareOfTheLoudest;
+        lostChannel = isLost ? Array.IndexOf(energyOfChannel, loudestEnergy) : null;
         BringDownToFullLevel(samples);
         return Resampler.Resample(samples, source.WaveFormat.SampleRate, SampleRate, cancellation);
     }

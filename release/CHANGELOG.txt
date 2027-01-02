@@ -1500,6 +1500,7 @@ Sound
 - Step times of a recording no longer count the PC's sleep.
 - A refused sound file is named, with the one that stays.
 - Recordings with more than two channels keep every instrument.
+- A stereo recording whose two sides cancel each other out (a balanced cable in a stereo input) is no longer taken for silence.
 - The add-on texts no longer ask you to click Run anyway.
 - Export as audio with a file for each track asks only about the files it will make, and names tracks without notes and older files left in the folder.
 - Play line later, Metronome volume, Metronome sound and Count-in length are also in the Play menu and in Find a tool.

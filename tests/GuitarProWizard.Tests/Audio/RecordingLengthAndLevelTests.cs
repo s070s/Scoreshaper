@@ -32,6 +32,27 @@ public sealed class RecordingLengthAndLevelTests : IDisposable
         }
     }
 
+    // A tone with its own level on each channel; a level below 0 is the tone turned upside down.
+    private sealed class ToneOnChannels(params float[] levels) : ISampleProvider
+    {
+        private int frame;
+
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Rate, levels.Length);
+
+        public int Read(Span<float> buffer)
+        {
+            int frames = Math.Min(Rate - frame, buffer.Length / levels.Length);
+            for (int index = 0; index < frames * levels.Length; index++)
+            {
+                double tone = Math.Sin(2 * Math.PI * ToneHertz * (frame + (index / levels.Length)) / Rate);
+                buffer[index] = (float)(levels[index % levels.Length] * tone);
+            }
+
+            frame += frames;
+            return frames * levels.Length;
+        }
+    }
+
     private string ToneFile(WaveFormat format, double amplitude)
     {
         string path = Path.Combine(temp.Path, "tone.wav");
@@ -85,7 +106,7 @@ public sealed class RecordingLengthAndLevelTests : IDisposable
     [InlineData(601)]
     public void SoundOfMoreThanTenMinutes_IsRefused_WhateverTheHeadOfItsFileSays(double seconds)
     {
-        var error = Assert.Throws<InvalidDataException>(() => AudioFile.DecodeToMono(new SilentSound(seconds), CancellationToken.None));
+        var error = Assert.Throws<InvalidDataException>(() => AudioFile.DecodeToMono(new SilentSound(seconds), null, out _, CancellationToken.None));
 
         Assert.Equal(AudioFailures.TooLong, error.Message);
     }
@@ -93,7 +114,49 @@ public sealed class RecordingLengthAndLevelTests : IDisposable
     [Fact]
     public void SoundOfTenMinutes_IsRead()
     {
-        Assert.NotEmpty(AudioFile.DecodeToMono(new SilentSound(600), CancellationToken.None));
+        Assert.NotEmpty(AudioFile.DecodeToMono(new SilentSound(600), null, out _, CancellationToken.None));
+    }
+
+    [Theory]
+    // Mirror images, one of them a little quieter as after an MP3, and one side of four inputs.
+    [InlineData(new[] { 0.5f, -0.5f }, 0, 0.5f)]
+    [InlineData(new[] { 0.48f, -0.5f }, 1, 0.5f)]
+    [InlineData(new[] { 0f, 0.5f, -0.5f, 0f }, 1, 0.5f)]
+    public void SidesThatCancelEachOther_AreReadAgainFromTheLoudestAlone(float[] levels, int loudest, float level)
+    {
+        AudioFile.DecodeToMono(new ToneOnChannels(levels), null, out int? lost, CancellationToken.None);
+        float[] samples = AudioFile.DecodeToMono(new ToneOnChannels(levels), lost, out int? lostAgain, CancellationToken.None);
+
+        Assert.Equal(loudest, lost);
+        Assert.Null(lostAgain);
+        Assert.Equal(level, samples.Max(), 0.002f);
+    }
+
+    [Theory]
+    [InlineData(new[] { 0.5f, 0f }, 0.25f)]
+    [InlineData(new[] { 0.5f, 0.3f }, 0.4f)]
+    [InlineData(new[] { 0.5f, -0.3f }, 0.1f)]
+    [InlineData(new[] { 0f, 0f }, 0f)]
+    public void OtherSides_AreMixedAndReadOnce(float[] levels, float level)
+    {
+        float[] samples = AudioFile.DecodeToMono(new ToneOnChannels(levels), null, out int? lost, CancellationToken.None);
+
+        Assert.Null(lost);
+        Assert.Equal(level, samples.Max(), 0.002f);
+    }
+
+    [Fact]
+    public void AStereoFileWithMirroredSides_KeepsItsLevel()
+    {
+        string path = Path.Combine(temp.Path, "mirrored.wav");
+        using (var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(Rate, 2)))
+        {
+            float[] samples = new float[Rate * 2];
+            new ToneOnChannels(0.5f, -0.5f).Read(samples);
+            writer.WriteSamples(samples, 0, samples.Length);
+        }
+
+        Assert.Equal(0.5f, AudioFile.Read(path).Samples.Max(), 0.002f);
     }
 
     private static AudioResultScreen ScreenWith(double secondsRead, double claimedSeconds)
