@@ -1,17 +1,17 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB5-C14-C",
+  "task_id": "SS-QB14-C08-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1228.861799677,
-    "status": "todo",
+    "execution_order": 1229.16303586,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB5-C14-C01",
-      "SS-QB5-C14-C02",
-      "SS-QB5-C14-C03",
-      "SS-QB5-C14-C04",
-      "SS-QB5-C14-C05"
+      "SS-QB14-C08-C01",
+      "SS-QB14-C08-C02",
+      "SS-QB14-C08-C03",
+      "SS-QB14-C08-C04",
+      "SS-QB14-C08-C05"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -29,20 +29,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "704eabc7",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
-      "created_at": "2026-12-22T21:27:30Z",
-      "updated_at": "2026-12-22T21:28:09Z",
-      "completed_at": null
+      "created_at": "2026-12-24T01:39:06Z",
+      "updated_at": "2027-01-02T14:53:09Z",
+      "completed_at": "2027-01-02T14:53:09Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "704eabc7"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor and piano roll views, drawn controls, editor dialogs (Low)",
-    "objective": "Fix the 13 findings of SS-QB5-C14-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Editor tools, keys, menus, tool dialog values and stores (Low)",
+    "objective": "Fix the 5 findings of SS-QB14-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -72,7 +72,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB5-C14-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB14-C08-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -81,7 +81,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 13 findings of SS-QB5-C14-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 5 findings of SS-QB14-C08-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },

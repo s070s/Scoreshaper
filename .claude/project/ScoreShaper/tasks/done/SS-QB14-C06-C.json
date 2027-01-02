@@ -1,21 +1,20 @@
 {
   "schema_version": "2.0",
-  "task_id": "SS-QB14-C09-C",
+  "task_id": "SS-QB14-C06-C",
   "tracking": {
     "project_id": "ScoreShaper",
-    "execution_order": 1229.163266601,
-    "status": "todo",
+    "execution_order": 1229.162574379,
+    "status": "done",
     "owner_required": false,
     "depends_on": [
-      "SS-QB14-C09-C01",
-      "SS-QB14-C09-C02",
-      "SS-QB14-C09-C03",
-      "SS-QB14-C09-C04",
-      "SS-QB14-C09-C05",
-      "SS-QB14-C09-C06",
-      "SS-QB14-C09-C07",
-      "SS-QB14-C09-C08",
-      "SS-QB14-C09-C09"
+      "SS-QB14-C06-C01",
+      "SS-QB14-C06-C02",
+      "SS-QB14-C06-C03",
+      "SS-QB14-C06-C04",
+      "SS-QB14-C06-C05",
+      "SS-QB14-C06-C06",
+      "SS-QB14-C06-C07",
+      "SS-QB14-C06-C08"
     ],
     "blocked_by": [],
     "human_intervention": {
@@ -33,20 +32,20 @@
     },
     "git": {
       "base_commit": null,
-      "completion_commit": null,
-      "branch": null
+      "completion_commit": "704eabc7",
+      "branch": "claude/blissful-edison-77d582"
     },
     "timestamps": {
       "created_at": "2026-12-24T01:39:06Z",
-      "updated_at": "2026-12-24T01:39:43Z",
-      "completed_at": null
+      "updated_at": "2027-01-02T14:53:08Z",
+      "completed_at": "2027-01-02T14:53:08Z"
     },
-    "done_date": null,
-    "done_commit": null
+    "done_date": "2027-01-02",
+    "done_commit": "704eabc7"
   },
   "task": {
-    "title": "Audit 2 fixes: Editor screen, page, mouse, playback, save, backup, undo, clipboard, song files (Low)",
-    "objective": "Fix the 9 findings of SS-QB14-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
+    "title": "Audit 2 fixes: Editor bars, voices, staves, tracks, tunings, drums (Low)",
+    "objective": "Fix the 8 findings of SS-QB14-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test.",
     "source": {
       "type": "technical_design",
       "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
@@ -76,7 +75,7 @@
     "functional": [
       {
         "id": "FR-001",
-        "description": "Every subtask of SS-QB14-C09-C is done and its findings no longer happen."
+        "description": "Every subtask of SS-QB14-C06-C is done and its findings no longer happen."
       }
     ],
     "non_functional": [],
@@ -85,7 +84,7 @@
   "constraints": {
     "scope": {
       "in_scope": [
-        "Fix the 9 findings of SS-QB14-C09-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
+        "Fix the 8 findings of SS-QB14-C06-C (ScoreShaper/docs/audits/2026-12-22/FINDINGS.md); each subtask is one clear change with its scoped test."
       ],
       "out_of_scope": []
     },
