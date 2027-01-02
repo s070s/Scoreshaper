@@ -11,9 +11,6 @@ public static class ProductInfo
     /// <summary>Where the full version is sold (the itch.io page); the demo names it when it leaves songs out.</summary>
     public const string StoreLink = "https://s070s.itch.io/scoreshaper";
 
-    /// <summary>Songs the demo saves per Process run; Preview stays unlimited.</summary>
-    public const int DemoSongsPerRun = 10;
-
     /// <summary>
     /// The promises of the full version, as the Demo's notice and tooltip say them. No price: the store page shows it,
     /// so a sale needs no new version (owner, 2026-11-22).
@@ -24,7 +21,8 @@ public static class ProductInfo
     public const string DemoFileNote = "Demo edition";
 
     /// <summary>What the Demo does not do, in one sentence: the About window and the Buy button's tooltip both start with it.</summary>
-    public static string DemoLimitsLine { get; } = $"This is the free Demo: Process saves {DemoSongsPerRun} songs per run, and the Editor does not save, export or print.";
+    public static string DemoLimitsLine { get; } =
+        $"This is the free Demo: it saves {DemoLimits.SongsInTotal} songs in total, Preview covers the first {DemoLimits.SongsInPreview} songs of a folder, and the Editor does not save, export or print.";
 
     /// <summary>The tooltip of the Demo's Buy button.</summary>
     public static string BuyTooltip { get; } = $"{DemoLimitsLine} The full version has no limits ({PriceText}).";
@@ -39,7 +37,4 @@ public static class ProductInfo
 
     /// <summary>The name in the window title, the About window and support details.</summary>
     public static string EditionName => IsDemo ? $"{Name} Demo" : Name;
-
-    /// <summary>Songs one Process run may save: the demo's limit, or null for no limit.</summary>
-    public static int? SongsPerRunLimit => IsDemo ? DemoSongsPerRun : null;
 }

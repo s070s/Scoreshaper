@@ -29,6 +29,9 @@ public sealed class DemoSongCount(string? settingsFolder = null, bool? isDemo = 
     /// <summary>False in the full version: then every song may be saved and nothing is counted.</summary>
     public bool IsLimited { get; } = isDemo ?? ProductInfo.IsDemo;
 
+    /// <summary>The sentence for a count that cannot be kept.</summary>
+    public string Problem => DemoLimits.CountProblem(path);
+
     /// <summary>The count as it is now.</summary>
     public DemoCount Read()
     {
@@ -37,7 +40,7 @@ public sealed class DemoSongCount(string? settingsFolder = null, bool? isDemo = 
         {
             songs = saved;
             return null;
-        }).Length > 0 ? DemoLimits.CountProblem(path) : "";
+        }).Length > 0 ? Problem : "";
         return new DemoCount(songs, places, problem);
     }
 
@@ -104,11 +107,11 @@ public sealed class DemoSongCount(string? settingsFolder = null, bool? isDemo = 
         try
         {
             using var alone = SharedFile.Lock(path);
-            return file.Change(change).Length > 0 ? DemoLimits.CountProblem(path) : "";
+            return file.Change(change).Length > 0 ? Problem : "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return DemoLimits.CountProblem(path);
+            return Problem;
         }
     }
 

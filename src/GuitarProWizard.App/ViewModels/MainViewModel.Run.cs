@@ -124,11 +124,12 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string timeText = "";
 
-    /// <summary>The Demo's own count during a Process run ("Demo: 6 of 10 songs saved") and its bar; "" in the full version and in a Preview.</summary>
+    /// <summary>The Demo's count during a Process run ("Demo: 3 of 5 songs used"); "" in the full version and in a Preview.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowDemoRun))]
     private string demoRunText = "";
 
+    /// <summary>The bar beside it: the part of the places that is used.</summary>
     [ObservableProperty]
     private double demoRunPercent;
 
@@ -1110,6 +1111,7 @@ public sealed partial class MainViewModel
             cancellation = null;
             IsRunning = false;
             IsStopping = false;
+            ShowDemoPlaces();
             ShowExpectedTime();
             // The run cleared the notices; one that first appeared when it started is put back.
             if (!hadSaidSettingsNotSaved && settingsNotSaved is { } notSaved && !RunNotices.Contains(notSaved))
@@ -1233,7 +1235,7 @@ public sealed partial class MainViewModel
             ShowAllRows();
         }
 
-        RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit, ResultsAreCatalogOnly);
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, null, ResultsAreCatalogOnly);
         // The stop words follow what this run makes.
         OnPropertyChanged(nameof(StoppingText));
         OnPropertyChanged(nameof(StopRunHint));
@@ -1245,7 +1247,7 @@ public sealed partial class MainViewModel
         EmptyPage(ResultWords.SongProgress(0, 0), FirstRunText);
         lastTableFill = tableClock.Elapsed;
         ExpectedTimeText = "";
-        ShowDemoCount(previewOnly, 0);
+        ShowDemoRunCount(previewOnly);
         IsStopping = false;
         IsRunning = true;
         HasRun = true;
@@ -1268,8 +1270,12 @@ public sealed partial class MainViewModel
     {
         FilesText = ResultWords.SongProgress(progress.FilesDone, progress.FilesTotal);
         bool previewOnly = DoneLabel == ReadyWord;
-        RunningTitle = RunInfoTexts.MakingLine(previewOnly, progress.FilesDone, progress.FilesTotal, progress.Successful, ProductInfo.SongsPerRunLimit, ResultsAreCatalogOnly);
-        ShowDemoCount(previewOnly, progress.Successful);
+        RunningTitle = RunInfoTexts.MakingLine(previewOnly, progress.FilesDone, progress.FilesTotal, progress.Successful, progress.DemoSongs, ResultsAreCatalogOnly);
+        if (progress.FinishedFile is not null)
+        {
+            ShowDemoRunCount(previewOnly);
+        }
+
         ShowFinishedSongs(finishedRows);
         CurrentFile = progress.CurrentFile;
         SuccessfulCount = progress.Successful;
@@ -1286,19 +1292,6 @@ public sealed partial class MainViewModel
         {
             AddLog(progress.LogLine);
         }
-    }
-
-    private void ShowDemoCount(bool previewOnly, int saved)
-    {
-        if (ProductInfo.SongsPerRunLimit is not int limit || previewOnly)
-        {
-            DemoRunText = "";
-            DemoRunPercent = 0;
-            return;
-        }
-
-        DemoRunText = RunInfoTexts.DemoCountLine(saved, limit, resultsSettings?.Output.Format == OutputFormat.CatalogOnly);
-        DemoRunPercent = Math.Min(saved, limit) * PercentScale / limit;
     }
 
     /// <summary>The songs a run must have made before its speed is taken as the speed of this PC.</summary>

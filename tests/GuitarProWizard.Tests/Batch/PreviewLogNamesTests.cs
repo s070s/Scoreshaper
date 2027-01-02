@@ -110,7 +110,7 @@ public sealed class PreviewLogNamesTests : IDisposable
         settings.Output.OutputFolder = Path.Combine(temp.Path, "demo");
         var log = new LogLines();
 
-        await new BatchProcessor(songLimit: 1).RunAsync(settings, false, log, CancellationToken.None);
+        await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 1)).RunAsync(settings, false, log, CancellationToken.None);
 
         Assert.DoesNotContain(log.Lines, line => line.Contains("log.txt", StringComparison.Ordinal));
         Assert.Contains("…and 1 more song skipped (the Skipped view lists them all).", log.Lines);

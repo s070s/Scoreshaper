@@ -134,6 +134,7 @@ public sealed partial class MainViewModel : ObservableObject
         lastSongsFolder = startSettings.Input.InputFolder;
         lastGoodSongsFolder = startSettings.Input.InputFolder;
         AppLook.Apply(startSettings.Look);
+        ShowDemoPlaces();
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
         {

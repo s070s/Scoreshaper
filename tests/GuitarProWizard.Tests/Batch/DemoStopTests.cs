@@ -46,7 +46,7 @@ public sealed class DemoStopTests
         settings.Run.ParallelFiles = false;
         using var stop = new CancellationTokenSource();
 
-        var result = await new BatchProcessor(songLimit: 2).RunAsync(settings, false, new StopAtSong(stopAfter, stop), stop.Token);
+        var result = await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 2)).RunAsync(settings, false, new StopAtSong(stopAfter, stop), stop.Token);
 
         int Count(FileStatus status) => result.Files.Count(file => file.Status == status);
         Assert.Equal(saved, Count(FileStatus.Success));

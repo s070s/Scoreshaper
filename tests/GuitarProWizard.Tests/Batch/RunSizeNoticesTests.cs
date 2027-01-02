@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 
@@ -122,7 +123,7 @@ public sealed class RunSizeNoticesTests
         var preview = new BatchResult { Files = [filtered, .. planned, marked] };
 
         Assert.Equal(4, RunSizeNotices.CountFilesToWrite(preview));
-        Assert.Equal("Process will write about 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview, songLimit: 2));
+        Assert.Equal("Process will write about 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview, isDemo: true));
         Assert.Equal("Process will write 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview));
     }
 

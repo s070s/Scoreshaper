@@ -89,13 +89,6 @@ public static class RunInfoTexts
             : $"Stop after the part being written{watching}; files already written stay.";
     }
 
-    /// <summary>"Demo: 6 of 10 songs saved".</summary>
-    public static string DemoCountLine(int saved, int limit, bool isCatalogOnly = false) =>
-        $"Demo: {Math.Min(saved, limit)} of {limit} songs {(isCatalogOnly ? "in the catalogue" : "saved")}";
-
-    /// <summary>"Demo: 10 songs saved per run." under the drop zone.</summary>
-    public static string DemoLimitLine(int limit) => $"Demo: {limit} songs saved per run.";
-
     /// <summary>
     /// "About 40 seconds left"; "" while the run has not measured enough to say (the estimator waits for enough finished work, and
     /// moves the shown time by at most a quarter per update, never below zero). Other messages of the run, such as "Stopping…", pass through.

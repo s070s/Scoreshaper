@@ -89,7 +89,7 @@ public sealed class PlanLineTests : IDisposable
 
         File.WriteAllBytes(Path.Combine(input, "song.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(1, 2, 3, 4, 5, 6, 7, 8)));
 
-        var preview = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor(input), true, null, CancellationToken.None);
+        var preview = await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 10)).RunAsync(SettingsFor(input), true, null, CancellationToken.None);
 
         Assert.Equal(PressProcess, RunSizeNotices.PlanLine(preview));
     }

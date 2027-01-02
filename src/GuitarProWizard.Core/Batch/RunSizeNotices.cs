@@ -62,7 +62,7 @@ public static partial class RunSizeNotices
     }
 
     /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "about" in the Demo; "" when nothing would be written.</summary>
-    public static string FileCountLine(BatchResult preview, int? songLimit = null)
+    public static string FileCountLine(BatchResult preview, bool isDemo = false)
     {
         int files = CountFilesToWrite(preview);
         if (files == 0)
@@ -80,7 +80,7 @@ public static partial class RunSizeNotices
         var songsToWrite = preview.Files.Where(file => PlannedFilesOf(file) > 0).ToList();
         int songs = songsToWrite.Count;
         int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
-        string about = songLimit == null ? "" : "about ";
+        string about = isDemo ? "about " : "";
         // A song whose PDF is the only new file has no part to count.
         string partsText = parts == 0 ? "" : $", {Counts.Of(parts, "part")}";
         return $"Process will write {about}{Counts.Of(files, "file")} ({Counts.Of(songs, "song")}{partsText}).";
@@ -90,14 +90,14 @@ public static partial class RunSizeNotices
     /// What a dry run of the command line says before its notices: each song that would be skipped, with its reason, then how many files would
     /// be written. Songs that wait for a key get their own lines.
     /// </summary>
-    public static List<string> DryRunLines(BatchResult preview, int? songLimit = null)
+    public static List<string> DryRunLines(BatchResult preview, bool isDemo = false)
     {
         var waiting = preview.SongsNeedingKeyChoice.ToHashSet();
         var lines = preview.Files
             .Where(file => file.Status == FileStatus.Skipped && !waiting.Contains(file))
             .Select(file => $"  Skipped: {file.RelativePath} — {file.Reason}")
             .ToList();
-        string files = FileCountLine(preview, songLimit);
+        string files = FileCountLine(preview, isDemo);
         lines.Add(files.Length > 0 ? files : "No song files would be written.");
         return lines;
     }

@@ -16,7 +16,7 @@ public static class SkipKinds
             return SkipKind.None;
         }
 
-        if (file.Reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal))
+        if (file.LeftOutByLimit || file.Reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal))
         {
             return SkipKind.DemoLimit;
         }

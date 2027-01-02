@@ -188,23 +188,6 @@ public sealed class ResultsPageLinesTests : IDisposable
         Assert.Contains("RunInfoTexts.ShowsDemoRun(IsRunning, IsMovingResults, DemoRunText)", ViewModel("MainViewModel.Run.cs"));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DemoLimitNotice_WhileWatching_SaysToPressStop(bool isWatched)
-    {
-        AddSongs(12);
-        var session = isWatched ? new WatchSession() : null;
-
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None, watchSession: session);
-
-        string notice = Assert.Single(result.Notices, text => text.StartsWith("Demo version", StringComparison.Ordinal));
-        string expected = isWatched
-            ? "To go on, press Stop, move the finished songs out of the songs folder, then press Process. The full version"
-            : "To go on, move the finished songs out of the songs folder, then press Process again. The full version";
-        Assert.Contains(expected, notice);
-    }
-
     // ----- The search count -----
 
     [Theory]

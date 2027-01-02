@@ -19,7 +19,8 @@ public sealed record BatchProgress(
     bool IsStopping,
     FileStatus? FinishedFileStatus = null,
     FileReport? FinishedFile = null,
-    TimeSpan? TimeLeft = null);
+    TimeSpan? TimeLeft = null,
+    int? DemoSongs = null);
 
 /// <summary>One output part (one report.csv row; one preview row).</summary>
 public sealed class PartReport

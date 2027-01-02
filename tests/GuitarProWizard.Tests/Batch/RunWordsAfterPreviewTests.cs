@@ -27,8 +27,8 @@ public sealed class RunWordsAfterPreviewTests : IDisposable
         return settings;
     }
 
-    private static Task<BatchResult> Run(WizardSettings settings, bool previewOnly, int? songLimit = null) =>
-        new BatchProcessor(songLimit: songLimit).RunAsync(settings, previewOnly, null, CancellationToken.None);
+    private static Task<BatchResult> Run(WizardSettings settings, bool previewOnly) =>
+        new BatchProcessor().RunAsync(settings, previewOnly, null, CancellationToken.None);
 
     [Fact]
     public void APreviewedSongWithANote_IsReadyCheck_AndAMadeOneIsDoneCheck()
@@ -63,22 +63,8 @@ public sealed class RunWordsAfterPreviewTests : IDisposable
     }
 
     [Fact]
-    public async Task TheDemoWithACatalogueOnly_SpeaksOfTheCatalogue()
+    public void TheFolderSentence()
     {
-        var made = await Run(TwoSongs(OutputFormat.CatalogOnly), previewOnly: false, songLimit: 1);
-        var planned = await Run(TwoSongs(OutputFormat.CatalogOnly), previewOnly: true, songLimit: 1);
-
-        string notice = Assert.Single(made.Notices, line => line.StartsWith("Demo version", StringComparison.Ordinal));
-        Assert.Contains("1 song in the catalogue", notice, StringComparison.Ordinal);
-        Assert.Contains("move these songs out of the songs folder", notice, StringComparison.Ordinal);
-        Assert.DoesNotContain("songs saved", notice, StringComparison.Ordinal);
-        Assert.Contains(planned.Notices, line => line.Contains("Process puts 1 songs per run into the catalogue", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void TheCountAndTheFolderSentences()
-    {
-        Assert.Equal("Demo: 6 of 10 songs in the catalogue", RunInfoTexts.DemoCountLine(6, 10, isCatalogOnly: true));
         var output = new OutputSettings { FolderPerInstrument = false, FolderPerSong = false, FolderPerTrack = false };
 
         string sentence = ResultSentences.Output(output, new SheetSettings(), new TrackSettings());

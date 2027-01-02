@@ -66,7 +66,7 @@ public sealed class SecondPassTests
             File.WriteAllBytes(Path.Combine(settings.Input.InputFolder, names[index]), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(index, 1, 2)));
         }
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, false, null, CancellationToken.None, names);
+        var result = await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 10)).RunAsync(settings, false, null, CancellationToken.None, names);
 
         Assert.Equal(10, result.Successful);
         Assert.Equal(2, names.Count(name => SecondPass.KeepsWaitingRow(name, result.Files)));

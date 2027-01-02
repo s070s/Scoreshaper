@@ -18,7 +18,7 @@ public partial class AboutWindow : Window
         }
     }
 
-    /// <summary>"This is the free Demo: Process saves 10 songs per run, and the Editor does not save. Buy the full version" with the last part as a link.</summary>
+    /// <summary>"This is the free Demo: it saves 5 songs in total, ... Buy the full version" with the last part as a link.</summary>
     private void ShowDemoLine()
     {
         var buyLink = new Hyperlink(new Run("Buy the full version")) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = ProductInfo.BuyTooltip };

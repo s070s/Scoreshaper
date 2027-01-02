@@ -458,11 +458,11 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string expectedTimeText = "";
 
-    /// <summary>"Demo: 10 songs saved per run." under the drop zone in the Demo, "" in the full version.</summary>
-    public string DemoLimitText => ProductInfo.SongsPerRunLimit is int limit ? RunInfoTexts.DemoLimitLine(limit) : "";
-
     /// <summary>The sizes of the songs the last look found, in the order of their names; empty while not known or for a very large folder.</summary>
     private long[] songSizes = [];
+
+    /// <summary>The songs of the folder a Process run of the Demo can make; null in the full version.</summary>
+    private int? demoSongsFound;
 
     /// <summary>
     /// Song work per second measured by a finished run, for the settings it ran with (<see cref="PersonalSettings.SpeedKey"/>): a split into
@@ -481,7 +481,7 @@ public sealed partial class MainViewModel
     {
         bool isMeasured = workPerSecondBySettings.TryGetValue(PersonalSettings.SpeedKey(Settings.ToSettings()), out double measured);
         double workPerSecond = isMeasured ? measured : RunInfoTexts.DefaultWorkPerSecond;
-        return RunInfoTexts.ExpectedLine(songSizes, workPerSecond, ProductInfo.SongsPerRunLimit, isMeasured);
+        return RunInfoTexts.ExpectedLine(songSizes, workPerSecond, demoSongsFound, isMeasured);
     }
 
     /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
@@ -590,6 +590,7 @@ public sealed partial class MainViewModel
     public void WindowActivated()
     {
         LookAtFoldersAgain();
+        ShowDemoPlaces();
         if (SelectedArea == AppArea.Editor)
         {
             Editor.Files.ReadAgainOnReturn();
@@ -638,11 +639,12 @@ public sealed partial class MainViewModel
         try
         {
             await Task.Delay(SongCountDelay, stop);
-            (int songs, string text, string shortText, long[] sizes) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
+            (int songs, string text, string shortText, long[] sizes, int? demoSongs) = await Task.Run(() => LookForSongs(input, saveFolder, stop), stop);
             if (!stop.IsCancellationRequested)
             {
                 songsFound = songs;
                 songSizes = sizes;
+                demoSongsFound = demoSongs;
                 PerfLog.StartupMark("song count ready");
                 SongCountText = droppedFoldersNote + text;
                 SongCountShortText = shortText;
@@ -666,7 +668,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private static (int Songs, string Text, string ShortText, long[] Sizes) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
+    private (int Songs, string Text, string ShortText, long[] Sizes, int? DemoSongs) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
     {
         var notRead = new SkippedFiles();
         var unopened = new List<string>();
@@ -674,19 +676,19 @@ public sealed partial class MainViewModel
         int songs = files.Count;
         if (unopened.Contains(input.InputFolder))
         {
-            return (0, NoSongsNotice.FolderNotOpened, NoSongsNotice.FolderNotOpened, []);
+            return (0, NoSongsNotice.FolderNotOpened, NoSongsNotice.FolderNotOpened, [], null);
         }
 
         if (songs == 0)
         {
             string none = NoSongsNotice.ForStartPage(input, notRead);
-            return (0, NoSongsNotice.WithUnopenedFolders(none, unopened.Count), "No songs found", []);
+            return (0, NoSongsNotice.WithUnopenedFolders(none, unopened.Count), "No songs found", [], null);
         }
 
         if (songs > MostSongsCounted)
         {
             string many = "More than 10,000 songs found";
-            return (songs, NoSongsNotice.WithUnopenedFolders(many, unopened.Count), many, []);
+            return (songs, NoSongsNotice.WithUnopenedFolders(many, unopened.Count), many, [], null);
         }
 
         string found = $"{Counts.Of(songs, "song")} found";
@@ -697,7 +699,7 @@ public sealed partial class MainViewModel
             countText = $"{countText.TrimEnd('.')}. {notRead.MadeByScoreShaperText}";
         }
 
-        return (songs, countText, found, sizes);
+        return (songs, countText, found, sizes, DemoSongsOf(files));
     }
 
     /// <summary>The size of a song file; a file that cannot be read counts as the smallest size, since the look must not fail for it.</summary>

@@ -125,20 +125,6 @@ public class RunInfoTextsTests
 
     // ----- The Demo: "Demo: 6 of 10 songs saved" and the limit under the drop zone -----
 
-    [Fact]
-    public void DemoCountLine_NeverCountsPastTheLimit()
-    {
-        Assert.Equal("Demo: 0 of 10 songs saved", RunInfoTexts.DemoCountLine(0, 10));
-        Assert.Equal("Demo: 6 of 10 songs saved", RunInfoTexts.DemoCountLine(6, 10));
-        Assert.Equal("Demo: 10 of 10 songs saved", RunInfoTexts.DemoCountLine(11, 10));
-    }
-
-    [Fact]
-    public void DemoLimitLine_StatesTheLimit()
-    {
-        Assert.Equal("Demo: 10 songs saved per run.", RunInfoTexts.DemoLimitLine(10));
-    }
-
     [Theory]
     [InlineData(1162, "First guess for 1,162 songs: at least about 20 minutes.")]
     [InlineData(1, "First guess for 1 song: at least a few seconds.")]

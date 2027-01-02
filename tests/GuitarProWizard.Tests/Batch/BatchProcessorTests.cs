@@ -405,7 +405,7 @@ public sealed class BatchProcessorTests : IDisposable
     {
         var settings = SettingsFor("Every 8 bars");
 
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(settings, false, null, CancellationToken.None);
 
         var leftOut = result.Files.Single(file => file.RelativePath == Path.Combine("sub", "other.gp"));
         Assert.Equal(FileStatus.Skipped, leftOut.Status);
@@ -413,7 +413,7 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Empty(leftOut.Parts);
         Assert.Equal(FileStatus.Failed, result.Files.Single(file => file.RelativePath == "broken.gp5").Status);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "song.gp").Status);
-        Assert.Contains(result.Notices, notice => notice.StartsWith("Demo version: 1 new song saved", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, notice => notice.StartsWith("Demo version: 1 song saved", StringComparison.Ordinal));
         Assert.False(Directory.Exists(Path.Combine(output, "sub")));
     }
 
@@ -441,7 +441,7 @@ public sealed class BatchProcessorTests : IDisposable
         // One song at a time: a twin that starts before its original is written first and has then used a place.
         settings.Run.ParallelFiles = false;
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(10, result.Successful);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "g00.gp").Status);
@@ -449,10 +449,9 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task ASongLimit_ALargerTwinThatIsTakenOutUsesNoPlace(bool severalAtATime, bool previewOnly)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASongLimit_ALargerTwinThatIsTakenOutUsesNoPlace(bool severalAtATime)
     {
         string songs = Path.Combine(root, "larger-twin");
         Directory.CreateDirectory(songs);
@@ -473,37 +472,17 @@ public sealed class BatchProcessorTests : IDisposable
         settings.Library.SkipSameMusic = true;
         settings.Run.ParallelFiles = severalAtATime;
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, previewOnly, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(10, result.Successful);
         Assert.Equal("g08.gp", result.Files.Single(file => file.RelativePath == "g08x.gp").SameMusicAs);
         Assert.StartsWith("Over the Demo limit", result.Files.Single(file => file.RelativePath == "g10.gp").Reason, StringComparison.Ordinal);
     }
 
+    /// <summary>A Demo with this many places, none of them used; its count is kept for the whole test.</summary>
+    private DemoSongCount DemoOf(int places) => new(Path.Combine(root, "demo-count"), isDemo: true, places);
+
     private static string Words(int first, int count) => string.Join(' ', Enumerable.Range(first, count).Select(number => $"word{number}"));
-
-    [Fact]
-    public async Task ASongLimit_ATwinOfAnEarlierWatchBatchUsesNoPlace()
-    {
-        string songs = Path.Combine(root, "watched-twin");
-        Directory.CreateDirectory(songs);
-        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7)));
-        var settings = SettingsFor("Every 8 bars");
-        settings.Input.InputFolder = songs;
-        settings.Library.SkipSameMusic = true;
-        var session = new WatchSession();
-        var processor = new BatchProcessor(songLimit: 2);
-        await processor.RunAsync(settings, false, null, CancellationToken.None, ["a.gp"], session);
-        var twin = TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7);
-        twin.Title = "The same music again";
-        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(twin));
-        File.WriteAllBytes(Path.Combine(songs, "c.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(1, 1, 2, 3, 4, 5, 6, 7)));
-        File.WriteAllBytes(Path.Combine(songs, "d.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(2, 1, 2, 3, 4, 5, 6, 7)));
-
-        var result = await processor.RunAsync(settings, false, null, CancellationToken.None, ["b.gp", "c.gp", "d.gp"], session);
-
-        Assert.Equal(2, result.Successful);
-    }
 
     [Fact]
     public async Task Process_WithASongLimit_DamagedFilesDoNotUseItUp()
@@ -514,14 +493,14 @@ public sealed class BatchProcessorTests : IDisposable
             File.WriteAllText(Path.Combine(input, $"a-damaged-{index}.gp5"), "not a guitar pro file");
         }
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
 
         // 14 good songs: 10 are saved although 9 damaged files come first by name.
         Assert.Equal(10, result.Successful);
         Assert.Equal(9, result.Failed);
         Assert.Equal(4, result.Files.Count(file => file.Reason.StartsWith("Over the Demo limit", StringComparison.Ordinal)));
         string note = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
-        Assert.Contains("10 new songs saved; 9 could not be made; 4 not tried because of the Demo limit", note);
+        Assert.Contains("10 songs saved; 9 could not be made; 4 not tried because of the Demo limit", note);
     }
 
     [Fact]
@@ -532,7 +511,7 @@ public sealed class BatchProcessorTests : IDisposable
         var settings = SettingsFor("Every 8 bars");
         settings.Library.MinimumTempo = 100;
 
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "a-slow.gp").Status);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "b-fast.gp").Status);
@@ -540,17 +519,17 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
-    public async Task Process_WithASongLimit_SecondRunOnTheSameFolderSaysNothingNewWasSaved()
+    public async Task Process_WithASongLimit_SecondRunOnTheSameFolderLeavesTheSavedSongAlone()
     {
         var settings = SettingsFor("Every 8 bars");
-        await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(settings, false, null, CancellationToken.None);
 
-        var second = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        var second = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(0, second.Successful);
         string note = Assert.Single(second.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
-        Assert.Contains("0 new songs saved", note);
-        Assert.Contains("move the finished songs out of the songs folder, then press Process again", note);
+        Assert.Contains("0 songs saved; 1 already in the save folder", note);
+        Assert.DoesNotContain("move", note, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(Path.Combine(output, "sub")));
     }
 
@@ -567,26 +546,26 @@ public sealed class BatchProcessorTests : IDisposable
         var settings = SettingsFor("Every 8 bars");
         settings.Library.ExactCopies = CopyMode.Skip;
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(settings, false, null, CancellationToken.None);
 
         // 22 songs, 3 of them exact copies: 19 are left, 10 are saved, 9 are not tried.
         Assert.Equal(22, result.Files.Count);
         Assert.Equal(10, result.Successful);
         string note = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
-        Assert.Contains("10 new songs saved", note);
+        Assert.Contains("10 songs saved", note);
         Assert.Contains("9 not tried because of the Demo limit", note);
     }
 
     [Fact]
     public async Task Preview_WithASongLimit_MarksTheSongsPastItAndSaysSo()
     {
-        AddGoodSongs("g", 10);
+        AddGoodSongs("g", 3);
         File.Delete(Path.Combine(input, "broken.gp5"));
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(3)).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
         var unlimited = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
 
-        Assert.Equal(12, result.Files.Count);
+        Assert.Equal(5, result.Files.Count);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "g00.gp").Status);
         string[] pastSongs = ["song.gp", Path.Combine("sub", "other.gp")];
         foreach (string pastTheLimit in pastSongs)
@@ -602,7 +581,7 @@ public sealed class BatchProcessorTests : IDisposable
 
         var past = new BatchResult { Files = [.. result.Files.Where(file => pastSongs.Contains(file.RelativePath))] };
         Assert.Equal(0, RunSizeNotices.CountFilesToWrite(past));
-        Assert.Contains(result.Notices, notice => notice.Contains("Process saves 10 songs per run. Preview shows all", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, notice => notice.Contains("the Demo saves 3 songs in total (0 used so far). The songs past that are marked", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -612,13 +591,13 @@ public sealed class BatchProcessorTests : IDisposable
         File.Delete(Path.Combine(input, "broken.gp5"));
         await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
 
-        var preview = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+        var preview = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
 
         Assert.Contains(preview.Notices, notice => notice.StartsWith("10 songs were skipped because their files already exist", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Preview_WithASongLimit_TheFileCountNamesAllTenReadySongs()
+    public async Task Preview_WithASongLimit_TheFileCountNamesAllReadySongs()
     {
         // The first songs by name are too slow for the tempo filter, so they use no place of the limit.
         for (int index = 0; index < 3; index++)
@@ -627,14 +606,14 @@ public sealed class BatchProcessorTests : IDisposable
             File.WriteAllBytes(Path.Combine(input, $"a{index:00}.gp"), TestSongs.ToGuitarProBytes(slow));
         }
 
-        AddGoodSongs("g", 10);
+        AddGoodSongs("g", 5);
         File.Delete(Path.Combine(input, "broken.gp5"));
         var settings = SettingsFor("Every 8 bars");
         settings.Library.MinimumTempo = 100;
 
-        var preview = await new BatchProcessor(songLimit: 10).RunAsync(settings, true, null, CancellationToken.None);
+        var preview = await new BatchProcessor(demoSongs: DemoOf(5)).RunAsync(settings, true, null, CancellationToken.None);
 
-        Assert.Contains("(10 songs,", RunSizeNotices.FileCountLine(preview, 10));
+        Assert.Contains("(5 songs,", RunSizeNotices.FileCountLine(preview, isDemo: true));
     }
 
     [Fact]
@@ -669,7 +648,7 @@ public sealed class BatchProcessorTests : IDisposable
     {
         var settings = SettingsFor("Every 8 bars");
 
-        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, true, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(10)).RunAsync(settings, true, null, CancellationToken.None);
 
         Assert.DoesNotContain(result.Files, file => file.Reason.StartsWith("Over the Demo limit", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
@@ -752,7 +731,7 @@ public sealed class BatchProcessorTests : IDisposable
     [Fact]
     public async Task Process_WithASongLimit_DemoNoticeOffersBuy()
     {
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
 
         string demo = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
         Assert.Equal(NoticeAction.Buy, result.ActionOf(demo));
@@ -761,7 +740,7 @@ public sealed class BatchProcessorTests : IDisposable
     [Fact]
     public async Task Preview_WithASongLimit_DemoNoticeOffersBuy()
     {
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
 
         string demo = Assert.Single(result.Notices, notice => notice.StartsWith("Demo version", StringComparison.Ordinal));
         Assert.Equal(NoticeAction.Buy, result.ActionOf(demo));
@@ -814,7 +793,7 @@ public sealed class BatchProcessorTests : IDisposable
     {
         var settings = SettingsFor("Every 8 bars");
 
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: DemoOf(1)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal([(SkipKind.DemoLimit, 1)], SkipKinds.Count(result.Files));
     }

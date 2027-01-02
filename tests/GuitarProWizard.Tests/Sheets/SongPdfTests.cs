@@ -56,9 +56,9 @@ public sealed class SongPdfTests : IDisposable
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
             .ToList();
 
-    private static async Task<FileReport> RunAsync(WizardSettings settings, int? songLimit = null)
+    private static async Task<FileReport> RunAsync(WizardSettings settings)
     {
-        var result = await new BatchProcessor(songLimit: songLimit).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
         return result.Files.Single();
     }
 
@@ -429,7 +429,7 @@ public sealed class SongPdfTests : IDisposable
         File.WriteAllBytes(Path.Combine(input, "second.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(1, 2, 3, 4, 5, 6, 7, 8)));
         var settings = SettingsFor(onePdfPerSong: true);
 
-        var result = await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None);
+        var result = await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 1)).RunAsync(settings, false, null, CancellationToken.None);
 
         Assert.Equal(1, result.Successful);
         Assert.Single(result.Files, file => file.Status == FileStatus.Success);

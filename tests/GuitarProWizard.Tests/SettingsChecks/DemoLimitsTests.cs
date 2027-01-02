@@ -28,11 +28,22 @@ public sealed class DemoLimitsTests : IDisposable
     public void TheNumbersAreTheOwners()
     {
         Assert.Equal((5, 10), (DemoLimits.SongsInTotal, DemoLimits.SongsInPreview));
-        Assert.Equal("Demo: 3 of 5 songs used", DemoLimits.CountLine(3, 5));
         Assert.Equal(
             "The catalogue is part of the full version (one payment, free updates, 14-day refund): https://s070s.itch.io/scoreshaper",
             DemoLimits.FeatureSentence(FullVersionFeature.Catalogue));
         Assert.All(Enum.GetValues<FullVersionFeature>(), feature => Assert.Contains("is part of the full version", DemoLimits.FeatureSentence(feature)));
+    }
+
+    [Theory]
+    [InlineData(0, "Demo: 0 of 5 songs used.")]
+    [InlineData(3, "Demo: 3 of 5 songs used.")]
+    [InlineData(5, "Demo: 5 of 5 songs used. You can process the songs you used again as often as you like. The full version has no such limit.")]
+    public void TheStartPage_SaysTheCount(int used, string expected)
+    {
+        Enumerable.Range(0, used).ToList().ForEach(number => NewCount().Take($"1-{number}"));
+
+        Assert.Equal(expected, DemoLimits.StartPageLine(NewCount().Read()));
+        Assert.Equal("no count", DemoLimits.StartPageLine(new DemoCount([], 5, "no count")));
     }
 
     [Fact]

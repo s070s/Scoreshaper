@@ -843,7 +843,7 @@ public sealed class NewFeatureRunTests : IDisposable
     {
         var settings = TwinsWhereTheFirstFails();
 
-        var files = (await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None)).Files;
+        var files = (await new BatchProcessor(demoSongs: new DemoSongCount(output + "-count", isDemo: true, places: 1)).RunAsync(settings, false, null, CancellationToken.None)).Files;
 
         Assert.Equal(FileStatus.Success, files[1].Status);
     }

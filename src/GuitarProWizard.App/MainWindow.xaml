@@ -216,8 +216,8 @@
                       </WrapPanel>
                     </StackPanel>
                   </Expander>
-                  <!-- The Demo says its limit before any run; empty (and hidden) in the full version. -->
-                  <TextBlock Text="{Binding DemoLimitText, Mode=OneTime}" Margin="0,4,0,0">
+                  <!-- The Demo says how many songs it has saved; empty (and hidden) in the full version. -->
+                  <TextBlock Text="{Binding DemoLimitText}" TextWrapping="Wrap" Margin="0,4,0,0">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                         <Style.Triggers>
@@ -575,7 +575,7 @@
               <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding ShowDemoRun, Converter={StaticResource ShowWhenTrue}}">
                 <TextBlock Text="{Binding DemoRunText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding DemoRunPercent, Mode=OneWay}" Width="160" Height="6" Margin="12,0,0,0" VerticalAlignment="Center"
-                             Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.Name="Demo songs saved" />
+                             Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.Name="Demo songs used" />
               </StackPanel>
               <!-- After a Preview: nothing was written, and what Process would write. Part of the card, so the table keeps its rows in a small window. -->
               <Grid Margin="0,6,0,0" Visibility="{Binding HasPlanText, Converter={StaticResource ShowWhenTrue}}">

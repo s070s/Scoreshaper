@@ -79,13 +79,12 @@ public sealed partial class MainViewModel
     /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>
     private void ShowRunSizeNotices(BatchResult result, bool previewOnly, RunSizeGuard? sizeGuard)
     {
-        int? songLimit = ProductInfo.SongsPerRunLimit;
         previewedFileCount = RunSizeNotices.PreviewedFiles(result, previewOnly);
         bool isWholePreview = previewOnly && !result.WasCancelled;
         previewedSettingsKey = isWholePreview ? SettingsKey() : "";
         string[] lines =
         [
-            previewOnly ? RunSizeNotices.FileCountLine(result, songLimit) : "",
+            previewOnly ? RunSizeNotices.FileCountLine(result, ProductInfo.IsDemo) : "",
             RunSizeNotices.HeldNoteLine(result),
             sizeGuard is { WasStopped: true } ? RunSizeNotices.StoppedLine(sizeGuard.FilesWritten) : "",
         ];

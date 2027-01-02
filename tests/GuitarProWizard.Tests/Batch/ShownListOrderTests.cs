@@ -81,9 +81,9 @@ public sealed class ShownListOrderTests : IDisposable
         settings.Input.InputFolder = input;
         settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
 
-        var preview = await new BatchProcessor(songLimit: 10).RunAsync(settings, true, null, CancellationToken.None);
+        var preview = await new BatchProcessor(demoSongs: new DemoSongCount(temp.Path, isDemo: true, places: 10)).RunAsync(settings, true, null, CancellationToken.None);
 
-        var leftOut = preview.Files.Where(file => file.Reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal))
+        var leftOut = preview.Files.Where(file => file.Reason == BatchProcessor.NotInPreviewReason)
             .Select(file => file.RelativePath)
             .Order(StringComparer.Ordinal);
         Assert.Equal(["11 - A.gp", "12 - A.gp"], leftOut);

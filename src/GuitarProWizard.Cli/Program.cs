@@ -149,7 +149,7 @@ public static class Program
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         if (options.DryRun)
         {
-            RunSizeNotices.DryRunLines(result, ProductInfo.SongsPerRunLimit).ForEach(Console.WriteLine);
+            RunSizeNotices.DryRunLines(result, ProductInfo.IsDemo).ForEach(Console.WriteLine);
         }
 
         CommandLineNotices.Of(result).ForEach(Console.WriteLine);
