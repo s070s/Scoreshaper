@@ -39,7 +39,14 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
     {
         var messages = AudioRender.MessagesOf(start);
         RenderedSound sound = AudioRender.Render(bank, messages, AudioRender.SongMillisecondsOf(start), null, CancellationToken.None);
-        return WavFile.ToBytes(sound);
+        return BytesOf(sound);
+    }
+
+    private static byte[] BytesOf(RenderedSound sound)
+    {
+        using var stream = new MemoryStream();
+        WavFile.Write(stream, sound);
+        return stream.ToArray();
     }
 
     private static void AssertWithinOne(int expected, int actual) => Assert.InRange(actual, expected - 1, expected + 1);
@@ -122,7 +129,7 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
     {
         var sound = new RenderedSound([2f, 1f, 0f], [-2f, 0.5f, 0f], 44100);
 
-        byte[] wav = WavFile.ToBytes(sound);
+        byte[] wav = BytesOf(sound);
 
         Assert.Equal(0.5f, WavFile.GainOf(sound));
         Assert.Equal(short.MaxValue, Short(wav, WavFile.HeaderLength));

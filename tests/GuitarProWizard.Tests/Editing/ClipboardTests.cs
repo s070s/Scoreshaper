@@ -19,6 +19,9 @@ public class ClipboardTests
     private static readonly int[] Ukulele = [67, 60, 64, 69];
     private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
 
+    /// <summary>How many beats (chords or rests) a copy holds.</summary>
+    private static int BeatsIn(ClipboardContent copy) => copy.Groups.Sum(group => group.Beats.Count);
+
     private static SelectedItem Whole(int track, int bar, int beat) => new(new BeatPosition(track, 0, bar, 0, beat), null);
 
     private static List<SelectedItem> WholeBar(int track, int bar, int beats) => Enumerable.Range(0, beats).Select(beat => Whole(track, bar, beat)).ToList();
@@ -535,7 +538,7 @@ public class ClipboardTests
         var copied = ClipboardContent.Copy(TestSongs.FromAlphaTex(Chords), items, out string problem);
 
         Assert.Equal("", problem);
-        Assert.Equal((1, 2, 3), (copied!.TrackCount, copied.BarCount, copied.BeatCount));
+        Assert.Equal((1, 2, 3), (copied!.TrackCount, copied.BarCount, BeatsIn(copied)));
     }
 
     [Fact]
@@ -560,7 +563,7 @@ public class ClipboardTests
         var cut = new CutCommand(items);
         Assert.Null(cut.Clipboard);
         Assert.True(cut.Apply(score).Success);
-        Assert.Equal(2, cut.Clipboard!.BeatCount);
+        Assert.Equal(2, BeatsIn(cut.Clipboard!));
         Assert.True(new PasteCommand(cut.Clipboard!, new BeatPosition(0, 0, 0, 0, 1)).Apply(score).Success);
         Assert.Equal(notesBefore, EditTestHelper.NoteFacts(score));
     }

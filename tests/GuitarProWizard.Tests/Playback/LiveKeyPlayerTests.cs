@@ -57,11 +57,11 @@ public sealed class LiveKeyPlayerTests
         var output = new ListOutput();
         var keys = new LiveKeyPlayer(output, () => false);
         keys.Play(NoteOn(64, 77), Piano);
-        keys.Play(MidiInputEvent.SustainOn(1), Piano);
+        keys.Play(PedalEvents.Down(1), Piano);
         output.Sent.Clear();
 
         bool isKeyHandled = keys.Play(NoteOff(64), voice: null);
-        bool isPedalHandled = keys.Play(MidiInputEvent.SustainOff(2), voice: null);
+        bool isPedalHandled = keys.Play(PedalEvents.Up(2), voice: null);
 
         Assert.True(isKeyHandled);
         Assert.True(isPedalHandled);

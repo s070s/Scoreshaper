@@ -46,12 +46,6 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Match.SimilarityPercent, value, settings.Match, (match, newValue) => match.SimilarityPercent = newValue);
     }
 
-    public bool MatchAcrossTracks
-    {
-        get => settings.Match.MatchAcrossTracks;
-        set => SetProperty(settings.Match.MatchAcrossTracks, value, settings.Match, (match, newValue) => match.MatchAcrossTracks = newValue);
-    }
-
     public int MinimumPatternBars
     {
         get => settings.Match.MinimumPatternBars;
@@ -73,7 +67,6 @@ public sealed partial class SettingsViewModel
         {
             if (SetProperty(settings.Duplicates.Mode, value, settings.Duplicates, (duplicates, newValue) => duplicates.Mode = newValue))
             {
-                OnPropertyChanged(nameof(RemovesDuplicates));
                 OnPropertyChanged(nameof(UsesRepeatRows));
                 OnPropertyChanged(nameof(WholeSongLeavesOutRepeats));
                 OnPropertyChanged(nameof(ShowsAfterCutting));
@@ -83,8 +76,6 @@ public sealed partial class SettingsViewModel
 
     /// <summary>True while the saved Remove value is the older "After split": the list then shows it as a fifth choice, so nothing changes by itself.</summary>
     public bool ShowsAfterCutting => DuplicateMode == DuplicateRemovalMode.AfterSplitting;
-
-    public bool RemovesDuplicates => DuplicateMode != DuplicateRemovalMode.Off;
 
     /// <summary>Repeats to keep and Which repeats are used by Remove and by Also across songs (it keeps the same copies of a part).</summary>
     public bool UsesRepeatRows => DuplicateRules.RepeatRowsAreUsed(DuplicateMode, AcrossSongs);
@@ -429,12 +420,6 @@ public sealed partial class SettingsViewModel
     {
         get => settings.Run.ParallelFiles;
         set => SetProperty(settings.Run.ParallelFiles, value, settings.Run, (run, newValue) => run.ParallelFiles = newValue);
-    }
-
-    public bool ShowAllSettings
-    {
-        get => settings.Run.ShowAllSettings;
-        set => SetProperty(settings.Run.ShowAllSettings, value, settings.Run, (run, newValue) => run.ShowAllSettings = newValue);
     }
 
     public bool ValidateOutputs

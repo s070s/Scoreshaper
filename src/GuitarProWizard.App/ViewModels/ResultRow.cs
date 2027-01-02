@@ -137,8 +137,6 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     /// <summary>True for a failed row (its Status says so with a red cross, and its notes show in full).</summary>
     public bool IsFailed { get; init; }
 
-    /// <summary>True for a "Done" row whose notes or missing sheet need a look (amber).</summary>
-    public bool NeedsAttention { get; init; }
     public string Notes { get; init; } = "";
 
     /// <summary>What a screen reader adds to the row's name: what there is to check, or why it failed.</summary>
@@ -287,7 +285,6 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
             PillKind = isPlainDone ? StatusPillKind.None : ResultFilter.PillOf(file.Status, doneKind),
             IsFailed = file.Status == FileStatus.Failed,
             IsSkipped = file.Status == FileStatus.Skipped,
-            NeedsAttention = NeedsAttentionOf(doneKind),
             Notes = JoinNotes("", reason, [.. file.Changes, .. (songRow?.Warnings ?? [])]),
             WhyNotPlayable = partCount > 0 ? OpenTheSongText : PartPlayback.WhyNotPlayable(file.Status, []),
             // A song that failed and has parts shows them at once, so the part that failed is in view.
@@ -321,7 +318,6 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         IsFailed = part.Status == FileStatus.Failed,
         IsSkipped = part.Status == FileStatus.Skipped,
         IsSongSkipped = row.File.Status == FileStatus.Skipped,
-        NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(part.LeftOutSummary, row.Reason, WarningsWithNameNote(row, part)),
         OutputPaths = PartPlayback.FilesOf(part),
         WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, PartPlayback.FilesOf(part)),
@@ -340,8 +336,6 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
 
     /// <summary>The song's pitch changes are shown once, on its first part.</summary>
     private static bool IsFirstPart(ReportRow row, PartReport part) => row.File.Parts.Count > 0 && row.File.Parts[0] == part;
-
-    private static bool NeedsAttentionOf(DoneKind doneKind) => doneKind is DoneKind.Check or DoneKind.SheetMissing;
 
     /// <summary>
     /// Plain status words: "Ready" (Preview: would be written), "Done" (also "Done, check", "Done, unchanged",

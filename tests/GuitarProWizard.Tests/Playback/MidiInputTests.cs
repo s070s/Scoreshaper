@@ -172,7 +172,7 @@ public sealed class MidiInputTests
         Assert.False(hasChanged);
         Assert.Empty(newNames);
         Assert.Empty(list.Devices);
-        Assert.Empty(list.OnNames);
+        Assert.Empty(list.OnNames());
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class MidiInputTests
 
         list.Refresh(["Keys", "Pads"]);
 
-        Assert.Equal(["Keys", "Pads"], list.OnNames);
+        Assert.Equal(["Keys", "Pads"], list.OnNames());
         Assert.Equal(["Keys", "Pads"], settings.OnDevices);
     }
 
@@ -198,7 +198,7 @@ public sealed class MidiInputTests
         var second = ListWith(settings);
         second.Refresh(["Pads", "Keys"]);
 
-        Assert.Equal(["Keys"], second.OnNames);
+        Assert.Equal(["Keys"], second.OnNames());
         Assert.Equal("Off", second.Devices.Single(device => device.Name == "Pads").StatusText);
     }
 
@@ -212,9 +212,9 @@ public sealed class MidiInputTests
 
         Assert.True(hasChanged);
         Assert.Equal(["Pads"], newNames);
-        Assert.Equal(["Keys"], list.OnNames);
+        Assert.Equal(["Keys"], list.OnNames());
         Assert.True(list.SetOn("Pads", true));
-        Assert.Equal(["Keys", "Pads"], list.OnNames);
+        Assert.Equal(["Keys", "Pads"], list.OnNames());
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class MidiInputTests
 
         list.Refresh(["Keys"]);
 
-        Assert.Equal(["Keys"], list.OnNames);
+        Assert.Equal(["Keys"], list.OnNames());
     }
 
     [Fact]
@@ -435,14 +435,14 @@ public sealed class MidiInputTests
         list.Refresh(alone);
 
         Assert.Equal(["Keys (2)"], alone);
-        Assert.Equal(["Keys (2)"], list.OnNames);
+        Assert.Equal(["Keys (2)"], list.OnNames());
         Assert.False(MidiInputDeviceList.MustReopen(1, "usb-b", "usb-b", alone, "Keys (2)"));
 
         var back = deviceNames.Shown(Twins);
         list.Refresh(back);
 
         Assert.Equal(["Keys", "Keys (2)"], back);
-        Assert.Equal(["Keys (2)"], list.OnNames);
+        Assert.Equal(["Keys (2)"], list.OnNames());
     }
 
     [Fact]

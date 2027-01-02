@@ -31,8 +31,6 @@ public sealed class AudioResultScreen
 {
     public const string CheckButton = "Check the notes";
     public const string OpenButton = "Open in the Editor";
-    public const string LaterButton = "Later";
-    public const string BringInAnotherButton = "Bring in another";
 
     private const string CheckSignatureNote = "The bars are not all alike, so check the time signature. The whole song gets the one chosen here.";
 
@@ -200,9 +198,6 @@ public sealed class AudioResultScreen
     /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature now chosen.</summary>
     public int TimeSignatureIndex => IndexOf(signature);
 
-    /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature the add-on found.</summary>
-    public int FoundTimeSignatureIndex => IndexOf(foundSignature);
-
     /// <summary>
     /// What is wrong with the bars: a length the list does not offer, bars of different lengths, or bar lines that move after one odd
     /// bar ("" when nothing is, or once the user has chosen a time signature).
@@ -301,15 +296,13 @@ public sealed class AudioResultScreen
     /// <summary>The key as picked ("E Minor"); null while only a suggestion or a tie stands, so keeping a suggestion does not quietly pick the major key.</summary>
     public KeyPick? PickedKey => chosenKey;
 
-    public bool KeyIsChosen => chosenKey is not null;
-
     public string KeyText => chosenKey is KeyPick chosen
         ? $"Key: {chosen.Text}"
         : Key is MusicalKey key
         ? $"Key: {KeyPhrase(key)} (suggested)"
         : Suggestion.HasNotes ? "Key: not clear" : "Key: not found";
 
-    public string KeyHint => KeyIsChosen
+    public string KeyHint => chosenKey is not null
         ? "Chosen by you. You can change it here or in the Editor."
         : Key is not null
         ? "From the notes found. You can change it here or in the Editor."

@@ -282,7 +282,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var shown = Settings.ToSettings();
         shown.Output.OutputFolder = Settings.OutputFolder;
-        shown.Run.ShowAllSettings = Settings.ShowAllSettings;
+        shown.Run.ShowAllSettings = Settings.CurrentSettings.Run.ShowAllSettings;
         PersonalSettings.CarryIntoPreset(presetSettings, shown, Settings.CurrentSettings, presetName);
 
         isChangingQuietly = true;
@@ -561,7 +561,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
-        || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings)
+        || propertyName == nameof(SettingsViewModel.KeyChoices)
         || propertyName == nameof(SettingsViewModel.FileNameExample) || SettingsViewModel.IsLookProperty(propertyName)
         || SettingsViewModel.IsPersonalProperty(propertyName);
 

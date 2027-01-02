@@ -50,7 +50,6 @@ public static class DuplicateTestHelpers
         {
             Bars = BarInfoReader.Read(score),
             AnalysisMusic = music,
-            OutputMusic = music,
             EmptyBars = EmptyBarFinder.Find(music),
             EmptyInOutputTracks = EmptyBarFinder.Find(music),
             RepeatBlocks = [.. repeatBlocks],

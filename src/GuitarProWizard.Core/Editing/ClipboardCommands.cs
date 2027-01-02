@@ -126,9 +126,6 @@ public sealed partial class ClipboardContent
     /// <summary>How many copied notes lost a hammer-on or slide because its second note was not copied: a paste says so.</summary>
     internal int LostJoinCount { get; private init; }
 
-    /// <summary>How many beats (chords or rests) the copy holds.</summary>
-    public int BeatCount => Groups.Sum(group => group.Beats.Count);
-
     /// <summary>Copies the selected beats (a whole beat, or only the selected notes of it); null with the refusal sentence in <paramref name="problem"/> when there is nothing to copy. A tie is copied when both of its notes are; else the copied note starts a new sound.</summary>
     public static ClipboardContent? Copy(Score score, IReadOnlyList<SelectedItem> items, out string problem)
     {

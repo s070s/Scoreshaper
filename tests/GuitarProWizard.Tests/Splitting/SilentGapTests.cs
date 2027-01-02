@@ -52,7 +52,7 @@ public class SilentGapTests
     public void ARepeatWithSilentBarsInIt_StaysOnePartOfItsLength()
     {
         var analysis = SongWithSilence(12, 5, 6);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 11, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 11)];
         var settings = AtEmptyBars();
         settings.KeepRepeatBlocksWhole = true;
 

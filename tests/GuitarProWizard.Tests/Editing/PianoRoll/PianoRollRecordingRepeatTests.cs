@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -243,11 +244,11 @@ public class PianoRollRecordingRepeatTests
         var (order, _) = PlayOrderOf(TwoEndings, out _);
         var session = Started(order, startBar: 0, startMilliseconds: 0);
         // Bar 3, the first ending, is played once with a press of its own.
-        session.Feed(MidiInputEvent.SustainOn(Clock((2 * BarMilliseconds) + QuarterMilliseconds)));
-        session.Feed(MidiInputEvent.SustainOff(Clock((2 * BarMilliseconds) + (2 * QuarterMilliseconds))));
+        session.Feed(PedalEvents.Down(Clock((2 * BarMilliseconds) + QuarterMilliseconds)));
+        session.Feed(PedalEvents.Up(Clock((2 * BarMilliseconds) + (2 * QuarterMilliseconds))));
         Play(session, PassOnePitch, BarMilliseconds);
-        session.Feed(MidiInputEvent.SustainOn(Clock(BeforeTheJump)));
-        session.Feed(MidiInputEvent.SustainOff(Clock(AfterTheJump)));
+        session.Feed(PedalEvents.Down(Clock(BeforeTheJump)));
+        session.Feed(PedalEvents.Up(Clock(AfterTheJump)));
 
         var result = session.Stop(Clock(AfterTheJump + QuarterMilliseconds));
 
@@ -628,10 +629,10 @@ public class PianoRollRecordingRepeatTests
         var (order, _) = PlayOrderOf(EmptyBars, out var screen);
         var recorder = new RollTakeRecorder();
         recorder.Start(BarsOf(screen.Score), BarTicks, Clock(BarMilliseconds), Step, 0, RollTidying.Off, order, BarMilliseconds);
-        recorder.Feed(MidiInputEvent.SustainOn(Clock(2500)));
-        recorder.Feed(MidiInputEvent.SustainOff(Clock(3000)));
-        recorder.Feed(MidiInputEvent.SustainOn(Clock(4500)));
-        recorder.Feed(MidiInputEvent.SustainOff(Clock(5000)));
+        recorder.Feed(PedalEvents.Down(Clock(2500)));
+        recorder.Feed(PedalEvents.Up(Clock(3000)));
+        recorder.Feed(PedalEvents.Down(Clock(4500)));
+        recorder.Feed(PedalEvents.Up(Clock(5000)));
         recorder.Feed(MidiInputEvent.NoteOn(PassTwoPitch, 90, Clock(6500)));
         recorder.Feed(MidiInputEvent.NoteOff(PassTwoPitch, Clock(7000)));
 
@@ -646,8 +647,8 @@ public class PianoRollRecordingRepeatTests
         var (order, _) = PlayOrderOf(EmptyBars, out var screen);
         var recorder = new RollTakeRecorder();
         recorder.Start(BarsOf(screen.Score), BarTicks, Clock(BarMilliseconds), Step, 0, RollTidying.Off, order, BarMilliseconds);
-        recorder.Feed(MidiInputEvent.SustainOn(Clock(2500)));
-        recorder.Feed(MidiInputEvent.SustainOff(Clock(3000)));
+        recorder.Feed(PedalEvents.Down(Clock(2500)));
+        recorder.Feed(PedalEvents.Up(Clock(3000)));
         recorder.Feed(MidiInputEvent.NoteOn(PassOnePitch, 90, Clock(2500)));
         recorder.Feed(MidiInputEvent.NoteOff(PassOnePitch, Clock(3000)));
 

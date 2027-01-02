@@ -23,9 +23,6 @@ internal sealed class BackingAudioPlayer : IDisposable
     /// <summary>How long the audio takes to reach the speakers, measured by WASAPI when the output was opened; 0 when nothing is prepared.</summary>
     public double LatencyMilliseconds { get; private set; }
 
-    /// <summary>True from <see cref="Prepare"/> to <see cref="Stop"/>.</summary>
-    public bool IsPrepared => player is not null;
-
     /// <summary>The volume, 0 (silent) to 1 (the file as it is).</summary>
     public float Volume { get; set; } = 1;
 

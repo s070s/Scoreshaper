@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Analysis;
 
 /// <summary>Bars from a repeat start to its repeat end (0-based, inclusive), including alternate endings.</summary>
-public sealed record RepeatBlock(int StartBar, int EndBar, int RepeatCount)
+public sealed record RepeatBlock(int StartBar, int EndBar)
 {
     public int BarCount => EndBar - StartBar + 1;
 
@@ -35,10 +35,9 @@ public sealed record Section(int StartBar, int EndBar, string Name, BoundaryReas
 
 /// <summary>
 /// One place where a Pattern occurs. IDs "P1", "P2"… by first appearance.
-/// TrackIndex = -1 when the block is compared over all analysis tracks together; otherwise the score track index
-/// (used with "Same music on different tracks counts as the same"). Shift = semitones from the first copy.
+/// Shift = semitones from the first copy.
 /// </summary>
-public sealed record PatternOccurrence(string PatternId, int StartBar, int BarCount, int TrackIndex, int Shift);
+public sealed record PatternOccurrence(string PatternId, int StartBar, int BarCount, int Shift);
 
 /// <summary>Answers "is this the same music?" under the current match settings. Implemented by PatternMatcher.</summary>
 public interface IMusicComparer
@@ -55,9 +54,6 @@ public sealed class SongAnalysis
 
     /// <summary>Music of the analysis tracks (drives sections, empty bars, Patterns, matching, removal).</summary>
     public required SongMusic AnalysisMusic { get; init; }
-
-    /// <summary>Music of the output tracks (drives "Trim empty bars").</summary>
-    public required SongMusic OutputMusic { get; init; }
 
     /// <summary>Empty in the analysis tracks (used by "By empty bars" and section finding).</summary>
     public bool[] EmptyBars { get; set; } = [];

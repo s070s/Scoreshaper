@@ -197,9 +197,7 @@ internal sealed class PatternSearch
     private void AddOccurrence(string patternId, BarPosition position, int length, int shift)
     {
         Array.Fill(usedBars[position.LaneSlot], true, position.Bar, length);
-        int lane = lanes[position.LaneSlot];
-        int trackIndex = lane == PatternMatcher.AllTracks ? PatternMatcher.AllTracks : music.Tracks[lane].TrackIndex;
-        occurrences.Add(new PatternOccurrence(patternId, position.Bar, length, trackIndex, shift));
+        occurrences.Add(new PatternOccurrence(patternId, position.Bar, length, shift));
     }
 
     private static int[] BarRange(int firstBar, int length) => Enumerable.Range(firstBar, length).ToArray();

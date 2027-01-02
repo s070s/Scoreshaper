@@ -17,7 +17,7 @@ public class PatternFinderTests
         var patterns = PatternFinder.Find(music, settings);
 
         Assert.Equal(
-            [new("P1", 0, 2, -1, 0), new("P1", 3, 2, -1, 0), new PatternOccurrence("P1", 6, 2, -1, 0)],
+            [new("P1", 0, 2, 0), new("P1", 3, 2, 0), new PatternOccurrence("P1", 6, 2, 0)],
             patterns);
     }
 
@@ -61,7 +61,7 @@ public class PatternFinderTests
 
         var patterns = PatternFinder.Find(music, settings);
 
-        Assert.Equal([new("P1", 0, 2, -1, 0), new PatternOccurrence("P1", 2, 2, -1, 3)], patterns);
+        Assert.Equal([new("P1", 0, 2, 0), new PatternOccurrence("P1", 2, 2, 3)], patterns);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public class PatternFinderTests
 
         var patterns = PatternFinder.Find(music, settings);
 
-        Assert.Equal([new("P1", 0, 2, 3, 0), new PatternOccurrence("P1", 2, 2, 5, 0)], patterns);
+        Assert.Equal([new("P1", 0, 2, 0), new PatternOccurrence("P1", 2, 2, 0)], patterns);
     }
 
     [Theory]
@@ -110,6 +110,6 @@ public class PatternFinderTests
 
         var patterns = PatternFinder.Find(ReadMusic(score, settings), settings);
 
-        Assert.Equal([new("P1", 0, 2, -1, 0), new PatternOccurrence("P1", 2, 2, -1, 0)], patterns);
+        Assert.Equal([new("P1", 0, 2, 0), new PatternOccurrence("P1", 2, 2, 0)], patterns);
     }
 }

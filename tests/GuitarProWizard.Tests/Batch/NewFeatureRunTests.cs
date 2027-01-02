@@ -555,7 +555,7 @@ public sealed class NewFeatureRunTests : IDisposable
     [Fact]
     public void EveryPreset_HasAPlainDescription()
     {
-        Assert.True(PresetGuide.DescribesEveryBuiltInPreset());
+        Assert.DoesNotContain(BuiltInPresets.Names, name => PresetGuide.Describe(name).Group == PresetGuide.MyPresetsGroup);
         Assert.Equal(PresetGuide.MyPresetsGroup, PresetGuide.Describe("My own riffs").Group);
         Assert.Contains("All settings", PresetGuide.Describe(BuiltInPresets.CustomPresetName).Description);
     }

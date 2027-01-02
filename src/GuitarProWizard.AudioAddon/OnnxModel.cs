@@ -75,17 +75,6 @@ public sealed class OnnxModel : IDisposable
         }
     }
 
-    /// <summary>The names of the model's inputs (starts the session if it is not started yet).</summary>
-    public IReadOnlyList<string> InputNames
-    {
-        get
-        {
-            ObjectDisposedException.ThrowIf(disposed, this);
-            session ??= StartSession();
-            return session.InputNames;
-        }
-    }
-
     public void Dispose()
     {
         disposed = true;
@@ -191,8 +180,6 @@ public sealed class OnnxModel : IDisposable
             options.EnableMemoryPattern = false;
             inference = new InferenceSession(path, options);
         }
-
-        public List<string> InputNames => inference.InputMetadata.Keys.ToList();
 
         public Dictionary<string, float[]> Run(string inputName, float[] values, int[] shape)
         {

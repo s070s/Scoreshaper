@@ -89,9 +89,6 @@ public sealed class RemovalResult
 
     /// <summary>Left-out copies, in song order.</summary>
     public List<RemovedRepeat> Removed { get; set; } = [];
-
-    /// <summary>Plain descriptions with bar numbers as they are (no write-out or beat parts).</summary>
-    public List<string> Descriptions => RemovedRepeat.DescribeMerged(Removed, bar => bar);
 }
 
 /// <summary>OWNER: module B. Spec 6.2. Uses analysis.AnalysisMusic, RepeatBlocks and a PatternMatcher.</summary>

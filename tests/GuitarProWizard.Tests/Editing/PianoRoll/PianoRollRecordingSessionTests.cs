@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -65,8 +66,8 @@ public class PianoRollRecordingSessionTests
         var session = Started();
         session.Feed(MidiInputEvent.NoteOn(60, 90, 2500));
         session.Feed(MidiInputEvent.NoteOff(60, 3500));
-        session.Feed(MidiInputEvent.SustainOn(2600));
-        session.Feed(MidiInputEvent.SustainOff(2700));
+        session.Feed(PedalEvents.Down(2600));
+        session.Feed(PedalEvents.Up(2700));
 
         var result = session.Stop(5000);
 
@@ -467,9 +468,9 @@ public class PianoRollRecordingSessionTests
     public void APedalPressedInTheCountInAndHeld_CountsFromTheStartOfTheTake(int offset)
     {
         var session = Started(offset: offset);
-        session.Feed(MidiInputEvent.SustainOn(2000));
+        session.Feed(PedalEvents.Down(2000));
         Play(session, 60, 3000 + 500, 3000 + 1000);
-        session.Feed(MidiInputEvent.SustainOff(3000 + 2000));
+        session.Feed(PedalEvents.Up(3000 + 2000));
 
         var pedal = Assert.Single(PedalsAfter(session.Stop(3000 + 2500)));
 
@@ -482,8 +483,8 @@ public class PianoRollRecordingSessionTests
     public void APedalLiftedBeforeTheStart_IsForgotten(double liftedAt)
     {
         var session = Started();
-        session.Feed(MidiInputEvent.SustainOn(2000));
-        session.Feed(MidiInputEvent.SustainOff(liftedAt));
+        session.Feed(PedalEvents.Down(2000));
+        session.Feed(PedalEvents.Up(liftedAt));
         Play(session, 60, 3000 + 500, 3000 + 1000);
 
         Assert.Empty(PedalsAfter(session.Stop(3000 + 2500)));

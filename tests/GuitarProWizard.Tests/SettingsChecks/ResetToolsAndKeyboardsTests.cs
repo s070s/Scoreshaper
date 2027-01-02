@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Editing;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
 
@@ -39,12 +40,12 @@ public sealed class ResetToolsAndKeyboardsTests
         settings = new MidiInputSettings();
         MidiKeyboardsReset.AllOnAgain(list);
 
-        Assert.Equal(["Keys", "Pads"], list.OnNames);
+        Assert.Equal(["Keys", "Pads"], list.OnNames());
         Assert.Equal(["Keys", "Pads"], settings.OnDevices);
         Assert.Empty(settings.OffDevices);
         list.Refresh(["Pads"]);
         list.Refresh(["Keys", "Pads"]);
-        Assert.Equal(["Keys", "Pads"], list.OnNames);
+        Assert.Equal(["Keys", "Pads"], list.OnNames());
     }
 
     [Theory]

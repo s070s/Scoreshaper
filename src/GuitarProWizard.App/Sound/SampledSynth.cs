@@ -15,7 +15,7 @@ public sealed record RenderedSound(float[] Left, float[] Right, int SampleRate)
 
 /// <summary>
 /// The sampled sound: the playback engine's channel messages go to MeltySynth, which plays a sound bank (SF2) and makes the samples; where the samples go is
-/// not its business (the speakers through <see cref="SampledOutput"/>, or an array through <see cref="RenderSong"/>), so it needs no sound device.
+/// not its business (the speakers through <see cref="SampledOutput"/>, or a file through <see cref="AudioRender"/>), so it needs no sound device.
 /// Messages come from the sound thread and the keyboard threads while the speakers' thread asks for samples, so every call takes one lock.
 /// </summary>
 public sealed class SampledSynth : ISoundOutput
@@ -29,7 +29,6 @@ public sealed class SampledSynth : ISoundOutput
     private const int AllSoundOffController = 120;
     private const int AllNotesOffController = 123;
     private const int DataMask = 0x7F;
-    private const double MillisecondsPerSecond = 1000.0;
 
     // The most MeltySynth allows. With its own 64 a full band cuts off bass notes and chords that still ring.
     private const int MostVoices = 256;
@@ -143,31 +142,4 @@ public sealed class SampledSynth : ISoundOutput
         }
     }
 
-    /// <summary>
-    /// Plays a whole song into arrays: each message is sent at its time, then <paramref name="tailMilliseconds"/> more are rendered so the last notes ring out.
-    /// The checks of the sound (length, not silent, no clipping) use it, and so could an export of the song as audio.
-    /// </summary>
-    public RenderedSound RenderSong(SoundTimeline timeline, int tailMilliseconds)
-    {
-        int total = SamplesAt(timeline.LengthMilliseconds + tailMilliseconds);
-        var left = new float[total];
-        var right = new float[total];
-        int done = 0;
-        foreach (SoundEvent message in timeline.Events)
-        {
-            int due = Math.Min(total, SamplesAt(message.Milliseconds));
-            if (due > done)
-            {
-                Render(left.AsSpan(done, due - done), right.AsSpan(done, due - done));
-                done = due;
-            }
-
-            Send(message.Packed);
-        }
-
-        Render(left.AsSpan(done), right.AsSpan(done));
-        return new RenderedSound(left, right, SampleRate);
-    }
-
-    private int SamplesAt(double milliseconds) => (int)Math.Ceiling(milliseconds * SampleRate / MillisecondsPerSecond);
 }

@@ -25,14 +25,6 @@ public readonly record struct MidiInputEvent(MidiInputKind Kind, int Channel, in
     public static MidiInputEvent NoteOff(int key, double milliseconds, string deviceName = "") =>
         new(MidiInputKind.NoteOff, 0, CheckedKey(key), 0, false, deviceName, milliseconds);
 
-    /// <summary>The sustain pedal goes down.</summary>
-    public static MidiInputEvent SustainOn(double milliseconds, string deviceName = "") =>
-        new(MidiInputKind.Sustain, 0, 0, 0, true, deviceName, milliseconds);
-
-    /// <summary>The sustain pedal comes up.</summary>
-    public static MidiInputEvent SustainOff(double milliseconds, string deviceName = "") =>
-        new(MidiInputKind.Sustain, 0, 0, 0, false, deviceName, milliseconds);
-
     private static int CheckedKey(int key)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(key);

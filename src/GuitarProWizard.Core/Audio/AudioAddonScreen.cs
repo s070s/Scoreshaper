@@ -43,8 +43,6 @@ public sealed class AudioAddonScreen
         new("Check the notes", "In the Editor"),
     ];
 
-    public static IReadOnlyList<string> StageNames { get; } = Stages.Select(stage => stage.Name).ToList();
-
     /// <summary>The add-on is on the same itch.io page as the app (channel windows-audio-addon), so the page has no address of its own.</summary>
     public static string DownloadUrl => ProductInfo.StoreLink;
 

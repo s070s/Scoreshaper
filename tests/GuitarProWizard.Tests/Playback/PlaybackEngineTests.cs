@@ -422,7 +422,7 @@ public class PlaybackEngineTests
     public void ASleepInTheCountIn_EndsThePlayBeforeTheSongStarted()
     {
         var (engine, clock, _) = NewEngine();
-        engine.Play(Song(60, 62), 0, countIn: ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4)));
+        engine.Play(Song(60, 62), 0, countIn: ClickTrack.CountInBefore([new PlayedBar(0, 2000, 4, 4)], 0)!);
         PumpAt(engine, clock, 1010);
 
         PumpAt(engine, clock, 1010 + EightHours);
@@ -500,7 +500,7 @@ public class PlaybackEngineTests
     public void ChangingTheTimelineDuringTheCountIn_KeepsANoteAHairBeforeTheStart()
     {
         var (engine, clock, output) = NewEngine();
-        engine.Play(Song(60, 62), 500.0004, countIn: ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4)));
+        engine.Play(Song(60, 62), 500.0004, countIn: ClickTrack.CountInBefore([new PlayedBar(0, 2000, 4, 4)], 0)!);
         PumpAt(engine, clock, 1010);
 
         engine.ChangeTimeline(Song(60, 62));
@@ -822,7 +822,7 @@ public class PlaybackEngineTests
     public void ACountIn_ClicksABarFirst_ThenTheSongStartsWhereThePositionWaited()
     {
         var (engine, clock, output) = NewEngine();
-        var countIn = ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4));
+        var countIn = ClickTrack.CountInBefore([new PlayedBar(0, 2000, 4, 4)], 0)!;
 
         engine.Play(Song(60, 62), 500, countIn: countIn);
         output.Take();
@@ -937,7 +937,7 @@ public class PlaybackEngineTests
     public void HeardSongTime_IsBeforeTheStartDuringACountIn_WherePositionStaysAtTheStart()
     {
         var (engine, clock, _) = NewEngine();
-        var countIn = ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4));
+        var countIn = ClickTrack.CountInBefore([new PlayedBar(0, 2000, 4, 4)], 0)!;
 
         engine.Play(Song(60, 62), 500, countIn: countIn);
         PumpAt(engine, clock, 2010);
@@ -1285,7 +1285,7 @@ public class PlaybackEngineTests
     public void ThePedalThePersonHoldsDown_StaysDownThroughAPlayAndAStop()
     {
         var (engine, clock, output, keys) = NewEngineWithKeys();
-        keys.Play(MidiInputEvent.SustainOn(0), KeyboardVoice);
+        keys.Play(PedalEvents.Down(0), KeyboardVoice);
         output.Sent.Clear();
         var chunk = new Dry.TrackChunk(new Dry.ControlChangeEvent((SevenBitNumber)64, (SevenBitNumber)0));
         chunk.Events.Add(new Dry.NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100) { DeltaTime = 960 });

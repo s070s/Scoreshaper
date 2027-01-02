@@ -276,7 +276,7 @@ public sealed class DragSelectionTests : IDisposable
         var list = DragSelection.Collect([failed], JobOf(settings));
 
         Assert.Empty(list.Paths);
-        Assert.Equal(1, list.LeftOutCount);
+        Assert.Single(list.Reasons);
         Assert.Equal("1 row was left out: this song cannot be dragged: it failed, so there is no file to drag.", list.LeftOutText);
     }
 
@@ -292,7 +292,7 @@ public sealed class DragSelectionTests : IDisposable
         var list = DragSelection.Collect([DragRow.ForSong(FileStatus.Success, broken, "broken.gp")], JobOf(settings));
 
         Assert.Empty(list.Paths);
-        Assert.Equal(1, list.LeftOutCount);
+        Assert.Single(list.Reasons);
         Assert.StartsWith("1 row was left out: this song cannot be dragged: ", list.LeftOutText);
         Assert.Empty(Directory.EnumerateFiles(Output, "*", SearchOption.AllDirectories));
     }
@@ -306,7 +306,7 @@ public sealed class DragSelectionTests : IDisposable
 
         var list = DragSelection.Collect([SongRow(first), SongRow(second), PartRow(first, 0), PartRow(first, 1), PartRow(second, 2)], JobOf(settings));
 
-        Assert.Equal(0, list.LeftOutCount);
+        Assert.Empty(list.Reasons);
         Assert.Equal([Path.Combine(DragFolder, "first.mid"), Path.Combine(DragFolder, "second.mid")], list.Paths.Take(2));
         Assert.Matches(@"^first part 1 and 2 more \([0-9a-f]{6}\)\.mid$", Path.GetFileName(list.Paths[2]));
         var joined = MidiNotes.Of(File.ReadAllBytes(list.Paths[2]));
@@ -420,7 +420,7 @@ public sealed class DragSelectionTests : IDisposable
         var list = DragSelection.Collect(rows, JobOf(settings));
 
         Assert.Empty(list.Paths);
-        Assert.Equal(2, list.LeftOutCount);
+        Assert.Equal(2, list.Reasons.Count);
         Assert.StartsWith("2 rows were left out: these parts cannot be joined: ", list.LeftOutText);
         Assert.Empty(Directory.GetFiles(Output, "*" + SafeFile.TemporaryEnding, SearchOption.AllDirectories));
         Assert.False(Directory.Exists(DragFolder));
@@ -436,8 +436,64 @@ public sealed class DragSelectionTests : IDisposable
         var list = DragSelection.Collect([failedPart, PartRow(report, 0)], JobOf(settings));
 
         Assert.Equal([MidiOfPart(report, 0)], list.Paths);
-        Assert.Equal(1, list.LeftOutCount);
+        Assert.Single(list.Reasons);
         Assert.Equal("1 row was left out: this part failed, so there is no file to play.", list.LeftOutText);
+    }
+
+    [Fact]
+    public void Collect_RowsLeftOutForDifferentReasons_NamesTheFirst_AndOneReasonIsNamedOnce()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+        var failed = new DragRow(FileStatus.Failed, [], report.SourcePath, report.RelativePath, 9);
+        var skipped = PartRow(report, 1) with { Status = FileStatus.Skipped };
+
+        var different = DragSelection.Collect([failed, PartRow(report, 0), skipped], JobOf(settings));
+        var same = DragSelection.Collect([failed, failed], JobOf(settings));
+
+        Assert.Equal([MidiOfPart(report, 0)], different.Paths);
+        Assert.Equal("2 rows were left out for different reasons; the first: this part failed, so there is no file to play.", different.LeftOutText);
+        Assert.Empty(same.Paths);
+        Assert.Equal("2 rows were left out: this part failed, so there is no file to play.", same.LeftOutText);
+    }
+
+    [Theory]
+    [InlineData(FileStatus.Pending)]
+    [InlineData(FileStatus.Processing)]
+    [InlineData(FileStatus.Cancelled)]
+    public void Collect_RowsNotFinished_AreLeftOut(FileStatus status)
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+
+        var list = DragSelection.Collect([PartRow(report, 0) with { Status = status }], JobOf(settings));
+
+        Assert.Empty(list.Paths);
+        Assert.StartsWith("1 row was left out: ", list.LeftOutText);
+    }
+
+    [Fact]
+    public void Collect_APartWithOnlyAPdf_IsLeftOut()
+    {
+        var settings = Settings();
+        var row = new DragRow(FileStatus.Success, [Path.Combine(Output, "Song.pdf")], Path.Combine(Input, "song.gp"), "song.gp", 1);
+
+        var list = DragSelection.Collect([row], JobOf(settings));
+
+        Assert.Empty(list.Paths);
+        Assert.Equal("1 row was left out: this part has no MIDI or Guitar Pro file to play.", list.LeftOutText);
+    }
+
+    [Fact]
+    public void Collect_OnePartTwice_GoesOnce()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+
+        var list = DragSelection.Collect([PartRow(report, 0), PartRow(report, 0)], JobOf(settings));
+
+        Assert.Equal([MidiOfPart(report, 0)], list.Paths);
+        Assert.Equal("", list.LeftOutText);
     }
 
     /// <summary>A part row with its own made-up MIDI file of one note, for sets that need many different files.</summary>

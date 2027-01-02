@@ -152,18 +152,6 @@ internal sealed class WindowsMidiOutput : ISoundOutput, IDisposable
         return kind == SoundEvent.ControllerKind && isHeldController ? (first, (message >> 16) & 0x7F) : null;
     }
 
-    /// <summary>Ends every sound of the output at once, also notes the engine does not know of.</summary>
-    public void Reset()
-    {
-        lock (gate)
-        {
-            if (handle != IntPtr.Zero)
-            {
-                _ = midiOutReset(handle);
-            }
-        }
-    }
-
     public void Dispose()
     {
         lock (gate)

@@ -79,13 +79,6 @@ public sealed class AudioReview
     /// <summary>Goes to the previous unsure note (the last before the first); null when none is left.</summary>
     public NoteMark? Previous() => MoveBy(-1);
 
-    /// <summary>The beat the mark belongs to, for the note commands (a fret, pitch or length change).</summary>
-    public BeatPosition? PositionOf(NoteMark mark)
-    {
-        var beat = FindBeat(score, mark);
-        return beat is null ? null : BeatPosition.Of(beat);
-    }
-
     /// <summary>The note is right as it is: it becomes sure.</summary>
     public EditResult Keep(NoteMark mark) => history.Do(new KeepUnsureNoteCommand(this, mark));
 
@@ -145,8 +138,6 @@ public sealed class AudioReview
 
     // The beat that starts at the mark's place and holds the marked note, in any voice (piano notes of different lengths are in different voices);
     // when no beat holds it, the first beat at that place (its note was changed or removed).
-    internal static Beat? FindBeat(Score score, NoteMark mark) => FindNote(score, mark)?.Beat ?? BeatsAt(score, mark).FirstOrDefault();
-
     // Every staff of the track: a piano track keeps its low notes in the second one.
     private static IEnumerable<Beat> BeatsAt(Score score, NoteMark mark)
     {

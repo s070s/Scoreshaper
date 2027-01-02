@@ -82,8 +82,6 @@ public sealed class BarPool
 
     public int BarCount => BarInfos.Count;
 
-    public int CopiesLoaded => copies.Count;
-
     /// <summary>Returns the song copy whose bar barIndex is still unused.</summary>
     public Score TakeCopyFor(int barIndex)
     {

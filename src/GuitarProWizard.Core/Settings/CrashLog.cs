@@ -24,22 +24,6 @@ public static class CrashLog
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name, LogsFolderName);
 
     /// <summary>
-    /// The folder as the support details name it: "%LocalAppData%\ScoreShaper\logs" instead of a path that holds the
-    /// Windows user name, because support details are pasted into public comments. Other folders stay as they are.
-    /// </summary>
-    public static string FolderForSupport(string folder)
-    {
-        const string LocalAppDataName = "%LocalAppData%";
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (localAppData.Length == 0 || !folder.StartsWith(localAppData, StringComparison.OrdinalIgnoreCase))
-        {
-            return folder;
-        }
-
-        return LocalAppDataName + folder[localAppData.Length..];
-    }
-
-    /// <summary>
     /// Replaces the Windows profile folder (which holds the user name) with "%UserProfile%", because the details are copied to be pasted
     /// into comments. Other text stays as it is.
     /// </summary>

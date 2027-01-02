@@ -5,8 +5,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>A stretch of written ticks (from the first tick up to, not including, the second) that a take played.</summary>
 public readonly record struct RollTickSpan(long FromTick, long UntilTick);
 
-/// <summary>One unbroken stretch of the take in the order the song plays: the song time it lasted and the written ticks it covered.</summary>
-public readonly record struct RollPlayedRun(double StartMilliseconds, double EndMilliseconds, long FromTick, long UntilTick);
+/// <summary>One unbroken stretch of the take in the order the song plays: the song time it starts at and the written ticks it covered.</summary>
+public readonly record struct RollPlayedRun(double StartMilliseconds, long FromTick, long UntilTick);
 
 /// <summary>
 /// How the song plays its bars, for recording: a song with repeats, alternate endings or jumps plays bars in another order than written, so the song time a key
@@ -73,11 +73,11 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
             if (runs.Count > 0 && runs[^1].UntilTick == fromTick)
             {
                 var previous = runs[^1];
-                runs[^1] = previous with { EndMilliseconds = end, UntilTick = untilTick };
+                runs[^1] = previous with { UntilTick = untilTick };
                 continue;
             }
 
-            runs.Add(new RollPlayedRun(start, end, fromTick, untilTick));
+            runs.Add(new RollPlayedRun(start, fromTick, untilTick));
         }
 
         return runs;

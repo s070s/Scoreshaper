@@ -13,6 +13,10 @@ namespace GuitarProWizard.Tests.SettingsChecks;
 /// </summary>
 public class ContrastTests
 {
+    /// <summary>Text needs 4.5:1; large text and the parts of a control that show where it is need 3:1 (WCAG 1.4.3 and 1.4.11).</summary>
+    private const double MinimumTextContrast = 4.5;
+    private const double MinimumGraphicContrast = 3.0;
+
     /// <summary>A colour as the theme writes it (alpha first) and what it is laid over to read it.</summary>
     private readonly record struct Layer(Rgb Colour, byte Alpha);
 
@@ -68,7 +72,7 @@ public class ContrastTests
                 var colour = RollTrackColours.Of(number, sheet);
                 double ratio = ContrastColours.Between(new Rgb(colour.Red, colour.Green, colour.Blue), empty);
 
-                Assert.True(ratio >= ContrastColours.MinimumGraphicContrast, $"{theme.Name}: colour {number} is {ratio:0.00}:1");
+                Assert.True(ratio >= MinimumGraphicContrast, $"{theme.Name}: colour {number} is {ratio:0.00}:1");
             }
         }
     }
@@ -83,8 +87,8 @@ public class ContrastTests
     [Fact]
     public void Over_FullStrengthGivesTheTopColourAndNoneGivesTheBottom()
     {
-        Assert.Equal(new Rgb(10, 20, 30), ContrastColours.Over(new Rgb(10, 20, 30), 255, new Rgb(200, 200, 200)));
-        Assert.Equal(new Rgb(200, 200, 200), ContrastColours.Over(new Rgb(10, 20, 30), 0, new Rgb(200, 200, 200)));
+        Assert.Equal(new Rgb(10, 20, 30), Laid(new Rgb(10, 20, 30), 255, new Rgb(200, 200, 200)));
+        Assert.Equal(new Rgb(200, 200, 200), Laid(new Rgb(10, 20, 30), 0, new Rgb(200, 200, 200)));
     }
 
     [Fact]
@@ -109,8 +113,8 @@ public class ContrastTests
         Rgb strip = Strip(theme);
         Rgb note = Flat(theme.NoteColour, strip);
         Rgb infoBackground = Over(theme.Attention, 0.1, card);
-        double text = ContrastColours.MinimumTextContrast;
-        double graphic = ContrastColours.MinimumGraphicContrast;
+        double text = MinimumTextContrast;
+        double graphic = MinimumGraphicContrast;
 
         // Text on every surface.
         foreach ((string surface, Rgb behind) in new[] { ("window", window), ("card", card), ("flyout", flyout) })
@@ -205,9 +209,9 @@ public class ContrastTests
         foreach (Rgb mark in new[] { accent, FromHex(success) })
         {
             double number = ContrastColours.Between(FromHex(sheet), mark);
-            Assert.True(number >= ContrastColours.MinimumTextContrast, $"number on its mark: {number:0.00}");
+            Assert.True(number >= MinimumTextContrast, $"number on its mark: {number:0.00}");
             double onDisc = ContrastColours.Between(mark, FromHex(sheet));
-            Assert.True(onDisc >= ContrastColours.MinimumGraphicContrast, $"mark on the disc: {onDisc:0.00}");
+            Assert.True(onDisc >= MinimumGraphicContrast, $"mark on the disc: {onDisc:0.00}");
         }
     }
 
@@ -221,7 +225,7 @@ public class ContrastTests
         // The sheet is the window colour and the accent of a mark is the highlight colour.
         double ratio = ContrastColours.Between(FromHex(window), FromHex(highlight));
 
-        Assert.True(ratio >= ContrastColours.MinimumTextContrast, $"{theme}: {ratio:0.00}");
+        Assert.True(ratio >= MinimumTextContrast, $"{theme}: {ratio:0.00}");
     }
 
     [Fact]
@@ -316,7 +320,7 @@ public class ContrastTests
     {
         double ratio = ContrastColours.Between(FromHex(window), FromHex(windowText));
 
-        Assert.True(ratio >= ContrastColours.MinimumTextContrast, $"{theme}: {ratio:0.00}");
+        Assert.True(ratio >= MinimumTextContrast, $"{theme}: {ratio:0.00}");
     }
 
     [Fact]
@@ -378,11 +382,20 @@ public class ContrastTests
         return Flat(theme.Card, window);
     }
 
-    private static Rgb Over(Layer top, double strength, Rgb bottom) => ContrastColours.Over(top.Colour, (byte)Math.Round(strength * 255), bottom);
+    /// <summary>A colour with a strength (0 to 255) laid over an opaque colour, as the theme's see-through fills are.</summary>
+    private static Rgb Laid(Rgb top, byte alpha, Rgb bottom)
+    {
+        double strength = alpha / 255.0;
+        return new Rgb(Mix(top.Red, bottom.Red, strength), Mix(top.Green, bottom.Green, strength), Mix(top.Blue, bottom.Blue, strength));
+    }
 
-    private static Rgb Over(Rgb top, double strength, Rgb bottom) => ContrastColours.Over(top, (byte)Math.Round(strength * 255), bottom);
+    private static byte Mix(byte top, byte bottom, double strength) => (byte)Math.Round((top * strength) + (bottom * (1 - strength)));
 
-    private static Rgb Flat(Layer top, Rgb bottom) => ContrastColours.Over(top.Colour, top.Alpha, bottom);
+    private static Rgb Over(Layer top, double strength, Rgb bottom) => Laid(top.Colour, (byte)Math.Round(strength * 255), bottom);
+
+    private static Rgb Over(Rgb top, double strength, Rgb bottom) => Laid(top, (byte)Math.Round(strength * 255), bottom);
+
+    private static Rgb Flat(Layer top, Rgb bottom) => Laid(top.Colour, top.Alpha, bottom);
 
     private static Layer Argb(string hex) => new(FromHex(hex[2..]), Convert.ToByte(hex[..2], 16));
 

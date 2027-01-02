@@ -113,12 +113,12 @@ public sealed partial class MainViewModel
         catch (Exception exception)
         {
             // Not kept, so the next drag or copy tries again.
-            return CouldNotPrepare(exception, rows.Count);
+            return CouldNotPrepare(exception);
         }
     }
 
-    private static DragList CouldNotPrepare(Exception exception, int rowCount) =>
-        new() { LeftOutCount = rowCount, LeftOutText = ErrorText.Describe(exception, "Nothing could be prepared", ErrorText.TryAgainOrSupport) };
+    private static DragList CouldNotPrepare(Exception exception) =>
+        new() { LeftOutText = ErrorText.Describe(exception, "Nothing could be prepared", ErrorText.TryAgainOrSupport) };
 
     /// <summary>The prepared list when it belongs to this selection and no file behind it changed since (a song saved in the Editor).</summary>
     private DragList? ReadyList() => preparedList is { } ready && preparedFor == selectedRows && ready.StillFits() ? ready : null;
@@ -146,7 +146,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception exception)
         {
-            return CouldNotPrepare(exception, selectedRows.Count);
+            return CouldNotPrepare(exception);
         }
     }
 

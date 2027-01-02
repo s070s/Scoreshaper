@@ -563,11 +563,10 @@ public sealed partial class MainViewModel
     /// <summary>The settings the results on screen were made with (<see cref="PersonalSettings.ResultsKey"/>); "" when two runs with different ones made them.</summary>
     private string resultsKey = "";
 
-    /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key, showing more tabs, the gap between dragged parts, the minutes between backups and the processor cores do not (a run's output does not use them).</summary>
+    /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key, the gap between dragged parts, the minutes between backups and the processor cores do not (a run's output does not use them).</summary>
     private void MarkResultsStale(string? propertyName)
     {
-        bool isAboutTheResults = propertyName is not (nameof(SettingsViewModel.ShowAllSettings) or nameof(SettingsViewModel.KeyChoices)
-            or nameof(SettingsViewModel.PresetName))
+        bool isAboutTheResults = propertyName is not (nameof(SettingsViewModel.KeyChoices) or nameof(SettingsViewModel.PresetName))
             && !PersonalSettings.DoesNotChangeRunOutput(propertyName) && !SettingsViewModel.IsLookProperty(propertyName);
         if (isAboutTheResults && !IsRunning && Results.Count > 0)
         {

@@ -98,7 +98,7 @@ public class SplitRuleTests
     public void Maximum_PrefersRepeatBoundaryOverGrid()
     {
         var analysis = Analysis(20);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 5, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 5)];
         var settings = OnePart();
         settings.MaximumBarsPerPart = 8;
 
@@ -112,7 +112,7 @@ public class SplitRuleTests
     public void Maximum_PrefersSectionOverRepeat()
     {
         var analysis = Analysis(20);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 5, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 5)];
         analysis.Sections =
         [
             new Section(0, 2, "Intro", BoundaryReason.Marker),
@@ -236,7 +236,7 @@ public class SplitRuleTests
     public void KeepRepeatBlocksWhole_MovesCutToBlockStart()
     {
         var analysis = Analysis(12);
-        analysis.RepeatBlocks = [new RepeatBlock(2, 5, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(2, 5)];
 
         var result = Split(analysis, EveryN(4));
 
@@ -249,7 +249,7 @@ public class SplitRuleTests
     public void KeepRepeatBlocksWhole_Off_CutsInsideBlock()
     {
         var analysis = Analysis(12);
-        analysis.RepeatBlocks = [new RepeatBlock(2, 5, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(2, 5)];
         var settings = EveryN(4);
         settings.KeepRepeatBlocksWhole = false;
 
@@ -262,7 +262,7 @@ public class SplitRuleTests
     public void KeepRepeatBlocksWhole_BlockLongerThanMaximum_IsCutWithWarning()
     {
         var analysis = Analysis(12);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 9, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 9)];
         var settings = EveryN(4);
         settings.MaximumBarsPerPart = 4;
 
@@ -276,7 +276,7 @@ public class SplitRuleTests
     public void KeepRepeatBlocksWhole_Warning_UsesPlainWordsAndTheRealLimit()
     {
         var analysis = Analysis(24);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 9, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 9)];
         var settings = EveryN(6);
         settings.MaximumBarsPerPart = 4;
 
@@ -290,7 +290,7 @@ public class SplitRuleTests
     public void KeepRepeatBlocksWhole_Warning_SaysOneBarForALimitOfOne()
     {
         var analysis = Analysis(4);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 1, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 1)];
         var settings = EveryN(1);
         settings.MaximumBarsPerPart = 1;
 
@@ -321,7 +321,7 @@ public class SplitRuleTests
     public void EqualParts_IgnoresTheOldSnapRange_PartsStayEqual()
     {
         var analysis = Analysis(12);
-        analysis.RepeatBlocks = [new RepeatBlock(7, 11, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(7, 11)];
         var settings = Settings(SplitMethod.EqualParts);
         settings.NumberOfParts = 2;
         settings.SnapWithinBars = 2;

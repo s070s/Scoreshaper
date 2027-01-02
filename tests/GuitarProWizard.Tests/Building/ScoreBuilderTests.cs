@@ -152,7 +152,6 @@ public class ScoreBuilderTests
 
         Assert.Equal(4, built.MasterBars.Count);
         Assert.Equal(16, ScoreFacts.CountNotes(built));
-        Assert.Equal(2, pool.CopiesLoaded);
     }
 
     [Fact]

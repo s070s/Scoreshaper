@@ -110,7 +110,4 @@ public static class PresetGuide
     /// <summary>The ending for a preset that saves both formats, which is the default, so the files it makes are no surprise.</summary>
     private static string TwoFormatsSentence(string name) =>
         BuiltInPresets.Create(name).Output.Format == OutputFormat.GuitarProAndMidi ? TwoFormatsText : "";
-
-    /// <summary>True when every built-in preset has its own description (checked by a test).</summary>
-    public static bool DescribesEveryBuiltInPreset() => BuiltInPresets.Names.All(Guide.ContainsKey);
 }

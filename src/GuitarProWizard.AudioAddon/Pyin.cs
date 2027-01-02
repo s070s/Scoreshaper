@@ -15,8 +15,6 @@ public sealed record PyinCandidates(PyinFrame[] Frames, int BinCount, int BinsPe
     private const int SemitonesPerOctave = 12;
 
     public double BinToHertz(int bin) => LowestHertz * Math.Pow(2, (double)bin / (SemitonesPerOctave * BinsPerSemitone));
-
-    public double FrameToSeconds(int frame) => (double)frame * HopLength / SampleRate;
 }
 
 /// <summary>Step 1 of pYIN: the pitch candidates with their probabilities for every frame of a mono signal.</summary>

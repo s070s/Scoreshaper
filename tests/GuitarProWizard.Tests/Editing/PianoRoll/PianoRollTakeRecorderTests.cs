@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -274,7 +275,7 @@ public class PianoRollTakeRecorderTests
 
         recorder.Start(RollTempoMap.Steady(120), 0, 0, Step);
         recorder.Feed(MidiInputEvent.NoteOff(C4, 50));
-        recorder.Feed(MidiInputEvent.SustainOff(60));
+        recorder.Feed(PedalEvents.Up(60));
 
         var take = recorder.Stop(500);
         Assert.Empty(take.Notes);
@@ -285,9 +286,9 @@ public class PianoRollTakeRecorderTests
     public void The_sustain_pedal_is_kept_in_exact_ticks_and_a_pedal_held_at_stop_ends_there()
     {
         var recorder = Started();
-        recorder.Feed(MidiInputEvent.SustainOn(StartClock + 500));
-        recorder.Feed(MidiInputEvent.SustainOff(StartClock + 1000));
-        recorder.Feed(MidiInputEvent.SustainOn(StartClock + 1500));
+        recorder.Feed(PedalEvents.Down(StartClock + 500));
+        recorder.Feed(PedalEvents.Up(StartClock + 1000));
+        recorder.Feed(PedalEvents.Down(StartClock + 1500));
 
         var take = recorder.Stop(StartClock + 2000);
 

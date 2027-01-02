@@ -182,7 +182,6 @@ public static class SongPlanner
         {
             Bars = pool.BarInfos,
             AnalysisMusic = analysisMusic,
-            OutputMusic = outputMusic,
             Comparer = matcher,
         };
         analysis.EmptyBars = EmptyBarFinder.Find(analysisMusic);

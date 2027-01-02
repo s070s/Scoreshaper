@@ -43,7 +43,6 @@ public static class SplitTestData
         {
             Bars = bars,
             AnalysisMusic = music,
-            OutputMusic = music,
             EmptyBars = new bool[bars.Count],
             EmptyInOutputTracks = new bool[bars.Count],
             Comparer = new FakeComparer(musicIds ?? Enumerable.Range(0, bars.Count).ToArray()),

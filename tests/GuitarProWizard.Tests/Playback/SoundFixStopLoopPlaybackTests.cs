@@ -72,7 +72,7 @@ public sealed class SoundFixStopLoopPlaybackTests(ITestOutputHelper output)
         engine.Play(HeldOnThreeChannels(), 0);
         probe.Advance(1000, engine);
         live.Play(MidiInputEvent.NoteOn(64, 90, probe.Milliseconds), keyboardVoice);
-        live.Play(MidiInputEvent.SustainOn(probe.Milliseconds), keyboardVoice);
+        live.Play(PedalEvents.Down(probe.Milliseconds), keyboardVoice);
         Assert.Equal(4, probe.MostNotesAtOnce());
         int before = probe.Messages.Count;
         double stopAt = probe.Milliseconds;

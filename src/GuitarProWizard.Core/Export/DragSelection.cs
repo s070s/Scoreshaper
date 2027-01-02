@@ -99,7 +99,6 @@ public static class DragSelection
     private static DragList ListOf(List<string> paths, List<string> reasons, IReadOnlyDictionary<string, DateTime> sourceTimes, PendingJoin? pending) => new()
     {
         Paths = paths,
-        LeftOutCount = reasons.Count,
         LeftOutText = DragMidi.LeftOutSentence(reasons),
         Reasons = reasons,
         SourceTimes = sourceTimes,

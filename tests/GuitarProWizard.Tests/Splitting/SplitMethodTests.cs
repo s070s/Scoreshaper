@@ -28,8 +28,8 @@ public class SplitMethodTests
     public void TrimEmptyBars_ARepeatThatPlays_StaysWholeAtBothEnds(bool keepWhole, int firstBar, int barCount)
     {
         // Bars 1-4 and 5-8 are repeats; bar 1 and bar 8 are silent.
-        var analysis = RepeatWithSilentBars(8, new RepeatBlock(0, 3, 2), 0, 7);
-        analysis.RepeatBlocks.Add(new RepeatBlock(4, 7, 2));
+        var analysis = RepeatWithSilentBars(8, new RepeatBlock(0, 3), 0, 7);
+        analysis.RepeatBlocks.Add(new RepeatBlock(4, 7));
         var settings = Settings(SplitMethod.WholeSong);
         settings.KeepRepeatBlocksWhole = keepWhole;
 
@@ -42,7 +42,7 @@ public class SplitMethodTests
     [Fact]
     public void TrimEmptyBars_ASilentRepeat_AndSilentBarsOutsideRepeats_AreStillTrimmed()
     {
-        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 1, 2), 0, 1, 2, 5);
+        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 1), 0, 1, 2, 5);
 
         var result = Split(analysis, Settings(SplitMethod.WholeSong));
 
@@ -54,7 +54,7 @@ public class SplitMethodTests
     [InlineData(false, 2, 4)]
     public void ByEmptyBars_SilentBarsInsideARepeat_DoNotCutIt(bool keepWhole, int parts, int barsWritten)
     {
-        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 5, 2), 2, 3);
+        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 5), 2, 3);
         var settings = Settings(SplitMethod.ByEmptyBars);
         settings.EmptyBarsInRow = 2;
         settings.KeepRepeatBlocksWhole = keepWhole;
@@ -125,7 +125,7 @@ public class SplitMethodTests
     public void ByRepeats_ALongBlockThatIsCut_SaysOnlyThat()
     {
         var analysis = Analysis(70);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 69, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 69)];
         var settings = Settings(SplitMethod.ByRepeats);
         settings.MaximumBarsPerPart = 32;
 
@@ -150,7 +150,7 @@ public class SplitMethodTests
     [Fact]
     public void TrimEmptyBars_ARepeatLongerThanAPart_GivesNoSilentPart()
     {
-        var analysis = RepeatWithSilentBars(40, new RepeatBlock(0, 39, 2), [.. Enumerable.Range(0, 34)]);
+        var analysis = RepeatWithSilentBars(40, new RepeatBlock(0, 39), [.. Enumerable.Range(0, 34)]);
         var settings = Settings(SplitMethod.ByRepeats);
         settings.MaximumBarsPerPart = 32;
 
@@ -219,7 +219,7 @@ public class SplitMethodTests
     public void ByRepeats_EachBlockAndEachGapIsAPart()
     {
         var analysis = Analysis(10);
-        analysis.RepeatBlocks = [new RepeatBlock(2, 4, 2), new RepeatBlock(5, 6, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(2, 4), new RepeatBlock(5, 6)];
 
         var result = Split(analysis, Settings(SplitMethod.ByRepeats));
 
@@ -232,7 +232,7 @@ public class SplitMethodTests
     public void RepeatSignPreset_GivesEveryShortBlockItsOwnPart()
     {
         var analysis = Analysis(8);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 1, 2), new RepeatBlock(2, 3, 2), new RepeatBlock(4, 5, 2), new RepeatBlock(6, 7, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 1), new RepeatBlock(2, 3), new RepeatBlock(4, 5), new RepeatBlock(6, 7)];
 
         var result = Split(analysis, BuiltInPresets.Create("Practice parts between repeat signs").Split);
 
@@ -379,11 +379,11 @@ public class SplitMethodTests
         ];
         analysis.Patterns =
         [
-            new PatternOccurrence("P1", 0, 2, -1, 0),
-            new PatternOccurrence("P2", 2, 2, -1, 0),
-            new PatternOccurrence("P1", 4, 2, -1, 0),
-            new PatternOccurrence("P2", 7, 1, -1, 0),
-            new PatternOccurrence("P3", 6, 1, -1, 0),
+            new PatternOccurrence("P1", 0, 2, 0),
+            new PatternOccurrence("P2", 2, 2, 0),
+            new PatternOccurrence("P1", 4, 2, 0),
+            new PatternOccurrence("P2", 7, 1, 0),
+            new PatternOccurrence("P3", 6, 1, 0),
         ];
         var settings = Settings(SplitMethod.EveryNBars);
         settings.BarsPerPart = 3;
@@ -400,7 +400,7 @@ public class SplitMethodTests
     public void OneBarParts_InsideALongerRepeat_AreNamedAfterIt()
     {
         var analysis = Analysis(10);
-        analysis.Patterns = [new PatternOccurrence("P1", 0, 4, -1, 0), new PatternOccurrence("P1", 4, 4, -1, 0)];
+        analysis.Patterns = [new PatternOccurrence("P1", 0, 4, 0), new PatternOccurrence("P1", 4, 4, 0)];
         var settings = Settings(SplitMethod.EveryNBars);
         settings.BarsPerPart = 1;
 
@@ -416,7 +416,7 @@ public class SplitMethodTests
     public void EqualParts_APartThatGrewToHoldARepeat_IsNotCutAgain(int bars, int longest, int repeatStart, int repeatEnd, int[] expected)
     {
         var analysis = Analysis(bars);
-        analysis.RepeatBlocks = [new RepeatBlock(repeatStart, repeatEnd, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(repeatStart, repeatEnd)];
         var settings = Settings(SplitMethod.EqualParts);
         settings.NumberOfParts = 4;
         settings.MaximumBarsPerPart = longest;
@@ -515,7 +515,7 @@ public class SplitMethodTests
     public void ByRepeats_WithRepeatSigns_HasNoNote()
     {
         var analysis = Analysis(10);
-        analysis.RepeatBlocks = [new RepeatBlock(2, 4, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(2, 4)];
 
         var result = Split(analysis, Settings(SplitMethod.ByRepeats));
 
@@ -685,7 +685,7 @@ public class SplitMethodTests
     public void EveryFourBarsPreset_OnARepeatedRiff_StillGivesPartsOfExactlyFourBars()
     {
         var analysis = Analysis(40);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7)];
 
         var result = Split(analysis, BuiltInPresets.Create("Every 4 bars").Split);
 
@@ -697,7 +697,7 @@ public class SplitMethodTests
     public void EqualPartsPreset_OnARepeatedRiff_StillGivesEqualParts()
     {
         var analysis = Analysis(40);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 14, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 14)];
         var settings = BuiltInPresets.Create("Equal parts").Split;
         settings.NumberOfParts = 4;
 
@@ -710,7 +710,7 @@ public class SplitMethodTests
     public void EveryNBars_KeepRepeatsWholeMovesACut_SaysWhichBarsMovedIt()
     {
         var analysis = Analysis(40);
-        analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(0, 7)];
         var settings = Settings(SplitMethod.EveryNBars);
         settings.BarsPerPart = 4;
         settings.KeepRepeatBlocksWhole = true;
@@ -725,7 +725,7 @@ public class SplitMethodTests
     public void EveryNBars_RepeatBlockAcrossThreeParts_GetsOneNote()
     {
         var analysis = Analysis(40);
-        analysis.RepeatBlocks = [new RepeatBlock(2, 9, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(2, 9)];
         var settings = Settings(SplitMethod.EveryNBars);
         settings.BarsPerPart = 4;
         settings.MinimumBarsPerPart = 4;
@@ -761,7 +761,7 @@ public class SplitMethodTests
     public void ByRepeats_ABlockLeftOutStillCuts(bool isTwoBlocks)
     {
         var analysis = Analysis(14);
-        analysis.RepeatBlocks = isTwoBlocks ? [new RepeatBlock(4, 5, 2), new RepeatBlock(6, 7, 2)] : [new RepeatBlock(4, 7, 2)];
+        analysis.RepeatBlocks = isTwoBlocks ? [new RepeatBlock(4, 5), new RepeatBlock(6, 7)] : [new RepeatBlock(4, 7)];
 
         var result = Splitter.Split(analysis, [0, 1, 2, 3, 8, 9, 10, 11, 12, 13], Settings(SplitMethod.ByRepeats));
 

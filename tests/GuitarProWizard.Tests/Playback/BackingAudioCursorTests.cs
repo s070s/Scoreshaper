@@ -54,13 +54,6 @@ public sealed class BackingAudioCursorTests
     }
 
     [Fact]
-    public void FileSeconds_IsTheSongTimeLessTheOffset()
-    {
-        Assert.Equal(0.5, BackingAudioTiming.FileSecondsAt(2000, 1.5), 6);
-        Assert.Equal(4.0, BackingAudioTiming.FileSecondsAt(2000, -2), 6);
-    }
-
-    [Fact]
     public void CountIn_IsSilent_ThenTheFileStartsAtTheFirstNote()
     {
         long[] output = Frames(Cursor(fileFrames: 10_000, start: 0, countIn: 2000), 2600);

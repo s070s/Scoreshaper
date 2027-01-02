@@ -178,7 +178,7 @@ public class SectionFinderTests
         bars[5] = Bar(5, repeatStart: true);
         bars[9] = Bar(9, repeatEnd: true);
         var analysis = Analysis(bars);
-        analysis.RepeatBlocks = [new RepeatBlock(5, 9, 2)];
+        analysis.RepeatBlocks = [new RepeatBlock(5, 9)];
 
         var sections = FindSections(analysis, SectionSettings(false, true, 2, 8));
 
@@ -277,8 +277,8 @@ public class SectionFinderTests
         var analysis = Analysis(8);
         analysis.Patterns =
         [
-            new PatternOccurrence("P1", 3, 2, -1, 0),
-            new PatternOccurrence("P2", 5, 1, -1, 0),
+            new PatternOccurrence("P1", 3, 2, 0),
+            new PatternOccurrence("P2", 5, 1, 0),
         ];
 
         var sections = FindSections(analysis, SectionSettings(false, true, 2, 6));
@@ -323,7 +323,7 @@ public class SectionFinderTests
 
         var analysis = Analysis(bars);
         analysis.Patterns = Enumerable.Range(0, names.Length)
-            .Select(section => new PatternOccurrence("P" + (section + 1), section * 10 + 8, 2, -1, 0))
+            .Select(section => new PatternOccurrence("P" + (section + 1), section * 10 + 8, 2, 0))
             .ToList();
 
         var sections = FindSections(analysis, new SplitSettings());
@@ -394,7 +394,7 @@ public class SectionFinderTests
     [Fact]
     public void Music_DoubleLinesBeforeTheBestPlace_AreBoundariesToo()
     {
-        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 16, 24), new PatternOccurrence("P1", 24, 4, -1, 0));
+        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 16, 24), new PatternOccurrence("P1", 24, 4, 0));
 
         // The 8 bars after bar 25 have no sign, so they stay one section.
         Assert.Equal([0, 8, 16, 24], starts);
@@ -403,7 +403,7 @@ public class SectionFinderTests
     [Fact]
     public void Music_ADoubleLineTooCloseToAnotherOne_IsNoBoundary()
     {
-        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 10, 24), new PatternOccurrence("P1", 24, 4, -1, 0));
+        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 10, 24), new PatternOccurrence("P1", 24, 4, 0));
 
         Assert.Contains(8, starts);
         Assert.DoesNotContain(10, starts);

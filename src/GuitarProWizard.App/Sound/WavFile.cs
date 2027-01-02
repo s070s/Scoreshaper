@@ -24,16 +24,6 @@ public static class WavFile
     /// <summary>The factor the samples are multiplied by: 1, or less when the peak is above full scale.</summary>
     public static float GainOf(RenderedSound sound) => sound.Peak > 1f ? 1f / sound.Peak : 1f;
 
-    /// <summary>The length of the whole file in bytes.</summary>
-    public static long LengthOf(RenderedSound sound) => HeaderLength + ((long)sound.Left.Length * BytesPerFrame);
-
-    public static byte[] ToBytes(RenderedSound sound)
-    {
-        using var stream = new MemoryStream();
-        Write(stream, sound);
-        return stream.ToArray();
-    }
-
     /// <summary>Writes the sound as a WAV file, at the gain of the whole export when <paramref name="sharedGain"/> names one, else at its own (<see cref="GainOf"/>).</summary>
     public static void Write(Stream stream, RenderedSound sound, float? sharedGain = null)
     {

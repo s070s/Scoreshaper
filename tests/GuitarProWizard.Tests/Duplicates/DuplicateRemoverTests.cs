@@ -25,7 +25,7 @@ public class DuplicateRemoverTests
         Assert.Equal([0, 3, 5], result.KeptBars);
         Assert.Equal(
             ["bars 2-3 left out (2 copies of P1)", "bar 5 left out (copy of P2)", "bar 7 left out (copy of P3)"],
-            result.Descriptions);
+            RemovedRepeat.DescribeMerged(result.Removed, bar => bar));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class DuplicateRemoverTests
         var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6], analysis, match, new DuplicateSettings());
 
         Assert.Equal([0, 6], result.KeptBars);
-        Assert.Equal(["bars 2-6 left out (5 copies of bar 1)"], result.Descriptions);
+        Assert.Equal(["bars 2-6 left out (5 copies of bar 1)"], RemovedRepeat.DescribeMerged(result.Removed, bar => bar));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class DuplicateRemoverTests
     {
         // The first "0 2" sits inside the repeat block of bars 4-7; it is kept, so the later copy can still go.
         var match = Settings(2, 4);
-        var analysis = Analysis(TestSongs.FromBarFrets(1, 3, 5, 0, 2, 7, 8, 0, 2), match, new RepeatBlock(2, 5, 2));
+        var analysis = Analysis(TestSongs.FromBarFrets(1, 3, 5, 0, 2, 7, 8, 0, 2), match, new RepeatBlock(2, 5));
 
         var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
 
@@ -157,7 +157,7 @@ public class DuplicateRemoverTests
         var result = DuplicateRemover.RemoveRepeats([0, 1, 2, 3, 4, 5, 6, 7, 8], analysis, match, new DuplicateSettings());
 
         Assert.Equal([0, 1, 2, 3, 8], result.KeptBars);
-        Assert.Equal(["bars 5-8 left out (copy of P1)"], result.Descriptions);
+        Assert.Equal(["bars 5-8 left out (copy of P1)"], RemovedRepeat.DescribeMerged(result.Removed, bar => bar));
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class DuplicateRemoverTests
     {
         // A B A B where bars 3-4 are a repeat block: a 1-bar copy would cut it, a 2-bar copy takes all of it.
         var score = TestSongs.FromBarFrets(0, 2, 0, 2);
-        var repeatBlock = new RepeatBlock(2, 3, 2);
+        var repeatBlock = new RepeatBlock(2, 3);
         var oneBar = Settings(1, 1);
         var upToTwoBars = Settings(1, 2);
 
@@ -243,7 +243,6 @@ public class DuplicateRemoverTests
         {
             Bars = [],
             AnalysisMusic = music,
-            OutputMusic = music,
             Comparer = new PatternMatcher(music, match),
         };
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();

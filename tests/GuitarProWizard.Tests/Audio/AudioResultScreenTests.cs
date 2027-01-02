@@ -394,7 +394,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenIn(3, 4);
 
         Assert.Equal(["4/4", "3/4 (found)", "6/8"], screen.TimeSignatureNames);
-        Assert.Equal((1, 1), (screen.TimeSignatureIndex, screen.FoundTimeSignatureIndex));
+        Assert.Equal(1, screen.TimeSignatureIndex);
         Assert.All(WrittenBars(screen.Leave(temp.Path).Path), bar => Assert.Equal((3, 4), bar));
     }
 
@@ -407,7 +407,7 @@ public sealed class AudioResultScreenTests : IDisposable
         string path = screen.Leave(temp.Path).Path;
 
         Assert.Equal(2, screen.TimeSignatureIndex);
-        Assert.Equal(0, screen.FoundTimeSignatureIndex);
+        Assert.Equal(["4/4 (found)", "3/4", "6/8"], screen.TimeSignatureNames);
         Assert.All(WrittenBars(path), bar => Assert.Equal((6, 8), bar));
         Assert.Equal(180, WrittenTempo(path), 0); // each beat of a song counted in four is three eighth notes
     }

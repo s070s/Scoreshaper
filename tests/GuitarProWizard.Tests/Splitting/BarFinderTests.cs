@@ -27,7 +27,7 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(2, 5, 2)], blocks);
+        Assert.Equal([new RepeatBlock(2, 5)], blocks);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(0, 3, 2), new RepeatBlock(4, 7, 2)], blocks);
+        Assert.Equal([new RepeatBlock(0, 3), new RepeatBlock(4, 7)], blocks);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(0, 4, 2)], blocks);
+        Assert.Equal([new RepeatBlock(0, 4)], blocks);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(0, 3, 2)], blocks);
+        Assert.Equal([new RepeatBlock(0, 3)], blocks);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(1, 1, 2), new RepeatBlock(0, 3, 2)], blocks);
+        Assert.Equal([new RepeatBlock(1, 1), new RepeatBlock(0, 3)], blocks);
     }
 
     [Fact]
@@ -93,6 +93,6 @@ public class BarFinderTests
 
         var blocks = RepeatBlockFinder.Find(bars);
 
-        Assert.Equal([new RepeatBlock(1, 3, 2), new RepeatBlock(0, 5, 2)], blocks);
+        Assert.Equal([new RepeatBlock(1, 3), new RepeatBlock(0, 5)], blocks);
     }
 }

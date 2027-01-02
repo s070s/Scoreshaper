@@ -26,9 +26,6 @@ public static class BackingAudioTiming
 
     /// <summary>How many frames a time is at a sample rate (rounded to the nearest frame).</summary>
     public static long FramesOf(double milliseconds, int sampleRate) => (long)Math.Round(milliseconds * sampleRate / MillisecondsPerSecond);
-
-    /// <summary>The audio file's time, in seconds, that sounds at a song time.</summary>
-    public static double FileSecondsAt(double songMilliseconds, double offsetSeconds) => (songMilliseconds / MillisecondsPerSecond) - offsetSeconds;
 }
 
 /// <summary>

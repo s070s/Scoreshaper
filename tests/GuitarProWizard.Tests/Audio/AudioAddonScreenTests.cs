@@ -141,10 +141,10 @@ public sealed class AudioAddonScreenTests
     public void TheDownloadPageIsTheItchPageOfTheApp_AndTheStagesAreFour()
     {
         Assert.Equal("https://s070s.itch.io/scoreshaper", AudioAddonScreen.DownloadUrl);
-        Assert.Equal(["Sound file", "What is in it", "Find the notes", "Check the notes"], AudioAddonScreen.StageNames);
+        Assert.Equal(["Sound file", "What is in it", "Find the notes", "Check the notes"], AudioAddonScreen.Stages.Select(stage => stage.Name));
         Assert.Equal("Audio input needs the free Audio Add-on", AudioAddonScreen.MissingTitle);
         Assert.Equal("Audio", AudioAddonScreen.AreaTitle);
-        Assert.DoesNotContain('_', string.Concat(AudioAddonScreen.StageNames));
+        Assert.DoesNotContain('_', string.Concat(AudioAddonScreen.Stages.Select(stage => stage.Name)));
     }
 
     [Fact]

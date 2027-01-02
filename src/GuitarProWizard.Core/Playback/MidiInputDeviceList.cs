@@ -112,9 +112,6 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
 
     public IReadOnlyList<MidiInputDevice> Devices => devices;
 
-    /// <summary>Names of the devices that are on, in list order.</summary>
-    public IEnumerable<string> OnNames => devices.Where(device => device.IsOn).Select(device => device.Name);
-
     /// <summary>Gives repeated names a number so each device has its own name: A, A (2), A (3).</summary>
     public static IReadOnlyList<string> UniqueNames(IEnumerable<string> names)
     {

@@ -209,7 +209,7 @@ public sealed class MidiTitleAndBarTests
         file.Write(stream);
         var song = MidiFileReader.Read(stream.ToArray());
 
-        var error = Assert.Throws<InvalidDataException>(() => MidiToAlphaTex.Write(song, []));
+        var error = Assert.Throws<InvalidDataException>(() => MidiToAlphaTex.Write(song, [], out _));
 
         Assert.Contains("whole notes over all its tracks", error.Message, StringComparison.Ordinal);
     }

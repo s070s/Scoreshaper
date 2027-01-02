@@ -28,7 +28,6 @@ internal sealed record PendingJoin(string Folder, string Name, string Tail, byte
 public sealed class DragList
 {
     public IReadOnlyList<string> Paths { get; init; } = [];
-    public int LeftOutCount { get; init; }
 
     /// <summary>"" when no row was left out.</summary>
     public string LeftOutText { get; init; } = "";
@@ -99,30 +98,6 @@ public static class DragMidi
             problem = ProblemStart + ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             return false;
         }
-    }
-
-    /// <summary>
-    /// The files to drag for the rows in table order, each part once, and one sentence about the rows left out. Rows that
-    /// were not saved, and parts whose MIDI cannot be made, are left out.
-    /// </summary>
-    public static DragList Collect(IEnumerable<DragRow> rows, string saveFolder)
-    {
-        var paths = new List<string>();
-        var reasons = new List<string>();
-        foreach (var row in rows)
-        {
-            string reason = FindReason(row, saveFolder, out string? midiPath);
-            if (reason.Length > 0)
-            {
-                reasons.Add(reason);
-            }
-            else if (!paths.Contains(midiPath!, StringComparer.OrdinalIgnoreCase))
-            {
-                paths.Add(midiPath!);
-            }
-        }
-
-        return new DragList { Paths = paths, LeftOutCount = reasons.Count, LeftOutText = LeftOutSentence(reasons) };
     }
 
     /// <summary>"" when the row has a file to drag (then midiPath is set), otherwise why not.</summary>

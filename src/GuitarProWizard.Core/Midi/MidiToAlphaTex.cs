@@ -36,8 +36,6 @@ public static class MidiToAlphaTex
     private const int MostWholeNotes = 1_000_000;
     private const int StepsPerWholeNote = 4 * BarLayout.StepsPerQuarter;
 
-    public static string Write(MidiSong song, List<string> warnings) => Write(song, warnings, out _);
-
     /// <summary>
     /// Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.
     /// Without <paramref name="finerPlaces"/> nothing is written finer than a 32nd note or a 16th-note triplet. With

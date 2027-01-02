@@ -98,7 +98,7 @@ public class PianoRollPlaybackTests : IDisposable
 
         Assert.Equal(usual.Select(velocity => (int)Math.Round(velocity / 2.0)), quiet);
         Assert.Empty(ClickTrack.For(bars, 0));
-        Assert.Empty(ClickTrack.CountInFor(bars[0], 0).Clicks);
+        Assert.Empty(ClickTrack.CountInBefore(bars, 0, 0)!.Clicks);
     }
 
     [Fact]

@@ -41,7 +41,7 @@ public static class RepeatBlockFinder
 
             int startBar = startSigns.GetValueOrDefault(bar.Index, extends ? lastBlock!.StartBar : nextFreeBar);
             startOfEachEnd[bar.Index] = startBar;
-            var block = new RepeatBlock(startBar, bar.Index, bar.RepeatCount);
+            var block = new RepeatBlock(startBar, bar.Index);
             blocksByStart[startBar] = block;
             // The end of an outer repeat can sit on an inner block's ending; the next ending still joins the inner block.
             lastBlock = extends ? lastBlock : block;

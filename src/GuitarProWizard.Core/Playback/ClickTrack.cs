@@ -21,10 +21,6 @@ public sealed record PlayedBar(
     /// <summary>The length of a full bar of this signature.</summary>
     public double FullLengthMilliseconds => BeatLengthMilliseconds * Math.Max(1, Numerator);
 
-    public bool IsShort => BeatOffsets is { } offsets
-        ? offsets.Count < Numerator
-        : EndMilliseconds - StartMilliseconds < FullLengthMilliseconds - ClickTrack.EdgeMilliseconds;
-
     /// <summary>The beat a count-in clicks.</summary>
     public double EvenBeatMilliseconds => CountBeatMilliseconds ?? BeatLengthMilliseconds;
 
@@ -68,15 +64,6 @@ public static class ClickTrack
     /// <summary>The clicks of every played bar, in time order, at the volume (percent of the usual loudness).</summary>
     public static IReadOnlyList<SoundEvent> For(IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click) =>
         [.. bars.SelectMany(bar => BarClicks(bar, volumePercent, sound)).OrderBy(click => click.Milliseconds).ThenBy(click => click.IsNoteOn ? 1 : 0)];
-
-    /// <summary>One bar of clicks before the song, in the time signature and length of the bar where playing starts.</summary>
-    public static CountIn CountInFor(PlayedBar bar, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click)
-    {
-        // A count-in is even: where the tempo changes inside the bar, at the tempo the bar starts with.
-        double length = bar.BeatOffsets is null ? bar.EndMilliseconds - bar.StartMilliseconds : bar.FullLengthMilliseconds;
-        var fromZero = bar with { StartMilliseconds = 0, EndMilliseconds = length, BeatOffsets = null, LeadMilliseconds = 0 };
-        return new CountIn(BarClicks(fromZero, volumePercent, sound).ToList(), length);
-    }
 
     /// <summary>
     /// One or two bars (<paramref name="countInBars"/>) of clicks before <paramref name="startMilliseconds"/>, on the song's own beats: the clicks of the played bars that fall in the bars before the start, the high click on the real first beats.

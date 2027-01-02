@@ -34,8 +34,6 @@ public sealed class TimeEstimator
         this.clock = clock;
     }
 
-    public TimeSpan Elapsed => clock();
-
     // One file may count as at most this many typical (median) files. A single giant file (seen: a 328 MB MIDI file
     // among 100 KB ones) would otherwise hold most of the "work" and make every estimate wrong.
     private const long LargestFileInMedians = 20;

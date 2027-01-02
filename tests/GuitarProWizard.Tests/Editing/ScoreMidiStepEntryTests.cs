@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -212,7 +213,7 @@ public class ScoreMidiStepEntryTests
         var screen = Open();
         var entry = TurnedOn();
 
-        var results = Play(screen, entry, MidiInputEvent.SustainOn(0), On(C3, 10), Off(C3, 100), MidiInputEvent.SustainOff(200));
+        var results = Play(screen, entry, PedalEvents.Down(0), On(C3, 10), Off(C3, 100), PedalEvents.Up(200));
 
         Assert.Single(results);
         Assert.Equal([C3], PitchesOf(BeatAt(screen, 0, 0)));
