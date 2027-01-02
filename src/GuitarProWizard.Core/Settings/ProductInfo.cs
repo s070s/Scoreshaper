@@ -20,9 +20,10 @@ public static class ProductInfo
     /// <summary>Written into the file details of the Demo's exe; release/make-release.ps1 looks for these words.</summary>
     public const string DemoFileNote = "Demo edition";
 
-    /// <summary>What the Demo does not do, in one sentence: the About window and the Buy button's tooltip both start with it.</summary>
+    /// <summary>What the Demo does not do: the About window and the Buy button's tooltip both start with it.</summary>
     public static string DemoLimitsLine { get; } =
-        $"This is the free Demo: it saves {DemoLimits.SongsInTotal} songs in total, Preview covers the first {DemoLimits.SongsInPreview} songs of a folder, and the Editor does not save, export or print.";
+        $"This is the free Demo: it saves {DemoLimits.SongsInTotal} songs in total, and Preview covers the first {DemoLimits.SongsInPreview} songs of a folder. "
+        + "PDF sheets carry a Demo line, the Editor does not save, export or print, and the catalogue, each riff once in all songs and the watch folder are only in the full version.";
 
     /// <summary>The tooltip of the Demo's Buy button.</summary>
     public static string BuyTooltip { get; } = $"{DemoLimitsLine} The full version has no limits ({PriceText}).";

@@ -228,6 +228,9 @@
                       </Style>
                     </TextBlock.Style>
                   </TextBlock>
+                  <TextBlock Margin="0,4,0,0" Visibility="{Binding DemoPlacesAreUsed, Converter={StaticResource ShowWhenTrue}}">
+                    <Hyperlink Command="{Binding BuyFullVersionCommand}" Focusable="{Binding DemoPlacesAreUsed, Mode=OneWay}" ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}">Buy the full version</Hyperlink>
+                  </TextBlock>
                   <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Input.FileTypes]}" />
                 </StackPanel>
               </Grid>

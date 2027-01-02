@@ -69,7 +69,7 @@ public sealed partial class MainViewModel : IDisposable
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
     public string CardTitle => RunInfoTexts.CardTitle(IsWatching, watchedFolderName, IsRunning && !IsMovingResults, RunningTitle, FilesText);
 
-    private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
+    private bool CanToggleWatch() => IsWatching || ProductInfo.IsDemo || (!IsRunning && !HasProblems);
 
     [RelayCommand(CanExecute = nameof(CanToggleWatch))]
     private void ToggleWatch()
@@ -77,6 +77,12 @@ public sealed partial class MainViewModel : IDisposable
         if (IsWatching)
         {
             StopWatching();
+            return;
+        }
+
+        if (ProductInfo.IsDemo)
+        {
+            OfferFullVersion(FullVersionFeature.WatchFolder);
             return;
         }
 

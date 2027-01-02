@@ -12,11 +12,30 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string demoLimitText = "";
 
+    /// <summary>True when every place is used: the Buy link stands under the count.</summary>
+    [ObservableProperty]
+    private bool demoPlacesAreUsed;
+
     private void ShowDemoPlaces()
     {
         if (demoSongs.IsLimited)
         {
-            DemoLimitText = DemoLimits.StartPageLine(demoSongs.Read());
+            ShowDemoPlaces(demoSongs.Read());
+        }
+    }
+
+    private void ShowDemoPlaces(DemoCount count)
+    {
+        DemoLimitText = DemoLimits.StartPageLine(count);
+        DemoPlacesAreUsed = count.Problem.Length == 0 && count.Left == 0;
+    }
+
+    /// <summary>Says that something is part of the full version, with the Buy button; nothing starts.</summary>
+    private void OfferFullVersion(FullVersionFeature feature)
+    {
+        if (Dialogs.Ask(DemoLimits.FeatureSentence(feature), "Buy the full version"))
+        {
+            BuyFullVersion();
         }
     }
 
@@ -30,7 +49,7 @@ public sealed partial class MainViewModel
         }
 
         DemoCount count = demoSongs.Read();
-        DemoLimitText = DemoLimits.StartPageLine(count);
+        ShowDemoPlaces(count);
         DemoRunText = DemoLimits.CountLine(count.Used, count.Places);
         DemoRunPercent = Math.Min(count.Used, count.Places) * PercentScale / count.Places;
     }

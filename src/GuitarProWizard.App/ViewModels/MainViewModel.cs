@@ -97,8 +97,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string ProcessButtonHint => NotReadyReason() ?? AppKeys.WithKey("Make the new files", AppKeyAction.Process);
 
-    public string WatchButtonHint => IsWatching
-        ? "Stop processing new songs."
+    public string WatchButtonHint => ProductInfo.IsDemo ? DemoLimits.FeatureSentence(FullVersionFeature.WatchFolder)
+        : IsWatching ? "Stop processing new songs."
         : NotReadyReason() ?? "Process new or finished songs as soon as they appear in the songs folder; settings lock, so keep this window open.";
 
     /// <summary>Why the buttons that start a run are greyed, or null when they are ready; the buttons and their tooltips both ask this.</summary>
