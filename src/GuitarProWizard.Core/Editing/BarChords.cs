@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -255,7 +256,7 @@ public static partial class BarChords
     private static ScaleChoice NumeralScale(Score score, ScaleChoice key, IReadOnlyCollection<int> touchedBars) =>
         key.Scale.Intervals.Count == NotesOfANumeralScale ? key : new ScaleChoice(DiatonicStep.SongScaleOf(score, touchedBars).Scale, key.Root);
 
-    private static ChordSpec? ParseIn(string name, ScaleChoice? key) =>
+    internal static ChordSpec? ParseIn(string name, ScaleChoice? key) =>
         key is { } scale ? Parse(name, scale.Root, scale.Scale.Intervals) : Parse(name);
 
     private static bool IsNoChord(string name) => name == NoChordWord || string.Equals(name, ChordName.NoChord, StringComparison.OrdinalIgnoreCase);
@@ -277,7 +278,8 @@ public static partial class BarChords
             }
         }
 
-        return [];
+        // A chord of the map that no beat starts on is kept as a text.
+        return [.. MapChordNames.TextsInBar(score, barIndex)];
     }
 
     private static bool TryPitchClass(string note, out int pitchClass)

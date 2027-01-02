@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -305,6 +306,7 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesM
 {
     private Track? removed;
     private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
+    private MapScaleKeeper? scales;
 
     public string Description => "Delete track";
 
@@ -330,12 +332,15 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesM
 
         removed = score.Tracks[trackIndex];
         partsBefore = SongParts.Snapshot(score);
+        // The scales are the song's, not the track's: the next track carries their texts from now on.
+        scales = new MapScaleKeeper(score, removed);
         TrackLayout.SetOrder(score, score.Tracks.Where(track => track != removed));
-        return EditResult.Done([]);
+        return EditResult.Done(scales.PutBack());
     }
 
     public void Undo(Score score)
     {
+        scales?.Undo();
         var tracks = score.Tracks.ToList();
         tracks.Insert(trackIndex, removed!);
         TrackLayout.SetOrder(score, tracks);

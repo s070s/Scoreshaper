@@ -1242,6 +1242,9 @@ public sealed class KeySignatureCommand : IStretchCommand
 
     public bool IsThereAlready { get; private set; }
 
+    /// <summary>The bar before which the key stops even when the bars after it have the same old key; null for no such bar.</summary>
+    internal int? EndBar { get; init; }
+
     bool IStretchCommand.IsSamePlace(IEditCommand other) => other is KeySignatureCommand command && command.barIndex == barIndex;
 
     object IStretchCommand.Chosen => (remove, key, isMinor);
@@ -1331,11 +1334,11 @@ public sealed class KeySignatureCommand : IStretchCommand
         return WrittenNoteNames.Spell(pitchClass, key, note.AccidentalMode) == WrittenNoteNames.Spell(pitchClass, key, NoteAccidentalMode.Default);
     }
 
-    /// <summary>The master bars from the bar to the next bar with another key.</summary>
+    /// <summary>The master bars from the bar to the next bar with another key, or to <see cref="EndBar"/>.</summary>
     private List<MasterBar> FindRun(Score score)
     {
         var first = score.MasterBars[barIndex];
-        return score.MasterBars.Skip(barIndex)
+        return score.MasterBars.Take(EndBar ?? score.MasterBars.Count).Skip(barIndex)
             .TakeWhile(masterBar => masterBar.KeySignature == first.KeySignature && masterBar.KeySignatureType == first.KeySignatureType).ToList();
     }
 }

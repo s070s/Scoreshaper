@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -475,10 +476,18 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
         name = $"{(written.Any(beat => ChordWriting.HasDiagram(beat.Chord)) ? "Change" : "Add")} chord box {named.Name}";
         before.Clear();
         addedChords.Clear();
+        // Another track that shows the old name at the same place gets the new name; its own chord box stays.
+        var besides = written.SelectMany(MapChordNames.SameNameBeside).Except(written).Where(beat => MapChordNames.NameOn(beat) != named.Name).ToList();
         foreach (var beat in written)
         {
             before.Add((beat, beat.ChordId));
             beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, named.ToChord(), addedChords);
+        }
+
+        foreach (var beat in besides)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = ChordNaming.IdFor(beat, named.Name, addedChords);
         }
 
         int skipped = beats.Count - written.Count;

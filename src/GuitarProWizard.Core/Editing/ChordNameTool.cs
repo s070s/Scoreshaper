@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Maps;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -99,7 +100,9 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         int boxes = chordName.Length == 0 ? changing.Count(HasShownBox) : 0;
         before.Clear();
         addedChords.Clear();
-        foreach (var beat in changing)
+        // A song has one chord at a place: another track that shows the old name there gets the new one too.
+        var besides = chordName.Length == 0 ? [] : changing.SelectMany(MapChordNames.SameNameBeside).Except(changing).ToList();
+        foreach (var beat in changing.Concat(besides))
         {
             before.Add((beat, beat.ChordId));
             beat.ChordId = chordName.Length == 0 ? null : ChordIdFor(beat, chordName); // the chord box goes with the name
