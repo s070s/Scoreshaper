@@ -183,6 +183,58 @@ public sealed class StretchStartTests
         Assert.DoesNotContain(struck, note => note.Key == HeldPitch);
     }
 
+    [Theory]
+    // Held for a half note into the stretch, for exactly a sixteenth, for less, a note that only rings on, and a cymbal.
+    [InlineData("\\track \"G\" :1 3.6 | :2 -.6 5.6 |", true)]
+    [InlineData("\\track \"G\" :1 3.6 | :16 -.6 5.6 :8 5.6 :4 5.6 :2 5.6 |", true)]
+    [InlineData("\\track \"G\" :1 3.6 | :32 -.6 5.6 :16 5.6 :8 5.6 :4 5.6 :2 5.6 |", false)]
+    [InlineData("\\track \"G\" :2 0.5 3.6{lr} | :2 r 5.6 |", false)]
+    [InlineData("\\track \"D\" \\instrument percussion :1 49 | :2 49{t} 36 |", false)]
+    public void OnlyANoteHeldLongEnoughIntoBarTwo_IsStruckAtItsStart(string bars, bool isStruck)
+    {
+        using var screen = Open(Song("\\tempo 120 . " + bars));
+        SelectBarTwo(screen);
+        using var transport = new EditorTransport(screen);
+
+        var struck = Struck(Started(transport.ExportStart(selectedBarsOnly: true)));
+
+        Assert.Equal(isStruck, struck[0].Milliseconds == 0);
+    }
+
+    [Fact]
+    public void ANoteStruckAtTheStartOfTheLoop_EndsAtItsWrittenEnd()
+    {
+        using var screen = Open(Song("\\tempo 120 . \\track \"G\" :1 3.6 | :2 -.6 5.6 |"));
+        SelectBarTwo(screen);
+        using var transport = new EditorTransport(screen);
+
+        var messages = AudioRender.MessagesOf(Started(transport.ExportStart(selectedBarsOnly: true)));
+
+        var end = messages.First(message => (message.Packed & 0xF0) == SoundEvent.NoteOffKind && ((message.Packed >> 8) & 0x7F) == HeldPitch);
+        Assert.Equal(BarMilliseconds / 2, end.Milliseconds, 2.0);
+    }
+
+    [Fact]
+    public void ALoopOfABarThatIsRepeated_StrikesItsHeldNoteOncePerRound()
+    {
+        var score = Song("\\tempo 120 . \\track \"G\" :1 3.6 | \\ro \\rc 2 -.6 | 5.6 |");
+
+        Assert.Equal([HeldPitch, HeldPitch], TwoRoundsOfBarTwo(score));
+    }
+
+    [Fact]
+    public void ATrackWithOnlyANoteHeldIntoTheExport_GetsItsOwnFile()
+    {
+        using var screen = Open(Song("\\tempo 120 . \\track \"G\" :1 3.6 | -.6 | \\track \"H\" :1 r | r |"));
+        SelectBarTwo(screen);
+        using var transport = new EditorTransport(screen);
+
+        var start = Started(transport.ExportStart(selectedBarsOnly: true));
+
+        Assert.Single(AudioRender.ChunksWithNotes(start));
+        Assert.True(AudioRender.HasNotes(start, isOneTrack: true));
+    }
+
     [Fact]
     public void ASongWithoutExactValues_PlaysTheSameSound()
     {
